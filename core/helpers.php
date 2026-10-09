@@ -114,7 +114,8 @@ function send_security_headers(): void
     header('X-Frame-Options: SAMEORIGIN');
     header('Referrer-Policy: same-origin');
     // 스킨 JS는 파일로만 허용(인라인 스크립트 차단). Supabase 연동 시 connect-src에 추가 예정.
+    // 폰트는 관리자가 URL로 연결할 수 있으므로 https 스타일시트·폰트 허용
     header("Content-Security-Policy: default-src 'self'; img-src 'self' data: https:; "
-        . "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; "
+        . "style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; "
         . "script-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'");
 }

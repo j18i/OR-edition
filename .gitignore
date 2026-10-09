@@ -11,3 +11,9 @@ data/*
 .claude/settings.local.json
 __pycache__/
 *.zip
+
+# 재배포 금지 폰트 (조선일보 서체 등) — 내 사이트 서버에만 올림
+assets/fonts/**/*.woff
+assets/fonts/**/*.woff2
+assets/fonts/**/*.ttf
+assets/fonts/**/*.otf

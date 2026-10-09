@@ -13,7 +13,7 @@ require __DIR__ . '/core/admin.php';
 
 send_security_headers();
 
-const ROUTES = ['home', 'board', 'post', 'write', 'edit', 'delete', 'login', 'register', 'logout', 'admin'];
+const ROUTES = ['home', 'board', 'post', 'write', 'edit', 'delete', 'login', 'register', 'logout', 'admin', 'css'];
 
 try {
     $r = input_get('r', 'home');

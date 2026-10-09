@@ -1,4 +1,4 @@
-/* 관리자 화면 — 디자인 탭(색상 피커·프리셋·미리보기), 링크 복사 */
+/* 관리자 화면 — 설정 목차, 디자인(색상 피커·프리셋·테마·미리보기), 링크 복사 */
 (function () {
   'use strict';
 
@@ -7,6 +7,42 @@
     var b = e.target.closest('[data-copy]');
     if (!b || !navigator.clipboard) return;
     navigator.clipboard.writeText(b.dataset.copy).then(function () { window.UI && UI.toast('복사했습니다: ' + b.dataset.copy); });
+  });
+
+  /* ---------- 설정 화면: 목차 따라가기 ---------- */
+  document.querySelectorAll('.set').forEach(function (set) {
+    var links = Array.prototype.slice.call(set.querySelectorAll('.set-toc a[href^="#"]'));
+    var secs = links.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); }).filter(Boolean);
+    function mark(id) {
+      links.forEach(function (a) {
+        var on = a.getAttribute('href') === '#' + id;
+        a.classList.toggle('on', on);
+        if (on && a.scrollIntoView && window.innerWidth <= 720) a.scrollIntoView({ block: 'nearest', inline: 'center' });
+      });
+    }
+    if ('IntersectionObserver' in window) {
+      var vis = {};
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (x) { vis[x.target.id] = x.isIntersecting ? x.intersectionRatio : 0; });
+        var best = secs.filter(function (s) { return vis[s.id] > 0; })[0];
+        if (best) mark(best.id);
+      }, { rootMargin: '-90px 0px -55% 0px', threshold: [0, .01, .5, 1] });
+      secs.forEach(function (s) { io.observe(s); });
+    }
+    links.forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        var s = document.getElementById(a.getAttribute('href').slice(1));
+        if (!s) return;
+        e.preventDefault();
+        s.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        history.replaceState(null, '', a.getAttribute('href'));
+        s.classList.remove('flash-in'); void s.offsetWidth; s.classList.add('flash-in');
+        mark(s.id);
+      });
+    });
+    set.querySelectorAll('[data-pv-toggle]').forEach(function (b) {
+      b.addEventListener('click', function () { set.classList.toggle('pv-open'); });
+    });
   });
 
   var form = document.getElementById('dz');
@@ -35,67 +71,164 @@
     return [f(5), f(3), f(1)];
   }
 
-  /* ---------- 입력칸 · 미리보기 ---------- */
-  var pv = document.getElementById('dz-pv');
-  var rows = Array.prototype.slice.call(form.querySelectorAll('.dz-row[data-key]'));
-  var aniIn = form.querySelector('input[name=ani]');
-  var aniRange = form.querySelector('.dz-ani-range');
-  function inputOf(key) { return form.querySelector('input[name="c[' + key + ']"]'); }
-  function current() {
+  /* ---------- 폼 읽기·채우기 ---------- */
+  var FAM = JSON.parse(form.dataset.fonts || '{}');
+  var MOTION = JSON.parse(form.dataset.motions || '{}');
+  var KEYS = ['base', 'base-sub', 'text', 'text-sub', 'point', 'point-sub', 'base-op', 'text-op'];
+  var ROLES = { body: '--f-sans', head: '--f-head', display: '--f-display', mono: '--f-mono' };
+  var FALLBACK = { body: 'system-ui,sans-serif', head: 'system-ui,sans-serif', display: 'system-ui,sans-serif', mono: 'ui-monospace,monospace' };
+  function el(name) { return form.elements[name]; }
+  function val(name) { var e = el(name); return e ? e.value : ''; }
+  function setVal(name, v) { var e = el(name); if (e != null && v != null) e.value = String(v); }
+  function colorInput(k) { return el('colors[' + k + ']'); }
+  function colors() {
     var c = {};
-    rows.forEach(function (r) { c[r.dataset.key] = norm(inputOf(r.dataset.key).value) || '#00000000'; });
+    KEYS.forEach(function (k) { c[k] = norm(colorInput(k).value) || '#00000000'; });
     return c;
   }
-  var saved = { c: current(), ani: aniIn.value };
+
+  /** 디자인 배열 → 폼 (전체 테마·프리셋 불러오기) */
+  function fill(d) {
+    if (d.colors) KEYS.forEach(function (k) { if (d.colors[k]) colorInput(k).value = d.colors[k]; });
+    if (d.ani != null) { setVal('ani', d.ani); aniRange.value = d.ani; }
+    if (d.base) Object.keys(d.base).forEach(function (k) { setVal('base[' + k + ']', d.base[k]); });
+    if (d.fonts) {
+      setVal('fonts[order]', d.fonts.order);
+      Object.keys(d.fonts.roles || {}).forEach(function (r) {
+        Object.keys(d.fonts.roles[r]).forEach(function (l) { setVal('fonts[roles][' + r + '][' + l + ']', d.fonts.roles[r][l]); });
+      });
+    }
+    if (d.theme) {
+      Object.keys(d.theme.menu || {}).forEach(function (k) { setVal('theme[menu][' + k + ']', d.theme.menu[k]); });
+      Object.keys(d.theme.main || {}).forEach(function (k) { setVal('theme[main][' + k + ']', d.theme.main[k]); });
+      setVal('theme[motion]', d.theme.motion);
+    }
+    paint(); cp.load();
+  }
+
+  /* ---------- 미리보기 ---------- */
+  var pv = document.getElementById('dz-pv');
+  var mnDemo = form.querySelector('.mn-demo');
+  var aniIn = el('ani');
+  var aniRange = form.querySelector('.dz-ani-range');
+  var rows = Array.prototype.slice.call(form.querySelectorAll('.dz-row[data-key]'));
+  var pvIcons = Array.prototype.slice.call(pv.querySelectorAll('.ph'));
+
+  function stack(role) {
+    var order = val('fonts[order]').split('-'), seen = {}, out = [];
+    order.forEach(function (l) {
+      var id = val('fonts[roles][' + role + '][' + l + ']');
+      if (id && FAM[id] && !seen[FAM[id]]) { seen[FAM[id]] = 1; out.push('"' + FAM[id] + '"'); }
+    });
+    return out.length ? out.join(',') + ',' + FALLBACK[role] : '';
+  }
 
   function paint() {
-    var c = current();
-    rows.forEach(function (r) {
-      var k = r.dataset.key;
-      pv.style.setProperty('--' + k, c[k]);
-      r.querySelector('.dz-sw').style.setProperty('--c', c[k]);
+    var c = colors(), s = pv.style;
+    KEYS.forEach(function (k) { s.setProperty('--' + k, c[k]); });
+    rows.forEach(function (r) { r.querySelector('.dz-sw').style.setProperty('--c', c[r.dataset.key]); });
+    s.setProperty('--on-point', c.base);
+    s.setProperty('--line', c['text-op']);
+
+    var mo = MOTION[val('theme[motion]')] || MOTION.smooth;
+    var ani = val('theme[motion]') === 'none' ? 0 : Math.round((parseInt(aniIn.value, 10) || 0) * parseFloat(mo['ani-k']));
+    s.setProperty('--ani', ani + 'ms');
+    s.setProperty('--ani-fast', ani / 2 + 'ms');
+    s.setProperty('--ani-slow', ani * 2 + 'ms');
+    ['ease', 'ease-back', 'lift', 'press', 'hover-shadow', 'rise', 'grow'].forEach(function (k) { s.setProperty('--' + k, mo[k]); });
+
+    var fs = parseFloat(val('base[size]')) || 13;
+    s.setProperty('--fs-base', fs + 'px');
+    s.setProperty('--fs', fs + 'px');
+    s.setProperty('--fs-m', Math.max(10, fs * .923) + 'px');
+    s.setProperty('--fs-s', Math.max(10, fs * .846) + 'px');
+    s.setProperty('--fs-xs', Math.max(10, fs * .77) + 'px');
+    s.setProperty('--fs-h3', fs * 1.23 + 'px');
+    s.setProperty('--lh', val('base[lh]'));
+    s.setProperty('--ls', val('base[ls]') + 'em');
+    s.setProperty('--fw', val('base[weight]'));
+    var r = parseInt(val('base[radius]'), 10) || 0;
+    s.setProperty('--r1', Math.min(2, r) + 'px');
+    s.setProperty('--r2', Math.min(4, r) + 'px');
+    s.setProperty('--r3', r + 'px');
+    s.setProperty('--bw', val('base[line]') + 'px');
+    s.setProperty('--select', 'var(--' + val('base[select]') + ')');
+    var bg = { grid: 'linear-gradient(var(--line) 1px,transparent 1px) 0 0/16px 16px,linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/16px 16px',
+      dot: 'radial-gradient(var(--line) 1px,transparent 1.3px) 0 0/8px 8px', lines: 'repeating-linear-gradient(var(--base-sub) 0 23px,var(--line) 23px 24px)',
+      noise: 'repeating-radial-gradient(circle at 30% 40%,var(--line) 0 1px,transparent 1px 3px)', none: '' }[val('base[bg]')] || '';
+    pv.querySelector('.pv-main').style.background = bg;
+    var w = val('base[icon]'), cls = w === 'regular' ? 'ph' : 'ph-' + w;
+    pvIcons.forEach(function (i) { i.classList.remove('ph', 'ph-light', 'ph-bold', 'ph-fill'); i.classList.add(cls); });
+
+    Object.keys(ROLES).forEach(function (role) {
+      var st = stack(role);
+      if (st) s.setProperty(ROLES[role], st); else s.removeProperty(ROLES[role]);
+      var row = form.querySelector('.fr-row[data-role="' + role + '"] .fr-sample');
+      if (row) row.style.fontFamily = st || '';
     });
-    pv.style.setProperty('--on-point', c.base);
-    pv.style.setProperty('--line', c['text-op']);
-    pv.style.setProperty('--ani', (parseInt(aniIn.value, 10) || 0) + 'ms');
+
+    ['pos', 'mode', 'style'].forEach(function (k) {
+      var v = val('theme[menu][' + k + ']');
+      pv.dataset[k] = v;
+      if (mnDemo) mnDemo.dataset[k] = v;
+    });
+
     form.querySelectorAll('.dz-preset').forEach(function (p) {
       var pc = JSON.parse(p.dataset.colors);
-      p.classList.toggle('on', Object.keys(pc).every(function (k) { return pc[k] === c[k]; }));
+      p.classList.toggle('on', KEYS.every(function (k) { return pc[k] === c[k]; }));
+    });
+    form.querySelectorAll('.set-v.rng').forEach(function (g) {
+      var i = g.querySelector('input'), o = g.querySelector('output');
+      o.textContent = i.value + (i.dataset.unit || '');
     });
   }
 
+  form.addEventListener('input', function (e) {
+    var t = e.target;
+    if (t === aniRange) aniIn.value = aniRange.value;
+    if (t === aniIn) aniRange.value = aniIn.value;
+    if (/^colors\[/.test(t.name || '')) { if (!norm(t.value)) return; if (cp.key) cp.load(); }
+    paint();
+  });
+  form.addEventListener('change', paint);
   rows.forEach(function (r) {
-    var inp = inputOf(r.dataset.key);
-    inp.addEventListener('input', function () { if (norm(inp.value)) { paint(); if (cp.key === r.dataset.key) cp.load(); } });
+    var inp = colorInput(r.dataset.key);
     inp.addEventListener('blur', function () { var v = norm(inp.value); if (v) inp.value = v; });
     r.querySelector('.dz-sw').addEventListener('click', function (e) { e.stopPropagation(); cp.open(r.dataset.key, e.currentTarget); });
   });
-  aniIn.addEventListener('input', function () { aniRange.value = aniIn.value; paint(); });
-  aniRange.addEventListener('input', function () { aniIn.value = aniRange.value; paint(); });
 
   form.querySelectorAll('.dz-preset').forEach(function (p) {
-    p.addEventListener('click', function () {
-      var pc = JSON.parse(p.dataset.colors);
-      Object.keys(pc).forEach(function (k) { var i = inputOf(k); if (i) i.value = pc[k]; });
-      paint(); cp.load();
-      p.animate && p.animate([{ transform: 'scale(.97)' }, { transform: 'none' }], { duration: 200 });
+    p.addEventListener('click', function () { fill({ colors: JSON.parse(p.dataset.colors) }); });
+  });
+  form.querySelectorAll('.th-load').forEach(function (b) {
+    b.addEventListener('click', function () {
+      fill(JSON.parse(b.dataset.design));
+      form.querySelectorAll('.th-load.on').forEach(function (x) { x.classList.remove('on'); });
+      b.classList.add('on');
+      window.UI && UI.toast('"' + b.querySelector('b').textContent + '" 을(를) 불러왔습니다. 저장해야 사이트에 적용됩니다.');
     });
   });
-
   document.getElementById('dz-reset').addEventListener('click', function () {
-    Object.keys(saved.c).forEach(function (k) { inputOf(k).value = saved.c[k]; });
-    aniIn.value = aniRange.value = saved.ani;
+    form.reset();
+    form.querySelectorAll('.th-load.on').forEach(function (x) { x.classList.remove('on'); });
+    aniRange.value = aniIn.value;
     paint(); cp.load();
+    window.UI && UI.toast('마지막으로 저장한 상태로 되돌렸습니다.');
   });
-  form.addEventListener('sent', function () { saved = { c: current(), ani: aniIn.value }; });
+  // 프리셋 이름 칸에서 Enter = 프리셋 저장
+  el('preset_name').addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    form.querySelector('button[value="preset_save"]').click();
+  });
 
   /* ---------- 색상 피커 ---------- */
   var cp = (function () {
-    var el = document.createElement('div');
-    el.className = 'cp';
-    el.hidden = true;
-    el.setAttribute('role', 'dialog');
-    el.innerHTML =
+    var box = document.createElement('div');
+    box.className = 'cp';
+    box.hidden = true;
+    box.setAttribute('role', 'dialog');
+    box.innerHTML =
       '<div class="cp-head"><span class="lbl cp-var"></span><b class="cp-name"></b>' +
       '<button type="button" class="ghost sq" data-x title="닫기"><i class="ph ph-x"></i></button></div>' +
       '<div class="cp-sv"><span class="cp-dot"></span></div>' +
@@ -105,24 +238,24 @@
       '<div class="cp-row"><span class="cp-prev"></span><input class="cp-hex" maxlength="9" spellcheck="false" aria-label="헥스 코드">' +
       '<button type="button" class="sq ghost cp-drop" title="화면에서 색 따오기"><i class="ph ph-eyedropper"></i></button></div>' +
       '<div class="lbl">다른 토큰에서 가져오기</div><div class="cp-quick"></div>';
-    document.body.appendChild(el);
+    document.body.appendChild(box);
 
-    var sv = el.querySelector('.cp-sv'), dot = el.querySelector('.cp-dot');
-    var hue = el.querySelector('.cp-hue'), hueK = hue.firstChild;
-    var alp = el.querySelector('.cp-alpha'), alpK = alp.firstChild;
-    var hexIn = el.querySelector('.cp-hex'), prev = el.querySelector('.cp-prev');
-    var quick = el.querySelector('.cp-quick'), drop = el.querySelector('.cp-drop');
+    var sv = box.querySelector('.cp-sv'), dot = box.querySelector('.cp-dot');
+    var hue = box.querySelector('.cp-hue'), hueK = hue.firstChild;
+    var alp = box.querySelector('.cp-alpha'), alpK = alp.firstChild;
+    var hexIn = box.querySelector('.cp-hex'), prev = box.querySelector('.cp-prev');
+    var quick = box.querySelector('.cp-quick'), drop = box.querySelector('.cp-drop');
     var st = { h: 0, s: 0, v: 0, a: 255 }, api = { key: null }, anchor = null;
     if (!window.EyeDropper) drop.hidden = true;
 
     function commit() {
       var rgb = hsvToRgb(st.h, st.s, st.v), hex = toHex(rgb[0], rgb[1], rgb[2], st.a);
-      inputOf(api.key).value = hex;
+      colorInput(api.key).value = hex;
       draw(hex);
       paint();
     }
     function draw(hex) {
-      el.style.setProperty('--h', Math.round(st.h));
+      box.style.setProperty('--h', Math.round(st.h));
       dot.style.left = st.s * 100 + '%';
       dot.style.top = (1 - st.v) * 100 + '%';
       hueK.style.left = st.h / 360 * 100 + '%';
@@ -130,50 +263,48 @@
       alp.style.setProperty('--solid', hex.slice(0, 7));
       prev.style.setProperty('--c', hex);
       if (document.activeElement !== hexIn) hexIn.value = hex;
-      el.querySelector('.cp-a-val').textContent = Math.round(st.a / 2.55) + '% · ' + hex.slice(7);
+      box.querySelector('.cp-a-val').textContent = Math.round(st.a / 2.55) + '% · ' + hex.slice(7);
     }
     api.load = function () {
       if (!api.key) return;
-      var hex = norm(inputOf(api.key).value);
+      var hex = norm(colorInput(api.key).value);
       if (!hex) return;
       var c = toRgba(hex), hsv = rgbToHsv(c[0], c[1], c[2]);
       if (hsv[1] > 0 && hsv[2] > 0) st.h = hsv[0]; // 무채색이면 색상환 위치 유지
       st.s = hsv[1]; st.v = hsv[2]; st.a = c[3];
       draw(hex);
       quick.innerHTML = '';
-      var cur = current();
-      Object.keys(cur).forEach(function (k) {
+      var cur = colors();
+      KEYS.forEach(function (k) {
         var b = document.createElement('button');
         b.type = 'button'; b.title = '--' + k + ' ' + cur[k];
         b.style.setProperty('--c', cur[k]);
-        b.addEventListener('click', function () { inputOf(api.key).value = cur[k]; paint(); api.load(); });
+        b.addEventListener('click', function () { colorInput(api.key).value = cur[k]; paint(); api.load(); });
         quick.appendChild(b);
       });
     };
     function place() {
-      if (!anchor || window.innerWidth <= 720) { el.style.left = el.style.top = ''; return; }
+      if (!anchor || window.innerWidth <= 720) { box.style.left = box.style.top = ''; return; }
       var r = anchor.getBoundingClientRect();
-      var left = clamp(r.left + window.scrollX, 8, window.scrollX + document.documentElement.clientWidth - el.offsetWidth - 8);
+      var left = clamp(r.left + window.scrollX, 8, window.scrollX + document.documentElement.clientWidth - box.offsetWidth - 8);
       var top = r.bottom + window.scrollY + 6;
-      if (r.bottom + el.offsetHeight + 12 > window.innerHeight) top = r.top + window.scrollY - el.offsetHeight - 6;
-      el.style.left = left + 'px'; el.style.top = top + 'px';
+      if (r.bottom + box.offsetHeight + 12 > window.innerHeight) top = r.top + window.scrollY - box.offsetHeight - 6;
+      box.style.left = left + 'px'; box.style.top = top + 'px';
     }
     api.open = function (key, btn) {
-      if (api.key === key && !el.hidden) { api.close(); return; }
+      if (api.key === key && !box.hidden) { api.close(); return; }
       document.querySelectorAll('.dz-sw.on').forEach(function (b) { b.classList.remove('on'); });
       btn.classList.add('on');
       api.key = key; anchor = btn;
-      var row = btn.closest('.dz-row');
-      el.querySelector('.cp-var').textContent = '--' + key;
-      el.querySelector('.cp-name').textContent = row.querySelector('.dz-name b').textContent;
-      el.hidden = false;
+      box.querySelector('.cp-var').textContent = '--' + key;
+      box.querySelector('.cp-name').textContent = btn.closest('.dz-row').querySelector('.dz-name b').textContent;
+      box.hidden = false;
       api.load(); place();
     };
     api.close = function () {
-      el.hidden = true; api.key = null;
+      box.hidden = true; api.key = null;
       document.querySelectorAll('.dz-sw.on').forEach(function (b) { b.classList.remove('on'); });
     };
-
     function drag(target, fn) {
       target.addEventListener('pointerdown', function (e) {
         e.preventDefault();
@@ -191,25 +322,24 @@
     drag(sv, function (x, y) { st.s = x; st.v = 1 - y; });
     drag(hue, function (x) { st.h = x * 359.9; });
     drag(alp, function (x) { st.a = Math.round(x * 255); });
-
     hexIn.addEventListener('input', function () {
       var v = norm(hexIn.value);
-      if (v) { inputOf(api.key).value = v; paint(); api.load(); }
+      if (v) { colorInput(api.key).value = v; paint(); api.load(); }
     });
     hexIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); api.close(); } });
     drop.addEventListener('click', function () {
       new window.EyeDropper().open().then(function (r) {
         var c = toRgba(norm(r.sRGBHex));
-        inputOf(api.key).value = toHex(c[0], c[1], c[2], st.a);
+        colorInput(api.key).value = toHex(c[0], c[1], c[2], st.a);
         paint(); api.load();
       }).catch(function () {});
     });
-    el.querySelector('[data-x]').addEventListener('click', api.close);
+    box.querySelector('[data-x]').addEventListener('click', api.close);
     document.addEventListener('pointerdown', function (e) {
-      if (!el.hidden && !el.contains(e.target) && !e.target.closest('.dz-sw')) api.close();
+      if (!box.hidden && !box.contains(e.target) && !e.target.closest('.dz-sw')) api.close();
     });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !el.hidden) api.close(); });
-    window.addEventListener('resize', function () { if (!el.hidden) place(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !box.hidden) api.close(); });
+    window.addEventListener('resize', function () { if (!box.hidden) place(); });
     return api;
   })();
 

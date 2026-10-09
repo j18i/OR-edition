@@ -1,63 +1,221 @@
-<form method="post" action="{{action}}" class="dz" data-send id="dz">
+<form method="post" action="{{action}}" class="set dz" data-send id="dz"
+      data-current="{{js_current}}" data-fonts="{{js_fonts}}" data-motions="{{js_motions}}">
   <input type="hidden" name="csrf" value="{{csrf}}">
+  {{! 입력칸에서 Enter 를 누르면 이 버튼(저장)이 눌림 — 목록의 삭제 버튼이 대신 눌리지 않게 맨 앞에 둠 }}
+  <button name="do" value="save" class="sr" tabindex="-1" aria-hidden="true">저장</button>
 
-  <section class="panel reveal dz-presets-panel">
-    <div class="panel-head"><span class="no">A</span> 프리셋 <span class="lbl">PRESETS · CLICK TO LOAD</span></div>
-    <div class="panel-body dz-presets">
-      {{#each presets}}
-      <button type="button" class="dz-preset{{#if active}} on{{/if}}" data-colors="{{json}}" title="{{name}} 불러오기">
-        <span class="dz-strip">{{#each swatches}}<i style="--c:{{this}}"></i>{{/each}}</span>
-        <span class="split"><b>{{name}}</b><span class="lbl">P-0{{@number}}</span></span>
-      </button>
-      {{/each}}
-    </div>
-  </section>
+  <nav class="set-toc" aria-label="디자인 목차">
+    <span class="lbl set-toc-h">INDEX</span>
+    <a href="#d-base" class="il"><i class="ph ph-frame-corners"></i><span class="t"><b>A</b> 기본 화면</span></a>
+    <a href="#d-color" class="il"><i class="ph ph-palette"></i><span class="t"><b>B</b> 컬러</span></a>
+    <a href="#d-font" class="il"><i class="ph ph-text-aa"></i><span class="t"><b>C</b> 폰트</span></a>
+    <a href="#d-theme" class="il"><i class="ph ph-swatches"></i><span class="t"><b>D</b> 테마</span></a>
+    <a href="#d-theme-menu" class="il sub"><i class="ph ph-sidebar-simple"></i><span class="t">메뉴</span></a>
+    <a href="#d-theme-main" class="il sub"><i class="ph ph-house-line"></i><span class="t">메인 화면</span></a>
+    <a href="#d-theme-motion" class="il sub"><i class="ph ph-sparkle"></i><span class="t">애니메이션</span></a>
+  </nav>
 
-  <div class="dz-grid">
-    <section class="panel reveal" style="--i:1">
-      <div class="panel-head"><span class="no">B</span> 색상 <span class="lbl">8 TOKENS · #RRGGBBAA</span></div>
-      <div class="panel-body dz-colors">
-        {{#each colors}}
-        <div class="dz-row" data-key="{{key}}">
-          <span class="lbl dz-no">{{no}}</span>
-          <button type="button" class="dz-sw" style="--c:{{value}}" title="{{label}} 고르기"><span class="sr">{{label}} 색 고르기</span></button>
-          <span class="dz-name"><b>{{label}}</b><span class="sub small">{{hint}}</span></span>
-          <code class="dz-var">--{{key}}</code>
-          <label class="dz-hex"><span class="sr">{{label}} 헥스</span><input name="c[{{key}}]" value="{{value}}" maxlength="9" spellcheck="false" autocomplete="off" pattern="#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?"></label>
+  <div class="set-body">
+
+    <!-- A. 기본 화면 -->
+    <section class="panel set-sec" id="d-base">
+      <div class="panel-head"><span class="no">A</span> 기본 화면 <span class="lbl">BASE · TYPE · SURFACE</span></div>
+      <div class="panel-body set-rows">
+        {{#each base_rows}}
+        <div class="set-row">
+          <div class="set-k"><b>{{label}}</b><span class="sub small">{{hint}}</span></div>
+          {{#if is_range}}
+          <div class="set-v rng">
+            <input type="range" name="base[{{key}}]" min="{{min}}" max="{{max}}" step="{{step}}" value="{{value}}" data-unit="{{unit}}" aria-label="{{label}}">
+            <output class="mono">{{value}}{{unit}}</output>
+          </div>
+          {{else}}
+          <div class="set-v seg" role="radiogroup" aria-label="{{label}}">
+            {{#each options}}<label><input type="radio" name="base[{{key}}]" value="{{value}}"{{#if checked}} checked{{/if}}><span>{{label}}</span></label>{{/each}}
+          </div>
+          {{/if}}
         </div>
         {{/each}}
-        <hr>
-        <div class="dz-row dz-ani">
-          <span class="lbl dz-no">09</span>
-          <i class="ph ph-timer dz-ani-ico"></i>
-          <span class="dz-name"><b>애니메이션 시간</b><span class="sub small">0이면 움직임 없음</span></span>
-          <code class="dz-var">--ani</code>
-          <label class="dz-hex"><span class="sr">애니메이션 시간(ms)</span><input type="number" name="ani" min="0" max="{{ani_max}}" step="20" value="{{ani}}"></label>
-          <input type="range" class="dz-ani-range" min="0" max="1000" step="20" value="{{ani}}" aria-label="애니메이션 시간 조절">
+      </div>
+    </section>
+
+    <!-- B. 컬러 -->
+    <section class="panel set-sec" id="d-color">
+      <div class="panel-head"><span class="no">B</span> 컬러 <span class="lbl">8 TOKENS · #RRGGBBAA</span></div>
+      <div class="panel-body stack">
+        <div class="dz-presets">
+          {{#each palettes}}
+          <button type="button" class="dz-preset" data-colors="{{json}}" title="{{name}} 색 불러오기">
+            <span class="dz-strip">{{#each swatches}}<i style="--c:{{this}}"></i>{{/each}}</span>
+            <span class="split"><b>{{name}}</b><span class="lbl">C-0{{@number}}</span></span>
+          </button>
+          {{/each}}
+        </div>
+        <div class="dz-colors">
+          {{#each colors}}
+          <div class="dz-row" data-key="{{key}}">
+            <span class="lbl dz-no">{{no}}</span>
+            <button type="button" class="dz-sw" style="--c:{{value}}" title="{{label}} 고르기"><span class="sr">{{label}} 색 고르기</span></button>
+            <span class="dz-name"><b>{{label}}</b><span class="sub small">{{hint}}</span></span>
+            <code class="dz-var">--{{key}}</code>
+            <label class="dz-hex"><span class="sr">{{label}} 헥스</span><input name="colors[{{key}}]" value="{{value}}" maxlength="9" spellcheck="false" autocomplete="off" pattern="#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?"></label>
+          </div>
+          {{/each}}
+          <div class="dz-row dz-ani">
+            <span class="lbl dz-no">09</span>
+            <i class="ph ph-timer dz-ani-ico"></i>
+            <span class="dz-name"><b>애니메이션 시간</b><span class="sub small">기준 시간. 애니메이션 테마가 이 값에 배수를 곱함</span></span>
+            <code class="dz-var">--ani</code>
+            <label class="dz-hex"><span class="sr">애니메이션 시간(ms)</span><input type="number" name="ani" min="0" max="{{ani_max}}" step="20" value="{{ani}}"></label>
+            <input type="range" class="dz-ani-range" min="0" max="1000" step="20" value="{{ani}}" aria-label="애니메이션 시간 조절">
+          </div>
         </div>
       </div>
     </section>
 
-    <section class="panel reveal dz-pv-panel" style="--i:2">
-      <div class="panel-head"><span class="no">C</span> 미리보기 <span class="lbl">LIVE PREVIEW</span></div>
-      <div class="dz-pv" id="dz-pv">
-        <div class="dz-pv-top">
-          <b class="dz-pv-logo">{{site.title}}</b>
-          <span class="dz-pv-nav il-wrap s"><a class="il" href="#"><i class="ph ph-house"></i><span class="t">홈</span></a><a class="il" href="#"><i class="ph ph-note"></i><span class="t">게시판</span></a><a class="il" href="#"><i class="ph ph-chat-circle"></i><span class="t">채팅</span></a></span>
-        </div>
-        <div class="ticks"></div>
-        <div class="dz-pv-body">
-          <div class="dz-pv-hero">
-            <span class="lbl">01 / SAMPLE · <b>PREVIEW</b></span>
-            <span class="display dz-pv-title">INTER—<br>STELLAR</span>
-            <p>메인 텍스트입니다. 본문은 13px을 넘지 않습니다.</p>
-            <p class="sub small">서브 텍스트 · 2026-10-10 · 조회 128</p>
+    <!-- C. 폰트 -->
+    <section class="panel set-sec" id="d-font">
+      <div class="panel-head"><span class="no">C</span> 폰트 <span class="lbl">ROLE × LANGUAGE</span></div>
+      <div class="panel-body stack">
+        <p class="sub small set-note"><i class="ph ph-info"></i> 역할마다 언어별 폰트를 고릅니다. 한글 폰트에 영문이 들어 있어도 영문은 '영문' 칸의 폰트로, 가나·한자는 '일문' 칸의 폰트로 나뉘어 표시됩니다. 칸을 비우면 순서상 먼저 채워진 폰트를 그대로 씁니다.</p>
+        <div class="set-row">
+          <div class="set-k"><b>언어 우선순위</b><span class="sub small">한자·전각 기호를 어느 폰트로 쓸지 정함</span></div>
+          <div class="set-v seg" role="radiogroup" aria-label="언어 우선순위">
+            {{#each order_opts}}<label><input type="radio" name="fonts[order]" value="{{value}}"{{#if checked}} checked{{/if}}><span>{{label}}</span></label>{{/each}}
           </div>
-          <div class="panel glass dz-pv-card" data-tilt="4">
+        </div>
+        <div class="fr-table">
+          <div class="fr-head lbl"><span>ROLE</span><span>EN 영문</span><span>JA 일문</span><span>KO 한글</span></div>
+          {{#each roles}}
+          <div class="fr-row" data-role="{{key}}">
+            <div class="fr-k"><b>{{label}}</b><code class="dz-var">{{var}}</code><span class="sub small">{{hint}}</span></div>
+            {{#each slots}}
+            <label class="field"><span>{{lang_label}}</span><select name="fonts[roles][{{role}}][{{lang}}]">{{#each options}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+            {{/each}}
+            <div class="fr-sample" aria-hidden="true">Aa Quick 가나다 漢字 あア 0123</div>
+          </div>
+          {{/each}}
+        </div>
+
+        <details class="fold">
+          <summary><i class="ph ph-books"></i> 폰트 라이브러리 <span class="lbl">LIBRARY · {{library_count}}</span></summary>
+          <div class="fold-body stack">
+            <p class="sub small"><i class="ph ph-folder-simple"></i> <code>assets/fonts/</code> 폴더에 woff2·woff·ttf·otf 파일을 올리면 여기에 자동으로 나타납니다. 하위 폴더에 <code>font.json</code>을 두면 이름·언어·분류를 지정할 수 있습니다.</p>
+            <div class="fl-grid">
+              {{#each library}}
+              <article class="fl-card">
+                <header class="split"><b>{{name}}</b><span class="tag">{{source}}</span></header>
+                <p class="fl-sample" style="font-family:'{{family}}'">다람쥐 헌 쳇바퀴 Quick Fox あいう 永</p>
+                <footer class="cluster lbl"><span>{{cat}}</span><span>{{langs}}</span>{{#if license}}<span title="{{license}}"><i class="ph ph-scales"></i> {{license}}</span>{{/if}}
+                  {{#if can_delete}}<button name="do" value="{{del}}" class="btn-send danger sq fl-del" title="연결 해제" data-reload><i class="ph ph-link-break"></i><span class="sr">연결 해제</span></button>{{/if}}
+                </footer>
+              </article>
+              {{/each}}
+            </div>
+          </div>
+        </details>
+
+        <details class="fold">
+          <summary><i class="ph ph-link"></i> URL로 폰트 연결 <span class="lbl">ADD WEB FONT</span></summary>
+          <div class="fold-body stack">
+            <p class="sub small">Google Fonts 같은 CSS 주소(<code>https://fonts.googleapis.com/css2?family=…</code>) 또는 폰트 파일 주소(<code>.woff2</code> 등)를 넣고, CSS에 적힌 글꼴 이름(font-family)을 그대로 적어 주세요.</p>
+            <div class="fields" style="--col:160px">
+              <label class="field"><span>표시 이름</span><input name="newfont[name]" placeholder="나눔명조"></label>
+              <label class="field"><span>글꼴 이름 (font-family)</span><input name="newfont[family]" placeholder="Nanum Myeongjo"></label>
+              <label class="field fl-url"><span>주소</span><input name="newfont[url]" placeholder="https://…"></label>
+              <label class="field"><span>분류</span><select name="newfont[cat]">{{#each font_cats}}<option value="{{value}}"{{#if checked}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+              <div class="field"><span>지원 언어</span><span class="cluster"><label class="check"><input type="checkbox" name="newfont[langs][]" value="en"> EN</label><label class="check"><input type="checkbox" name="newfont[langs][]" value="ja"> JA</label><label class="check"><input type="checkbox" name="newfont[langs][]" value="ko"> KO</label></span></div>
+            </div>
+            <div class="split"><span class="grow"></span><button name="do" value="font_add" class="btn-send" data-reload><i class="ph ph-plus"></i>연결</button></div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- D. 테마 -->
+    <section class="panel set-sec" id="d-theme">
+      <div class="panel-head"><span class="no">D</span> 테마 <span class="lbl">FULL SET · CLICK TO LOAD</span></div>
+      <div class="panel-body stack">
+        <p class="sub small set-note"><i class="ph ph-info"></i> 전체 테마는 기본 화면·컬러·폰트·메뉴·메인·애니메이션을 한 번에 바꿉니다. 불러온 뒤 아래 항목을 따로 바꿀 수 있고, 저장을 눌러야 사이트에 적용됩니다. 지금 설정은 아래 바에서 이름을 붙여 프리셋으로 저장하세요.</p>
+        <div class="th-grid">
+          {{#each themes}}
+          <div class="th-card{{#if mine}} mine{{/if}}">
+            <button type="button" class="th-load" data-design="{{json}}" title="{{name}} 불러오기">
+              <span class="dz-strip">{{#each swatches}}<i style="--c:{{this}}"></i>{{/each}}</span>
+              <b>{{name}}</b><span class="sub small">{{desc}}</span>
+            </button>
+            {{#if mine}}<button name="do" value="{{del}}" class="btn-send danger sq th-del" title="프리셋 삭제" data-reload data-confirm="이 프리셋을 삭제할까요?"><i class="ph ph-trash"></i><span class="sr">삭제</span></button>{{/if}}
+          </div>
+          {{/each}}
+        </div>
+      </div>
+    </section>
+
+    <section class="panel set-sec" id="d-theme-menu">
+      <div class="panel-head"><span class="no">D1</span> 메뉴 테마 <span class="lbl">NAVIGATION</span></div>
+      <div class="panel-body set-rows">
+        <div class="mn-demo" aria-hidden="true"><span class="mn-bar"><i></i><i></i><i></i></span><span class="mn-page"></span></div>
+        {{#each menu}}
+        <div class="set-row">
+          <div class="set-k"><b>{{label}}</b></div>
+          <div class="set-v seg" role="radiogroup" aria-label="메뉴 {{label}}">
+            {{#each options}}<label><input type="radio" name="theme[menu][{{key}}]" value="{{value}}"{{#if checked}} checked{{/if}}><span>{{label}}</span></label>{{/each}}
+          </div>
+        </div>
+        {{/each}}
+      </div>
+    </section>
+
+    <section class="panel set-sec" id="d-theme-main">
+      <div class="panel-head"><span class="no">D2</span> 메인 화면 테마 <span class="lbl">HOME LAYOUT</span></div>
+      <div class="panel-body set-rows">
+        {{#each main}}
+        <div class="set-row">
+          <div class="set-k"><b>{{label}}</b></div>
+          <div class="set-v seg" role="radiogroup" aria-label="{{label}}">
+            {{#each options}}<label><input type="radio" name="theme[main][{{key}}]" value="{{value}}"{{#if checked}} checked{{/if}}><span>{{label}}</span></label>{{/each}}
+          </div>
+        </div>
+        {{/each}}
+        <p class="sub small set-note"><i class="ph ph-hammer"></i> 원룸·그리드 메인 화면 편집기는 다음 단계에서 만듭니다. 지금은 선택만 저장됩니다.</p>
+      </div>
+    </section>
+
+    <section class="panel set-sec" id="d-theme-motion">
+      <div class="panel-head"><span class="no">D3</span> 애니메이션 테마 <span class="lbl">MOTION · HOVER TO TRY</span></div>
+      <div class="panel-body mo-grid">
+        {{#each motions}}
+        <label class="mo-card" style="{{style}}">
+          <input type="radio" name="theme[motion]" value="{{key}}"{{#if checked}} checked{{/if}}>
+          <span class="mo-top"><b>{{name}}</b><span class="mo-check"><i class="ph ph-check"></i></span></span>
+          <span class="sub small">{{desc}}</span>
+          <span class="mo-demo"><span class="btn pt">버튼</span><span class="mo-dot"></span></span>
+        </label>
+        {{/each}}
+      </div>
+    </section>
+  </div>
+
+  <!-- 미리보기 -->
+  <aside class="panel set-pv" id="dz-pv-panel" aria-label="미리보기">
+    <div class="panel-head"><span class="no">PV</span> 미리보기 <span class="lbl">LIVE</span>
+      <button type="button" class="ghost sq set-pv-x" data-pv-toggle title="미리보기 닫기"><i class="ph ph-x"></i><span class="sr">닫기</span></button></div>
+    <div class="dz-pv" id="dz-pv">
+      <div class="pv-shell">
+        <nav class="pv-menu il-wrap s"><b class="pv-logo">{{site.title}}</b><a class="il" href="#"><i class="ph ph-house"></i><span class="t">홈</span></a><a class="il" href="#"><i class="ph ph-note"></i><span class="t">게시판</span></a><a class="il" href="#"><i class="ph ph-chat-circle"></i><span class="t">채팅</span></a></nav>
+        <div class="pv-main">
+          <div class="pv-hero">
+            <span class="lbl">01 / SAMPLE · <b>PREVIEW</b></span>
+            <span class="display pv-title">INTER—<br>STELLAR</span>
+            <h3>제목 Heading 見出し</h3>
+            <p>본문입니다. The quick brown fox. 日本語のテキスト。漢字 1234</p>
+            <p class="sub small"><time>2026-10-10</time> · 서브 텍스트 · 조회 128</p>
+          </div>
+          <div class="panel glass pv-card">
             <div class="panel-head"><span class="no">!</span> MASTER CAUTION <span class="lbl">OP.LAYER</span></div>
             <div class="panel-body stack tight">
-              <span class="cluster"><span class="tag pt">POINT</span><span class="tag dz-pv-sub">SUB POINT</span><span class="tag">TAG</span></span>
-              <input placeholder="입력칸">
+              <span class="cluster"><span class="tag pt">POINT</span><span class="tag pv-sub">SUB</span><span class="tag">TAG</span></span>
+              <input placeholder="입력칸 Input">
               <span class="cluster"><button type="button" class="pt"><i class="ph ph-paper-plane-tilt"></i>전송</button><button type="button"><i class="ph ph-x"></i>취소</button></span>
             </div>
           </div>
@@ -65,12 +223,16 @@
           <div class="barcode"></div>
         </div>
       </div>
-    </section>
-  </div>
+    </div>
+  </aside>
 
-  <div class="split adm-actions dz-bar">
-    <button type="button" class="ghost" id="dz-reset" title="저장된 값으로 되돌리기"><i class="ph ph-arrow-counter-clockwise"></i>되돌리기</button>
-    <span class="grow lbl">관리자 화면은 항상 기본 색으로 보입니다. 바뀐 색은 사이트에만 적용됩니다.</span>
-    <button class="btn-send pt"><i class="ph ph-floppy-disk"></i>저장</button>
+  <!-- 따라오는 바: 프리셋 저장 · 리셋 · 저장 -->
+  <div class="set-bar">
+    <label class="set-bar-name"><span class="sr">프리셋 이름</span><i class="ph ph-bookmark-simple"></i><input name="preset_name" maxlength="30" placeholder="프리셋 이름"></label>
+    <button name="do" value="preset_save" class="btn-send" data-reload title="지금 설정을 이 이름으로 저장 (같은 이름이면 덮어씀)"><i class="ph ph-plus"></i>프리셋 저장</button>
+    <span class="grow"></span>
+    <button type="button" class="ghost set-pv-btn" data-pv-toggle title="미리보기"><i class="ph ph-eye"></i><span class="sr">미리보기</span></button>
+    <button type="button" class="ghost" id="dz-reset" title="마지막으로 저장한 상태로 되돌리기"><i class="ph ph-arrow-counter-clockwise"></i>리셋</button>
+    <button name="do" value="save" class="btn-send pt" data-main><i class="ph ph-floppy-disk"></i>저장</button>
   </div>
 </form>

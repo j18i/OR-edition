@@ -50,6 +50,8 @@ function common_ctx(): array
         'csrf' => $u ? csrf_token() : '',
         'flash' => flash_take(),
         'assets' => head_assets(true),
+        // 스킨에서 <body class="menu-{{theme.menu.pos}} …"> 처럼 사용
+        'theme' => design_theme_ctx(),
     ];
 }
 

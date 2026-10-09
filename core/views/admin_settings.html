@@ -1,19 +1,43 @@
-<form method="post" action="{{action}}" class="stack" data-send>
+<form method="post" action="{{action}}" class="set no-pv" data-send>
   <input type="hidden" name="csrf" value="{{csrf}}">
-  <section class="panel reveal">
-    <div class="panel-head"><span class="no">A</span> 기본 <span class="lbl">GENERAL</span></div>
-    <div class="panel-body fields" style="--col:180px">
-      <label class="field"><span>사이트 이름</span><input name="site_title" value="{{site_title}}" required></label>
-      <label class="field"><span>스킨</span><select name="skin">{{#each skins}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
-      <label class="field"><span>가입 시 등급</span><select name="default_level">{{#each default_levels}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
-      <div class="field"><span>회원가입</span><label class="check"><input type="checkbox" name="registration_open"{{#if registration_open}} checked{{/if}}> 가입 받기</label></div>
-    </div>
-  </section>
-  <details class="fold reveal" style="--i:1">
-    <summary><span class="no tag ink">B</span> 등급 이름 <span class="lbl">LEVEL NAMES · 0–10</span></summary>
-    <div class="fold-body fields" style="--col:120px">
-      {{#each level_names}}<label class="field"><span>LV.{{level}}</span><input name="level_names[]" value="{{name}}" maxlength="20"></label>{{/each}}
-    </div>
-  </details>
-  <div class="split adm-actions"><span class="grow"></span><button class="btn-send pt"><i class="ph ph-floppy-disk"></i>저장</button></div>
+  <nav class="set-toc" aria-label="설정 목차">
+    <span class="lbl set-toc-h">INDEX</span>
+    <a href="#s-general" class="il"><i class="ph ph-globe-simple"></i><span class="t"><b>A</b> 기본</span></a>
+    <a href="#s-join" class="il"><i class="ph ph-user-plus"></i><span class="t"><b>B</b> 회원가입</span></a>
+    <a href="#s-levels" class="il"><i class="ph ph-ranking"></i><span class="t"><b>C</b> 등급 이름</span></a>
+  </nav>
+  <div class="set-body">
+    <section class="panel set-sec" id="s-general">
+      <div class="panel-head"><span class="no">A</span> 기본 <span class="lbl">GENERAL</span></div>
+      <div class="panel-body set-rows">
+        <div class="set-row"><div class="set-k"><b>사이트 이름</b><span class="sub small">브라우저 탭·로고 자리에 나옴</span></div>
+          <div class="set-v"><input name="site_title" value="{{site_title}}" required aria-label="사이트 이름"></div></div>
+        <div class="set-row"><div class="set-k"><b>스킨</b><span class="sub small">skins/ 폴더 안의 스킨</span></div>
+          <div class="set-v"><select name="skin" aria-label="스킨">{{#each skins}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></div></div>
+      </div>
+    </section>
+    <section class="panel set-sec" id="s-join">
+      <div class="panel-head"><span class="no">B</span> 회원가입 <span class="lbl">SIGN UP</span></div>
+      <div class="panel-body set-rows">
+        <div class="set-row"><div class="set-k"><b>가입 받기</b><span class="sub small">끄면 가입 링크가 사라짐</span></div>
+          <div class="set-v"><label class="check"><input type="checkbox" name="registration_open"{{#if registration_open}} checked{{/if}}> 회원가입을 받습니다</label></div></div>
+        <div class="set-row"><div class="set-k"><b>가입 시 등급</b><span class="sub small">새 회원이 처음 받는 등급</span></div>
+          <div class="set-v"><select name="default_level" aria-label="가입 시 등급">{{#each default_levels}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></div></div>
+      </div>
+    </section>
+    <section class="panel set-sec" id="s-levels">
+      <div class="panel-head"><span class="no">C</span> 등급 이름 <span class="lbl">LEVEL NAMES · 0–10</span></div>
+      <div class="panel-body stack">
+        <p class="sub small set-note"><i class="ph ph-info"></i> 0 = 손님(비회원), 10 = 관리자. 비워 두면 기본 이름(Guest, Lv.1 ~ Lv.10)이 쓰입니다.</p>
+        <div class="fields" style="--col:110px">
+          {{#each level_names}}<label class="field"><span>LV.{{level}}</span><input name="level_names[]" value="{{name}}" maxlength="20"></label>{{/each}}
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="set-bar">
+    <span class="grow lbl">SETTINGS · 저장해야 적용됩니다</span>
+    <button type="reset" class="ghost"><i class="ph ph-arrow-counter-clockwise"></i>리셋</button>
+    <button class="btn-send pt" data-main><i class="ph ph-floppy-disk"></i>저장</button>
+  </div>
 </form>

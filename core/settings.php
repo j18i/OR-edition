@@ -28,7 +28,7 @@ function setting_set(string $k, string $v): void
 /** 등급 이름 0~10. 0=손님, 10=관리자 */
 function level_names(): array
 {
-    $def = ['손님', '새싹', '멤버', '단골', '친구', '절친', '6등급', '7등급', '8등급', '부관리자', '관리자'];
+    $def = ['Guest', 'Lv.1', 'Lv.2', 'Lv.3', 'Lv.4', 'Lv.5', 'Lv.6', 'Lv.7', 'Lv.8', 'Lv.9', 'Lv.10'];
     $n = json_decode((string)setting('level_names', ''), true);
     if (!is_array($n)) return $def;
     $out = [];

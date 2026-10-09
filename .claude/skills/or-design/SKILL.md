@@ -25,13 +25,27 @@ description: OR-edition 홈페이지 엔진의 디자인 지침. 스킨·관리�
 | `--text-op` | 불투명 텍스트 | 1px 선·옅은 면·hover 배경 |
 | `--ani` | 애니메이션 시간 | 모든 transition/animation 기준 |
 
-파생 변수 (ui.css): `--line`(=text-op) · `--on-point`(포인트 면 위 글자 = base) · `--ani-fast`(×0.5) · `--ani-slow`(×2) · `--ease` · `--ease-back`
+파생 변수 (ui.css): `--line`(=text-op) · `--on-point`(포인트 면 위 글자 = base) · `--ani-fast`(×0.5) · `--ani-slow`(×2)
+
+**기본 화면 변수** (관리자 > 디자인 > 기본 화면): `--fs-base`(기본 글자 px) · `--u`(1rem 또는 1em, 모든 글자 크기의 단위) · `--lh` · `--ls` · `--fw` · `--wrap`(내용 최대 폭) · `--r-max`(둥글기 최대) · `--bw`(선 두께) · `--select`
+→ 테두리는 `var(--bw) solid var(--line)`, 내용 폭은 `max-width:var(--wrap)`, 글자 크기는 `--fs*` 토큰만 쓴다(px 직접 금지, 디스플레이용 큰 숫자 제외).
+
+**애니메이션 테마 변수** (BOUNCE / SMOOTH / RETRO / SIMPLE / STILL 이 값을 바꿈):
+`--ease` · `--ease-back` · `--lift`(hover 시 떠오름) · `--press`(누를 때 크기) · `--hover-shadow` · `--rise`(나타날 때 이동) · `--grow`(나타날 때 시작 크기)
+→ 새 컴포넌트의 hover/active/등장 효과는 **반드시 이 변수로** 만든다. 그래야 테마를 바꿨을 때 함께 바뀐다.
+   예) `transform:translateY(var(--lift))`, `box-shadow:var(--hover-shadow)`, `transition:transform var(--ani) var(--ease)`
+
+**폰트 역할 변수**: `--f-sans`(본문) · `--f-head`(h3 이하) · `--f-display`(h1·h2·.display) · `--f-mono`(라벨·숫자)
+역할마다 영문/일문/한글 폰트가 글자 범위로 나뉘어 들어가 있으므로(core/fonts.php), 스킨에서 `font-family`에 폰트 이름을 직접 쓰지 않는다.
+
+**스킨에서 쓸 수 있는 테마 값**: `{{theme.menu.pos}}`(top/bottom/left/right) · `{{theme.menu.mode}}`(attach/float) · `{{theme.menu.style}}`(bar/tab/dock/index) · `{{theme.main.type}}`(oneroom/grid) · `{{theme.main.room_menu}}` · `{{theme.motion}}`
+→ 기본 스킨처럼 `<body class="menu-{{theme.menu.pos}} menu-{{theme.menu.mode}} menu-{{theme.menu.style}}">`로 받아 CSS로 배치한다.
 - 색을 섞어야 하면 `color-mix(in srgb, var(--text) 35%, transparent)`처럼 토큰끼리만 섞는다.
 - 예외는 위험 표시 빨강(`#D7261E`) 하나뿐이다. (삭제·오류)
 - 관리자 화면은 사이트 색을 따르지 않고 항상 기본값을 쓴다. 사이트 색은 스킨에만 적용된다.
 
 ## 2. 크기 규칙 (지킬 것)
-- **패딩은 최대 8px** (`--s1`2 · `--s2`4 · `--s3`6 · `--s4`8). 여백이 더 필요하면 패딩 대신 `gap`과 선으로 구획한다.
+- **패딩은 최대 8px** (`--s1`2 · `--s2`4 · `--s3`6 · `--s4`8). 여백이 더 필요하면 패딩 대신 `gap`·`margin`과 선으로 구획한다. (예외: `select`의 화살표 자리)
 - **글자는 최소 10px**, 기본 본문은 **최대 13px** (`--fs-xs`10 · `--fs-s`11 · `--fs-m`12 · `--fs`13).
   강조 텍스트(제목·숫자·디스플레이)는 더 커도 된다: `--fs-h3`16 · `--fs-h2`22 · `--fs-h1`34 · `--fs-hero`64.
 - **둥글기는 최대 8px** (`--r1`2 · `--r2`4 · `--r3`8). 예외는 전송 버튼이 동그라미로 줄어드는 순간뿐이다.

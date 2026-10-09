@@ -17,22 +17,42 @@
   --text-op:#0A0A0A1A;   /* 불투명 텍스트: 선·옅은 면 */
   --ani:240ms;           /* 기본 애니메이션 시간 */
 
+  /* 기본 화면 (관리자 > 디자인 > 기본 화면) */
+  --fs-base:13px;        /* 기본 글자 크기 */
+  --u:1rem;              /* 크기 기준: 1rem(전체 고정) 또는 1em(부모 따라) */
+  --lh:1.55; --ls:0em; --fw:400;
+  --wrap:1080px;         /* 내용 최대 폭 */
+  --r-max:4px;           /* 둥글기 최대 (≤ 8px) */
+  --bw:1px;              /* 선 두께 */
+  --select:var(--point);
+
+  /* 애니메이션 테마 (BOUNCE / SMOOTH / RETRO / SIMPLE / STILL) */
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --ease-back:cubic-bezier(.3,1.6,.5,1);
+  --lift:-1px;           /* hover 때 떠오르는 거리 */
+  --press:.97;           /* 누를 때 크기 */
+  --hover-shadow:0 2px 0 var(--text);
+  --rise:8px;            /* 나타날 때 올라오는 거리 */
+  --grow:1;              /* 나타날 때 시작 크기 */
+
   /* 파생 값 (직접 바꾸지 말고 위 값을 바꿀 것) */
   --line:var(--text-op);
   --on-point:var(--base);
   --ani-fast:calc(var(--ani) * .5);
   --ani-slow:calc(var(--ani) * 2);
-  --ease:cubic-bezier(.2,.8,.2,1);
-  --ease-back:cubic-bezier(.3,1.6,.5,1);
 
   /* 간격 — 4의 배수, 패딩은 8px까지 */
   --s1:2px; --s2:4px; --s3:6px; --s4:8px;
   /* 둥글기 — 최대 8px */
-  --r1:2px; --r2:4px; --r3:8px;
-  /* 글자 — 기본 13px, 최소 10px */
-  --fs-xs:10px; --fs-s:11px; --fs-m:12px; --fs:13px;
-  --fs-h3:16px; --fs-h2:22px; --fs-h1:34px; --fs-hero:64px;
+  --r1:min(2px,var(--r-max)); --r2:min(4px,var(--r-max)); --r3:var(--r-max);
+  /* 글자 — 기본 크기에 비례, 최소 10px */
+  --fs:var(--u);
+  --fs-m:max(10px,calc(var(--u) * .923));
+  --fs-s:max(10px,calc(var(--u) * .846));
+  --fs-xs:max(10px,calc(var(--u) * .77));
+  --fs-h3:calc(var(--u) * 1.23); --fs-h2:calc(var(--u) * 1.7); --fs-h1:calc(var(--u) * 2.6); --fs-hero:calc(var(--u) * 4.9);
   --f-sans:"Pretendard Variable",Pretendard,system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-head:var(--f-sans);
   --f-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Consolas,monospace;
   --f-display:Anton,"Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;
   /* 조작 요소 높이 */
@@ -42,14 +62,14 @@
 
 /* ---------- 02. 기본 ---------- */
 *,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
-body{margin:0;background:var(--base-sub);color:var(--text);font:400 var(--fs)/1.55 var(--f-sans);
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;font-size:var(--fs-base)}
+body{margin:0;background:var(--base-sub);color:var(--text);font:var(--fw) var(--fs)/var(--lh) var(--f-sans);letter-spacing:var(--ls);
   font-feature-settings:"tnum" 1;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:anywhere}
-::selection{background:var(--point);color:var(--on-point)}
+::selection{background:var(--select);color:var(--on-point)}
 a{color:inherit;text-decoration-thickness:1px;text-underline-offset:2px;transition:color var(--ani-fast),background var(--ani-fast)}
 a:hover{color:var(--point)}
 img,svg,video{max-width:100%;height:auto;display:block}
-:focus-visible{outline:1px solid var(--point);outline-offset:2px}
+:focus-visible{outline:var(--bw) solid var(--point);outline-offset:2px}
 [hidden]{display:none!important}
 .sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
@@ -57,13 +77,14 @@ img,svg,video{max-width:100%;height:auto;display:block}
 h1,h2,h3,h4,h5,h6{margin:0;line-height:1.1;font-weight:700}
 h1{font:800 var(--fs-h1)/1 var(--f-display);font-synthesis:none;letter-spacing:-.01em;text-transform:uppercase}
 h2{font:800 var(--fs-h2)/1.05 var(--f-display);font-synthesis:none;text-transform:uppercase}
+h3,h4,h5,h6{font-family:var(--f-head)}
 h3{font-size:var(--fs-h3)}
 h4,h5,h6{font-size:var(--fs)}
 p{margin:0 0 var(--s4)}
 small,.small{font-size:var(--fs-s)}
-.mono,code,kbd,samp,time,.num{font-family:var(--f-mono);font-size:.92em;letter-spacing:-.01em}
+.mono,code,kbd,samp,time,.num{font-family:var(--f-mono);font-size:max(10px,.92em);letter-spacing:-.01em}
 code{background:var(--text-op);padding:0 var(--s2);border-radius:var(--r1)}
-kbd{border:1px solid var(--line);border-bottom-width:2px;padding:0 var(--s2);border-radius:var(--r1);font-size:var(--fs-xs)}
+kbd{border:var(--bw) solid var(--line);border-bottom-width:2px;padding:0 var(--s2);border-radius:var(--r1);font-size:var(--fs-xs)}
 mark{background:var(--point-sub);color:var(--text);padding:0 var(--s1)}
 abbr[title]{text-decoration:underline dotted}
 hr{border:0;height:9px;margin:var(--s4) 0;background:
@@ -91,10 +112,10 @@ dd{margin:0}
 @media (max-width:720px){.grid-12>*{grid-column:1/-1!important}}
 
 /* 패널: 면 + 1px 선. 머리줄에 번호·코드·제목·도구 */
-.panel{background:var(--base);border:1px solid var(--line);border-radius:var(--r2);position:relative;min-width:0}
+.panel{background:var(--base);border:var(--bw) solid var(--line);border-radius:var(--r2);position:relative;min-width:0}
 .panel>.panel-body{padding:var(--s4)}
 .panel-head{display:flex;align-items:center;gap:var(--s3);min-height:26px;padding:var(--s2) var(--s4);
-  border-bottom:1px solid var(--line);font:600 var(--fs-m)/1.2 var(--f-sans)}
+  border-bottom:var(--bw) solid var(--line);font:600 var(--fs-m)/1.2 var(--f-sans)}
 .panel-head .lbl{margin-left:auto}
 .panel-head .no{font:700 var(--fs-xs) var(--f-mono);background:var(--text);color:var(--base);padding:1px var(--s2);border-radius:var(--r1)}
 .panel.ink{background:var(--text);color:var(--base);--line:color-mix(in srgb,var(--base) 18%,transparent)}
@@ -129,14 +150,14 @@ dd{margin:0}
 .btn,button,input[type=submit],input[type=button]{
   --bg:var(--base);--fg:var(--text);--bd:var(--line);
   display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);height:var(--h-ctl);min-width:var(--h-ctl);
-  padding:0 var(--s4);border:1px solid var(--bd);border-radius:var(--r2);background:var(--bg);color:var(--fg);
+  padding:0 var(--s4);border:var(--bw) solid var(--bd);border-radius:var(--r2);background:var(--bg);color:var(--fg);
   font:600 var(--fs-m)/1 var(--f-sans);cursor:pointer;text-decoration:none;white-space:nowrap;user-select:none;position:relative;
   transition:background var(--ani-fast) var(--ease),color var(--ani-fast) var(--ease),border-color var(--ani-fast),
     transform var(--ani-fast) var(--ease),box-shadow var(--ani-fast) var(--ease)}
-.btn:hover,button:hover{--bd:var(--text);color:var(--fg);transform:translateY(-1px);box-shadow:0 2px 0 var(--text)}
-.btn:active,button:active{transform:translateY(1px) scale(.97);box-shadow:none;transition-duration:60ms}
+.btn:hover,button:hover{--bd:var(--text);color:var(--fg);transform:translateY(var(--lift));box-shadow:var(--hover-shadow)}
+.btn:active,button:active{transform:translateY(1px) scale(var(--press));box-shadow:none;transition-duration:60ms}
 .btn.pt,button.pt{--bg:var(--point);--fg:var(--on-point);--bd:var(--point)}
-.btn.pt:hover,button.pt:hover{box-shadow:0 2px 0 var(--text),0 0 0 1px var(--point) inset}
+.btn.pt:hover,button.pt:hover{box-shadow:var(--hover-shadow),0 0 0 1px var(--point) inset}
 .btn.ghost,button.ghost{--bg:transparent;--bd:transparent}
 .btn.ghost:hover,button.ghost:hover{--bg:var(--text-op);box-shadow:none}
 .btn.danger,button.danger{--fg:#D7261E;--bd:color-mix(in srgb,#D7261E 40%,transparent)}
@@ -161,7 +182,7 @@ dd{margin:0}
 
 /* ---------- 08. 입력 ---------- */
 input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=submit]):not([type=button]):not([type=color]),select,textarea{
-  width:100%;min-width:0;height:var(--h-ctl);padding:0 var(--s3);border:1px solid var(--line);border-radius:var(--r2);
+  width:100%;min-width:0;height:var(--h-ctl);padding:0 var(--s3);border:var(--bw) solid var(--line);border-radius:var(--r2);
   background:var(--base);color:var(--text);font:400 var(--fs)/1 var(--f-sans);
   transition:border-color var(--ani-fast),box-shadow var(--ani-fast),background var(--ani-fast)}
 textarea{height:auto;min-height:120px;padding:var(--s3);line-height:1.6;resize:vertical}
@@ -179,7 +200,7 @@ select{appearance:none;padding-right:22px;background-image:linear-gradient(45deg
 .fields{display:grid;gap:var(--s4);grid-template-columns:repeat(auto-fill,minmax(var(--col,140px),1fr))}
 
 /* ---------- 09. 접기/펼치기 ---------- */
-details.fold{border:1px solid var(--line);border-radius:var(--r2);background:var(--base)}
+details.fold{border:var(--bw) solid var(--line);border-radius:var(--r2);background:var(--base)}
 details.fold>summary{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);cursor:pointer;list-style:none;
   font-weight:600;user-select:none;transition:background var(--ani-fast)}
 details.fold>summary::-webkit-details-marker{display:none}
@@ -187,31 +208,31 @@ details.fold>summary::after{content:"";width:6px;height:6px;margin-left:auto;bor
   transform:rotate(45deg) translateY(-2px);transition:transform var(--ani) var(--ease)}
 details.fold[open]>summary::after{transform:rotate(225deg) translateY(-2px)}
 details.fold>summary:hover{background:var(--text-op)}
-details.fold>.fold-body{padding:var(--s4);border-top:1px solid var(--line);overflow:hidden}
+details.fold>.fold-body{padding:var(--s4);border-top:var(--bw) solid var(--line);overflow:hidden}
 
 /* ---------- 10. 표 ---------- */
 .tbl{width:100%;border-collapse:collapse;background:var(--base);font-size:var(--fs-m)}
 .tbl th{font:500 var(--fs-xs)/1.4 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--text-sub);text-align:left;
-  padding:var(--s2) var(--s3);border-bottom:1px solid var(--text);white-space:nowrap}
-.tbl td{padding:var(--s2) var(--s3);border-bottom:1px solid var(--line);vertical-align:middle}
+  padding:var(--s2) var(--s3);border-bottom:var(--bw) solid var(--text);white-space:nowrap}
+.tbl td{padding:var(--s2) var(--s3);border-bottom:var(--bw) solid var(--line);vertical-align:middle}
 .tbl tbody tr{transition:background var(--ani-fast)}
 .tbl tbody tr:hover{background:var(--text-op)}
 .tbl .num,.tbl time{color:var(--text-sub)}
 @media (max-width:640px){
   .tbl.stack-sm thead{display:none}
   .tbl.stack-sm,.tbl.stack-sm tbody,.tbl.stack-sm tr,.tbl.stack-sm td{display:block;width:100%}
-  .tbl.stack-sm tr{display:grid;grid-template-columns:1fr 1fr;gap:var(--s1) var(--s4);padding:var(--s3) var(--s2);border-bottom:1px solid var(--line)}
+  .tbl.stack-sm tr{display:grid;grid-template-columns:1fr 1fr;gap:var(--s1) var(--s4);padding:var(--s3) var(--s2);border-bottom:var(--bw) solid var(--line)}
   .tbl.stack-sm td{border:0;padding:0}
   .tbl.stack-sm td[data-label]::before{content:attr(data-label);display:block;font:500 var(--fs-xs)/1.4 var(--f-mono);letter-spacing:.06em;color:var(--text-sub)}
   .tbl.stack-sm td.full{grid-column:1/-1}
 }
 
 /* ---------- 11. 태그 · 알림 ---------- */
-.tag{display:inline-flex;align-items:center;gap:var(--s1);height:18px;padding:0 var(--s2);border:1px solid var(--line);border-radius:var(--r1);
+.tag{display:inline-flex;align-items:center;gap:var(--s1);height:18px;padding:0 var(--s2);border:var(--bw) solid var(--line);border-radius:var(--r1);
   font:600 var(--fs-xs)/1 var(--f-mono);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
 .tag.pt{background:var(--point);color:var(--on-point);border-color:var(--point)}
 .tag.ink{background:var(--text);color:var(--base);border-color:var(--text)}
-.flash{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);border:1px solid var(--text);border-left-width:4px;
+.flash{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);border:var(--bw) solid var(--text);border-left-width:4px;
   background:var(--base);border-radius:var(--r2);font-weight:500;animation:ui-in var(--ani-slow) var(--ease) both}
 .toasts{position:fixed;right:8px;bottom:8px;z-index:100;display:flex;flex-direction:column;gap:var(--s2);pointer-events:none;max-width:calc(100vw - 16px)}
 .toast{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);background:var(--text);color:var(--base);border-radius:var(--r2);
@@ -227,6 +248,6 @@ details.fold>.fold-body{padding:var(--s4);border-top:1px solid var(--line);overf
 @keyframes ui-shake{20%,60%{transform:translateX(-3px)}40%,80%{transform:translateX(3px)}}
 @keyframes ui-scan{from{transform:translateY(-100%)}to{transform:translateY(100%)}}
 /* 화면에 들어오면 나타남 (ui.js 가 .in 을 붙임). 순서는 style="--i:2" 로 */
-.js .reveal{opacity:0;transform:translateY(8px);transition:opacity var(--ani-slow) var(--ease),transform var(--ani-slow) var(--ease);transition-delay:calc(var(--i,0) * 40ms)}
+.js .reveal{opacity:0;transform:translateY(var(--rise)) scale(var(--grow));transition:opacity var(--ani-slow) var(--ease),transform var(--ani-slow) var(--ease);transition-delay:calc(var(--i,0) * 40ms)}
 .js .reveal.in{opacity:1;transform:none}
 [data-parallax],[data-tilt]{will-change:transform}

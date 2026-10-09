@@ -61,9 +61,11 @@
 
   document.addEventListener('submit', function (e) {
     var form = e.target;
-    if (form.dataset.confirm && !window.confirm(form.dataset.confirm)) { e.preventDefault(); return; }
     var sub = e.submitter && e.submitter.form === form ? e.submitter : null;
-    var btn = sub && sub.classList.contains('btn-send') ? sub : form.querySelector('.btn-send');
+    var ask = (sub && sub.dataset.confirm) || form.dataset.confirm;
+    if (ask && !window.confirm(ask)) { e.preventDefault(); return; }
+    // Enter 로 보낸 경우 등: 대표 버튼(data-main)을 움직임
+    var btn = sub && sub.classList.contains('btn-send') ? sub : (form.querySelector('.btn-send[data-main]') || form.querySelector('.btn-send'));
     if (!btn) return;
     prepSend(btn);
     if (btn.dataset.state) { e.preventDefault(); return; }
@@ -104,7 +106,7 @@
     var h = body.scrollHeight;
     var a = body.animate(
       opening ? [{ height: '0px', opacity: 0 }, { height: h + 'px', opacity: 1 }] : [{ height: h + 'px', opacity: 1 }, { height: '0px', opacity: 0 }],
-      { duration: ms(), easing: 'cubic-bezier(.2,.8,.2,1)' }
+      { duration: ms(), easing: getComputedStyle(root).getPropertyValue('--ease').trim() || 'ease' }
     );
     a.onfinish = function () { if (!opening) d.open = false; delete d.dataset.busy; };
   });

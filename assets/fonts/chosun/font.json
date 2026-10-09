@@ -1,0 +1,9 @@
+{
+  "license": "조선일보 전용서체 — 개인·기업 무료 사용, 파일의 수정·복제·재배포·판매 금지. 이 사이트에서만 사용하고 엔진 배포판에는 넣지 않음.",
+  "fonts": [
+    {"id": "chosun-km", "name": "조선굵은명조", "family": "Chosun Km", "file": "ChosunKm.woff", "langs": ["ko", "en"], "cat": "serif"},
+    {"id": "chosun-nm", "name": "조선일보명조", "family": "Chosunilbo Myungjo", "file": "Chosunilbo_myungjo.woff", "langs": ["ko", "en"], "cat": "serif"},
+    {"id": "chosun-sm", "name": "조선신명조", "family": "Chosun Sm", "file": "ChosunSm.woff", "langs": ["ko", "en"], "cat": "serif"},
+    {"id": "chosun-gu", "name": "조선굴림체", "family": "Chosun Gu", "file": "ChosunGu.woff", "langs": ["ko", "en"], "cat": "sans"}
+  ]
+}

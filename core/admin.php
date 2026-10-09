@@ -228,32 +228,177 @@ function admin_post_settings(): string
 
 // ---------- 디자인 ----------
 
+/** 라디오 묶음용 옵션 */
+function choice_opts(array $opts, string $cur): array
+{
+    $out = [];
+    foreach ($opts as $v => $label) $out[] = ['value' => (string)$v, 'label' => $label, 'checked' => (string)$v === $cur];
+    return $out;
+}
+
 function admin_ctx_design(): array
 {
     $d = design_get();
+    $lib = font_library();
+
+    $base = [];
+    foreach (DESIGN_BASE as $k => [$label, $hint, $type, $opt, , $unit]) {
+        $row = ['key' => $k, 'label' => $label, 'hint' => $hint, 'unit' => $unit, 'value' => (string)$d['base'][$k], 'is_range' => $type === 'range'];
+        if ($type === 'range') $row += ['min' => $opt[0], 'max' => $opt[1], 'step' => $opt[2]];
+        else $row['options'] = choice_opts($opt, (string)$d['base'][$k]);
+        $base[] = $row;
+    }
+
     $colors = [];
     $n = 0;
     foreach (DESIGN_COLORS as $k => [$label, $hint]) {
         $colors[] = ['key' => $k, 'label' => $label, 'hint' => $hint, 'value' => $d['colors'][$k], 'no' => sprintf('%02d', ++$n)];
     }
-    $presets = [];
-    foreach (DESIGN_PRESETS as $id => [$name, $c]) {
-        $presets[] = ['id' => $id, 'name' => $name, 'json' => json_encode($c), 'swatches' => array_values($c),
-                      'active' => $c === $d['colors']];
+    $palettes = [];
+    foreach (DESIGN_PALETTES as $id => [$name, $c]) {
+        $palettes[] = ['name' => $name, 'json' => json_encode($c), 'swatches' => array_values($c)];
     }
-    return ['colors' => $colors, 'presets' => $presets, 'ani' => $d['ani'], 'ani_max' => DESIGN_ANI_MAX];
+
+    // 폰트 선택지: 출처 → 이름 순
+    $srcLabel = ['bundle' => '내장', 'folder' => '폴더', 'url' => 'URL'];
+    $sorted = $lib;
+    uasort($sorted, fn($a, $b) => [array_search($a['source'], array_keys($srcLabel)), $a['name']] <=> [array_search($b['source'], array_keys($srcLabel)), $b['name']]);
+    $roles = [];
+    foreach (FONT_ROLES as $r => [$label, $var, $hint]) {
+        $slots = [];
+        foreach (FONT_LANGS as $l => $ll) {
+            $cur = $d['fonts']['roles'][$r][$l];
+            $opts = [['value' => '', 'label' => '— 비움 (다른 언어 폰트 사용)', 'selected' => $cur === '']];
+            foreach ($sorted as $id => $f) {
+                $mark = in_array($l, $f['langs'], true) ? '' : ' (글자 없음 주의)';
+                $opts[] = ['value' => $id, 'label' => "[{$srcLabel[$f['source']]}] {$f['name']}$mark", 'selected' => $id === $cur];
+            }
+            $slots[] = ['lang' => $l, 'lang_label' => $ll, 'role' => $r, 'options' => $opts];
+        }
+        $roles[] = ['key' => $r, 'label' => $label, 'var' => $var, 'hint' => $hint, 'slots' => $slots];
+    }
+    $library = [];
+    foreach ($sorted as $id => $f) {
+        $library[] = [
+            'id' => $id, 'name' => $f['name'], 'family' => $f['family'], 'source' => $srcLabel[$f['source']],
+            'langs' => strtoupper(implode(' · ', $f['langs'])), 'cat' => FONT_CATS[$f['cat']] ?? '기타',
+            'license' => $f['license'], 'can_delete' => $f['source'] === 'url', 'del' => 'font_del:' . substr($id, 4),
+        ];
+    }
+
+    $themes = [];
+    foreach (design_themes() as $id => [$name, $desc, $data]) {
+        $themes[] = ['name' => $name, 'desc' => $desc, 'json' => json_encode($data), 'swatches' => array_values($data['colors']), 'mine' => false];
+    }
+    foreach (design_presets() as $p) {
+        $themes[] = ['name' => $p['name'], 'desc' => '내 프리셋', 'json' => json_encode($p['data']), 'swatches' => array_values($p['data']['colors']),
+                     'mine' => true, 'del' => 'preset_del:' . $p['id']];
+    }
+
+    $menu = [];
+    foreach (DESIGN_MENU as $k => [$label, $opt]) $menu[] = ['key' => $k, 'label' => $label, 'options' => choice_opts($opt, $d['theme']['menu'][$k])];
+    $main = [];
+    foreach (DESIGN_MAIN as $k => [$label, $opt]) $main[] = ['key' => $k, 'label' => $label, 'options' => choice_opts($opt, $d['theme']['main'][$k])];
+    $motions = [];
+    foreach (DESIGN_MOTIONS as $k => [$name, $desc, $vars]) {
+        $style = '';
+        foreach ($vars as $vk => $vv) if ($vk !== 'ani-k') $style .= "--$vk:$vv;";
+        $motions[] = ['key' => $k, 'name' => $name, 'desc' => $desc, 'style' => $style, 'checked' => $k === $d['theme']['motion']];
+    }
+
+    $fam = [];
+    foreach ($lib as $id => $f) $fam[$id] = $f['family'];
+    $mv = [];
+    foreach (DESIGN_MOTIONS as $k => [, , $vars]) $mv[$k] = $vars;
+    [$links, $faces] = font_preview_assets();
+    $extra = '';
+    foreach ($links as $l) $extra .= '<link rel="stylesheet" href="' . h($l) . '">' . "\n";
+    foreach (['light', 'bold', 'fill'] as $w) $extra .= '<link rel="stylesheet" href="' . h(asset_url("assets/vendor/phosphor/$w/style.css")) . '">' . "\n";
+    if ($faces !== '') $extra .= "<style>$faces</style>\n";
+
+    return [
+        'base_rows' => $base, 'colors' => $colors, 'palettes' => $palettes, 'ani' => $d['ani'], 'ani_max' => DESIGN_ANI_MAX,
+        'order_opts' => choice_opts(['en-ja-ko' => '영문 → 일문 → 한글', 'en-ko-ja' => '영문 → 한글 → 일문'], $d['fonts']['order']),
+        'roles' => $roles, 'library' => $library, 'library_count' => count($library),
+        'font_cats' => choice_opts(FONT_CATS, 'etc'),
+        'themes' => $themes, 'menu' => $menu, 'main' => $main, 'motions' => $motions,
+        'js_current' => json_encode($d), 'js_fonts' => json_encode($fam), 'js_motions' => json_encode($mv),
+        'extra_head' => new Html($extra),
+        'preset_max' => DESIGN_PRESET_MAX,
+    ];
+}
+
+/** 폼 값 → 디자인 배열 */
+function design_from_post(bool $strict): array
+{
+    $p = fn($k) => isset($_POST[$k]) && is_array($_POST[$k]) ? $_POST[$k] : [];
+    return design_normalize([
+        'colors' => $p('colors'), 'ani' => $_POST['ani'] ?? null, 'base' => $p('base'),
+        'fonts' => $p('fonts'), 'theme' => $p('theme'),
+    ], $strict);
 }
 
 function admin_post_design(): string
 {
-    $in = $_POST['c'] ?? [];
-    $colors = [];
-    foreach (DESIGN_COLORS as $k => [$label]) {
-        $v = is_array($in) && isset($in[$k]) && is_string($in[$k]) ? design_hex($in[$k]) : null;
-        if (!$v) throw new FormError("$label 색이 올바르지 않습니다. (#RRGGBBAA)");
-        $colors[$k] = $v;
+    $do = input('do', 'save');
+
+    if ($do === 'save') {
+        setting_set('design', json_encode(design_from_post(true)));
+        return '디자인을 저장했습니다.';
     }
-    $ani = post_int('ani', 0, DESIGN_ANI_MAX, DESIGN_ANI_DEFAULT);
-    setting_set('design', json_encode(['colors' => $colors, 'ani' => $ani]));
-    return '디자인을 저장했습니다.';
+
+    if ($do === 'preset_save') {
+        $name = input('preset_name');
+        if ($name === '' || mb_strlen($name) > 30) throw new FormError('프리셋 이름을 1~30자로 적어 주세요.');
+        $list = design_presets();
+        $data = design_from_post(true);
+        $found = false;
+        foreach ($list as &$p) {
+            if ($p['name'] === $name) { $p['data'] = $data; $found = true; }
+        }
+        unset($p);
+        if (!$found) {
+            if (count($list) >= DESIGN_PRESET_MAX) throw new FormError('프리셋은 ' . DESIGN_PRESET_MAX . '개까지 저장할 수 있습니다.');
+            $list[] = ['id' => bin2hex(random_bytes(4)), 'name' => $name, 'data' => $data];
+        }
+        setting_set('design_presets', json_encode($list, JSON_UNESCAPED_UNICODE));
+        return $found ? "프리셋 '$name' 을(를) 덮어썼습니다." : "프리셋 '$name' 을(를) 추가했습니다.";
+    }
+
+    if (strpos($do, 'preset_del:') === 0) {
+        $id = substr($do, 11);
+        $list = array_values(array_filter(design_presets(), fn($p) => $p['id'] !== $id));
+        setting_set('design_presets', json_encode($list, JSON_UNESCAPED_UNICODE));
+        return '프리셋을 삭제했습니다.';
+    }
+
+    if ($do === 'font_add') {
+        $f = $_POST['newfont'] ?? [];
+        $f = is_array($f) ? $f : [];
+        $name = trim((string)($f['name'] ?? ''));
+        $family = trim((string)($f['family'] ?? ''));
+        $url = trim((string)($f['url'] ?? ''));
+        $langs = array_values(array_intersect((array)($f['langs'] ?? []), array_keys(FONT_LANGS)));
+        $cat = isset(FONT_CATS[$f['cat'] ?? '']) ? (string)$f['cat'] : 'etc';
+        if (!font_name_ok($family)) throw new FormError('글꼴 이름(font-family)은 글자·숫자·공백·-·_ 만 1~60자입니다.');
+        if (!font_url_ok($url)) throw new FormError('주소는 https:// 로 시작해야 하고 따옴표·괄호·공백이 없어야 합니다.');
+        if (!$langs) throw new FormError('지원 언어를 하나 이상 고르세요.');
+        $list = json_decode((string)setting('fonts_url', '[]'), true);
+        $list = is_array($list) ? $list : [];
+        if (count($list) >= 50) throw new FormError('URL 폰트는 50개까지 연결할 수 있습니다.');
+        $list[] = ['id' => bin2hex(random_bytes(4)), 'name' => mb_substr($name !== '' ? $name : $family, 0, 40), 'family' => $family,
+                   'url' => $url, 'langs' => $langs, 'cat' => $cat];
+        setting_set('fonts_url', json_encode($list, JSON_UNESCAPED_UNICODE));
+        return "폰트 '$family' 을(를) 연결했습니다.";
+    }
+
+    if (strpos($do, 'font_del:') === 0) {
+        $id = substr($do, 9);
+        $list = json_decode((string)setting('fonts_url', '[]'), true);
+        $list = array_values(array_filter(is_array($list) ? $list : [], fn($f) => ($f['id'] ?? '') !== $id));
+        setting_set('fonts_url', json_encode($list, JSON_UNESCAPED_UNICODE));
+        return '폰트 연결을 해제했습니다.';
+    }
+
+    throw new FormError('알 수 없는 요청입니다.');
 }

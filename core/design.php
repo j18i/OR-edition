@@ -2,10 +2,13 @@
 defined('APP') || exit;
 
 /**
- * 디자인 토큰 — 색 8개 + 애니메이션 시간.
- * 스킨 CSS는 var(--base) var(--point) 처럼 이 이름만 씀. 값은 관리자 > 디자인에서 바꿈.
- * 색은 #RRGGBBAA (투명도 포함 8자리 헥스).
+ * 디자인 설정 — 기본 화면 · 컬러 · 폰트 · 테마(메뉴/메인/애니메이션).
+ * 저장 형태는 design_normalize() 가 정한 배열 하나. 출력은 ./?r=css 로 CSS 파일처럼 내보냄(캐시됨).
+ * 스킨은 layout.html <head> 에 {{assets}} 만 넣으면 됨.
  */
+
+// ---------- 컬러 ----------
+
 const DESIGN_COLORS = [
     'base'      => ['메인 베이스', '패널·카드 면'],
     'base-sub'  => ['서브 베이스', '페이지 배경'],
@@ -17,7 +20,8 @@ const DESIGN_COLORS = [
     'text-op'   => ['불투명 텍스트', '선·구분선·옅은 면'],
 ];
 
-const DESIGN_PRESETS = [
+/** 색 조합 (컬러 섹션 빠른 선택용) */
+const DESIGN_PALETTES = [
     'mono' => ['MONO / HUD', [
         'base' => '#F5F5F5FF', 'base-sub' => '#DCDCDCFF', 'text' => '#0A0A0AFF', 'text-sub' => '#6F6F6FFF',
         'point' => '#0A0A0AFF', 'point-sub' => '#FFFFFFFF', 'base-op' => '#F5F5F5B3', 'text-op' => '#0A0A0A1A',
@@ -34,10 +38,130 @@ const DESIGN_PRESETS = [
         'base' => '#F4F2EEFF', 'base-sub' => '#E2DFD8FF', 'text' => '#1A1A1AFF', 'text-sub' => '#75716BFF',
         'point' => '#FF4F12FF', 'point-sub' => '#FFD400FF', 'base-op' => '#F4F2EECC', 'text-op' => '#1A1A1A14',
     ]],
+    'library' => ['STICKER / LIBRARY', [
+        'base' => '#FBFAF6FF', 'base-sub' => '#B7B6B0FF', 'text' => '#1B1B1BFF', 'text-sub' => '#6A6862FF',
+        'point' => '#E8621EFF', 'point-sub' => '#2E54A8FF', 'base-op' => '#FBFAF6D9', 'text-op' => '#1B1B1B1F',
+    ]],
+];
+
+// ---------- 기본 화면 ----------
+
+/** 키 => [이름, 설명, 종류, 옵션|[최소,최대,간격], 기본값, 단위] */
+const DESIGN_BASE = [
+    'size'   => ['기본 글자 크기', '본문 글자 크기. 다른 크기는 이 값을 기준으로 비례', 'range', [11, 16, 1], 13, 'px'],
+    'unit'   => ['크기 기준', 'rem = 어디서나 같은 크기 / em = 감싼 요소를 따라 커지고 작아짐', 'choice', ['rem' => 'rem · 전체 고정', 'em' => 'em · 부모 따라'], 'rem', ''],
+    'lh'     => ['줄 간격', '본문 줄 높이 (글자 크기의 배수)', 'range', [1.2, 2.0, 0.05], 1.55, '×'],
+    'ls'     => ['자간', '글자 사이 간격', 'range', [-0.05, 0.1, 0.005], 0, 'em'],
+    'weight' => ['기본 굵기', '본문 글자 굵기', 'choice', ['300' => '300 가늘게', '400' => '400 보통', '500' => '500 조금 굵게'], '400', ''],
+    'width'  => ['내용 최대 폭', '넓은 화면에서 본문이 퍼지는 최대 너비', 'range', [720, 1600, 20], 1080, 'px'],
+    'radius' => ['둥글기', '모서리 둥글기 최대값 (0 = 직각)', 'range', [0, 8, 1], 4, 'px'],
+    'line'   => ['선 두께', '패널·입력칸 테두리', 'choice', ['1' => '1px 가늘게', '2' => '2px 두껍게'], '1', ''],
+    'bg'     => ['배경 무늬', '페이지 배경에 깔리는 무늬', 'choice', ['none' => '없음', 'grid' => '격자', 'dot' => '점', 'lines' => '줄', 'noise' => '노이즈'], 'none', ''],
+    'scroll' => ['스크롤바', '', 'choice', ['thin' => '얇게', 'default' => '기본', 'hidden' => '숨김'], 'thin', ''],
+    'icon'   => ['아이콘 굵기', 'Phosphor 아이콘 전체 굵기', 'choice', ['light' => 'Light', 'regular' => 'Regular', 'bold' => 'Bold', 'fill' => 'Fill'], 'regular', ''],
+    'select' => ['선택 영역 색', '글자를 드래그했을 때', 'choice', ['point' => '메인 포인트', 'point-sub' => '서브 포인트', 'text' => '메인 텍스트'], 'point', ''],
+];
+
+// ---------- 테마 ----------
+
+const DESIGN_MENU = [
+    'pos'   => ['위치', ['top' => '위', 'bottom' => '아래', 'left' => '왼쪽', 'right' => '오른쪽'], 'top'],
+    'mode'  => ['붙임', ['attach' => '가장자리에 붙임', 'float' => '띄워서'], 'attach'],
+    'style' => ['모양', ['bar' => '바', 'tab' => '탭', 'dock' => '도크 (아이콘)', 'index' => '목차'], 'bar'],
+];
+const DESIGN_MAIN = [
+    'type'      => ['메인 화면', ['oneroom' => '원룸형 (도트 방)', 'grid' => '그리드형 (블록)'], 'oneroom'],
+    'room_menu' => ['원룸에서 메뉴', ['1' => '따로 출력', '0' => '출력 안 함 (가구가 메뉴)'], '1'],
+];
+
+/** 애니메이션 테마: 이름, 설명, CSS 변수 */
+const DESIGN_MOTIONS = [
+    'bounce' => ['BOUNCE', '풀반응 — 통통 튀고 크게 줄었다 늘어남', [
+        'ani-k' => '1.25', 'ease' => 'cubic-bezier(.34,1.56,.64,1)', 'ease-back' => 'cubic-bezier(.3,2,.4,1)',
+        'lift' => '-3px', 'press' => '.9', 'hover-shadow' => '0 3px 0 var(--text)', 'rise' => '16px', 'grow' => '.94'
+    ]],
+    'smooth' => ['SMOOTH', '반반응 — 적당히 반응하고 부드럽게 멈춤', [
+        'ani-k' => '1', 'ease' => 'cubic-bezier(.2,.8,.2,1)', 'ease-back' => 'cubic-bezier(.3,1.6,.5,1)',
+        'lift' => '-1px', 'press' => '.97', 'hover-shadow' => '0 2px 0 var(--text)', 'rise' => '8px', 'grow' => '1'
+    ]],
+    'retro' => ['RETRO', '레트로 — 뚝뚝 끊기는 계단식 움직임, 딱딱한 그림자', [
+        'ani-k' => '1.2', 'ease' => 'steps(4,end)', 'ease-back' => 'steps(3,end)',
+        'lift' => '-2px', 'press' => '1', 'hover-shadow' => '3px 3px 0 var(--text)', 'rise' => '8px', 'grow' => '1'
+    ]],
+    'simple' => ['SIMPLE', '심플 — 움직임 없이 색과 투명도만 바뀜', [
+        'ani-k' => '.8', 'ease' => 'ease', 'ease-back' => 'ease',
+        'lift' => '0px', 'press' => '1', 'hover-shadow' => 'none', 'rise' => '0px', 'grow' => '1'
+    ]],
+    'none' => ['STILL', '없음 — 애니메이션을 모두 끔', [
+        'ani-k' => '0', 'ease' => 'linear', 'ease-back' => 'linear',
+        'lift' => '0px', 'press' => '1', 'hover-shadow' => 'none', 'rise' => '0px', 'grow' => '1'
+    ]],
 ];
 
 const DESIGN_ANI_DEFAULT = 240; // ms
 const DESIGN_ANI_MAX = 2000;
+const DESIGN_PRESET_MAX = 30;
+
+/** 기본값 전체 */
+function design_default(): array
+{
+    $base = [];
+    foreach (DESIGN_BASE as $k => $d) $base[$k] = $d[4];
+    return [
+        'colors' => DESIGN_PALETTES['mono'][1],
+        'ani' => DESIGN_ANI_DEFAULT,
+        'base' => $base,
+        'fonts' => [
+            'order' => 'en-ja-ko',
+            'roles' => [
+                'body'    => ['en' => 'pretendard', 'ja' => 'noto-sans-jp', 'ko' => 'pretendard'],
+                'head'    => ['en' => 'pretendard', 'ja' => 'noto-sans-jp', 'ko' => 'pretendard'],
+                'display' => ['en' => 'anton', 'ja' => '', 'ko' => 'pretendard'],
+                'mono'    => ['en' => 'jetbrains-mono', 'ja' => 'noto-sans-jp', 'ko' => 'pretendard'],
+            ],
+        ],
+        'theme' => [
+            'menu' => ['pos' => 'top', 'mode' => 'attach', 'style' => 'bar'],
+            'main' => ['type' => 'oneroom', 'room_menu' => '1'],
+            'motion' => 'smooth',
+        ],
+    ];
+}
+
+/** 전체 테마 (모든 설정을 한 번에 바꾸는 세트). 비어 있는 부분은 기본값 */
+function design_themes(): array
+{
+    $d = design_default();
+    $t = [];
+    $t['hud'] = ['HUD / 계기판', '흑백 계기판. 기본 테마', $d];
+
+    $x = $d;
+    $x['colors'] = DESIGN_PALETTES['library'][1];
+    $x['base'] = ['size' => 13, 'radius' => 8, 'bg' => 'none', 'icon' => 'bold', 'line' => '1'] + $x['base'];
+    $x['fonts']['roles']['body'] = ['en' => 'freesentation', 'ja' => 'noto-sans-jp', 'ko' => 'freesentation'];
+    $x['fonts']['roles']['head'] = ['en' => 'freesentation', 'ja' => 'noto-sans-jp', 'ko' => 'freesentation'];
+    $x['fonts']['roles']['display'] = ['en' => 'freesentation', 'ja' => 'dela-gothic-one', 'ko' => 'paperlogy'];
+    $x['theme'] = ['menu' => ['pos' => 'left', 'mode' => 'float', 'style' => 'tab'], 'main' => ['type' => 'grid', 'room_menu' => '1'], 'motion' => 'bounce'];
+    $t['library'] = ['LIBRARY / 스티커', '스티커를 붙인 듯 통통 튀는 도서관 톤', $x];
+
+    $x = $d;
+    $x['colors'] = DESIGN_PALETTES['signal'][1];
+    $x['base'] = ['size' => 12, 'radius' => 0, 'bg' => 'grid', 'line' => '2'] + $x['base'];
+    foreach (['body', 'head', 'display'] as $r) $x['fonts']['roles'][$r] = ['en' => 'galmuri11', 'ja' => 'galmuri11', 'ko' => 'galmuri11'];
+    $x['fonts']['roles']['mono'] = ['en' => 'galmuri9', 'ja' => 'galmuri9', 'ko' => 'galmuri9'];
+    $x['theme'] = ['menu' => ['pos' => 'bottom', 'mode' => 'float', 'style' => 'dock'], 'main' => ['type' => 'oneroom', 'room_menu' => '0'], 'motion' => 'retro'];
+    $t['arcade'] = ['ARCADE / 레트로', '도트 글꼴과 계단식 움직임', $x];
+
+    $x = $d;
+    $x['colors'] = DESIGN_PALETTES['cobalt'][1];
+    $x['base'] = ['size' => 13, 'lh' => 1.75, 'radius' => 2, 'bg' => 'lines'] + $x['base'];
+    $x['fonts']['roles']['body'] = ['en' => 'libre-caslon-c', 'ja' => 'noto-serif-jp', 'ko' => 'pretendard'];
+    $x['fonts']['roles']['head'] = ['en' => 'libre-caslon-c', 'ja' => 'hina-mincho', 'ko' => 'pretendard'];
+    $x['fonts']['roles']['display'] = ['en' => 'libre-caslon-c', 'ja' => 'hina-mincho', 'ko' => 'pretendard'];
+    $x['theme'] = ['menu' => ['pos' => 'top', 'mode' => 'float', 'style' => 'index'], 'main' => ['type' => 'grid', 'room_menu' => '1'], 'motion' => 'simple'];
+    $t['paper'] = ['PAPER / 지면', '세리프와 넉넉한 줄 간격의 읽기 중심', $x];
+    return $t;
+}
 
 /** #RGB, #RRGGBB, #RRGGBBAA → #RRGGBBAA (대문자). 잘못된 값은 null */
 function design_hex(string $v): ?string
@@ -48,44 +172,174 @@ function design_hex(string $v): ?string
     return preg_match('/^#[0-9A-F]{8}$/', $v) ? $v : null;
 }
 
-/** 현재 디자인 값 (저장 안 됐으면 기본 프리셋) */
+/** 아무 배열이나 받아서 올바른 디자인 값만 남김. $strict = true 면 틀린 색에서 오류 */
+function design_normalize($in, bool $strict = false): array
+{
+    $in = is_array($in) ? $in : [];
+    $d = design_default();
+
+    foreach (DESIGN_COLORS as $k => [$label]) {
+        $v = isset($in['colors'][$k]) && is_string($in['colors'][$k]) ? design_hex($in['colors'][$k]) : null;
+        if ($v) $d['colors'][$k] = $v;
+        elseif ($strict) throw new FormError("$label 색이 올바르지 않습니다. (#RRGGBBAA)");
+    }
+    if (isset($in['ani']) && is_numeric($in['ani'])) $d['ani'] = clamp((int)$in['ani'], 0, DESIGN_ANI_MAX);
+
+    foreach (DESIGN_BASE as $k => [, , $type, $opt]) {
+        $v = $in['base'][$k] ?? null;
+        if ($v === null || is_array($v)) continue;
+        if ($type === 'range' && is_numeric($v)) {
+            $n = max($opt[0], min($opt[1], (float)$v));
+            $d['base'][$k] = is_int($opt[2]) ? (int)round($n) : round($n, 3);
+        } elseif ($type === 'choice' && isset($opt[(string)$v])) {
+            $d['base'][$k] = (string)$v;
+        }
+    }
+
+    $lib = font_library();
+    $order = (string)($in['fonts']['order'] ?? '');
+    if (in_array($order, ['en-ja-ko', 'en-ko-ja'], true)) $d['fonts']['order'] = $order;
+    foreach (FONT_ROLES as $r => $_) {
+        foreach (FONT_LANGS as $l => $_l) {
+            if (!isset($in['fonts']['roles'][$r][$l])) continue;
+            $v = $in['fonts']['roles'][$r][$l];
+            if (is_string($v) && ($v === '' || isset($lib[$v]))) $d['fonts']['roles'][$r][$l] = $v;
+        }
+    }
+
+    foreach (DESIGN_MENU as $k => [, $opt]) {
+        $v = (string)($in['theme']['menu'][$k] ?? '');
+        if (isset($opt[$v])) $d['theme']['menu'][$k] = $v;
+    }
+    foreach (DESIGN_MAIN as $k => [, $opt]) {
+        $v = (string)($in['theme']['main'][$k] ?? '');
+        if (isset($opt[$v])) $d['theme']['main'][$k] = $v;
+    }
+    $m = (string)($in['theme']['motion'] ?? '');
+    if (isset(DESIGN_MOTIONS[$m])) $d['theme']['motion'] = $m;
+    return $d;
+}
+
+/** 현재 디자인 */
 function design_get(): array
 {
-    $d = json_decode((string)setting('design', ''), true);
-    $d = is_array($d) ? $d : [];
-    $colors = DESIGN_PRESETS['mono'][1];
-    foreach ($colors as $k => $def) {
-        $v = isset($d['colors'][$k]) && is_string($d['colors'][$k]) ? design_hex($d['colors'][$k]) : null;
-        if ($v) $colors[$k] = $v;
-    }
-    $ani = isset($d['ani']) && is_int($d['ani']) ? clamp($d['ani'], 0, DESIGN_ANI_MAX) : DESIGN_ANI_DEFAULT;
-    return ['colors' => $colors, 'ani' => $ani];
+    static $d = null;
+    return $d ??= design_normalize(json_decode((string)setting('design', ''), true));
 }
 
-/** :root { --base: … } — 값은 위에서 검증된 헥스·정수만 들어가므로 그대로 출력해도 안전 */
+/** 사용자 프리셋 [{id, name, data}] */
+function design_presets(): array
+{
+    $list = json_decode((string)setting('design_presets', '[]'), true);
+    $out = [];
+    foreach (is_array($list) ? $list : [] as $p) {
+        if (is_array($p) && isset($p['id'], $p['name']) && preg_match('/^[a-z0-9]{6,16}$/', (string)$p['id'])) {
+            $out[] = ['id' => (string)$p['id'], 'name' => mb_substr((string)$p['name'], 0, 30), 'data' => design_normalize($p['data'] ?? [])];
+        }
+    }
+    return $out;
+}
+
+// ---------- CSS 생성 ----------
+
+function design_num(float $v): string
+{
+    return rtrim(rtrim(number_format($v, 3, '.', ''), '0'), '.') ?: '0';
+}
+
+/** 사이트용 CSS 전체. 값은 모두 위에서 검증된 것만 들어감 */
 function design_css(array $d): string
 {
-    $css = '';
+    $b = $d['base'];
+    $mo = DESIGN_MOTIONS[$d['theme']['motion']][2];
+    $css = "/* OR-edition design — 관리자 > 디자인에서 생성 */\n:root{";
     foreach ($d['colors'] as $k => $v) $css .= "--$k:$v;";
-    return ':root{' . $css . '--ani:' . $d['ani'] . 'ms}';
+    $ani = $d['theme']['motion'] === 'none' ? 0 : (int)round($d['ani'] * (float)$mo['ani-k']);
+    $css .= '--ani:' . $ani . 'ms;';
+    $css .= '--fs-base:' . (int)$b['size'] . 'px;--u:1' . $b['unit'] . ';--lh:' . design_num((float)$b['lh']) . ';--ls:' . design_num((float)$b['ls']) . 'em;'
+        . '--fw:' . $b['weight'] . ';--wrap:' . (int)$b['width'] . 'px;--r-max:' . (int)$b['radius'] . 'px;--bw:' . $b['line'] . 'px;'
+        . '--select:var(--' . $b['select'] . ');';
+    foreach (['ease', 'ease-back', 'lift', 'press', 'hover-shadow', 'rise', 'grow'] as $k) $css .= "--$k:{$mo[$k]};";
+
+    $order = explode('-', $d['fonts']['order']);
+    $need = [];
+    foreach (FONT_ROLES as $r => [, $var]) {
+        [$pairs, $fam] = font_role_stack($r, $d['fonts']['roles'][$r], $order);
+        foreach ($pairs as [$id, $g]) $need["$id|$g"] = [$id, $g];
+        if ($fam !== '') $css .= "$var:$fam;";
+    }
+    $css .= "}\n";
+    $faces = '';
+    foreach ($need as [$id, $g]) $faces .= font_alias_css($id, $g);
+
+    [, $urlFaces] = font_url_assets(design_font_ids($d));
+    $css .= $urlFaces . $faces;
+
+    $bg = [
+        'grid' => 'linear-gradient(var(--line) 1px,transparent 1px) 0 0/16px 16px,linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/16px 16px',
+        'dot' => 'radial-gradient(var(--line) 1px,transparent 1.3px) 0 0/8px 8px',
+        'lines' => 'repeating-linear-gradient(var(--base-sub) 0 23px,var(--line) 23px 24px)',
+        'noise' => 'url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27120%27 height=%27120%27%3E%3Cfilter id=%27n%27%3E%3CfeTurbulence baseFrequency=%27.9%27 numOctaves=%272%27/%3E%3CfeColorMatrix values=%270 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .09 0%27/%3E%3C/filter%3E%3Crect width=%27120%27 height=%27120%27 filter=%27url(%23n)%27/%3E%3C/svg%3E")',
+    ][$b['bg']] ?? '';
+    if ($bg !== '') $css .= 'body{background:' . $bg . ',var(--base-sub)}' . "\n";
+    if ($b['scroll'] === 'thin') $css .= 'html{scrollbar-width:thin;scrollbar-color:var(--text-sub) transparent}' . "\n";
+    if ($b['scroll'] === 'hidden') $css .= 'html{scrollbar-width:none}html::-webkit-scrollbar{display:none}' . "\n";
+    if ($b['icon'] !== 'regular') {
+        $file = ['light' => 'light/Phosphor-Light', 'bold' => 'bold/Phosphor-Bold', 'fill' => 'fill/Phosphor-Fill'][$b['icon']];
+        $css .= '@font-face{font-family:"Phosphor";src:url("assets/vendor/phosphor/' . $file . '.woff2") format("woff2");font-display:block}' . "\n";
+    }
+    return $css;
 }
 
-/** 공용 CSS·JS·폰트·아이콘. 캐시가 길어서 파일 수정 시각을 버전으로 붙임 */
+/** 디자인이 쓰는 폰트 id 목록 */
+function design_font_ids(array $d): array
+{
+    $ids = [];
+    foreach ($d['fonts']['roles'] as $slots) foreach ($slots as $id) if ($id !== '') $ids[] = $id;
+    return array_values(array_unique($ids));
+}
+
+/** 공용 CSS·JS 주소에 파일 수정 시각을 버전으로 붙임 (캐시가 길어서) */
 function asset_url(string $path): string
 {
     $t = @filemtime(ROOT . '/' . $path);
     return $path . ($t ? '?v=' . base_convert((string)$t, 10, 36) : '');
 }
 
-/** <head> 안에 들어갈 공용 태그. $design = true 면 사이트 디자인 값까지 */
-function head_assets(bool $design): Html
+/** 디자인 CSS 주소: 설정이나 폰트 엔진이 바뀌면 주소도 바뀜 */
+function design_css_url(): string
+{
+    $v = substr(md5(json_encode(design_get()) . setting('fonts_url', '') . @filemtime(__FILE__) . @filemtime(__DIR__ . '/fonts.php')), 0, 10);
+    return './?r=css&v=' . $v;
+}
+
+/** <head> 안에 들어갈 공용 태그. $site = true 면 사이트 디자인까지 */
+function head_assets(bool $site): Html
 {
     $h = '';
-    foreach (['assets/vendor/pretendard/pretendard.css', 'assets/vendor/fonts.css',
-              'assets/vendor/phosphor/regular/style.css', 'assets/ui.css'] as $css) {
-        $h .= '<link rel="stylesheet" href="' . h(asset_url($css)) . '">' . "\n";
+    $css = ['assets/vendor/phosphor/regular/style.css', 'assets/ui.css'];
+    if (!$site) array_unshift($css, 'assets/vendor/pretendard/pretendard.css', 'assets/vendor/anton/font.css', 'assets/vendor/jetbrains-mono/font.css');
+    foreach ($css as $c) $h .= '<link rel="stylesheet" href="' . h(asset_url($c)) . '">' . "\n";
+    if ($site) {
+        [$links] = font_url_assets(design_font_ids(design_get()));
+        foreach ($links as $l) $h .= '<link rel="stylesheet" href="' . h($l) . '">' . "\n";
+        $h .= '<link rel="stylesheet" href="' . h(design_css_url()) . '">' . "\n";
     }
     $h .= '<script src="' . h(asset_url('assets/ui.js')) . '" defer></script>' . "\n";
-    if ($design) $h .= '<style>' . design_css(design_get()) . "</style>\n";
     return new Html($h);
+}
+
+/** 스킨이 쓸 수 있는 테마 값 (메뉴 위치 등) */
+function design_theme_ctx(): array
+{
+    $t = design_get()['theme'];
+    return ['menu' => $t['menu'], 'main' => $t['main'] + ['room_menu' => $t['main']['room_menu'] === '1'], 'motion' => $t['motion']];
+}
+
+/** ./?r=css — 디자인 CSS. 세션·DB 쓰기 없음, 주소에 버전이 있어 오래 캐시 */
+function page_css(): void
+{
+    header('Content-Type: text/css; charset=utf-8');
+    header('Cache-Control: public, max-age=31536000, immutable');
+    echo design_css(design_get());
 }
