@@ -48,18 +48,22 @@ const DESIGN_PALETTES = [
 
 /** 키 => [이름, 설명, 종류, 옵션|[최소,최대,간격], 기본값, 단위] */
 const DESIGN_BASE = [
-    'size'   => ['기본 글자 크기', '본문 글자 크기. 다른 크기는 이 값을 기준으로 비례', 'range', [11, 16, 1], 13, 'px'],
-    'unit'   => ['크기 기준', 'rem = 어디서나 같은 크기 / em = 감싼 요소를 따라 커지고 작아짐', 'choice', ['rem' => 'rem · 전체 고정', 'em' => 'em · 부모 따라'], 'rem', ''],
-    'lh'     => ['줄 간격', '본문 줄 높이 (글자 크기의 배수)', 'range', [1.2, 2.0, 0.05], 1.55, '×'],
-    'ls'     => ['자간', '글자 사이 간격', 'range', [-0.05, 0.1, 0.005], 0, 'em'],
-    'weight' => ['기본 굵기', '본문 글자 굵기', 'choice', ['300' => '300 가늘게', '400' => '400 보통', '500' => '500 조금 굵게'], '400', ''],
-    'width'  => ['내용 최대 폭', '넓은 화면에서 본문이 퍼지는 최대 너비', 'range', [720, 1600, 20], 1080, 'px'],
-    'radius' => ['둥글기', '모서리 둥글기 최대값 (0 = 직각)', 'range', [0, 8, 1], 4, 'px'],
-    'line'   => ['선 두께', '패널·입력칸 테두리', 'choice', ['1' => '1px 가늘게', '2' => '2px 두껍게'], '1', ''],
-    'bg'     => ['배경 무늬', '페이지 배경에 깔리는 무늬', 'choice', ['none' => '없음', 'grid' => '격자', 'dot' => '점', 'lines' => '줄', 'noise' => '노이즈'], 'none', ''],
-    'scroll' => ['스크롤바', '', 'choice', ['thin' => '얇게', 'default' => '기본', 'hidden' => '숨김'], 'thin', ''],
-    'icon'   => ['아이콘 굵기', 'Phosphor 아이콘 전체 굵기', 'choice', ['light' => 'Light', 'regular' => 'Regular', 'bold' => 'Bold', 'fill' => 'Fill'], 'regular', ''],
-    'select' => ['선택 영역 색', '글자를 드래그했을 때', 'choice', ['point' => '메인 포인트', 'point-sub' => '서브 포인트', 'text' => '메인 텍스트'], 'point', ''],
+    'size'     => ['기본 글자 크기', '본문 글자 크기. 나머지 크기는 모두 이 값에 비례 (rem·em 은 엔진이 알맞게 사용)', 'range', [11, 16, 1], 13, 'px'],
+    'lh'       => ['줄 간격', '본문 줄 높이 (글자 크기의 배수)', 'range', [1.2, 2.0, 0.05], 1.55, '×'],
+    'ls'       => ['자간', '글자 사이 간격', 'range', [-0.05, 0.1, 0.005], 0, 'em'],
+    'width'    => ['내용 최대 폭', '넓은 화면에서 본문이 퍼지는 최대 너비', 'range', [720, 1600, 20], 1080, 'px'],
+    'radius'   => ['둥글기', '모서리 둥글기 최대값. 작은 요소는 비례해서 덜 둥글어짐 (0 = 직각)', 'range', [0, 20, 1], 8, 'px'],
+    'line'     => ['선 두께', '패널·입력칸 테두리', 'choice', ['1' => '1px 가늘게', '2' => '2px 두껍게'], '1', ''],
+    'button'   => ['전송 버튼', '저장·전송 버튼이 반응하는 방식', 'choice', ['basic' => '기본 (줄었다 늘어남)', 'morph' => 'MORPH (스프링 · 블러 전환)'], 'basic', ''],
+    'bg_img'   => ['배경 이미지', '색 위에 깔리는 그림. 맨 위에는 무늬가 올라감 (색 → 이미지 → 무늬 순)', 'image', null, '', ''],
+    'bg_blend' => ['이미지 합성', '배경 이미지를 아래의 배경색과 섞는 방식', 'choice', ['normal' => '보통', 'multiply' => '곱하기', 'screen' => '스크린', 'overlay' => '오버레이', 'soft-light' => '소프트 라이트',
+                    'darken' => '어둡게', 'lighten' => '밝게', 'color-burn' => '번', 'difference' => '차이', 'luminosity' => '광도'], 'normal', ''],
+    'bg_size'  => ['이미지 크기', '', 'choice', ['cover' => '화면 채우기', 'contain' => '전체 보이기', 'tile' => '바둑판 반복'], 'cover', ''],
+    'bg_fixed' => ['이미지 고정', '스크롤해도 배경 이미지는 그대로', 'choice', ['scroll' => '같이 스크롤', 'fixed' => '고정'], 'fixed', ''],
+    'bg'       => ['배경 무늬', '이미지 위에 깔리는 무늬', 'choice', ['none' => '없음', 'grid' => '격자', 'dot' => '점', 'lines' => '줄', 'noise' => '노이즈'], 'none', ''],
+    'scroll'   => ['스크롤바', '', 'choice', ['thin' => '얇게', 'default' => '기본', 'hidden' => '숨김'], 'thin', ''],
+    'icon'     => ['아이콘 굵기', 'Phosphor 아이콘 전체 굵기', 'choice', ['thin' => 'Thin', 'light' => 'Light', 'regular' => 'Regular', 'bold' => 'Bold', 'fill' => 'Fill'], 'regular', ''],
+    'select'   => ['선택 영역 색', '글자를 드래그했을 때', 'choice', ['point' => '메인 포인트', 'point-sub' => '서브 포인트', 'text' => '메인 텍스트'], 'point', ''],
 ];
 
 // ---------- 테마 ----------
@@ -137,7 +141,7 @@ function design_themes(): array
 
     $x = $d;
     $x['colors'] = DESIGN_PALETTES['library'][1];
-    $x['base'] = ['size' => 13, 'radius' => 8, 'bg' => 'none', 'icon' => 'bold', 'line' => '1'] + $x['base'];
+    $x['base'] = ['size' => 13, 'radius' => 16, 'bg' => 'none', 'icon' => 'bold', 'line' => '1', 'button' => 'morph'] + $x['base'];
     $x['fonts']['roles']['body'] = ['en' => 'freesentation', 'ja' => 'noto-sans-jp', 'ko' => 'freesentation'];
     $x['fonts']['roles']['head'] = ['en' => 'freesentation', 'ja' => 'noto-sans-jp', 'ko' => 'freesentation'];
     $x['fonts']['roles']['display'] = ['en' => 'freesentation', 'ja' => 'dela-gothic-one', 'ko' => 'paperlogy'];
@@ -193,6 +197,8 @@ function design_normalize($in, bool $strict = false): array
             $d['base'][$k] = is_int($opt[2]) ? (int)round($n) : round($n, 3);
         } elseif ($type === 'choice' && isset($opt[(string)$v])) {
             $d['base'][$k] = (string)$v;
+        } elseif ($type === 'image') {
+            $d['base'][$k] = design_bg_ok((string)$v) ? (string)$v : '';
         }
     }
 
@@ -218,6 +224,25 @@ function design_normalize($in, bool $strict = false): array
     $m = (string)($in['theme']['motion'] ?? '');
     if (isset(DESIGN_MOTIONS[$m])) $d['theme']['motion'] = $m;
     return $d;
+}
+
+/** 배경 이미지 파일 이름 검사 (assets/uploads/bg/ 안에 실제로 있어야 함) */
+function design_bg_ok(string $f): bool
+{
+    return (bool)preg_match('/^[a-f0-9]{12}\.(png|jpe?g|gif|webp)$/', $f) && is_file(ROOT . '/assets/uploads/bg/' . $f);
+}
+
+/** 사용자 색 프리셋 [{id, name, colors}] */
+function color_presets(): array
+{
+    $list = json_decode((string)setting('color_presets', '[]'), true);
+    $out = [];
+    foreach (is_array($list) ? $list : [] as $p) {
+        if (!is_array($p) || !preg_match('/^[a-f0-9]{8}$/', (string)($p['id'] ?? ''))) continue;
+        $c = design_normalize(['colors' => $p['colors'] ?? []])['colors'];
+        $out[] = ['id' => $p['id'], 'name' => mb_substr((string)($p['name'] ?? ''), 0, 30), 'colors' => $c];
+    }
+    return $out;
 }
 
 /** 현재 디자인 */
@@ -256,9 +281,9 @@ function design_css(array $d): string
     foreach ($d['colors'] as $k => $v) $css .= "--$k:$v;";
     $ani = $d['theme']['motion'] === 'none' ? 0 : (int)round($d['ani'] * (float)$mo['ani-k']);
     $css .= '--ani:' . $ani . 'ms;';
-    $css .= '--fs-base:' . (int)$b['size'] . 'px;--u:1' . $b['unit'] . ';--lh:' . design_num((float)$b['lh']) . ';--ls:' . design_num((float)$b['ls']) . 'em;'
-        . '--fw:' . $b['weight'] . ';--wrap:' . (int)$b['width'] . 'px;--r-max:' . (int)$b['radius'] . 'px;--bw:' . $b['line'] . 'px;'
-        . '--select:var(--' . $b['select'] . ');';
+    $css .= '--fs-base:' . (int)$b['size'] . 'px;--lh:' . design_num((float)$b['lh']) . ';--ls:' . design_num((float)$b['ls']) . 'em;'
+        . '--wrap:' . (int)$b['width'] . 'px;--r-max:' . (int)$b['radius'] . 'px;--bw:' . $b['line'] . 'px;'
+        . '--select:var(--' . $b['select'] . ');--btn-style:' . $b['button'] . ';';
     foreach (['ease', 'ease-back', 'lift', 'press', 'hover-shadow', 'rise', 'grow'] as $k) $css .= "--$k:{$mo[$k]};";
 
     $order = explode('-', $d['fonts']['order']);
@@ -275,17 +300,28 @@ function design_css(array $d): string
     [, $urlFaces] = font_url_assets(design_font_ids($d));
     $css .= $urlFaces . $faces;
 
+    // 배경: 색(맨 아래) → 이미지 → 무늬(맨 위)
     $bg = [
         'grid' => 'linear-gradient(var(--line) 1px,transparent 1px) 0 0/16px 16px,linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/16px 16px',
         'dot' => 'radial-gradient(var(--line) 1px,transparent 1.3px) 0 0/8px 8px',
         'lines' => 'repeating-linear-gradient(var(--base-sub) 0 23px,var(--line) 23px 24px)',
         'noise' => 'url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27120%27 height=%27120%27%3E%3Cfilter id=%27n%27%3E%3CfeTurbulence baseFrequency=%27.9%27 numOctaves=%272%27/%3E%3CfeColorMatrix values=%270 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .09 0%27/%3E%3C/filter%3E%3Crect width=%27120%27 height=%27120%27 filter=%27url(%23n)%27/%3E%3C/svg%3E")',
     ][$b['bg']] ?? '';
-    if ($bg !== '') $css .= 'body{background:' . $bg . ',var(--base-sub)}' . "\n";
+    $layers = $bg !== '' ? [$bg] : [];
+    $blend = array_fill(0, $b['bg'] === 'grid' ? 2 : count($layers), 'normal');
+    if ($b['bg_img'] !== '') {
+        $size = ['cover' => 'center/cover no-repeat', 'contain' => 'center/contain no-repeat', 'tile' => '0 0/auto repeat'][$b['bg_size']];
+        $layers[] = 'url("assets/uploads/bg/' . $b['bg_img'] . '") ' . $size . ($b['bg_fixed'] === 'fixed' ? ' fixed' : '');
+        $blend[] = $b['bg_blend'];
+    }
+    if ($layers) {
+        $blend[] = 'normal';
+        $css .= 'body{background:' . implode(',', $layers) . ',var(--base-sub);background-blend-mode:' . implode(',', $blend) . "}\n";
+    }
     if ($b['scroll'] === 'thin') $css .= 'html{scrollbar-width:thin;scrollbar-color:var(--text-sub) transparent}' . "\n";
     if ($b['scroll'] === 'hidden') $css .= 'html{scrollbar-width:none}html::-webkit-scrollbar{display:none}' . "\n";
     if ($b['icon'] !== 'regular') {
-        $file = ['light' => 'light/Phosphor-Light', 'bold' => 'bold/Phosphor-Bold', 'fill' => 'fill/Phosphor-Fill'][$b['icon']];
+        $file = ['thin' => 'thin/Phosphor-Thin', 'light' => 'light/Phosphor-Light', 'bold' => 'bold/Phosphor-Bold', 'fill' => 'fill/Phosphor-Fill'][$b['icon']];
         $css .= '@font-face{font-family:"Phosphor";src:url("assets/vendor/phosphor/' . $file . '.woff2") format("woff2");font-display:block}' . "\n";
     }
     return $css;

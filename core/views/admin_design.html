@@ -1,4 +1,4 @@
-<form method="post" action="{{action}}" class="set dz" data-send id="dz"
+<form method="post" action="{{action}}" class="set dz" data-send id="dz" enctype="multipart/form-data"
       data-current="{{js_current}}" data-fonts="{{js_fonts}}" data-motions="{{js_motions}}">
   <input type="hidden" name="csrf" value="{{csrf}}">
   {{! 입력칸에서 Enter 를 누르면 이 버튼(저장)이 눌림 — 목록의 삭제 버튼이 대신 눌리지 않게 맨 앞에 둠 }}
@@ -24,6 +24,17 @@
         {{#each base_rows}}
         <div class="set-row">
           <div class="set-k"><b>{{label}}</b><span class="sub small">{{hint}}</span></div>
+          {{#if is_image}}
+          <div class="set-v bgimg">
+            <input type="hidden" name="base[{{key}}]" value="{{value}}">
+            {{#if src}}<span class="bgimg-pv" style="background-image:url('{{src}}')"></span>
+              <button name="do" value="bg_del" class="btn-send danger" data-reload><i class="ph ph-trash"></i>지우기</button>
+            {{else}}<span class="bgimg-pv empty"><i class="ph ph-image"></i></span>{{/if}}
+            <input type="file" name="bg_file" accept="image/png,image/jpeg,image/gif,image/webp" aria-label="배경 이미지 파일">
+            <button name="do" value="bg_upload" class="btn-send" data-reload title="지금 설정과 함께 저장됩니다"><i class="ph ph-upload-simple"></i>올리기</button>
+            <span class="sub small">PNG · JPG · GIF · WebP, 3MB 이하</span>
+          </div>
+          {{else}}
           {{#if is_range}}
           <div class="set-v rng">
             <input type="range" name="base[{{key}}]" min="{{min}}" max="{{max}}" step="{{step}}" value="{{value}}" data-unit="{{unit}}" aria-label="{{label}}">
@@ -33,6 +44,7 @@
           <div class="set-v seg" role="radiogroup" aria-label="{{label}}">
             {{#each options}}<label><input type="radio" name="base[{{key}}]" value="{{value}}"{{#if checked}} checked{{/if}}><span>{{label}}</span></label>{{/each}}
           </div>
+          {{/if}}
           {{/if}}
         </div>
         {{/each}}
@@ -45,11 +57,18 @@
       <div class="panel-body stack">
         <div class="dz-presets">
           {{#each palettes}}
-          <button type="button" class="dz-preset" data-colors="{{json}}" title="{{name}} 색 불러오기">
-            <span class="dz-strip">{{#each swatches}}<i style="--c:{{this}}"></i>{{/each}}</span>
-            <span class="split"><b>{{name}}</b><span class="lbl">C-0{{@number}}</span></span>
-          </button>
+          <div class="th-card{{#if mine}} mine{{/if}}">
+            <button type="button" class="dz-preset" data-colors="{{json}}" title="{{name}} 색 불러오기">
+              <span class="dz-strip">{{#each swatches}}<i style="--c:{{this}}"></i>{{/each}}</span>
+              <span class="split"><b>{{name}}</b><span class="lbl">{{#if mine}}MY{{else}}C-0{{@number}}{{/if}}</span></span>
+            </button>
+            {{#if mine}}<button name="do" value="{{del}}" class="btn-send danger sq th-del" title="색 프리셋 삭제" data-reload data-confirm="이 색 프리셋을 삭제할까요?"><i class="ph ph-trash"></i><span class="sr">삭제</span></button>{{/if}}
+          </div>
           {{/each}}
+        </div>
+        <div class="cluster cp-save">
+          <label class="set-bar-name"><span class="sr">색 프리셋 이름</span><i class="ph ph-swatches"></i><input name="color_name" maxlength="30" placeholder="색 프리셋 이름"></label>
+          <button name="do" value="color_save" class="btn-send" data-reload title="지금 8색을 이 이름으로 저장 (같은 이름이면 덮어씀)"><i class="ph ph-plus"></i>색 프리셋 저장</button>
         </div>
         <div class="dz-colors">
           {{#each colors}}
@@ -86,6 +105,12 @@
         </div>
         <div class="fr-table">
           <div class="fr-head lbl"><span>ROLE</span><span>EN 영문</span><span>JA 일문</span><span>KO 한글</span></div>
+          <div class="fr-row fr-all">
+            <div class="fr-k"><b>전체</b><span class="sub small">고르면 본문·제목·디스플레이·고정폭이 한 번에 바뀜</span></div>
+            {{#each font_all}}
+            <label class="field"><span>{{lang_label}}</span><select data-all="{{lang}}" aria-label="전체 {{lang_label}} 폰트">{{#each options}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+            {{/each}}
+          </div>
           {{#each roles}}
           <div class="fr-row" data-role="{{key}}">
             <div class="fr-k"><b>{{label}}</b><code class="dz-var">{{var}}</code><span class="sub small">{{hint}}</span></div>
@@ -202,7 +227,7 @@
       <button type="button" class="ghost sq set-pv-x" data-pv-toggle title="미리보기 닫기"><i class="ph ph-x"></i><span class="sr">닫기</span></button></div>
     <div class="dz-pv" id="dz-pv">
       <div class="pv-shell">
-        <nav class="pv-menu il-wrap s"><b class="pv-logo">{{site.title}}</b><a class="il" href="#"><i class="ph ph-house"></i><span class="t">홈</span></a><a class="il" href="#"><i class="ph ph-note"></i><span class="t">게시판</span></a><a class="il" href="#"><i class="ph ph-chat-circle"></i><span class="t">채팅</span></a></nav>
+        <div class="pv-menu"><b class="pv-logo">{{site.title}}</b><nav class="nav nav-bar" data-nav="bar" id="pv-nav"><span class="nav-ind"></span><a class="nav-i on" href="#" title="HOME"><i class="ph ph-house"></i><span class="t">HOME</span></a><a class="nav-i" href="#" title="BOARD"><i class="ph ph-note"></i><span class="t">BOARD</span></a><a class="nav-i" href="#" title="CHAT"><i class="ph ph-chat-circle"></i><span class="t">CHAT</span></a><a class="nav-i" href="#" title="SHOP"><i class="ph ph-bag"></i><span class="t">SHOP</span></a></nav></div>
         <div class="pv-main">
           <div class="pv-hero">
             <span class="lbl">01 / SAMPLE · <b>PREVIEW</b></span>
@@ -216,7 +241,7 @@
             <div class="panel-body stack tight">
               <span class="cluster"><span class="tag pt">POINT</span><span class="tag pv-sub">SUB</span><span class="tag">TAG</span></span>
               <input placeholder="입력칸 Input">
-              <span class="cluster"><button type="button" class="pt"><i class="ph ph-paper-plane-tilt"></i>전송</button><button type="button"><i class="ph ph-x"></i>취소</button></span>
+              <span class="cluster"><button type="button" class="btn-send pt" data-demo title="눌러서 전송 버튼 움직임 보기"><i class="ph ph-paper-plane-tilt"></i>전송</button><button type="button"><i class="ph ph-x"></i>취소</button></span>
             </div>
           </div>
           <div class="stripe"></div>

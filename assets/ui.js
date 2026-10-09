@@ -36,8 +36,11 @@
     btn.appendChild(st);
   }
 
+  function isMorph(btn) { return getComputedStyle(btn).getPropertyValue('--btn-style').trim() === 'morph'; }
+
   /** 버튼을 동그라미로 줄임 */
   function shrink(btn) {
+    if (isMorph(btn)) { Morph.start(btn); return; }
     btn.style.width = btn.offsetWidth + 'px';
     btn.dataset.w = btn.style.width;
     void btn.offsetWidth; // 현재 너비에서 출발하도록 강제 계산
@@ -47,6 +50,7 @@
 
   /** 결과 표시 후 원래 너비로 */
   function finish(btn, ok, then) {
+    if (btn._morph) { Morph.end(btn, ok, then); return; }
     var icon = btn.querySelector('.st > .ph');
     if (icon) icon.className = 'ph ' + (ok ? 'ph-check' : 'ph-x');
     btn.dataset.state = ok ? 'done' : 'fail';
@@ -57,7 +61,151 @@
     }, Math.max(ms() * 3, 700));
   }
 
+  /* ---------- 스프링 ----------
+     닫힌 식(closed-form) 계단 응답. 목표가 여러 번 바뀌면 바뀔 때마다 스프링 하나씩을 더함 →
+     값은 언제나 '시간의 순수 함수' 라서 중간에 목표가 바뀌어도 튀지 않음. 감쇠 0.84 = 아주 작은 오버슈트 */
+  var Z = 0.84;
+  function step(t, w) {
+    if (t <= 0) return 0;
+    var wd = w * Math.sqrt(1 - Z * Z);
+    return 1 - Math.exp(-Z * w * t) * (Math.cos(wd * t) + (Z * w / wd) * Math.sin(wd * t));
+  }
+  function Ch(v) { this.base = v; this.s = []; }
+  Ch.prototype.goal = function () { var v = this.base; for (var i = 0; i < this.s.length; i++) v += this.s[i].d; return v; };
+  Ch.prototype.to = function (v, t0, w) { var d = v - this.goal(); if (Math.abs(d) > 1e-4) this.s.push({ t0: t0, d: d, w: w }); return this; };
+  Ch.prototype.at = function (t) {
+    var v = this.base;
+    for (var i = 0; i < this.s.length; i++) v += this.s[i].d * step(t - this.s[i].t0, this.s[i].w);
+    return v;
+  };
+  Ch.prototype.done = function (t) {
+    for (var i = 0; i < this.s.length; i++) if (t - this.s[i].t0 < 7 / (Z * this.s[i].w)) return false;
+    return true;
+  };
+  function now() { return performance.now() / 1000; }
+  /** --ani 에서 스프링 세기: 대략 ani × 1.4 안에 멈춤 */
+  function omega(el, k) { var a = parseFloat(getComputedStyle(el).getPropertyValue('--ani')) || 240; return a <= 1 ? 400 : 4 / (Z * a * 1.4 / 1000) * (k || 1); }
+
+  /* ---------- MORPH 전송 버튼 ----------
+     하나의 덩어리가 크기·둥글기·색만 바꾸며 버튼 → 로더 → 체크 → 버튼. 내용은 짧은 블러로 교체.
+     나가는 내용은 빠르게, 들어오는 내용은 조금 늦게 (겹쳐 보이지 않게) */
+  var SVG = {
+    spin: '<svg viewBox="0 0 20 20" class="mo-spin" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="30 44"/></svg>',
+    ok: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1"/></svg>',
+    no: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" pathLength="1" stroke-dasharray="1"/></svg>'
+  };
+  function rgb(s) { var m = String(s).match(/[\d.]+/g) || [0, 0, 0]; return [+m[0], +m[1], +m[2]]; }
+  var Morph = {
+    layers: function (btn) {
+      if (btn._mo) return btn._mo;
+      var box = document.createElement('span');
+      box.className = 'mo';
+      box.innerHTML = '<span class="mo-l mo-spinw">' + SVG.spin + '</span><span class="mo-l mo-ok">' + SVG.ok + '</span><span class="mo-l mo-no">' + SVG.no + '</span>';
+      btn.appendChild(box);
+      btn._mo = { spin: box.children[0], ok: box.children[1], no: box.children[2], okPath: box.children[1].querySelector('path'), noPath: box.children[2].querySelector('path') };
+      return btn._mo;
+    },
+    start: function (btn) {
+      var L = Morph.layers(btn), cs = getComputedStyle(btn), t = now(), w = omega(btn);
+      var m = btn._morph = {
+        w0: btn.offsetWidth, h: btn.offsetHeight, r0: parseFloat(cs.borderTopLeftRadius) || 0,
+        bg0: rgb(cs.backgroundColor), fg0: rgb(cs.color), L: L, raf: 0
+      };
+      m.W = new Ch(m.w0).to(m.h, t, w);
+      m.R = new Ch(m.r0).to(m.h / 2, t, w);
+      m.BG = m.bg0.map(function (v) { return new Ch(v); });
+      m.FG = m.fg0.map(function (v) { return new Ch(v); });
+      m.lab = new Ch(1).to(0, t, w * 1.7);              // 나감: 빠르게
+      m.spin = new Ch(0).to(1, t + 0.12, w * 1.2);      // 들어옴: 조금 늦게
+      m.ok = new Ch(0); m.no = new Ch(0); m.draw = new Ch(0);
+      btn.classList.add('is-morph');
+      btn.dataset.state = 'busy';
+      Morph.loop(btn);
+    },
+    end: function (btn, ok, then) {
+      var m = btn._morph, t = now(), w = omega(btn);
+      if (!m) { if (then) then(); return; }
+      // 토큰 색을 실제 rgb 로 읽기
+      var probe = function (v) { var p = document.createElement('span'); p.style.color = v; btn.appendChild(p); var c = rgb(getComputedStyle(p).color); p.remove(); return c; };
+      var to = ok ? probe('var(--point)') : [215, 38, 30];
+      var fg = ok ? probe('var(--on-point)') : [255, 255, 255];
+      // 이미 포인트 색 버튼이면 완료 색은 메인 텍스트 → 그래도 같으면 서브 텍스트 색으로 (변화가 보이게)
+      if (ok && to.join() === m.bg0.join()) { to = probe('var(--text)'); fg = probe('var(--base)'); }
+      if (ok && to.join() === m.bg0.join()) { to = probe('var(--text-sub)'); fg = probe('var(--base)'); }
+      m.BG.forEach(function (c, i) { c.to(to[i], t, w); });
+      m.FG.forEach(function (c, i) { c.to(fg[i], t, w); });
+      m.spin.to(0, t, w * 1.7);
+      (ok ? m.ok : m.no).to(1, t + 0.1, w * 1.2);
+      m.draw.to(1, t + 0.16, w * 0.9);
+      btn.dataset.state = ok ? 'done' : 'fail';
+      var hold = Math.max(ms() * 3, 700) / 1000;
+      setTimeout(function () {
+        var t2 = now();
+        m.W.to(m.w0, t2, w); m.R.to(m.r0, t2, w);
+        m.BG.forEach(function (c, i) { c.to(m.bg0[i], t2, w); });
+        m.FG.forEach(function (c, i) { c.to(m.fg0[i], t2, w); });
+        (ok ? m.ok : m.no).to(0, t2, w * 1.7);
+        m.lab.to(1, t2 + 0.14, w * 1.2);
+        m.fin = then || true;
+        Morph.loop(btn);
+      }, hold * 1000);
+      Morph.loop(btn);
+    },
+    apply: function (btn, t) {
+      var m = btn._morph, s = btn.style, L = m.L;
+      s.width = m.W.at(t).toFixed(2) + 'px';
+      s.borderRadius = Math.max(0, m.R.at(t)).toFixed(2) + 'px';
+      s.background = 'rgb(' + m.BG.map(function (c) { return Math.round(c.at(t)); }).join(',') + ')';
+      s.color = 'rgb(' + m.FG.map(function (c) { return Math.round(c.at(t)); }).join(',') + ')';
+      var vis = function (el, v) {
+        v = Math.max(0, Math.min(1.05, v));
+        el.style.opacity = Math.min(1, v).toFixed(3);
+        el.style.filter = v < 0.999 ? 'blur(' + ((1 - Math.min(1, v)) * 5).toFixed(2) + 'px)' : '';
+        el.style.transform = 'scale(' + (0.78 + 0.22 * v).toFixed(3) + ')';
+      };
+      vis(btn.querySelector(':scope > .lab'), m.lab.at(t));
+      vis(L.spin, m.spin.at(t)); vis(L.ok, m.ok.at(t)); vis(L.no, m.no.at(t));
+      var dr = Math.max(0, Math.min(1, m.draw.at(t)));
+      L.okPath.style.strokeDashoffset = L.noPath.style.strokeDashoffset = (1 - dr).toFixed(3);
+    },
+    loop: function (btn) {
+      var m = btn._morph;
+      if (!m || m.raf) return;
+      var tick = function () {
+        m.raf = 0;
+        var t = now();
+        Morph.apply(btn, t);
+        var all = [m.W, m.R, m.lab, m.spin, m.ok, m.no, m.draw].concat(m.BG, m.FG);
+        if (all.every(function (c) { return c.done(t); })) {
+          if (m.fin) Morph.reset(btn);
+          return;
+        }
+        m.raf = requestAnimationFrame(tick);
+      };
+      m.raf = requestAnimationFrame(tick);
+    },
+    reset: function (btn) {
+      var m = btn._morph, then = m.fin;
+      ['width', 'borderRadius', 'background', 'color'].forEach(function (k) { btn.style[k] = ''; });
+      var lab = btn.querySelector(':scope > .lab');
+      lab.style.opacity = lab.style.filter = lab.style.transform = '';
+      btn.classList.remove('is-morph');
+      delete btn.dataset.state;
+      btn._morph = null;
+      if (typeof then === 'function') then();
+    }
+  };
+
   document.querySelectorAll('.btn-send').forEach(prepSend);
+
+  // 미리보기용: data-demo 버튼은 가짜로 전송 흐름을 보여 줌
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('.btn-send[data-demo]');
+    if (!b || b.dataset.state) return;
+    prepSend(b);
+    shrink(b);
+    setTimeout(function () { finish(b, true); }, 900);
+  });
 
   document.addEventListener('submit', function (e) {
     var form = e.target;
@@ -156,5 +304,97 @@
     req();
   }
 
-  window.UI = { toast: toast, ms: ms };
+  /* ---------- 메뉴 (data-nav = bar | tab | dock | index) ----------
+     bar   : 밑줄이 미끄러지듯 따라감 (두 끝이 같이 움직임)
+     tab   : 알약 표시가 늘어나며 따라감 (앞 끝이 먼저, 뒤 끝이 늦게 — 액체처럼)
+     dock  : 마우스 가까운 아이콘이 커지고 이웃도 조금씩 커짐, 이름은 말풍선
+     index : 번호 목차. 작은 표식이 줄을 따라 내려가고, 항목은 옆으로 밀리며 선이 그려짐 */
+  function initNav(nav) {
+    if (nav._nav) nav._nav.off();
+    var style = nav.dataset.nav, ind = nav.querySelector('.nav-ind');
+    var items = Array.prototype.slice.call(nav.querySelectorAll('.nav-i'));
+    if (!items.length) return;
+    var st = { a: null, b: null, raf: 0, cur: null, scale: items.map(function () { return new Ch(1); }) };
+    var vertical = function () { return /column/.test(getComputedStyle(nav).flexDirection); };
+    var active = function () { return nav.querySelector('.nav-i.on') || null; };
+    function box(el) { return vertical() ? [el.offsetTop, el.offsetTop + el.offsetHeight] : [el.offsetLeft, el.offsetLeft + el.offsetWidth]; }
+    function paintInd(t) {
+      if (!ind || !st.a) return;
+      var a = st.a.at(t), b = st.b.at(t), v = vertical();
+      ind.style[v ? 'top' : 'left'] = a.toFixed(2) + 'px';
+      ind.style[v ? 'height' : 'width'] = Math.max(0, b - a).toFixed(2) + 'px';
+      ind.style[v ? 'left' : 'top'] = ind.style[v ? 'width' : 'height'] = '';
+    }
+    function loop() {
+      if (st.raf) return;
+      var tick = function () {
+        st.raf = 0;
+        var t = now();
+        paintInd(t);
+        if (style === 'dock' && !st.hover) items.forEach(function (it, i) { setScale(it, st.scale[i].at(t)); });
+        var busy = (st.a && !(st.a.done(t) && st.b.done(t))) || (style === 'dock' && !st.scale.every(function (c) { return c.done(t); }));
+        if (busy) st.raf = requestAnimationFrame(tick);
+      };
+      st.raf = requestAnimationFrame(tick);
+    }
+    function go(el, instant) {
+      st.cur = el;
+      nav.classList.toggle('v', vertical());
+      items.forEach(function (it) { it.classList.toggle('ind-on', it === el); });
+      if (!ind) return;
+      if (!el) { ind.style.opacity = '0'; return; }
+      ind.style.opacity = '';
+      var p = box(el), t = now(), w = omega(nav);
+      if (!st.a || instant) { st.a = new Ch(p[0]); st.b = new Ch(p[1]); paintInd(t); return; }
+      if (style === 'tab') {
+        var fwd = p[0] > st.a.goal();
+        st.a.to(p[0], t, w * (fwd ? 0.75 : 1.5)); // 앞으로 갈 땐 뒤 끝(a)이 늦게
+        st.b.to(p[1], t, w * (fwd ? 1.5 : 0.75));
+      } else {
+        st.a.to(p[0], t, w * 1.2); st.b.to(p[1], t, w * 1.2);
+      }
+      loop();
+    }
+    function setScale(it, s) {
+      it.style.setProperty('--ds', s.toFixed(3));
+    }
+    var onEnter = function (e) { if (style !== 'dock') go(e.currentTarget); };
+    var onLeave = function () {
+      if (style === 'dock') {
+        st.hover = false;
+        var t = now(), w = omega(nav);
+        items.forEach(function (it, i) { st.scale[i] = new Ch(parseFloat(it.style.getPropertyValue('--ds')) || 1).to(1, t, w); });
+        loop();
+      } else go(active());
+    };
+    var onMove = function (e) {
+      if (style !== 'dock' || reduce) return;
+      st.hover = true;
+      var v = vertical(), p = v ? e.clientY : e.clientX;
+      items.forEach(function (it) {
+        var r = it.getBoundingClientRect(), c = v ? r.top + r.height / 2 : r.left + r.width / 2, size = v ? r.height : r.width;
+        var d = Math.abs(p - c) / (size * 2.2);
+        setScale(it, 1 + 0.55 * Math.max(0, 1 - d * d)); // 직접 조작: 커서 위치가 곧 크기
+      });
+    };
+    items.forEach(function (it) { it.addEventListener('pointerenter', onEnter); it.addEventListener('focus', onEnter); });
+    nav.addEventListener('pointerleave', onLeave);
+    nav.addEventListener('pointermove', onMove);
+    var onResize = function () { go(st.cur || active(), true); };
+    window.addEventListener('resize', onResize);
+    nav._nav = {
+      off: function () {
+        items.forEach(function (it) { it.removeEventListener('pointerenter', onEnter); it.removeEventListener('focus', onEnter); it.style.removeProperty('--ds'); it.classList.remove('ind-on'); });
+        nav.removeEventListener('pointerleave', onLeave); nav.removeEventListener('pointermove', onMove);
+        window.removeEventListener('resize', onResize);
+        if (st.raf) cancelAnimationFrame(st.raf);
+        if (ind) ind.removeAttribute('style');
+      }
+    };
+    go(active(), true);
+    if (document.fonts) document.fonts.ready.then(onResize); // 웹폰트가 늦게 오면 폭이 바뀜
+  }
+  document.querySelectorAll('[data-nav]').forEach(initNav);
+
+  window.UI = { toast: toast, ms: ms, nav: initNav, spring: { Ch: Ch, now: now, omega: omega } };
 })();

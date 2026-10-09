@@ -17,10 +17,25 @@ function menu_items(): array
 {
     $lv = user_level();
     $out = [];
-    foreach (qall('SELECT label, url, min_level FROM {menus} ORDER BY sort, id') as $m) {
+    $best = -1;
+    $bestScore = 0;
+    parse_str((string)($_SERVER['QUERY_STRING'] ?? ''), $cur);
+    foreach (qall('SELECT label, url, min_level, icon FROM {menus} ORDER BY sort, id') as $m) {
         if ($lv < (int)$m['min_level']) continue;
-        $out[] = ['label' => $m['label'], 'url' => safe_url($m['url'])];
+        $url = safe_url($m['url']);
+        // 지금 보는 페이지와 가장 많이 맞는 메뉴를 '현재 메뉴' 로
+        $score = 0;
+        if (strpos($url, './') === 0) {
+            parse_str((string)parse_url($url, PHP_URL_QUERY), $q);
+            $q += ['r' => 'home'];
+            $score = count($q);
+            foreach ($q as $k => $v) if ((string)($cur[$k] ?? ($k === 'r' ? 'home' : '')) !== (string)$v) { $score = 0; break; }
+        }
+        if ($score > $bestScore) { $bestScore = $score; $best = count($out); }
+        $icon = (string)($m['icon'] ?? '');
+        $out[] = ['label' => $m['label'], 'url' => $url, 'icon' => preg_match('/^[a-z0-9\-]{1,40}$/', $icon) ? $icon : 'dot-outline', 'on' => false];
     }
+    if ($best >= 0) $out[$best]['on'] = true;
     return $out;
 }
 

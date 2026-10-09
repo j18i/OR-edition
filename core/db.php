@@ -96,7 +96,7 @@ function db_schema(string $driver): array
                 read_level INTEGER NOT NULL DEFAULT 0, write_level INTEGER NOT NULL DEFAULT 1,
                 comment_level INTEGER NOT NULL DEFAULT 1, per_page INTEGER NOT NULL DEFAULT 20, sort INTEGER NOT NULL DEFAULT 0)",
             "CREATE TABLE {menus} (id $id, label TEXT NOT NULL, url TEXT NOT NULL,
-                min_level INTEGER NOT NULL DEFAULT 0, sort INTEGER NOT NULL DEFAULT 0)",
+                min_level INTEGER NOT NULL DEFAULT 0, sort INTEGER NOT NULL DEFAULT 0, icon TEXT NOT NULL DEFAULT '')",
             "CREATE TABLE {posts} (id $id, board_id INTEGER NOT NULL, user_id INTEGER, author_name TEXT NOT NULL,
                 title TEXT NOT NULL, excerpt TEXT NOT NULL DEFAULT '', content_bytes INTEGER NOT NULL DEFAULT 0,
                 chunk_count INTEGER NOT NULL DEFAULT 0, views INTEGER NOT NULL DEFAULT 0, ip TEXT,
@@ -119,7 +119,7 @@ function db_schema(string $driver): array
             read_level TINYINT NOT NULL DEFAULT 0, write_level TINYINT NOT NULL DEFAULT 1,
             comment_level TINYINT NOT NULL DEFAULT 1, per_page SMALLINT NOT NULL DEFAULT 20, sort INT NOT NULL DEFAULT 0) $t",
         "CREATE TABLE {menus} (id $id, label VARCHAR(60) NOT NULL, url VARCHAR(500) NOT NULL,
-            min_level TINYINT NOT NULL DEFAULT 0, sort INT NOT NULL DEFAULT 0) $t",
+            min_level TINYINT NOT NULL DEFAULT 0, sort INT NOT NULL DEFAULT 0, icon VARCHAR(40) NOT NULL DEFAULT '') $t",
         "CREATE TABLE {posts} (id $id, board_id INT UNSIGNED NOT NULL, user_id INT UNSIGNED NULL, author_name VARCHAR(20) NOT NULL,
             title VARCHAR(200) NOT NULL, excerpt VARCHAR(300) NOT NULL DEFAULT '', content_bytes BIGINT NOT NULL DEFAULT 0,
             chunk_count INT NOT NULL DEFAULT 0, views INT UNSIGNED NOT NULL DEFAULT 0, ip VARCHAR(45) NULL,
@@ -128,4 +128,24 @@ function db_schema(string $driver): array
             PRIMARY KEY (post_id, seq)) $t",
         "CREATE TABLE {rate_events} (rkey VARCHAR(100) NOT NULL, at INT NOT NULL, KEY {rate_events}_key (rkey, at)) $t",
     ];
+}
+
+const SCHEMA_VERSION = 2;
+
+/**
+ * 설치된 DB를 새 버전에 맞게 고침. 한 번 끝나면 settings.schema 로 기록되어 다시 하지 않음.
+ * 2: 메뉴 아이콘 칸
+ */
+function db_migrate(): void
+{
+    $v = (int)setting('schema', '1');
+    if ($v >= SCHEMA_VERSION) return;
+    if ($v < 2) {
+        $type = db_driver() === 'sqlite' ? "TEXT NOT NULL DEFAULT ''" : "VARCHAR(40) NOT NULL DEFAULT ''";
+        try { db()->exec(sql("ALTER TABLE {menus} ADD COLUMN icon $type")); } catch (Throwable $e) { /* 이미 있음 */ }
+        foreach (['홈' => 'house', '공지' => 'megaphone-simple', '자유게시판' => 'chats-circle'] as $label => $icon) {
+            q("UPDATE {menus} SET icon = ? WHERE label = ? AND icon = ''", [$icon, $label]);
+        }
+    }
+    setting_set('schema', (string)SCHEMA_VERSION);
 }

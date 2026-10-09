@@ -10,6 +10,8 @@ if (!is_installed()) {
 
 require __DIR__ . '/core/pages.php';
 require __DIR__ . '/core/home.php';
+
+db_migrate();
 require __DIR__ . '/core/admin.php';
 
 send_security_headers();

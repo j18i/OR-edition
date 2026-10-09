@@ -58,11 +58,12 @@ if (is_post() && !$errors) {
                 q($ins, ['default_level', '1']);
                 q($ins, ['skin', 'default']);
                 q($ins, ['engine_version', ENGINE_VERSION]);
+                q($ins, ['schema', (string)SCHEMA_VERSION]);
                 q('INSERT INTO {boards} (slug, name, read_level, write_level, comment_level, per_page, sort) VALUES (?,?,?,?,?,?,?)', ['notice', '공지', 0, 10, 1, 20, 0]);
                 q('INSERT INTO {boards} (slug, name, read_level, write_level, comment_level, per_page, sort) VALUES (?,?,?,?,?,?,?)', ['free', '자유게시판', 0, 1, 1, 20, 1]);
-                q('INSERT INTO {menus} (label, url, min_level, sort) VALUES (?,?,?,?)', ['홈', './', 0, 0]);
-                q('INSERT INTO {menus} (label, url, min_level, sort) VALUES (?,?,?,?)', ['공지', url('board', ['b' => 'notice']), 0, 1]);
-                q('INSERT INTO {menus} (label, url, min_level, sort) VALUES (?,?,?,?)', ['자유게시판', url('board', ['b' => 'free']), 0, 2]);
+                q('INSERT INTO {menus} (label, url, min_level, sort, icon) VALUES (?,?,?,?,?)', ['홈', './', 0, 0, 'house']);
+                q('INSERT INTO {menus} (label, url, min_level, sort, icon) VALUES (?,?,?,?,?)', ['공지', url('board', ['b' => 'notice']), 0, 1, 'megaphone-simple']);
+                q('INSERT INTO {menus} (label, url, min_level, sort, icon) VALUES (?,?,?,?,?)', ['자유게시판', url('board', ['b' => 'free']), 0, 2, 'chats-circle']);
                 create_user($f['admin_user'], $f['admin_nick'], $pass, LV_ADMIN);
             };
             config(require DATA . '/config.php');

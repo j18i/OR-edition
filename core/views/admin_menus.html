@@ -1,18 +1,20 @@
-<p class="sub adm-note"><i class="ph ph-info"></i> 스킨의 메뉴 자리에 나오는 항목입니다. "보이는 등급" 미만에게는 숨겨집니다.</p>
+<p class="sub adm-note"><i class="ph ph-info"></i> 스킨의 메뉴 자리에 나오는 항목입니다. 아이콘은 메뉴가 좁아지거나 도크 모양일 때 대신 보입니다. "보이는 등급" 미만에게는 숨겨집니다.</p>
 <section class="panel reveal">
   <div class="panel-head"><i class="ph ph-list-bullets"></i> 메뉴 항목 <span class="lbl">NAV ITEMS</span></div>
   <div class="panel-body stack tight">
   {{#each menus}}
   <form method="post" action="{{action}}" class="adm-menu-row" data-send>
     <input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="id" value="{{id}}">
+    <button name="do" value="save" class="sr" tabindex="-1" aria-hidden="true">저장</button>
     <span class="tag ink adm-idx">{{@number}}</span>
+    <div class="field"><span>아이콘</span><span class="ip"><button type="button" class="sq ip-btn" data-icon-pick title="아이콘 고르기"><i class="ph ph-{{icon}}"></i></button><input name="icon" value="{{icon}}" maxlength="40" placeholder="house" aria-label="아이콘 이름"></span></div>
     <label class="field"><span>이름</span><input name="label" value="{{label}}" required></label>
     <label class="field adm-url"><span>링크</span><input name="url" value="{{url}}" required></label>
     <label class="field"><span>보이는 등급</span><select name="min_level">{{#each levels}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
     <label class="field adm-sort"><span>순서</span><input name="sort" type="number" value="{{sort}}"></label>
     <span class="cluster adm-row-btns">
       <button name="do" value="delete" class="btn-send danger sq" title="삭제" data-reload><i class="ph ph-trash"></i><span class="sr">삭제</span></button>
-      <button name="do" value="save" class="btn-send pt"><i class="ph ph-floppy-disk"></i>저장</button>
+      <button name="do" value="save" class="btn-send pt" data-main><i class="ph ph-floppy-disk"></i>저장</button>
     </span>
   </form>
   {{else}}<p class="sub">메뉴가 없습니다.</p>
@@ -26,6 +28,7 @@
     <form method="post" action="{{action}}" class="adm-menu-row" data-send data-reload>
       <input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="id" value="0">
       <span class="tag adm-idx">+</span>
+      <div class="field"><span>아이콘</span><span class="ip"><button type="button" class="sq ip-btn" data-icon-pick title="아이콘 고르기"><i class="ph ph-dot-outline"></i></button><input name="icon" maxlength="40" placeholder="house" aria-label="아이콘 이름"></span></div>
       <label class="field"><span>이름</span><input name="label" required></label>
       <label class="field adm-url"><span>링크</span><input name="url" placeholder="./?r=board&amp;b=free" required></label>
       <label class="field"><span>보이는 등급</span><select name="min_level">{{#each new_levels}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>

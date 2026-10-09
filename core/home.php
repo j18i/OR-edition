@@ -40,7 +40,7 @@ function room_default(): array
             ['m' => 'rug', 'x' => 2, 'y' => 2, 'label' => '', 'link' => ''],
             ['m' => 'bookshelf', 'x' => 3, 'y' => 0, 'label' => '자유게시판', 'link' => url('board', ['b' => 'free'])],
             ['m' => 'desk', 'x' => 5, 'y' => 1, 'flip' => true, 'label' => '', 'link' => ''],
-            ['m' => 'pc', 'x' => 5, 'y' => 1, 'lift' => 12, 'flip' => true, 'label' => '공지', 'link' => url('board', ['b' => 'notice'])],
+            ['m' => 'pc', 'x' => 5, 'y' => 1, 'lv' => 2, 'flip' => true, 'label' => '공지', 'link' => url('board', ['b' => 'notice'])],
             ['m' => 'plant', 'x' => 6, 'y' => 0, 'label' => '', 'link' => ''],
             ['m' => 'lamp', 'x' => 0, 'y' => 1, 'label' => '', 'link' => ''],
             ['m' => 'table', 'x' => 4, 'y' => 4, 'label' => '', 'link' => ''],
@@ -96,6 +96,8 @@ function room_normalize($in): array
             $o['x'] = clamp((int)($it['x'] ?? 0), 0, ROOM_SIZE_MAX - 1);
             $o['y'] = clamp((int)($it['y'] ?? 0), 0, ROOM_SIZE_MAX - 1);
             $o['lift'] = clamp((int)($it['lift'] ?? 0), 0, 40);
+            // 층: 0 바닥재 / 1 가구 / 2 가구 위 (없으면 화면에서 가구 종류로 정함)
+            if (isset($it['lv']) && is_numeric($it['lv'])) $o['lv'] = clamp((int)$it['lv'], 0, 2);
         }
         if (!empty($it['flip'])) $o['flip'] = true;
         $layer = (int)($it['layer'] ?? 0);

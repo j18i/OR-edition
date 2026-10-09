@@ -163,7 +163,7 @@ function admin_ctx_menus(): array
 {
     $menus = [];
     foreach (qall('SELECT * FROM {menus} ORDER BY sort, id') as $m) {
-        $menus[] = ['id' => $m['id'], 'label' => $m['label'], 'url' => $m['url'], 'sort' => $m['sort'], 'levels' => level_options((int)$m['min_level'])];
+        $menus[] = ['id' => $m['id'], 'label' => $m['label'], 'url' => $m['url'], 'sort' => $m['sort'], 'icon' => (string)($m['icon'] ?? ''), 'levels' => level_options((int)$m['min_level'])];
     }
     $boards = [];
     foreach (qall('SELECT slug, name FROM {boards} ORDER BY sort, id') as $b) $boards[] = ['name' => $b['name'], 'url' => url('board', ['b' => $b['slug']])];
@@ -181,9 +181,11 @@ function admin_post_menus(): string
     $link = input('url');
     if ($label === '' || mb_strlen($label) > 60) throw new FormError('메뉴 이름은 1~60자입니다.');
     if ($link === '' || strlen($link) > 500 || safe_url($link) === '#') throw new FormError('링크는 ./ 로 시작하는 내부 주소나 http(s) 주소만 됩니다.');
-    $vals = [$label, $link, post_int('min_level', 0, 10), post_int('sort', -9999, 9999)];
-    if ($id) q('UPDATE {menus} SET label=?, url=?, min_level=?, sort=? WHERE id=?', [...$vals, $id]);
-    else q('INSERT INTO {menus} (label, url, min_level, sort) VALUES (?,?,?,?)', $vals);
+    $icon = strtolower(input('icon'));
+    if ($icon !== '' && !preg_match('/^[a-z0-9\-]{1,40}$/', $icon)) throw new FormError('아이콘 이름은 영문 소문자·숫자·- 만 됩니다. (예: house)');
+    $vals = [$label, $link, post_int('min_level', 0, 10), post_int('sort', -9999, 9999), $icon];
+    if ($id) q('UPDATE {menus} SET label=?, url=?, min_level=?, sort=?, icon=? WHERE id=?', [...$vals, $id]);
+    else q('INSERT INTO {menus} (label, url, min_level, sort, icon) VALUES (?,?,?,?,?)', $vals);
     return '저장했습니다.';
 }
 
@@ -245,7 +247,9 @@ function admin_ctx_design(): array
     $base = [];
     foreach (DESIGN_BASE as $k => [$label, $hint, $type, $opt, , $unit]) {
         $row = ['key' => $k, 'label' => $label, 'hint' => $hint, 'unit' => $unit, 'value' => (string)$d['base'][$k], 'is_range' => $type === 'range'];
+        $row['is_image'] = $type === 'image';
         if ($type === 'range') $row += ['min' => $opt[0], 'max' => $opt[1], 'step' => $opt[2]];
+        elseif ($type === 'image') $row['src'] = $d['base'][$k] !== '' ? 'assets/uploads/bg/' . $d['base'][$k] : '';
         else $row['options'] = choice_opts($opt, (string)$d['base'][$k]);
         $base[] = $row;
     }
@@ -257,7 +261,10 @@ function admin_ctx_design(): array
     }
     $palettes = [];
     foreach (DESIGN_PALETTES as $id => [$name, $c]) {
-        $palettes[] = ['name' => $name, 'json' => json_encode($c), 'swatches' => array_values($c)];
+        $palettes[] = ['name' => $name, 'json' => json_encode($c), 'swatches' => array_values($c), 'mine' => false];
+    }
+    foreach (color_presets() as $p) {
+        $palettes[] = ['name' => $p['name'], 'json' => json_encode($p['colors']), 'swatches' => array_values($p['colors']), 'mine' => true, 'del' => 'color_del:' . $p['id']];
     }
 
     // 폰트 선택지: 출처 → 이름 순
@@ -277,6 +284,16 @@ function admin_ctx_design(): array
             $slots[] = ['lang' => $l, 'lang_label' => $ll, 'role' => $r, 'options' => $opts];
         }
         $roles[] = ['key' => $r, 'label' => $label, 'var' => $var, 'hint' => $hint, 'slots' => $slots];
+    }
+    // '전체' 줄: 고르면 네 역할의 같은 언어 칸이 한 번에 바뀜 (화면에서만 쓰는 값)
+    $all = [];
+    foreach (FONT_LANGS as $l => $ll) {
+        $opts = [['value' => '__keep', 'label' => '— 역할별로 따로', 'selected' => true], ['value' => '', 'label' => '— 비움 (다른 언어 폰트 사용)', 'selected' => false]];
+        foreach ($sorted as $id => $f) {
+            $mark = in_array($l, $f['langs'], true) ? '' : ' (글자 없음 주의)';
+            $opts[] = ['value' => $id, 'label' => "[{$srcLabel[$f['source']]}] {$f['name']}$mark", 'selected' => false];
+        }
+        $all[] = ['lang' => $l, 'lang_label' => $ll, 'options' => $opts];
     }
     $library = [];
     foreach ($sorted as $id => $f) {
@@ -320,7 +337,7 @@ function admin_ctx_design(): array
     return [
         'base_rows' => $base, 'colors' => $colors, 'palettes' => $palettes, 'ani' => $d['ani'], 'ani_max' => DESIGN_ANI_MAX,
         'order_opts' => choice_opts(['en-ja-ko' => '영문 → 일문 → 한글', 'en-ko-ja' => '영문 → 한글 → 일문'], $d['fonts']['order']),
-        'roles' => $roles, 'library' => $library, 'library_count' => count($library),
+        'roles' => $roles, 'font_all' => $all, 'library' => $library, 'library_count' => count($library),
         'font_cats' => choice_opts(FONT_CATS, 'etc'),
         'themes' => $themes, 'menu' => $menu, 'main' => $main, 'motions' => $motions,
         'js_current' => json_encode($d), 'js_fonts' => json_encode($fam), 'js_motions' => json_encode($mv),
@@ -401,7 +418,73 @@ function admin_post_design(): string
         return '폰트 연결을 해제했습니다.';
     }
 
+    if ($do === 'color_save') {
+        $name = input('color_name');
+        if ($name === '' || mb_strlen($name) > 30) throw new FormError('색 프리셋 이름을 1~30자로 적어 주세요.');
+        $colors = design_from_post(true)['colors'];
+        $list = array_map(fn($p) => ['id' => $p['id'], 'name' => $p['name'], 'colors' => $p['colors']], color_presets());
+        $found = false;
+        foreach ($list as &$p) if ($p['name'] === $name) { $p['colors'] = $colors; $found = true; }
+        unset($p);
+        if (!$found) {
+            if (count($list) >= DESIGN_PRESET_MAX) throw new FormError('색 프리셋은 ' . DESIGN_PRESET_MAX . '개까지 저장할 수 있습니다.');
+            $list[] = ['id' => bin2hex(random_bytes(4)), 'name' => $name, 'colors' => $colors];
+        }
+        setting_set('color_presets', json_encode($list, JSON_UNESCAPED_UNICODE));
+        return $found ? "색 프리셋 '$name' 을(를) 덮어썼습니다." : "색 프리셋 '$name' 을(를) 추가했습니다.";
+    }
+
+    if (strpos($do, 'color_del:') === 0) {
+        $id = substr($do, 10);
+        $list = array_values(array_filter(color_presets(), fn($p) => $p['id'] !== $id));
+        setting_set('color_presets', json_encode($list, JSON_UNESCAPED_UNICODE));
+        return '색 프리셋을 삭제했습니다.';
+    }
+
+    if ($do === 'bg_upload') {
+        $name = admin_upload_image('bg_file', 'bg', 3 * 1024, 4096, [IMAGETYPE_PNG => 'png', IMAGETYPE_JPEG => 'jpg', IMAGETYPE_GIF => 'gif', IMAGETYPE_WEBP => 'webp']);
+        $d = design_from_post(false);
+        $old = $d['base']['bg_img'];
+        $d['base']['bg_img'] = $name;
+        setting_set('design', json_encode($d));
+        if ($old !== '' && design_bg_ok($old)) @unlink(ROOT . '/assets/uploads/bg/' . $old);
+        return '배경 이미지를 올리고 저장했습니다.';
+    }
+
+    if ($do === 'bg_del') {
+        $d = design_get();
+        if ($d['base']['bg_img'] !== '' && design_bg_ok($d['base']['bg_img'])) @unlink(ROOT . '/assets/uploads/bg/' . $d['base']['bg_img']);
+        $d['base']['bg_img'] = '';
+        setting_set('design', json_encode($d));
+        return '배경 이미지를 지웠습니다.';
+    }
+
     throw new FormError('알 수 없는 요청입니다.');
+}
+
+/**
+ * 그림 올리기 → assets/uploads/<폴더>/<무작위>.<확장자>. 반환: 파일 이름
+ * 실제 그림 형식을 검사하고, 올린 폴더에서는 스크립트가 실행되지 않게 막음.
+ */
+function admin_upload_image(string $field, string $sub, int $maxKB, int $maxPx, array $types): string
+{
+    $f = $_FILES[$field] ?? null;
+    if (!$f || !is_array($f) || ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) {
+        if (($f['error'] ?? 0) === UPLOAD_ERR_INI_SIZE || ($f['error'] ?? 0) === UPLOAD_ERR_FORM_SIZE) throw new FormError('파일이 너무 큽니다.');
+        throw new FormError('그림 파일을 골라 주세요.');
+    }
+    if ($f['size'] > $maxKB * 1024) throw new FormError("그림은 {$maxKB}KB 이하만 올릴 수 있습니다.");
+    $info = @getimagesize($f['tmp_name']);
+    $ext = $types[$info[2] ?? 0] ?? null;
+    if (!$ext) throw new FormError(strtoupper(implode(' · ', array_unique($types))) . ' 그림만 올릴 수 있습니다.');
+    if ($info[0] > $maxPx || $info[1] > $maxPx) throw new FormError("그림 크기는 {$maxPx}×{$maxPx} 픽셀 이하여야 합니다.");
+    $dir = ROOT . '/assets/uploads/' . $sub;
+    if (!is_dir($dir) && !@mkdir($dir, 0755, true)) throw new FormError('assets/uploads 폴더를 만들 수 없습니다. 쓰기 권한(707)을 확인해 주세요.');
+    $ht = ROOT . '/assets/uploads/.htaccess';
+    if (!is_file($ht)) @file_put_contents($ht, "Options -Indexes -ExecCGI\nRemoveHandler .php .phtml .phar .cgi .pl\n<FilesMatch \"\\.(php\\d?|phtml|phar|cgi|pl)$\">\n  Require all denied\n</FilesMatch>\n");
+    $name = bin2hex(random_bytes(6)) . '.' . $ext;
+    if (!move_uploaded_file($f['tmp_name'], "$dir/$name")) throw new FormError('파일을 저장하지 못했습니다.');
+    return $name;
 }
 
 // ---------- 메인 화면 ----------
@@ -459,22 +542,7 @@ function admin_post_main(): string
     }
 
     if ($do === 'asset_upload') {
-        $f = $_FILES['asset'] ?? null;
-        if (!$f || !is_array($f) || ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) {
-            throw new FormError('그림 파일을 골라 주세요.');
-        }
-        if ($f['size'] > 512 * 1024) throw new FormError('그림은 512KB 이하만 올릴 수 있습니다.');
-        $info = @getimagesize($f['tmp_name']);
-        $ext = [IMAGETYPE_PNG => 'png', IMAGETYPE_GIF => 'gif', IMAGETYPE_WEBP => 'webp'][$info[2] ?? 0] ?? null;
-        if (!$ext) throw new FormError('PNG · GIF · WebP 그림만 올릴 수 있습니다. (투명 배경 권장)');
-        if ($info[0] > 512 || $info[1] > 512) throw new FormError('그림 크기는 512×512 픽셀 이하여야 합니다.');
-        $dir = ROOT . '/assets/uploads/room';
-        if (!is_dir($dir) && !@mkdir($dir, 0755, true)) throw new FormError('assets/uploads 폴더를 만들 수 없습니다. 쓰기 권한을 확인해 주세요.');
-        // 올린 폴더에서는 스크립트가 실행되지 않게
-        $ht = ROOT . '/assets/uploads/.htaccess';
-        if (!is_file($ht)) @file_put_contents($ht, "Options -Indexes -ExecCGI\nRemoveHandler .php .phtml .phar .cgi .pl\n<FilesMatch \"\\.(php\\d?|phtml|phar|cgi|pl)$\">\n  Require all denied\n</FilesMatch>\n");
-        $name = bin2hex(random_bytes(6)) . '.' . $ext;
-        if (!move_uploaded_file($f['tmp_name'], "$dir/$name")) throw new FormError('파일을 저장하지 못했습니다.');
+        $name = admin_upload_image('asset', 'room', 512, 512, [IMAGETYPE_PNG => 'png', IMAGETYPE_GIF => 'gif', IMAGETYPE_WEBP => 'webp']);
         $list = json_decode((string)setting('room_assets', '[]'), true);
         $list = is_array($list) ? $list : [];
         $list[] = [

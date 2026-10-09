@@ -9,6 +9,75 @@
     navigator.clipboard.writeText(b.dataset.copy).then(function () { window.UI && UI.toast('복사했습니다: ' + b.dataset.copy); });
   });
 
+  /* ---------- 아이콘 고르기 ([data-icon-pick] 옆의 input 에 Phosphor 이름을 넣음) ---------- */
+  var iconNames = null;
+  function icons() {
+    if (iconNames) return iconNames;
+    var set = {};
+    Array.prototype.forEach.call(document.styleSheets, function (sh) {
+      if (!/phosphor\/regular\/style\.css/.test(sh.href || '')) return;
+      var rules; try { rules = sh.cssRules; } catch (e) { return; }
+      Array.prototype.forEach.call(rules, function (r) {
+        var m = /^\.ph\.ph-([a-z0-9-]+)::?before$/.exec(r.selectorText || '');
+        if (m) set[m[1]] = 1;
+      });
+    });
+    return (iconNames = Object.keys(set).sort());
+  }
+  var ip = null;
+  function openPicker(btn) {
+    var input = btn.parentElement.querySelector('input');
+    if (!ip) {
+      ip = document.createElement('div');
+      ip.className = 'ipk';
+      ip.innerHTML = '<div class="ipk-h"><i class="ph ph-magnifying-glass"></i><input type="search" placeholder="검색 (영문: home, heart, book…)" aria-label="아이콘 검색">' +
+        '<button type="button" class="ghost sq" data-x title="닫기"><i class="ph ph-x"></i></button></div><div class="ipk-g" role="listbox"></div><p class="lbl ipk-n"></p>';
+      document.body.appendChild(ip);
+      ip.querySelector('[data-x]').addEventListener('click', function () { ip.hidden = true; });
+      ip.querySelector('input').addEventListener('input', function () { fillPicker(this.value); });
+      document.addEventListener('pointerdown', function (e) { if (!ip.hidden && !ip.contains(e.target) && !e.target.closest('[data-icon-pick]')) ip.hidden = true; });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') ip.hidden = true; });
+    }
+    ip.target = { btn: btn, input: input };
+    ip.hidden = false;
+    var r = btn.getBoundingClientRect();
+    ip.style.left = Math.max(8, Math.min(r.left + scrollX, scrollX + document.documentElement.clientWidth - 328)) + 'px';
+    ip.style.top = (r.bottom + scrollY + 6) + 'px';
+    var q = ip.querySelector('input');
+    q.value = '';
+    fillPicker('');
+    q.focus();
+  }
+  function fillPicker(q) {
+    var g = ip.querySelector('.ipk-g'), all = icons(), cur = ip.target.input.value;
+    q = q.trim().toLowerCase();
+    var list = all.filter(function (n) { return !q || n.indexOf(q) >= 0; });
+    g.innerHTML = '';
+    list.slice(0, 240).forEach(function (n) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'ghost sq' + (n === cur ? ' on' : ''); b.title = n;
+      b.innerHTML = '<i class="ph ph-' + n + '"></i>';
+      b.addEventListener('click', function () {
+        ip.target.input.value = n;
+        ip.target.btn.querySelector('.ph').className = 'ph ph-' + n;
+        ip.hidden = true;
+        ip.target.input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      g.appendChild(b);
+    });
+    ip.querySelector('.ipk-n').textContent = list.length + ' ICONS' + (list.length > 240 ? ' · 앞 240개 표시 — 검색으로 좁히세요' : '');
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-icon-pick]');
+    if (b) openPicker(b);
+  });
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (!t.closest || !t.closest('.ip') || t.name !== 'icon') return;
+    var i = t.parentElement.querySelector('[data-icon-pick] .ph');
+    if (i && /^[a-z0-9-]+$/.test(t.value)) i.className = 'ph ph-' + t.value;
+  });
+
   /* ---------- 설정 화면: 목차 따라가기 ---------- */
   document.querySelectorAll('.set').forEach(function (set) {
     var links = Array.prototype.slice.call(set.querySelectorAll('.set-toc a[href^="#"]'));
@@ -91,7 +160,8 @@
   function fill(d) {
     if (d.colors) KEYS.forEach(function (k) { if (d.colors[k]) colorInput(k).value = d.colors[k]; });
     if (d.ani != null) { setVal('ani', d.ani); aniRange.value = d.ani; }
-    if (d.base) Object.keys(d.base).forEach(function (k) { setVal('base[' + k + ']', d.base[k]); });
+    // 배경 이미지는 테마를 불러와도 그대로 둠 (올린 파일이라)
+    if (d.base) Object.keys(d.base).forEach(function (k) { if (k !== 'bg_img') setVal('base[' + k + ']', d.base[k]); });
     if (d.fonts) {
       setVal('fonts[order]', d.fonts.order);
       Object.keys(d.fonts.roles || {}).forEach(function (r) {
@@ -146,19 +216,29 @@
     s.setProperty('--fs-h3', fs * 1.23 + 'px');
     s.setProperty('--lh', val('base[lh]'));
     s.setProperty('--ls', val('base[ls]') + 'em');
-    s.setProperty('--fw', val('base[weight]'));
     var r = parseInt(val('base[radius]'), 10) || 0;
-    s.setProperty('--r1', Math.min(2, r) + 'px');
-    s.setProperty('--r2', Math.min(4, r) + 'px');
+    s.setProperty('--r-max', r + 'px');
+    s.setProperty('--r1', r * .25 + 'px');
+    s.setProperty('--r2', r * .5 + 'px');
     s.setProperty('--r3', r + 'px');
     s.setProperty('--bw', val('base[line]') + 'px');
     s.setProperty('--select', 'var(--' + val('base[select]') + ')');
-    var bg = { grid: 'linear-gradient(var(--line) 1px,transparent 1px) 0 0/16px 16px,linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/16px 16px',
+    s.setProperty('--btn-style', val('base[button]'));
+    // 배경: 색 → 이미지 → 무늬
+    var pat = { grid: 'linear-gradient(var(--line) 1px,transparent 1px) 0 0/16px 16px,linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/16px 16px',
       dot: 'radial-gradient(var(--line) 1px,transparent 1.3px) 0 0/8px 8px', lines: 'repeating-linear-gradient(var(--base-sub) 0 23px,var(--line) 23px 24px)',
       noise: 'repeating-radial-gradient(circle at 30% 40%,var(--line) 0 1px,transparent 1px 3px)', none: '' }[val('base[bg]')] || '';
-    pv.querySelector('.pv-main').style.background = bg;
+    var layers = pat ? [pat] : [], blends = pat ? pat.split('),').map(function () { return 'normal'; }) : [];
+    var img = val('base[bg_img]');
+    if (img) {
+      layers.push('url("assets/uploads/bg/' + img + '") ' + { cover: 'center/cover no-repeat', contain: 'center/contain no-repeat', tile: '0 0/auto repeat' }[val('base[bg_size]')]);
+      blends.push(val('base[bg_blend]'));
+    }
+    var main = pv.querySelector('.pv-main');
+    main.style.background = layers.length ? layers.join(',') + ',var(--base-sub)' : '';
+    main.style.backgroundBlendMode = layers.length ? blends.concat('normal').join(',') : '';
     var w = val('base[icon]'), cls = w === 'regular' ? 'ph' : 'ph-' + w;
-    pvIcons.forEach(function (i) { i.classList.remove('ph', 'ph-light', 'ph-bold', 'ph-fill'); i.classList.add(cls); });
+    pvIcons.forEach(function (i) { i.classList.remove('ph', 'ph-thin', 'ph-light', 'ph-bold', 'ph-fill'); i.classList.add(cls); });
 
     Object.keys(ROLES).forEach(function (role) {
       var st = stack(role);
@@ -172,6 +252,14 @@
       pv.dataset[k] = v;
       if (mnDemo) mnDemo.dataset[k] = v;
     });
+    // 미리보기 메뉴: 모양·위치가 바뀌면 움직임을 다시 붙임
+    var nav = document.getElementById('pv-nav'), key = pv.dataset.style + pv.dataset.pos + pv.dataset.mode;
+    if (nav && nav.dataset.key !== key) {
+      nav.dataset.key = key;
+      nav.className = 'nav nav-' + pv.dataset.style;
+      nav.dataset.nav = pv.dataset.style;
+      if (window.UI && UI.nav) requestAnimationFrame(function () { UI.nav(nav); });
+    }
 
     form.querySelectorAll('.dz-preset').forEach(function (p) {
       var pc = JSON.parse(p.dataset.colors);
@@ -215,11 +303,23 @@
     paint(); cp.load();
     window.UI && UI.toast('마지막으로 저장한 상태로 되돌렸습니다.');
   });
-  // 프리셋 이름 칸에서 Enter = 프리셋 저장
-  el('preset_name').addEventListener('keydown', function (e) {
-    if (e.key !== 'Enter') return;
-    e.preventDefault();
-    form.querySelector('button[value="preset_save"]').click();
+  // 이름 칸에서 Enter = 그 이름으로 저장
+  [['preset_name', 'preset_save'], ['color_name', 'color_save']].forEach(function (p) {
+    var inp = el(p[0]);
+    if (inp) inp.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      form.querySelector('button[value="' + p[1] + '"]').click();
+    });
+  });
+  // 폰트 '전체' 줄: 네 역할의 같은 언어 칸을 한 번에
+  form.querySelectorAll('select[data-all]').forEach(function (s) {
+    s.addEventListener('change', function () {
+      if (s.value === '__keep') return;
+      Object.keys(ROLES).forEach(function (role) { setVal('fonts[roles][' + role + '][' + s.dataset.all + ']', s.value); });
+      paint();
+      window.UI && UI.toast('본문·제목·디스플레이·고정폭의 ' + s.closest('.field').querySelector('span').textContent + ' 폰트를 모두 바꿨습니다.');
+    });
   });
 
   /* ---------- 색상 피커 ---------- */

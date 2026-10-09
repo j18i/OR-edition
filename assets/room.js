@@ -18,7 +18,7 @@
   function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t | 0, a[1] + (b[1] - a[1]) * t | 0, a[2] + (b[2] - a[2]) * t | 0]; }
 
   var NATURAL = {
-    wood: '#C9935D', woodD: '#8C5B37', fabric: '#E2805F', fabric2: '#F3E2C2', metal: '#5E6670', leaf: '#5FA067',
+    wood: '#C9935D', woodD: '#8C5B37', straw: '#D6C487', fabric: '#E2805F', fabric2: '#F3E2C2', metal: '#5E6670', leaf: '#5FA067',
     pot: '#B8693F', glass: '#A9DCEB', light: '#FFE6A0', paper: '#FFFBF0', white: '#F2EEE6', black: '#2B2A30', screen: '#77D4C6',
     floorA: '#D7AF83', floorB: '#CDA37A', wallL: '#E9DFD0', wallR: '#F2EADC', trim: '#8C5B37'
   };
@@ -26,7 +26,7 @@
   function palette(kind, tk) {
     var p = {};
     if (kind === 'token') {
-      var map = { wood: 'text-sub', woodD: 'text', fabric: 'point', fabric2: 'point-sub', metal: 'text', leaf: 'point', pot: 'text-sub',
+      var map = { wood: 'text-sub', woodD: 'text', straw: 'base-sub', fabric: 'point', fabric2: 'point-sub', metal: 'text', leaf: 'point', pot: 'text-sub',
         glass: 'base-sub', light: 'point-sub', paper: 'base', white: 'base', black: 'text', screen: 'point', floorA: 'base', floorB: 'base-sub',
         wallL: 'base-sub', wallR: 'base', trim: 'text' };
       Object.keys(map).forEach(function (k) { p[k] = hex(tk[map[k]]); });
@@ -84,7 +84,7 @@
       });
       return out;
     }
-    var X = (it.x || 0) * T, Y = (it.y || 0) * T, Z = it.lift || 0;
+    var X = (it.x || 0) * T, Y = (it.y || 0) * T, Z = zOf(it);
     (mdl.parts || []).forEach(function (p) {
       var b = it.flip ? { x: X + p[1], y: Y + p[0], z: Z + p[2], w: p[4], d: p[3], h: p[5] }
         : { x: X + p[0], y: Y + p[1], z: Z + p[2], w: p[3], d: p[4], h: p[5] };
@@ -103,7 +103,32 @@
     var s = mdl.size || [1, 1], w = it.flip ? s[1] : s[0], d = it.flip ? s[0] : s[1], h = 1;
     (mdl.parts || []).forEach(function (p) { h = Math.max(h, p[2] + p[5]); });
     if (mdl.img) h = Math.max(4, Math.round(mdl.img.h || 16));
-    return { x: (it.x || 0) * T, y: (it.y || 0) * T, z: it.lift || 0, w: w * T, d: d * T, h: mdl.flat ? 0.5 : h };
+    return { x: (it.x || 0) * T, y: (it.y || 0) * T, z: zOf(it), w: w * T, d: d * T, h: mdl.flat ? 0.5 : h };
+  }
+  /** 층: 0 = 바닥에 까는 것, 1 = 바닥에 놓는 가구, 2 = 가구 위에 올리는 소품 */
+  function levelOf(it, m) {
+    if (!m || m.wall) return 1;
+    if (it.lv != null) return it.lv;
+    if ((it.lift || 0) > 0) return 1; // 예전 데이터 (높이만 있던 것)
+    return m.kind === 'floor' ? 0 : m.kind === 'small' ? 2 : 1;
+  }
+  function zOf(it) { return it._z != null ? it._z : (it.lift || 0); }
+  function setZ(it, z) { Object.defineProperty(it, '_z', { value: z, writable: true, configurable: true, enumerable: false }); }
+  /** 모든 가구의 실제 높이 계산: 층 2 는 아래에 겹친 층 1 가구의 윗면에 올라감 (+ 미세 높이) */
+  function layout(items, assets) {
+    var info = items.map(function (it) { var m = modelOf(it.m, assets); return { it: it, m: m, lv: levelOf(it, m) }; });
+    info.forEach(function (o) { if (o.m && !o.m.wall) setZ(o.it, o.lv === 0 ? 0 : (o.it.lift || 0)); });
+    info.forEach(function (o) {
+      if (!o.m || o.m.wall || o.lv !== 2) return;
+      var a = footprint(o.it, o.m), top = 0;
+      info.forEach(function (p) {
+        if (p === o || !p.m || p.m.wall || p.lv !== 1) return;
+        var b = footprint(p.it, p.m);
+        if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.d && b.y < a.y + a.d) top = Math.max(top, b.z + b.h);
+      });
+      setZ(o.it, top + (o.it.lift || 0));
+    });
+    return info;
   }
 
   /* ======================================================================
@@ -203,7 +228,8 @@
     var dark = function (c) { return night ? mix(mul(c, .58), [40, 48, 90], .18) : c; };
     this.px.fill(0); this.id.fill(0);
 
-    // 바닥 판 · 벽
+    // 바닥 판 · 벽 (썸네일용 bare 모드에서는 생략)
+    if (!this.opt.bare) {
     this.box({ x: -3, y: -3, z: -3, w: W + 3, d: D + 3, h: 3 }, dark(mul(pal.trim, 1.05)), 0);
     this.box({ x: -3, y: -3, z: 0, w: 3, d: D, h: WH }, dark(pal.wallL), 0);
     this.box({ x: 0, y: -3, z: 0, w: W, d: 3, h: WH }, dark(pal.wallR), 0);
@@ -222,21 +248,19 @@
     this.box({ x: 0, y: 0, z: 0, w: 1, d: D, h: 2 }, dark(pal.trim), 0);
     this.box({ x: 0, y: 0, z: 0, w: W, d: 1, h: 2 }, dark(pal.trim), 0);
     if (this.opt.edit) this.gridLines(pal);
-
-    // 가구
-    var items = this.room.items, list = [];
-    items.forEach(function (it, i) {
-      var m = modelOf(it.m, self.data.assets);
-      if (!m) return;
-      var fp = footprint(it, m);
-      fp.i = i; fp.layer = it.layer || 0; fp.it = it; fp.m = m;
-      list.push(fp);
-    });
-    if (this.ghost) {
-      var gm = modelOf(this.ghost.m, this.data.assets);
-      if (gm) { var gf = footprint(this.ghost, gm); gf.i = -2; gf.it = this.ghost; gf.m = gm; gf.layer = 9; list.push(gf); }
     }
-    depthSort(list).forEach(function (fp) {
+
+    // 가구: 층을 계산한 뒤, 바닥재(층 0)를 먼저 깔고 나머지를 뒤→앞 순서로
+    var items = this.room.items, list = [], floorList = [];
+    var all = this.ghost ? items.concat([this.ghost]) : items;
+    layout(all, this.data.assets).forEach(function (o, i) {
+      if (!o.m) return;
+      var fp = footprint(o.it, o.m);
+      fp.i = o.it === self.ghost ? -2 : i; fp.layer = o.it === self.ghost ? 9 : (o.it.layer || 0); fp.it = o.it; fp.m = o.m;
+      (o.lv === 0 ? floorList : list).push(fp);
+    });
+    floorList.sort(function (a, b) { return (a.layer - b.layer) || (a.x + a.y - b.x - b.y); });
+    floorList.concat(depthSort(list)).forEach(function (fp) {
       var it = fp.it, m = fp.m, id = fp.i + 1, dy = -(self.lift[fp.i] || 0);
       if (fp.i === -2) id = -1;
       if (m.img) { self.blit(it, m, fp, id, dy); return; }
@@ -330,7 +354,7 @@
       if (!m || m.img || fp.i < 0) return;
       var top = self.P(fp.x + fp.w / 2, fp.y + fp.d / 2, fp.z + fp.h);
       if (m.fx === 'steam') {
-        var mug = self.P(fp.x + 3, fp.y + 3, fp.z + 9);
+        var sp = m.steam || [3, 3, 9], mug = self.P(fp.x + (fp.it.flip ? sp[1] : sp[0]), fp.y + (fp.it.flip ? sp[0] : sp[1]), fp.z + sp[2]);
         for (var s = 0; s < 3; s++) {
           var ph = (t + s * 4) % 12;
           self.dot(mug[0] + Math.round(Math.sin((t + s * 5) / 2)), mug[1] - ph, [255, 255, 255], 1 - ph / 12);
@@ -398,7 +422,25 @@
     this.timer = setInterval(function () { self.t++; self.render(); }, motion === 'retro' ? 260 : 160);
   };
 
-  window.OrRoom = { Room: Room, modelOf: modelOf, footprint: footprint, T: T, WH: WH };
+  /** 가구 하나만 그린 작은 그림 (편집기 목록용). 빈 여백은 잘라냄 */
+  function thumb(id, assets, tokens, palKind) {
+    var m = modelOf(id, assets);
+    if (!m) return null;
+    var it = m.wall ? { m: id, wall: 'r', u: 0, v: 0 } : { m: id, x: 0, y: 0 };
+    var cv = document.createElement('canvas');
+    var r = new Room(cv, { room: { w: 4, d: 4, palette: palKind || 'natural', floor: 'plain', time: 'day', items: [it] }, assets: assets, motion: 'none' },
+      { bare: true, tokens: function () { return tokens || {}; } });
+    r.render();
+    var x0 = r.W, y0 = r.H, x1 = -1, y1 = -1;
+    for (var y = 0; y < r.H; y++) for (var x = 0; x < r.W; x++) if (r.id[y * r.W + x] > 0) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0) return cv;
+    var out = document.createElement('canvas');
+    out.width = x1 - x0 + 3; out.height = y1 - y0 + 3;
+    out.getContext('2d').drawImage(cv, x0 - 1, y0 - 1, out.width, out.height, 0, 0, out.width, out.height);
+    return out;
+  }
+
+  window.OrRoom = { Room: Room, modelOf: modelOf, footprint: footprint, levelOf: levelOf, layout: layout, thumb: thumb, T: T, WH: WH };
 
   /* ======================================================================
      방문자 화면: 가구 = 메뉴. 누르면 방 위를 덮는 팝업으로 게시판

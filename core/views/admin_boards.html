@@ -9,6 +9,7 @@
   <div class="fold-body">
     <form method="post" action="{{action}}" class="stack" data-send>
       <input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="id" value="{{id}}">
+      <button name="do" value="save" class="sr" tabindex="-1" aria-hidden="true">저장</button>
       <div class="fields">
         <label class="field"><span>이름</span><input name="name" value="{{name}}" required></label>
         <label class="field"><span>주소 (slug)</span><input name="slug" value="{{slug}}" required></label>
@@ -23,7 +24,7 @@
         <span class="grow"></span>
         <label class="check danger-check"><input type="checkbox" name="confirm"> 글까지 전부 삭제</label>
         <button name="do" value="delete" class="btn-send danger" title="삭제" data-reload><i class="ph ph-trash"></i>삭제</button>
-        <button name="do" value="save" class="btn-send pt"><i class="ph ph-floppy-disk"></i>저장</button>
+        <button name="do" value="save" class="btn-send pt" data-main><i class="ph ph-floppy-disk"></i>저장</button>
       </div>
     </form>
   </div>
