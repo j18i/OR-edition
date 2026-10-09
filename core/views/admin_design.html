@@ -1,0 +1,76 @@
+<form method="post" action="{{action}}" class="dz" data-send id="dz">
+  <input type="hidden" name="csrf" value="{{csrf}}">
+
+  <section class="panel reveal dz-presets-panel">
+    <div class="panel-head"><span class="no">A</span> 프리셋 <span class="lbl">PRESETS · CLICK TO LOAD</span></div>
+    <div class="panel-body dz-presets">
+      {{#each presets}}
+      <button type="button" class="dz-preset{{#if active}} on{{/if}}" data-colors="{{json}}" title="{{name}} 불러오기">
+        <span class="dz-strip">{{#each swatches}}<i style="--c:{{this}}"></i>{{/each}}</span>
+        <span class="split"><b>{{name}}</b><span class="lbl">P-0{{@number}}</span></span>
+      </button>
+      {{/each}}
+    </div>
+  </section>
+
+  <div class="dz-grid">
+    <section class="panel reveal" style="--i:1">
+      <div class="panel-head"><span class="no">B</span> 색상 <span class="lbl">8 TOKENS · #RRGGBBAA</span></div>
+      <div class="panel-body dz-colors">
+        {{#each colors}}
+        <div class="dz-row" data-key="{{key}}">
+          <span class="lbl dz-no">{{no}}</span>
+          <button type="button" class="dz-sw" style="--c:{{value}}" title="{{label}} 고르기"><span class="sr">{{label}} 색 고르기</span></button>
+          <span class="dz-name"><b>{{label}}</b><span class="sub small">{{hint}}</span></span>
+          <code class="dz-var">--{{key}}</code>
+          <label class="dz-hex"><span class="sr">{{label}} 헥스</span><input name="c[{{key}}]" value="{{value}}" maxlength="9" spellcheck="false" autocomplete="off" pattern="#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?"></label>
+        </div>
+        {{/each}}
+        <hr>
+        <div class="dz-row dz-ani">
+          <span class="lbl dz-no">09</span>
+          <i class="ph ph-timer dz-ani-ico"></i>
+          <span class="dz-name"><b>애니메이션 시간</b><span class="sub small">0이면 움직임 없음</span></span>
+          <code class="dz-var">--ani</code>
+          <label class="dz-hex"><span class="sr">애니메이션 시간(ms)</span><input type="number" name="ani" min="0" max="{{ani_max}}" step="20" value="{{ani}}"></label>
+          <input type="range" class="dz-ani-range" min="0" max="1000" step="20" value="{{ani}}" aria-label="애니메이션 시간 조절">
+        </div>
+      </div>
+    </section>
+
+    <section class="panel reveal dz-pv-panel" style="--i:2">
+      <div class="panel-head"><span class="no">C</span> 미리보기 <span class="lbl">LIVE PREVIEW</span></div>
+      <div class="dz-pv" id="dz-pv">
+        <div class="dz-pv-top">
+          <b class="dz-pv-logo">{{site.title}}</b>
+          <span class="dz-pv-nav il-wrap s"><a class="il" href="#"><i class="ph ph-house"></i><span class="t">홈</span></a><a class="il" href="#"><i class="ph ph-note"></i><span class="t">게시판</span></a><a class="il" href="#"><i class="ph ph-chat-circle"></i><span class="t">채팅</span></a></span>
+        </div>
+        <div class="ticks"></div>
+        <div class="dz-pv-body">
+          <div class="dz-pv-hero">
+            <span class="lbl">01 / SAMPLE · <b>PREVIEW</b></span>
+            <span class="display dz-pv-title">INTER—<br>STELLAR</span>
+            <p>메인 텍스트입니다. 본문은 13px을 넘지 않습니다.</p>
+            <p class="sub small">서브 텍스트 · 2026-10-10 · 조회 128</p>
+          </div>
+          <div class="panel glass dz-pv-card" data-tilt="4">
+            <div class="panel-head"><span class="no">!</span> MASTER CAUTION <span class="lbl">OP.LAYER</span></div>
+            <div class="panel-body stack tight">
+              <span class="cluster"><span class="tag pt">POINT</span><span class="tag dz-pv-sub">SUB POINT</span><span class="tag">TAG</span></span>
+              <input placeholder="입력칸">
+              <span class="cluster"><button type="button" class="pt"><i class="ph ph-paper-plane-tilt"></i>전송</button><button type="button"><i class="ph ph-x"></i>취소</button></span>
+            </div>
+          </div>
+          <div class="stripe"></div>
+          <div class="barcode"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="split adm-actions dz-bar">
+    <button type="button" class="ghost" id="dz-reset" title="저장된 값으로 되돌리기"><i class="ph ph-arrow-counter-clockwise"></i>되돌리기</button>
+    <span class="grow lbl">관리자 화면은 항상 기본 색으로 보입니다. 바뀐 색은 사이트에만 적용됩니다.</span>
+    <button class="btn-send pt"><i class="ph ph-floppy-disk"></i>저장</button>
+  </div>
+</form>

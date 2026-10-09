@@ -1,15 +1,19 @@
-<h1>사이트 설정</h1>
-<form method="post" action="{{action}}" class="box">
+<form method="post" action="{{action}}" class="stack" data-send>
   <input type="hidden" name="csrf" value="{{csrf}}">
-  <div class="fields">
-    <label>사이트 이름<input name="site_title" value="{{site_title}}" required></label>
-    <label>스킨<select name="skin">{{#each skins}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
-    <label>가입 시 등급<select name="default_level">{{#each default_levels}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
-    <label class="check"><input type="checkbox" name="registration_open"{{#if registration_open}} checked{{/if}}> 회원가입 받기</label>
-  </div>
-  <h2>등급 이름</h2>
-  <div class="fields">
-    {{#each level_names}}<label>{{level}}<input name="level_names[]" value="{{name}}" maxlength="20"></label>{{/each}}
-  </div>
-  <div class="row"><span class="grow"></span><button>저장</button></div>
+  <section class="panel reveal">
+    <div class="panel-head"><span class="no">A</span> 기본 <span class="lbl">GENERAL</span></div>
+    <div class="panel-body fields" style="--col:180px">
+      <label class="field"><span>사이트 이름</span><input name="site_title" value="{{site_title}}" required></label>
+      <label class="field"><span>스킨</span><select name="skin">{{#each skins}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+      <label class="field"><span>가입 시 등급</span><select name="default_level">{{#each default_levels}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+      <div class="field"><span>회원가입</span><label class="check"><input type="checkbox" name="registration_open"{{#if registration_open}} checked{{/if}}> 가입 받기</label></div>
+    </div>
+  </section>
+  <details class="fold reveal" style="--i:1">
+    <summary><span class="no tag ink">B</span> 등급 이름 <span class="lbl">LEVEL NAMES · 0–10</span></summary>
+    <div class="fold-body fields" style="--col:120px">
+      {{#each level_names}}<label class="field"><span>LV.{{level}}</span><input name="level_names[]" value="{{name}}" maxlength="20"></label>{{/each}}
+    </div>
+  </details>
+  <div class="split adm-actions"><span class="grow"></span><button class="btn-send pt"><i class="ph ph-floppy-disk"></i>저장</button></div>
 </form>

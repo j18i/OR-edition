@@ -85,36 +85,45 @@ $csrf = csrf_token();
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>설치</title>
-<link rel="stylesheet" href="assets/admin.css">
+<?= head_assets(false) ?>
+<link rel="stylesheet" href="<?= h(asset_url('assets/admin.css')) ?>">
 </head>
-<body>
-<main style="max-width:560px">
-<h1>홈페이지 설치</h1>
-<?php foreach ($errors as $e): ?><p class="flash" style="background:#f6e1dd"><?= h($e) ?></p><?php endforeach ?>
-<form method="post" class="box">
+<body class="adm">
+<header class="adm-bar"><span class="adm-logo"><span class="adm-mark">OR</span><span class="adm-logo-t"><b>INSTALL</b><span class="lbl">ENGINE v<?= h(ENGINE_VERSION) ?></span></span></span></header>
+<div class="ticks adm-ruler"></div>
+<main class="adm-main inst">
+<div class="adm-head"><span class="adm-no">00</span><h1>SETUP</h1><span class="adm-title"><i class="ph ph-download-simple"></i> 홈페이지 설치</span></div>
+<?php foreach ($errors as $e): ?><p class="flash"><i class="ph ph-warning"></i><?= h($e) ?></p><?php endforeach ?>
+<form method="post" class="stack">
   <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
-  <h2>데이터베이스</h2>
-  <div class="fields">
-    <label>종류<select name="driver">
-      <option value="mysql"<?= $f['driver'] === 'mysql' ? ' selected' : '' ?>>MySQL / MariaDB (일반 호스팅)</option>
-      <option value="sqlite"<?= $f['driver'] === 'sqlite' ? ' selected' : '' ?>>SQLite (DB 없이 파일로)</option>
-    </select></label>
-    <label>테이블 접두어<input name="prefix" value="<?= h($f['prefix']) ?>"></label>
-    <label>호스트<input name="host" value="<?= h($f['host']) ?>"></label>
-    <label>포트<input name="port" value="<?= h($f['port']) ?>"></label>
-    <label>DB 이름<input name="name" value="<?= h($f['name']) ?>"></label>
-    <label>DB 아이디<input name="user" value="<?= h($f['user']) ?>"></label>
-    <label>DB 비밀번호<input type="password" name="pass"></label>
-  </div>
-  <p class="muted">SQLite를 고르면 호스트~비밀번호는 비워두세요.</p>
-  <h2>사이트 / 관리자</h2>
-  <div class="fields">
-    <label>사이트 이름<input name="site_title" value="<?= h($f['site_title']) ?>" required></label>
-    <label>관리자 아이디<input name="admin_user" value="<?= h($f['admin_user']) ?>" required></label>
-    <label>관리자 닉네임<input name="admin_nick" value="<?= h($f['admin_nick']) ?>" required></label>
-    <label>관리자 비밀번호<input type="password" name="admin_pass" minlength="8" required></label>
-  </div>
-  <div class="row"><span class="grow"></span><button>설치</button></div>
+  <section class="panel">
+    <div class="panel-head"><span class="no">A</span> 데이터베이스 <span class="lbl">DATABASE</span></div>
+    <div class="panel-body stack">
+      <div class="fields">
+        <label class="field"><span>종류</span><select name="driver">
+          <option value="mysql"<?= $f['driver'] === 'mysql' ? ' selected' : '' ?>>MySQL / MariaDB (일반 호스팅)</option>
+          <option value="sqlite"<?= $f['driver'] === 'sqlite' ? ' selected' : '' ?>>SQLite (DB 없이 파일로)</option>
+        </select></label>
+        <label class="field"><span>테이블 접두어</span><input name="prefix" value="<?= h($f['prefix']) ?>"></label>
+        <label class="field"><span>호스트</span><input name="host" value="<?= h($f['host']) ?>"></label>
+        <label class="field"><span>포트</span><input name="port" value="<?= h($f['port']) ?>"></label>
+        <label class="field"><span>DB 이름</span><input name="name" value="<?= h($f['name']) ?>"></label>
+        <label class="field"><span>DB 아이디</span><input name="user" value="<?= h($f['user']) ?>"></label>
+        <label class="field"><span>DB 비밀번호</span><input type="password" name="pass"></label>
+      </div>
+      <p class="sub small"><i class="ph ph-info"></i> SQLite를 고르면 호스트~비밀번호는 비워두세요.</p>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><span class="no">B</span> 사이트 / 관리자 <span class="lbl">SITE · ADMIN</span></div>
+    <div class="panel-body fields">
+      <label class="field"><span>사이트 이름</span><input name="site_title" value="<?= h($f['site_title']) ?>" required></label>
+      <label class="field"><span>관리자 아이디</span><input name="admin_user" value="<?= h($f['admin_user']) ?>" required></label>
+      <label class="field"><span>관리자 닉네임</span><input name="admin_nick" value="<?= h($f['admin_nick']) ?>" required></label>
+      <label class="field"><span>관리자 비밀번호</span><input type="password" name="admin_pass" minlength="8" required></label>
+    </div>
+  </section>
+  <div class="split adm-actions"><span class="grow"></span><button class="btn-send pt"><i class="ph ph-download-simple"></i>설치</button></div>
 </form>
 </main>
 </body>

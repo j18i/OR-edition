@@ -1,0 +1,121 @@
+---
+name: or-design
+description: OR-edition 홈페이지 엔진의 디자인 지침. 스킨·관리자 화면·템플릿(HTML/CSS/JS)·UI 컴포넌트를 만들거나 고칠 때, 색·글자·간격·아이콘·애니메이션을 정할 때 반드시 먼저 읽는다. 브루탈리즘·스위스 그리드·HUD 톤, 8색 토큰(var(--base) 등), 오밀조밀한 정보 밀도 규칙을 담고 있다.
+---
+
+# OR-edition 디자인 지침
+
+## 0. 한 줄 요약
+**"쓸모 있는 정보로 빽빽하게 채운 계기판."** 구조가 딱딱 맞아떨어지는 리듬, 작은 코드 라벨과 선으로 가득 찬 밀도, 그러면서도 모든 요소는 실제로 쓰이는 기능이어야 한다. 장식은 가끔, 기능을 돕는 선에서만 쓴다.
+
+참고 이미지(PANSPERMIA HUD 시트, 포스터 타이포, SHIKA 프로필 시트)는 **느낌을 참고하는 용도**다. 레이아웃·문구·그래픽을 베끼지 않는다.
+
+## 1. 토큰 — 색은 이 8개만 사용
+값은 관리자 > 디자인에서 바뀌므로 **헥스 코드를 직접 쓰지 않는다.** 항상 변수로만 쓴다.
+
+| 변수 | 이름 | 쓰는 곳 |
+|---|---|---|
+| `--base` | 메인 베이스 | 패널·카드·입력칸의 면 |
+| `--base-sub` | 서브 베이스 | 페이지 배경 |
+| `--text` | 메인 텍스트 | 본문·제목·굵은 선(2px 구분선) |
+| `--text-sub` | 서브 텍스트 | 날짜·설명·코드 라벨 |
+| `--point` | 메인 포인트 | 주 버튼·선택 상태·포커스 |
+| `--point-sub` | 서브 포인트 | 보조 강조(태그, 형광펜) |
+| `--base-op` | 불투명 베이스 | 겹쳐 뜨는 패널·고정 바 (+ backdrop-filter) |
+| `--text-op` | 불투명 텍스트 | 1px 선·옅은 면·hover 배경 |
+| `--ani` | 애니메이션 시간 | 모든 transition/animation 기준 |
+
+파생 변수 (ui.css): `--line`(=text-op) · `--on-point`(포인트 면 위 글자 = base) · `--ani-fast`(×0.5) · `--ani-slow`(×2) · `--ease` · `--ease-back`
+- 색을 섞어야 하면 `color-mix(in srgb, var(--text) 35%, transparent)`처럼 토큰끼리만 섞는다.
+- 예외는 위험 표시 빨강(`#D7261E`) 하나뿐이다. (삭제·오류)
+- 관리자 화면은 사이트 색을 따르지 않고 항상 기본값을 쓴다. 사이트 색은 스킨에만 적용된다.
+
+## 2. 크기 규칙 (지킬 것)
+- **패딩은 최대 8px** (`--s1`2 · `--s2`4 · `--s3`6 · `--s4`8). 여백이 더 필요하면 패딩 대신 `gap`과 선으로 구획한다.
+- **글자는 최소 10px**, 기본 본문은 **최대 13px** (`--fs-xs`10 · `--fs-s`11 · `--fs-m`12 · `--fs`13).
+  강조 텍스트(제목·숫자·디스플레이)는 더 커도 된다: `--fs-h3`16 · `--fs-h2`22 · `--fs-h1`34 · `--fs-hero`64.
+- **둥글기는 최대 8px** (`--r1`2 · `--r2`4 · `--r3`8). 예외는 전송 버튼이 동그라미로 줄어드는 순간뿐이다.
+- 조작 요소 높이는 `--h-ctl` 28px로 통일한다.
+- 간격은 4의 배수만 쓴다. 정렬선이 어긋나지 않게 한다.
+
+## 3. 글자
+- `--f-sans` Pretendard: 본문, UI 전반
+- `--f-mono` JetBrains Mono: 숫자·날짜·코드·**코드 라벨**
+- `--f-display` Anton: 영문 대제목. 한글이 섞이면 Pretendard 800으로 대체된다 (`font-synthesis:none`)
+- **코드 라벨** `.lbl`: 10px mono 대문자에 자간을 넓힌다. 예) `SEC.02 / USERS`, `P-01`, `8 TOKENS`.
+  구조에 리듬을 주는 핵심 장치다. 패널 머리줄·필드 이름·표 머리에 쓴다.
+- 대비는 크기 차이로 만든다. 거대한 디스플레이 숫자/영문과 10px 라벨을 나란히 둔다.
+
+## 4. 구조와 리듬
+- **패널** `.panel` > `.panel-head`(번호 `.no` · 제목 · 우측 `.lbl`) + `.panel-body`
+- **번호를 붙인다**: 섹션 A/B/C, 항목 01/02/03. 목록 순서가 눈에 보이게 한다.
+- **선으로 구획한다**: 1px `--line`은 일반 구분, 2px `--text`는 섹션의 끝, 점선은 같은 그룹 안의 구분에 쓴다.
+- 격자: `.grid`(auto-fill, `--col`로 최소 폭) · `.grid-12` · `.fields`
+- 다양한 태그를 의미에 맞게 자유롭게 쓴다: `section` `header` `nav` `details/summary` `dl/dt/dd` `figure/figcaption` `time` `kbd` `mark` `abbr` `table` `output` `meter` `progress` `fieldset/legend`
+- HUD 장식(기능을 돕는 선에서만): `.ticks`(눈금자) · `.gridbg`/`.dotbg`(배경 격자) · `.stripe`(사선 경고띠) · `.barcode` · `.crop`(재단선) · `.blink`
+  → 예: 눈금자는 헤더 아래 구분선으로, 경고띠는 위험 구역 경계로, 바코드는 푸터의 빈 공간을 채우는 데 쓴다.
+
+## 5. 아이콘 — Phosphor (내려받아 자체 호스팅)
+- `<i class="ph ph-house"></i>` (regular는 자동 로드). 목록: https://phosphoricons.com
+- 다른 굵기(light / bold / fill)는 스킨에서 `assets/vendor/phosphor/<굵기>/style.css`를 추가해 사용한다.
+- **항목이 여러 개인 곳은 아이콘과 글자를 함께 쓰고, 좁아지면 아이콘만 남긴다**:
+  ```html
+  <nav class="il-wrap">  <!-- 560px 미만이면 글자 숨김. 작은 영역은 il-wrap s (360px) -->
+    <a class="il" href="…" title="게시판"><i class="ph ph-note"></i><span class="t">게시판</span></a>
+  </nav>
+  ```
+  글자가 숨겨져도 `title`과 스크린리더용 텍스트는 남긴다.
+- 아이콘만 있는 버튼에는 반드시 `title`과 `<span class="sr">설명</span>`을 붙인다.
+
+## 6. 버튼 — 활발하게 반응
+- `.btn` / `button`: hover 시 1px 떠오르며 아래 그림자, active 시 눌림(scale .97)
+- 변형: `.pt`(포인트 면) · `.ghost` · `.danger` · `.sq`(정사각 아이콘 버튼)
+- **전송 버튼** `.btn-send`: 누르면 동그라미로 줄어들고 → 완료되면 체크 → 다시 늘어난다. 실패하면 ✕와 흔들림.
+  ```html
+  <form method="post" action="…" data-send>   <!-- data-send: fetch로 전송, 페이지 이동 없음 -->
+    <button class="btn-send pt"><i class="ph ph-floppy-disk"></i>저장</button>
+  </form>
+  ```
+  - `data-send`가 있으면 서버는 `X-Requested-With: fetch` 요청에 `{"ok":bool,"msg":"…"}`로 답해야 한다 (관리자 화면은 `FormError`를 던지면 됨).
+  - `data-reload`(form 또는 button): 성공 후 새로고침 (목록이 바뀌는 추가·삭제)
+  - `data-send`가 없으면 일반 전송이며, 버튼이 줄어드는 단계까지만 보여 준다.
+  - `data-confirm="정말 삭제할까요?"`: 전송 전에 확인을 받는다.
+- `.pt`는 '포인트 면' 변형이다. 글자색만 포인트로 바꿀 때는 `.t-pt`를 쓴다.
+
+## 7. 움직임 — 적극적으로, 그러나 시간은 `--ani` 하나로
+- 모든 transition/animation 시간은 `var(--ani)` / `--ani-fast` / `--ani-slow`로만 쓴다. 숫자 ms를 직접 쓰지 않는다.
+- `prefers-reduced-motion`이면 자동으로 거의 0이 된다. 관리자가 0을 넣으면 움직임이 꺼진다.
+- **접기/펼치기**: `<details class="fold"><summary>…</summary><div class="fold-body">…</div></details>`. 높이 애니메이션은 ui.js가 처리한다. 긴 설정이나 부가 정보는 기본으로 접어 둔다.
+- **나타나기**: `.reveal` + `style="--i:2"`(순서별 지연). 화면에 들어오면 올라오며 나타난다.
+- **패럴렉스**: `data-parallax="0.15"`(스크롤 속도 차, 음수면 반대 방향) · `data-tilt="6"`(마우스를 따라 최대 6px 이동, 마우스 기기에서만)
+- 키프레임: `ui-in` `ui-out` `ui-spin` `ui-blink` `ui-shake` `ui-scan`
+- 알림: `UI.toast('메시지', true|false)`
+
+## 8. 반응형 · 사용성 (무조건)
+- 모든 화면은 **375px 폭에서 가로 스크롤이 없어야 한다.**
+- 표는 `.tbl.stack-sm` + 각 `td`에 `data-label`을 붙이면, 640px 미만에서 카드형으로 바뀐다.
+- 터치 대상은 28px 이상. hover에만 의존하는 기능은 만들지 않는다.
+- 폼: 필드 이름은 `.field > span`(코드 라벨), 오류는 토스트나 `.flash`로 즉시 알린다. 입력값은 유지한다.
+- 키보드: 모든 조작을 Tab/Enter/Esc로 할 수 있게 한다. `:focus-visible` 표시를 지우지 않는다.
+- CSP 때문에 **인라인 `<script>`와 `onclick=""`은 막혀 있다.** 동작은 `.js` 파일에 두고 `data-` 속성으로 켠다. (인라인 `style`은 허용)
+
+## 9. 파일
+- `assets/ui.css` — 토큰·기본·컴포넌트 (스킨·관리자 공용)
+- `assets/ui.js` — 전송 버튼·접기·나타나기·패럴렉스·토스트
+- `assets/admin.css` / `assets/admin.js` — 관리자 배치, 색상 피커
+- `core/design.php` — 토큰 목록·프리셋·`head_assets()`. 스킨 `layout.html`의 `<head>`에 `{{assets}}`를 넣으면 전부 들어간다.
+- `assets/vendor/` — 폰트·아이콘 원본 (버전·라이선스는 README)
+
+## 10. 완료 전 점검
+1. 헥스 직접 사용 없음 (`#D7261E` 제외) → `grep -n "#[0-9A-Fa-f]\{3,8\}" skins/<스킨>/*.css`
+2. 375px에서 다음 스크립트 결과가 모두 비어 있어야 한다 (브라우저 콘솔, 375px 폭에서 실행):
+   ```js
+   const W=innerWidth, all=[...document.querySelectorAll('body *')].filter(e=>e.offsetParent);
+   ({over: all.filter(e=>e.getBoundingClientRect().right>W+1).map(e=>e.className),
+     small: all.filter(e=>[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())&&parseFloat(getComputedStyle(e).fontSize)<10).map(e=>e.className),
+     pad: all.filter(e=>{const s=getComputedStyle(e);return ['paddingTop','paddingRight','paddingBottom','paddingLeft'].some(k=>parseFloat(s[k])>8)}).map(e=>e.className),
+     round: all.filter(e=>parseFloat(getComputedStyle(e).borderTopLeftRadius)>8&&!e.matches('.btn-send,[class*=dot],.cp-dot')).map(e=>e.className)})
+   ```
+3. 색 프리셋 4종(MONO/COBALT/SIGNAL/HAZARD)으로 바꿔도 글자가 읽히는지 확인 (특히 어두운 SIGNAL)
+4. 아이콘만 남는 폭에서 `title`이 있는지 확인
+5. 콘솔 오류와 CSP 위반이 없는지 확인

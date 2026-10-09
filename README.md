@@ -1,6 +1,8 @@
 # 홈페이지 엔진 v0.1
 
-PHP 8.1+ / MySQL·MariaDB 또는 SQLite. 빌드·Node 불필요.
+PHP 8.0+ / MySQL·MariaDB 또는 SQLite. 빌드·Node 불필요.
+
+디자인 지침은 `.claude/skills/or-design/SKILL.md`, 색·애니메이션은 관리자 > 디자인.
 
 ## 설치
 1. 전체를 호스팅에 업로드

@@ -15,7 +15,9 @@ defined('APP') || exit;
 
 final class Html
 {
-    public function __construct(public readonly string $html) {}
+    // readonly 는 PHP 8.1 문법이라 private + 읽기 전용 접근자로 대체
+    public function __construct(private string $html) {}
+    public function html(): string { return $this->html; }
     public function __toString(): string { return $this->html; }
 }
 
@@ -185,14 +187,14 @@ final class Tpl
 
     private static function out($v): string
     {
-        if ($v instanceof Html) return $v->html;
+        if ($v instanceof Html) return $v->html();
         if ($v === null || is_bool($v) || is_array($v) || is_object($v)) return '';
         return h($v);
     }
 
     private static function truthy($v): bool
     {
-        if ($v instanceof Html) return $v->html !== '';
+        if ($v instanceof Html) return $v->html() !== '';
         if (is_array($v)) return count($v) > 0;
         return !($v === null || $v === false || $v === '' || $v === 0 || $v === '0');
     }

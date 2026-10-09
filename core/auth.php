@@ -35,8 +35,11 @@ function can(int $required): bool
     return user_level() >= $required;
 }
 
-/** 권한 없음: 손님이면 로그인으로, 회원이면 403 */
-function deny(): never
+/**
+ * 권한 없음: 손님이면 로그인으로, 회원이면 403
+ * @return never (PHP 8.0 호환을 위해 반환형은 void)
+ */
+function deny(): void
 {
     if (!current_user()) {
         flash_set('로그인이 필요합니다.');

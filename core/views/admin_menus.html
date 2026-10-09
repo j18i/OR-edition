@@ -1,24 +1,39 @@
-<h1>메뉴</h1>
-<p class="muted">스킨의 메뉴 자리에 나오는 항목. "보이는 등급" 미만에게는 숨겨짐.</p>
-{{#each menus}}
-<form method="post" action="{{action}}" class="box row">
-  <input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="id" value="{{id}}">
-  <label>이름<input name="label" value="{{label}}" required></label>
-  <label class="grow">링크<input name="url" value="{{url}}" required></label>
-  <label>보이는 등급<select name="min_level">{{#each levels}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
-  <label>순서<input name="sort" type="number" value="{{sort}}" class="short"></label>
-  <button name="do" value="save">저장</button>
-  <button name="do" value="delete" class="danger">삭제</button>
-</form>
-{{else}}<p class="muted">메뉴가 없습니다.</p>
-{{/each}}
-<h2>새 메뉴</h2>
-<form method="post" action="{{action}}" class="box row">
-  <input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="id" value="0">
-  <label>이름<input name="label" required></label>
-  <label class="grow">링크<input name="url" placeholder="./?r=board&amp;b=free" required></label>
-  <label>보이는 등급<select name="min_level">{{#each new_levels}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
-  <label>순서<input name="sort" type="number" value="0" class="short"></label>
-  <button name="do" value="save">추가</button>
-</form>
-<p class="muted">게시판 링크:{{#each board_links}} <code>{{url}}</code> ({{name}}){{/each}}</p>
+<p class="sub adm-note"><i class="ph ph-info"></i> 스킨의 메뉴 자리에 나오는 항목입니다. "보이는 등급" 미만에게는 숨겨집니다.</p>
+<section class="panel reveal">
+  <div class="panel-head"><i class="ph ph-list-bullets"></i> 메뉴 항목 <span class="lbl">NAV ITEMS</span></div>
+  <div class="panel-body stack tight">
+  {{#each menus}}
+  <form method="post" action="{{action}}" class="adm-menu-row" data-send>
+    <input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="id" value="{{id}}">
+    <span class="tag ink adm-idx">{{@number}}</span>
+    <label class="field"><span>이름</span><input name="label" value="{{label}}" required></label>
+    <label class="field adm-url"><span>링크</span><input name="url" value="{{url}}" required></label>
+    <label class="field"><span>보이는 등급</span><select name="min_level">{{#each levels}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+    <label class="field adm-sort"><span>순서</span><input name="sort" type="number" value="{{sort}}"></label>
+    <span class="cluster adm-row-btns">
+      <button name="do" value="delete" class="btn-send danger sq" title="삭제" data-reload><i class="ph ph-trash"></i><span class="sr">삭제</span></button>
+      <button name="do" value="save" class="btn-send pt"><i class="ph ph-floppy-disk"></i>저장</button>
+    </span>
+  </form>
+  {{else}}<p class="sub">메뉴가 없습니다.</p>
+  {{/each}}
+  </div>
+</section>
+
+<details class="fold reveal">
+  <summary><i class="ph ph-plus-square"></i> 새 메뉴 <span class="lbl">NEW ITEM</span></summary>
+  <div class="fold-body">
+    <form method="post" action="{{action}}" class="adm-menu-row" data-send data-reload>
+      <input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="id" value="0">
+      <span class="tag adm-idx">+</span>
+      <label class="field"><span>이름</span><input name="label" required></label>
+      <label class="field adm-url"><span>링크</span><input name="url" placeholder="./?r=board&amp;b=free" required></label>
+      <label class="field"><span>보이는 등급</span><select name="min_level">{{#each new_levels}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+      <label class="field adm-sort"><span>순서</span><input name="sort" type="number" value="0"></label>
+      <span class="cluster adm-row-btns"><button name="do" value="save" class="btn-send pt"><i class="ph ph-plus"></i>추가</button></span>
+    </form>
+    <hr>
+    <p class="lbl">BOARD LINKS — 눌러서 복사</p>
+    <div class="cluster">{{#each board_links}}<button type="button" class="ghost adm-copy" data-copy="{{url}}" title="{{url}}"><i class="ph ph-copy"></i>{{name}}</button>{{/each}}</div>
+  </div>
+</details>

@@ -49,6 +49,7 @@ function common_ctx(): array
         'registration_open' => setting('registration_open', '1') === '1',
         'csrf' => $u ? csrf_token() : '',
         'flash' => flash_take(),
+        'assets' => head_assets(true),
     ];
 }
 
@@ -79,6 +80,11 @@ function render_admin(string $tpl, array $ctx, string $title): void
         'flash' => flash_take(),
         'csrf' => csrf_token(),
         'page_title' => $title,
+        // 관리자 화면은 사이트 색을 따르지 않음 (색을 잘못 골라도 관리자 화면은 항상 읽을 수 있게)
+        'assets' => head_assets(false),
+        'admin_css' => asset_url('assets/admin.css'),
+        'admin_js' => asset_url('assets/admin.js'),
+        'version' => ENGINE_VERSION,
     ];
     $ctx['content'] = new Html($T->render($tpl, $ctx));
     header('Content-Type: text/html; charset=utf-8');

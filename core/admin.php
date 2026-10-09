@@ -1,25 +1,61 @@
 <?php
 defined('APP') || exit;
 
-const ADMIN_TABS = ['users' => '회원', 'boards' => '게시판', 'menus' => '메뉴', 'settings' => '사이트 설정'];
+/** 탭 => [이름, Phosphor 아이콘, 영문 코드] */
+const ADMIN_TABS = [
+    'users'    => ['회원', 'users-three', 'USERS'],
+    'boards'   => ['게시판', 'squares-four', 'BOARDS'],
+    'menus'    => ['메뉴', 'list-bullets', 'MENUS'],
+    'design'   => ['디자인', 'palette', 'DESIGN'],
+    'settings' => ['사이트 설정', 'gear-six', 'SETTINGS'],
+];
+
+/** 입력 오류. 메시지는 사용자에게 그대로 보여줌 */
+final class FormError extends RuntimeException {}
+
+/** fetch 로 보낸 요청이면 JSON 으로 답함 (전송 버튼 애니메이션용) */
+function wants_json(): bool
+{
+    return ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'fetch';
+}
 
 function page_admin(): void
 {
     require_level(LV_ADMIN);
     $a = input_get('a', 'users');
     if (!isset(ADMIN_TABS[$a])) throw new HttpError('없는 메뉴입니다.', 404);
+    $self = url('admin', ['a' => $a] + (int_get('p') ? ['p' => int_get('p')] : []));
 
     if (is_post()) {
         csrf_check();
-        $msg = ('admin_post_' . $a)();
+        try {
+            $ok = true;
+            $msg = ('admin_post_' . $a)();
+        } catch (FormError $e) {
+            $ok = false;
+            $msg = $e->getMessage();
+        }
+        if (wants_json()) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['ok' => $ok, 'msg' => $msg], JSON_UNESCAPED_UNICODE);
+            return;
+        }
         flash_set($msg);
-        redirect(url('admin', ['a' => $a] + (int_get('p') ? ['p' => int_get('p')] : [])));
+        redirect($self);
     }
 
     $tabs = [];
-    foreach (ADMIN_TABS as $k => $label) $tabs[] = ['label' => $label, 'url' => url('admin', ['a' => $k]), 'active' => $k === $a];
-    $ctx = ('admin_ctx_' . $a)() + ['tabs' => $tabs, 'action' => url('admin', ['a' => $a] + (int_get('p') ? ['p' => int_get('p')] : [])), 'home_url' => './'];
-    render_admin('admin_' . $a, $ctx, ADMIN_TABS[$a]);
+    $n = 0;
+    foreach (ADMIN_TABS as $k => [$label, $icon, $code]) {
+        $tabs[] = ['label' => $label, 'icon' => $icon, 'code' => $code, 'no' => sprintf('%02d', ++$n),
+                   'url' => url('admin', ['a' => $k]), 'active' => $k === $a];
+    }
+    [$label, $icon, $code] = ADMIN_TABS[$a];
+    $ctx = ('admin_ctx_' . $a)() + [
+        'tabs' => $tabs, 'action' => $self, 'home_url' => './',
+        'tab' => ['label' => $label, 'icon' => $icon, 'code' => $code, 'no' => sprintf('%02d', array_search($a, array_keys(ADMIN_TABS), true) + 1)],
+    ];
+    render_admin('admin_' . $a, $ctx, $label);
 }
 
 function post_int(string $k, int $min, int $max, int $default = 0): int
@@ -66,8 +102,8 @@ function admin_post_users(): string
 {
     $id = post_int('id', 0, PHP_INT_MAX);
     $u = q1('SELECT id FROM {users} WHERE id = ?', [$id]);
-    if (!$u) return '회원을 찾을 수 없습니다.';
-    if ($id === (int)current_user()['id']) return '자기 자신의 등급·차단은 바꿀 수 없습니다.';
+    if (!$u) throw new FormError('회원을 찾을 수 없습니다.');
+    if ($id === (int)current_user()['id']) throw new FormError('자기 자신의 등급·차단은 바꿀 수 없습니다.');
     $level = post_int('level', 1, 10, 1);
     $banned = isset($_POST['banned']) ? 1 : 0;
     q('UPDATE {users} SET level = ?, is_banned = ? WHERE id = ?', [$level, $banned, $id]);
@@ -96,7 +132,7 @@ function admin_post_boards(): string
 {
     $id = post_int('id', 0, PHP_INT_MAX);
     if (input('do') === 'delete') {
-        if (!isset($_POST['confirm'])) return '삭제 확인에 체크해 주세요.';
+        if (!isset($_POST['confirm'])) throw new FormError('삭제 확인에 체크해 주세요.');
         db_tx(function () use ($id) {
             foreach (qall('SELECT id FROM {posts} WHERE board_id = ?', [$id]) as $p) content_delete((int)$p['id']);
             q('DELETE FROM {posts} WHERE board_id = ?', [$id]);
@@ -106,10 +142,10 @@ function admin_post_boards(): string
     }
     $slug = strtolower(input('slug'));
     $name = input('name');
-    if (!preg_match('/^[a-z0-9_-]{1,30}$/', $slug)) return '주소(slug)는 영문 소문자·숫자·-·_ 1~30자입니다.';
-    if ($name === '' || mb_strlen($name) > 60) return '이름은 1~60자입니다.';
+    if (!preg_match('/^[a-z0-9_-]{1,30}$/', $slug)) throw new FormError('주소(slug)는 영문 소문자·숫자·-·_ 1~30자입니다.');
+    if ($name === '' || mb_strlen($name) > 60) throw new FormError('이름은 1~60자입니다.');
     $dup = q1('SELECT id FROM {boards} WHERE slug = ? AND id <> ?', [$slug, $id]);
-    if ($dup) return '이미 있는 주소입니다.';
+    if ($dup) throw new FormError('이미 있는 주소입니다.');
     $vals = [$slug, $name, post_int('read_level', 0, 10), post_int('write_level', 0, 10, 1),
         post_int('comment_level', 0, 10, 1), post_int('per_page', 5, 100, 20), post_int('sort', -9999, 9999)];
     if ($id) {
@@ -142,8 +178,8 @@ function admin_post_menus(): string
     }
     $label = input('label');
     $link = input('url');
-    if ($label === '' || mb_strlen($label) > 60) return '메뉴 이름은 1~60자입니다.';
-    if ($link === '' || strlen($link) > 500 || safe_url($link) === '#') return '링크는 ./ 로 시작하는 내부 주소나 http(s) 주소만 됩니다.';
+    if ($label === '' || mb_strlen($label) > 60) throw new FormError('메뉴 이름은 1~60자입니다.');
+    if ($link === '' || strlen($link) > 500 || safe_url($link) === '#') throw new FormError('링크는 ./ 로 시작하는 내부 주소나 http(s) 주소만 됩니다.');
     $vals = [$label, $link, post_int('min_level', 0, 10), post_int('sort', -9999, 9999)];
     if ($id) q('UPDATE {menus} SET label=?, url=?, min_level=?, sort=? WHERE id=?', [...$vals, $id]);
     else q('INSERT INTO {menus} (label, url, min_level, sort) VALUES (?,?,?,?)', $vals);
@@ -173,7 +209,7 @@ function admin_ctx_settings(): array
 function admin_post_settings(): string
 {
     $title = input('site_title');
-    if ($title === '' || mb_strlen($title) > 100) return '사이트 이름은 1~100자입니다.';
+    if ($title === '' || mb_strlen($title) > 100) throw new FormError('사이트 이름은 1~100자입니다.');
     $names = $_POST['level_names'] ?? [];
     $clean = [];
     for ($i = 0; $i <= 10; $i++) {
@@ -188,4 +224,36 @@ function admin_post_settings(): string
     setting_set('level_names', json_encode($clean, JSON_UNESCAPED_UNICODE));
     setting_set('skin', $skin);
     return '저장했습니다.';
+}
+
+// ---------- 디자인 ----------
+
+function admin_ctx_design(): array
+{
+    $d = design_get();
+    $colors = [];
+    $n = 0;
+    foreach (DESIGN_COLORS as $k => [$label, $hint]) {
+        $colors[] = ['key' => $k, 'label' => $label, 'hint' => $hint, 'value' => $d['colors'][$k], 'no' => sprintf('%02d', ++$n)];
+    }
+    $presets = [];
+    foreach (DESIGN_PRESETS as $id => [$name, $c]) {
+        $presets[] = ['id' => $id, 'name' => $name, 'json' => json_encode($c), 'swatches' => array_values($c),
+                      'active' => $c === $d['colors']];
+    }
+    return ['colors' => $colors, 'presets' => $presets, 'ani' => $d['ani'], 'ani_max' => DESIGN_ANI_MAX];
+}
+
+function admin_post_design(): string
+{
+    $in = $_POST['c'] ?? [];
+    $colors = [];
+    foreach (DESIGN_COLORS as $k => [$label]) {
+        $v = is_array($in) && isset($in[$k]) && is_string($in[$k]) ? design_hex($in[$k]) : null;
+        if (!$v) throw new FormError("$label 색이 올바르지 않습니다. (#RRGGBBAA)");
+        $colors[$k] = $v;
+    }
+    $ani = post_int('ani', 0, DESIGN_ANI_MAX, DESIGN_ANI_DEFAULT);
+    setting_set('design', json_encode(['colors' => $colors, 'ani' => $ani]));
+    return '디자인을 저장했습니다.';
 }

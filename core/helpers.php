@@ -47,7 +47,8 @@ function url(string $route = 'home', array $params = []): string
     return './?' . http_build_query(['r' => $route] + $params);
 }
 
-function redirect(string $to): never
+/** @return never (PHP 8.0 호환을 위해 반환형은 void) */
+function redirect(string $to): void
 {
     header('Location: ' . $to, true, 303);
     exit;
