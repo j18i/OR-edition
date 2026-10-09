@@ -1,0 +1,15 @@
+<h1>사이트 설정</h1>
+<form method="post" action="{{action}}" class="box">
+  <input type="hidden" name="csrf" value="{{csrf}}">
+  <div class="fields">
+    <label>사이트 이름<input name="site_title" value="{{site_title}}" required></label>
+    <label>스킨<select name="skin">{{#each skins}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+    <label>가입 시 등급<select name="default_level">{{#each default_levels}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+    <label class="check"><input type="checkbox" name="registration_open"{{#if registration_open}} checked{{/if}}> 회원가입 받기</label>
+  </div>
+  <h2>등급 이름</h2>
+  <div class="fields">
+    {{#each level_names}}<label>{{level}}<input name="level_names[]" value="{{name}}" maxlength="20"></label>{{/each}}
+  </div>
+  <div class="row"><span class="grow"></span><button>저장</button></div>
+</form>

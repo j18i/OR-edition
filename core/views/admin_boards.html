@@ -1,0 +1,37 @@
+<h1>게시판</h1>
+<p class="muted">등급 0 = 손님(비회원). 해당 등급 이상만 읽기/쓰기 가능.</p>
+{{#each boards}}
+<form method="post" action="{{action}}" class="box">
+  <input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="id" value="{{id}}">
+  <div class="fields">
+    <label>이름<input name="name" value="{{name}}" required></label>
+    <label>주소<input name="slug" value="{{slug}}" required></label>
+    <label>읽기<select name="read_level">{{#each read_levels}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+    <label>쓰기<select name="write_level">{{#each write_levels}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+    <label>댓글<select name="comment_level">{{#each comment_levels}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+    <label>쪽당 글<input name="per_page" type="number" min="5" max="100" value="{{per_page}}"></label>
+    <label>순서<input name="sort" type="number" value="{{sort}}"></label>
+  </div>
+  <div class="row">
+    <a href="{{url}}" target="_blank">보기 ({{posts}}개 글)</a>
+    <span class="grow"></span>
+    <button name="do" value="save">저장</button>
+    <label class="danger"><input type="checkbox" name="confirm"> 글까지 전부 삭제</label>
+    <button name="do" value="delete" class="danger">삭제</button>
+  </div>
+</form>
+{{/each}}
+<h2>새 게시판</h2>
+<form method="post" action="{{action}}" class="box">
+  <input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="id" value="0">
+  <div class="fields">
+    <label>이름<input name="name" required></label>
+    <label>주소<input name="slug" placeholder="diary" required></label>
+    <label>읽기<select name="read_level">{{#each new_read}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+    <label>쓰기<select name="write_level">{{#each new_write}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+    <label>댓글<select name="comment_level">{{#each new_comment}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+    <label>쪽당 글<input name="per_page" type="number" min="5" max="100" value="20"></label>
+    <label>순서<input name="sort" type="number" value="0"></label>
+  </div>
+  <div class="row"><span class="grow"></span><button name="do" value="save">추가</button></div>
+</form>

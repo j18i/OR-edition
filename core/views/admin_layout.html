@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{page_title}} · 관리 · {{site.title}}</title>
+<link rel="stylesheet" href="assets/admin.css">
+</head>
+<body>
+<header class="bar">
+  <strong>{{site.title}} 관리</strong>
+  <nav>{{#each tabs}}<a href="{{url}}"{{#if active}} class="on"{{/if}}>{{label}}</a>{{/each}}</nav>
+  <a href="{{home_url}}" class="home">사이트로 ↗</a>
+</header>
+<main>
+  {{#if flash}}<p class="flash">{{flash}}</p>{{/if}}
+  {{content}}
+</main>
+</body>
+</html>

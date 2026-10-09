@@ -1,0 +1,121 @@
+<?php
+declare(strict_types=1);
+
+require __DIR__ . '/core/bootstrap.php';
+send_security_headers();
+header('Content-Type: text/html; charset=utf-8');
+
+if (is_installed()) {
+    exit('이미 설치되어 있습니다. 다시 설치하려면 data/installed.lock 과 data/config.php 를 지우세요.');
+}
+
+$errors = [];
+$f = [
+    'driver' => 'mysql', 'host' => 'localhost', 'port' => '3306', 'name' => '', 'user' => '', 'prefix' => 'hp_',
+    'site_title' => '내 홈페이지', 'admin_user' => '', 'admin_nick' => '',
+];
+
+if (!is_writable(DATA)) $errors[] = 'data 폴더에 쓰기 권한이 없습니다. (권한 707 또는 755로 설정)';
+if (!extension_loaded('pdo_mysql') && !extension_loaded('pdo_sqlite')) $errors[] = 'PDO MySQL/SQLite 확장이 없습니다.';
+
+if (is_post() && !$errors) {
+    csrf_check();
+    foreach ($f as $k => $_) $f[$k] = input($k, $f[$k]);
+    $pass = (string)($_POST['admin_pass'] ?? '');
+    $dbpass = (string)($_POST['pass'] ?? '');
+    $f['admin_user'] = normalize_username($f['admin_user']);
+
+    if (!in_array($f['driver'], ['mysql', 'sqlite'], true)) $errors[] = 'DB 종류가 잘못되었습니다.';
+    if (!preg_match('/^[a-z][a-z0-9_]{0,15}$/', $f['prefix'])) $errors[] = '테이블 접두어는 영문 소문자로 시작, 16자 이내.';
+    if ($e = validate_account($f['admin_user'], $f['admin_nick'], $pass)) $errors[] = '관리자 계정: ' . $e;
+    if ($f['site_title'] === '') $errors[] = '사이트 이름을 입력하세요.';
+
+    if (!$errors) {
+        $db = $f['driver'] === 'sqlite'
+            ? ['driver' => 'sqlite', 'file' => 'db_' . bin2hex(random_bytes(8)) . '.sqlite', 'prefix' => $f['prefix']]
+            : ['driver' => 'mysql', 'host' => $f['host'], 'port' => (int)$f['port'], 'name' => $f['name'],
+               'user' => $f['user'], 'pass' => $dbpass, 'prefix' => $f['prefix']];
+        try {
+            $pdo = db($db);
+            $exists = false;
+            try { $pdo->query(sql('SELECT 1 FROM {users} LIMIT 1', $f['prefix'])); $exists = true; } catch (Throwable) {}
+            if ($exists) throw new RuntimeException("테이블 '{$f['prefix']}users' 가 이미 있습니다. 다른 접두어를 쓰세요.");
+            foreach (db_schema($db['driver']) as $s) $pdo->exec(sql($s, $f['prefix']));
+
+            $config = [
+                'db' => $db,
+                'timezone' => 'Asia/Seoul',
+                'chunk_bytes' => 524288,        // 본문 조각 크기 (512KB)
+                'max_post_bytes' => 16777216,   // 글 하나 최대 크기 (16MB)
+            ];
+            $php = "<?php\n// 자동 생성됨. 외부에 노출되지 않게 주의.\ndefined('APP') || exit;\nreturn " . var_export($config, true) . ";\n";
+            if (file_put_contents(DATA . '/config.php', $php, LOCK_EX) === false) throw new RuntimeException('설정 파일을 쓸 수 없습니다.');
+
+            $seed = function () use ($f, $pass) {
+                $ins = 'INSERT INTO {settings} (k, v) VALUES (?, ?)';
+                q($ins, ['site_title', $f['site_title']]);
+                q($ins, ['registration_open', '1']);
+                q($ins, ['default_level', '1']);
+                q($ins, ['skin', 'default']);
+                q($ins, ['engine_version', ENGINE_VERSION]);
+                q('INSERT INTO {boards} (slug, name, read_level, write_level, comment_level, per_page, sort) VALUES (?,?,?,?,?,?,?)', ['notice', '공지', 0, 10, 1, 20, 0]);
+                q('INSERT INTO {boards} (slug, name, read_level, write_level, comment_level, per_page, sort) VALUES (?,?,?,?,?,?,?)', ['free', '자유게시판', 0, 1, 1, 20, 1]);
+                q('INSERT INTO {menus} (label, url, min_level, sort) VALUES (?,?,?,?)', ['홈', './', 0, 0]);
+                q('INSERT INTO {menus} (label, url, min_level, sort) VALUES (?,?,?,?)', ['공지', url('board', ['b' => 'notice']), 0, 1]);
+                q('INSERT INTO {menus} (label, url, min_level, sort) VALUES (?,?,?,?)', ['자유게시판', url('board', ['b' => 'free']), 0, 2]);
+                create_user($f['admin_user'], $f['admin_nick'], $pass, LV_ADMIN);
+            };
+            config(require DATA . '/config.php');
+            db_tx($seed);
+
+            file_put_contents(DATA . '/installed.lock', date('c'));
+            auth_login($f['admin_user'], $pass);
+            redirect('./');
+        } catch (Throwable $e) {
+            @unlink(DATA . '/config.php');
+            $errors[] = '설치 실패: ' . $e->getMessage();
+        }
+    }
+}
+
+$csrf = csrf_token();
+?>
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>설치</title>
+<link rel="stylesheet" href="assets/admin.css">
+</head>
+<body>
+<main style="max-width:560px">
+<h1>홈페이지 설치</h1>
+<?php foreach ($errors as $e): ?><p class="flash" style="background:#f6e1dd"><?= h($e) ?></p><?php endforeach ?>
+<form method="post" class="box">
+  <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+  <h2>데이터베이스</h2>
+  <div class="fields">
+    <label>종류<select name="driver">
+      <option value="mysql"<?= $f['driver'] === 'mysql' ? ' selected' : '' ?>>MySQL / MariaDB (일반 호스팅)</option>
+      <option value="sqlite"<?= $f['driver'] === 'sqlite' ? ' selected' : '' ?>>SQLite (DB 없이 파일로)</option>
+    </select></label>
+    <label>테이블 접두어<input name="prefix" value="<?= h($f['prefix']) ?>"></label>
+    <label>호스트<input name="host" value="<?= h($f['host']) ?>"></label>
+    <label>포트<input name="port" value="<?= h($f['port']) ?>"></label>
+    <label>DB 이름<input name="name" value="<?= h($f['name']) ?>"></label>
+    <label>DB 아이디<input name="user" value="<?= h($f['user']) ?>"></label>
+    <label>DB 비밀번호<input type="password" name="pass"></label>
+  </div>
+  <p class="muted">SQLite를 고르면 호스트~비밀번호는 비워두세요.</p>
+  <h2>사이트 / 관리자</h2>
+  <div class="fields">
+    <label>사이트 이름<input name="site_title" value="<?= h($f['site_title']) ?>" required></label>
+    <label>관리자 아이디<input name="admin_user" value="<?= h($f['admin_user']) ?>" required></label>
+    <label>관리자 닉네임<input name="admin_nick" value="<?= h($f['admin_nick']) ?>" required></label>
+    <label>관리자 비밀번호<input type="password" name="admin_pass" minlength="8" required></label>
+  </div>
+  <div class="row"><span class="grow"></span><button>설치</button></div>
+</form>
+</main>
+</body>
+</html>

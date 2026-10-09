@@ -1,0 +1,7 @@
+{{#if pager.show}}
+<nav class="pager">
+  {{#if pager.prev}}<a href="{{pager.prev}}">‹</a>{{/if}}
+  {{#each pager.pages}}{{#if current}}<b>{{number}}</b>{{else}}<a href="{{url}}">{{number}}</a>{{/if}}{{/each}}
+  {{#if pager.next}}<a href="{{pager.next}}">›</a>{{/if}}
+</nav>
+{{/if}}

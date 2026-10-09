@@ -1,0 +1,17 @@
+<h1 class="sr">{{site.title}}</h1>
+<div class="grid">
+{{#each boards}}
+  <section class="card">
+    <h2><a href="{{url}}">{{name}}</a></h2>
+    <ul class="mini">
+      {{#each posts}}
+        <li><a href="{{url}}">{{title}}</a><span class="muted">{{date}}</span></li>
+      {{else}}
+        <li class="muted">아직 글이 없어요.</li>
+      {{/each}}
+    </ul>
+  </section>
+{{else}}
+  <p class="muted">볼 수 있는 게시판이 없어요.</p>
+{{/each}}
+</div>

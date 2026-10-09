@@ -1,0 +1,131 @@
+<?php
+defined('APP') || exit;
+
+/**
+ * SQL 안의 {table} 은 접두어가 붙은 테이블명으로 바뀜. 예) {posts} → hp_posts
+ * (그누보드 등과 같은 DB를 써도 충돌하지 않게)
+ */
+function db(?array $cfg = null): PDO
+{
+    static $pdo = null;
+    if ($cfg === null && $pdo) return $pdo;
+    $c = $cfg ?? (config()['db'] ?? []);
+    $opt = [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        PDO::ATTR_EMULATE_PREPARES => false,
+    ];
+    if (($c['driver'] ?? '') === 'sqlite') {
+        $p = new PDO('sqlite:' . DATA . '/' . basename((string)$c['file']), null, null, $opt);
+        $p->exec('PRAGMA foreign_keys = ON');
+        $p->exec('PRAGMA busy_timeout = 5000');
+        try { $p->exec('PRAGMA journal_mode = WAL'); } catch (Throwable) {}
+    } else {
+        $dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $c['host'], (int)($c['port'] ?? 3306), $c['name']);
+        $p = new PDO($dsn, $c['user'], $c['pass'], $opt);
+    }
+    if ($cfg === null) $pdo = $p;
+    return $p;
+}
+
+function db_driver(): string
+{
+    return (config()['db']['driver'] ?? 'mysql') === 'sqlite' ? 'sqlite' : 'mysql';
+}
+
+function db_prefix(): string
+{
+    return (string)(config()['db']['prefix'] ?? 'hp_');
+}
+
+function sql(string $s, ?string $prefix = null): string
+{
+    $p = $prefix ?? db_prefix();
+    return preg_replace('/\{([a-z_]+)\}/', $p . '$1', $s);
+}
+
+function q(string $s, array $params = []): PDOStatement
+{
+    $st = db()->prepare(sql($s));
+    $st->execute($params);
+    return $st;
+}
+
+function q1(string $s, array $params = []): ?array
+{
+    $r = q($s, $params)->fetch();
+    return $r === false ? null : $r;
+}
+
+function qall(string $s, array $params = []): array
+{
+    return q($s, $params)->fetchAll();
+}
+
+function qval(string $s, array $params = [])
+{
+    $v = q($s, $params)->fetchColumn();
+    return $v === false ? null : $v;
+}
+
+function db_tx(callable $fn)
+{
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $r = $fn();
+        $pdo->commit();
+        return $r;
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        throw $e;
+    }
+}
+
+/** 테이블 정의. 시간은 모두 unix timestamp(INT) */
+function db_schema(string $driver): array
+{
+    if ($driver === 'sqlite') {
+        $id = 'INTEGER PRIMARY KEY AUTOINCREMENT';
+        return [
+            "CREATE TABLE {users} (id $id, username TEXT NOT NULL UNIQUE, nickname TEXT NOT NULL UNIQUE,
+                password_hash TEXT NOT NULL, level INTEGER NOT NULL DEFAULT 1, is_banned INTEGER NOT NULL DEFAULT 0,
+                pw_ver INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, last_login_at INTEGER)",
+            "CREATE TABLE {settings} (k TEXT PRIMARY KEY, v TEXT)",
+            "CREATE TABLE {boards} (id $id, slug TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
+                read_level INTEGER NOT NULL DEFAULT 0, write_level INTEGER NOT NULL DEFAULT 1,
+                comment_level INTEGER NOT NULL DEFAULT 1, per_page INTEGER NOT NULL DEFAULT 20, sort INTEGER NOT NULL DEFAULT 0)",
+            "CREATE TABLE {menus} (id $id, label TEXT NOT NULL, url TEXT NOT NULL,
+                min_level INTEGER NOT NULL DEFAULT 0, sort INTEGER NOT NULL DEFAULT 0)",
+            "CREATE TABLE {posts} (id $id, board_id INTEGER NOT NULL, user_id INTEGER, author_name TEXT NOT NULL,
+                title TEXT NOT NULL, excerpt TEXT NOT NULL DEFAULT '', content_bytes INTEGER NOT NULL DEFAULT 0,
+                chunk_count INTEGER NOT NULL DEFAULT 0, views INTEGER NOT NULL DEFAULT 0, ip TEXT,
+                created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)",
+            "CREATE INDEX {posts}_board ON {posts} (board_id, id)",
+            "CREATE TABLE {post_chunks} (post_id INTEGER NOT NULL, seq INTEGER NOT NULL, body TEXT NOT NULL,
+                PRIMARY KEY (post_id, seq))",
+            "CREATE TABLE {rate_events} (rkey TEXT NOT NULL, at INTEGER NOT NULL)",
+            "CREATE INDEX {rate_events}_key ON {rate_events} (rkey, at)",
+        ];
+    }
+    $t = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+    $id = 'INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY';
+    return [
+        "CREATE TABLE {users} (id $id, username VARCHAR(20) NOT NULL UNIQUE, nickname VARCHAR(20) NOT NULL UNIQUE,
+            password_hash VARCHAR(255) NOT NULL, level TINYINT NOT NULL DEFAULT 1, is_banned TINYINT NOT NULL DEFAULT 0,
+            pw_ver INT NOT NULL DEFAULT 0, created_at INT NOT NULL, last_login_at INT NULL) $t",
+        "CREATE TABLE {settings} (k VARCHAR(64) NOT NULL PRIMARY KEY, v MEDIUMTEXT NULL) $t",
+        "CREATE TABLE {boards} (id $id, slug VARCHAR(30) NOT NULL UNIQUE, name VARCHAR(60) NOT NULL,
+            read_level TINYINT NOT NULL DEFAULT 0, write_level TINYINT NOT NULL DEFAULT 1,
+            comment_level TINYINT NOT NULL DEFAULT 1, per_page SMALLINT NOT NULL DEFAULT 20, sort INT NOT NULL DEFAULT 0) $t",
+        "CREATE TABLE {menus} (id $id, label VARCHAR(60) NOT NULL, url VARCHAR(500) NOT NULL,
+            min_level TINYINT NOT NULL DEFAULT 0, sort INT NOT NULL DEFAULT 0) $t",
+        "CREATE TABLE {posts} (id $id, board_id INT UNSIGNED NOT NULL, user_id INT UNSIGNED NULL, author_name VARCHAR(20) NOT NULL,
+            title VARCHAR(200) NOT NULL, excerpt VARCHAR(300) NOT NULL DEFAULT '', content_bytes BIGINT NOT NULL DEFAULT 0,
+            chunk_count INT NOT NULL DEFAULT 0, views INT UNSIGNED NOT NULL DEFAULT 0, ip VARCHAR(45) NULL,
+            created_at INT NOT NULL, updated_at INT NOT NULL, KEY {posts}_board (board_id, id)) $t",
+        "CREATE TABLE {post_chunks} (post_id INT UNSIGNED NOT NULL, seq INT NOT NULL, body LONGTEXT NOT NULL,
+            PRIMARY KEY (post_id, seq)) $t",
+        "CREATE TABLE {rate_events} (rkey VARCHAR(100) NOT NULL, at INT NOT NULL, KEY {rate_events}_key (rkey, at)) $t",
+    ];
+}

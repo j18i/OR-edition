@@ -1,0 +1,27 @@
+<h1>회원 <small>{{total}}명</small></h1>
+<form method="get" action="./" class="search">
+  <input type="hidden" name="r" value="admin"><input type="hidden" name="a" value="users">
+  <input name="q" value="{{q}}" placeholder="아이디·닉네임 검색"><button>검색</button>
+</form>
+<table>
+  <thead><tr><th>아이디</th><th>닉네임</th><th>가입</th><th>최근 로그인</th><th>등급 / 차단</th></tr></thead>
+  <tbody>
+  {{#each users}}
+  <tr>
+    <td>{{username}}</td><td>{{nickname}}</td><td>{{joined}}</td><td>{{last_login}}</td>
+    <td>
+      {{#if is_me}}<span class="muted">본인</span>{{else}}
+      <form method="post" action="{{action}}" class="row">
+        <input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="id" value="{{id}}">
+        <select name="level">{{#each levels}}{{#if value}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/if}}{{/each}}</select>
+        <label><input type="checkbox" name="banned"{{#if banned}} checked{{/if}}> 차단</label>
+        <button>저장</button>
+      </form>
+      {{/if}}
+    </td>
+  </tr>
+  {{else}}<tr><td colspan="5" class="muted">회원이 없습니다.</td></tr>
+  {{/each}}
+  </tbody>
+</table>
+{{#if pager.show}}<nav class="pager">{{#each pager.pages}}{{#if current}}<b>{{number}}</b>{{else}}<a href="{{url}}">{{number}}</a>{{/if}}{{/each}}</nav>{{/if}}

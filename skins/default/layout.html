@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{page_title}} · {{site.title}}</title>
+<link rel="stylesheet" href="{{site.skin_url}}style.css">
+</head>
+<body>
+{{header}}
+<main class="wrap">
+  {{#if flash}}<p class="flash">{{flash}}</p>{{/if}}
+  {{content}}
+</main>
+<footer class="wrap foot">{{site.title}}</footer>
+</body>
+</html>

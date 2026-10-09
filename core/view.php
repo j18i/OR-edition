@@ -1,0 +1,86 @@
+<?php
+defined('APP') || exit;
+
+function skin_name(): string
+{
+    $s = (string)setting('skin', 'default');
+    return (preg_match('/^[a-z0-9_-]{1,40}$/', $s) && is_dir(ROOT . "/skins/$s")) ? $s : 'default';
+}
+
+function skin_dirs(): array
+{
+    $s = skin_name();
+    return $s === 'default' ? [ROOT . '/skins/default'] : [ROOT . "/skins/$s", ROOT . '/skins/default'];
+}
+
+function menu_items(): array
+{
+    $lv = user_level();
+    $out = [];
+    foreach (qall('SELECT label, url, min_level FROM {menus} ORDER BY sort, id') as $m) {
+        if ($lv < (int)$m['min_level']) continue;
+        $out[] = ['label' => $m['label'], 'url' => safe_url($m['url'])];
+    }
+    return $out;
+}
+
+/** 모든 템플릿에서 쓸 수 있는 공통 변수 */
+function common_ctx(): array
+{
+    $u = current_user();
+    $lv = user_level();
+    return [
+        'site' => [
+            'title' => (string)setting('site_title', '내 홈페이지'),
+            'skin_url' => 'skins/' . skin_name() . '/',
+        ],
+        'user' => $u ? [
+            'nickname' => $u['nickname'],
+            'username' => $u['username'],
+            'level' => $lv,
+            'level_name' => level_name($lv),
+        ] : null,
+        'is_admin' => $lv >= LV_ADMIN,
+        'menus' => menu_items(),
+        'urls' => [
+            'home' => './', 'login' => url('login'), 'register' => url('register'),
+            'logout' => url('logout'), 'admin' => url('admin'),
+        ],
+        'registration_open' => setting('registration_open', '1') === '1',
+        'csrf' => $u ? csrf_token() : '',
+        'flash' => flash_take(),
+    ];
+}
+
+/**
+ * 스킨으로 페이지 출력.
+ * layout.html 안의 {{header}} {{content}}, header.html 안의 {{menu}} 가 여기서 채워짐.
+ */
+function render_page(string $tpl, array $ctx, string $title): void
+{
+    $T = new Tpl(skin_dirs());
+    $ctx = $ctx + common_ctx();
+    $ctx['page_title'] = $title;
+    $ctx['menu'] = new Html($T->render('menu', $ctx));
+    $ctx['header'] = new Html($T->render('header', $ctx));
+    $ctx['content'] = new Html($T->render($tpl, $ctx));
+    header('Content-Type: text/html; charset=utf-8');
+    echo $T->render('layout', $ctx);
+}
+
+/** 관리자 화면은 스킨을 쓰지 않음 (스킨 코드가 관리자 화면에 끼어들지 못하게) */
+function render_admin(string $tpl, array $ctx, string $title): void
+{
+    $T = new Tpl([ROOT . '/core/views']);
+    $u = current_user();
+    $ctx += [
+        'site' => ['title' => (string)setting('site_title', '내 홈페이지')],
+        'user' => ['nickname' => $u['nickname'] ?? ''],
+        'flash' => flash_take(),
+        'csrf' => csrf_token(),
+        'page_title' => $title,
+    ];
+    $ctx['content'] = new Html($T->render($tpl, $ctx));
+    header('Content-Type: text/html; charset=utf-8');
+    echo $T->render('admin_layout', $ctx);
+}
