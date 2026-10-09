@@ -1,0 +1,4 @@
+<header class="blk-h"><i class="ph ph-list-dashes"></i><span class="lbl">{{opt.title}}</span></header>
+<div class="blk-b"><ul>
+{{#each posts}}<li><a href="{{url}}">{{title}}</a><time>{{date}}</time></li>{{else}}<li class="sub">아직 글이 없어요.</li>{{/each}}
+</ul></div>

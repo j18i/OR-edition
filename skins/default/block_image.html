@@ -1,0 +1,4 @@
+{{#if opt.link}}<a href="{{opt.link}}">{{/if}}
+<figure class="fx-{{opt.fx}}">{{#if opt.src}}{{#if is_strips}}<div class="fx-strips" data-src="{{opt.src}}" role="img" aria-label="{{opt.caption}}"></div>{{else}}<img src="{{opt.src}}" alt="{{opt.caption}}" loading="lazy">{{/if}}{{else}}<div class="blk-b sub"><i class="ph ph-image"></i> 이미지 주소를 넣어 주세요</div>{{/if}}
+{{#if opt.caption}}<figcaption>{{opt.caption}}</figcaption>{{/if}}</figure>
+{{#if opt.link}}</a>{{/if}}

@@ -65,18 +65,7 @@ function safe_next(string $n): string
 
 // ---------- 페이지 ----------
 
-function page_home(): void
-{
-    $lv = user_level();
-    $boards = [];
-    foreach (qall('SELECT * FROM {boards} WHERE read_level <= ? ORDER BY sort, id', [$lv]) as $b) {
-        // 목록에는 본문을 절대 불러오지 않음 (트래픽)
-        $rows = qall('SELECT id, title, author_name, user_id, created_at, views, excerpt, content_bytes
-                      FROM {posts} WHERE board_id = ? ORDER BY id DESC LIMIT 5', [$b['id']]);
-        $boards[] = ['name' => $b['name'], 'url' => url('board', ['b' => $b['slug']]), 'posts' => array_map('post_row_ctx', $rows)];
-    }
-    render_page('home', ['boards' => $boards], '홈');
-}
+// page_home 은 core/home.php
 
 function page_board(): void
 {

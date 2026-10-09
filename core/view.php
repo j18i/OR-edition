@@ -59,15 +59,24 @@ function common_ctx(): array
  * 스킨으로 페이지 출력.
  * layout.html 안의 {{header}} {{content}}, header.html 안의 {{menu}} 가 여기서 채워짐.
  */
-function render_page(string $tpl, array $ctx, string $title): void
+function render_page(string $tpl, array $ctx, string $title, ?callable $extra = null): void
 {
     $T = new Tpl(skin_dirs());
     $ctx = $ctx + common_ctx();
     $ctx['page_title'] = $title;
+    $ctx['body_class'] = $ctx['body_class'] ?? '';
+    if ($extra) $ctx = $extra($T, $ctx) + $ctx;
+    header('Content-Type: text/html; charset=utf-8');
+
+    // ?frag=1 : 본문 조각만 (원룸 팝업 안에 게시판을 띄울 때)
+    if (input_get('frag') === '1') {
+        header('X-Page-Title: ' . rawurlencode($title));
+        echo '<div class="frag">' . ($ctx['flash'] !== '' ? '<p class="flash">' . h($ctx['flash']) . '</p>' : '') . $T->render($tpl, $ctx) . '</div>';
+        return;
+    }
     $ctx['menu'] = new Html($T->render('menu', $ctx));
     $ctx['header'] = new Html($T->render('header', $ctx));
     $ctx['content'] = new Html($T->render($tpl, $ctx));
-    header('Content-Type: text/html; charset=utf-8');
     echo $T->render('layout', $ctx);
 }
 

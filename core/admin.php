@@ -7,6 +7,7 @@ const ADMIN_TABS = [
     'boards'   => ['게시판', 'squares-four', 'BOARDS'],
     'menus'    => ['메뉴', 'list-bullets', 'MENUS'],
     'design'   => ['디자인', 'palette', 'DESIGN'],
+    'main'     => ['메인 화면', 'house-line', 'HOME'],
     'settings' => ['사이트 설정', 'gear-six', 'SETTINGS'],
 ];
 
@@ -398,6 +399,106 @@ function admin_post_design(): string
         $list = array_values(array_filter(is_array($list) ? $list : [], fn($f) => ($f['id'] ?? '') !== $id));
         setting_set('fonts_url', json_encode($list, JSON_UNESCAPED_UNICODE));
         return '폰트 연결을 해제했습니다.';
+    }
+
+    throw new FormError('알 수 없는 요청입니다.');
+}
+
+// ---------- 메인 화면 ----------
+
+function admin_ctx_main(): array
+{
+    $d = design_get();
+    $links = [['label' => '— 메뉴 없음 (장식)', 'url' => '']];
+    foreach (qall('SELECT slug, name FROM {boards} ORDER BY sort, id') as $b) $links[] = ['label' => '게시판 · ' . $b['name'], 'url' => url('board', ['b' => $b['slug']])];
+    foreach (qall('SELECT label, url FROM {menus} ORDER BY sort, id') as $m) $links[] = ['label' => '메뉴 · ' . $m['label'], 'url' => $m['url']];
+    $boards = [['value' => '', 'label' => '전체 게시판']];
+    foreach (qall('SELECT slug, name FROM {boards} ORDER BY sort, id') as $b) $boards[] = ['value' => $b['slug'], 'label' => $b['name']];
+    $blocks = [];
+    foreach (GRID_BLOCKS as $k => [$label, $icon]) $blocks[$k] = ['label' => $label, 'icon' => $icon];
+    $roomOpts = [];
+    foreach (ROOM_OPTS as $k => [$label, $opt]) $roomOpts[$k] = ['label' => $label, 'opt' => $opt];
+
+    $main = [];
+    foreach (DESIGN_MAIN as $k => [$label, $opt]) $main[] = ['key' => $k, 'label' => $label, 'options' => choice_opts($opt, $d['theme']['main'][$k])];
+    $assets = room_assets();
+    $extra = '<link rel="stylesheet" href="' . h(asset_url('assets/home.css')) . '">' . "\n"
+        . '<script src="' . h(asset_url('assets/room-models.js')) . '" defer></script>' . "\n"
+        . '<script src="' . h(asset_url('assets/room.js')) . '" defer></script>' . "\n"
+        . '<script src="' . h(asset_url('assets/admin-main.js')) . '" defer></script>' . "\n";
+
+    return [
+        'main' => $main,
+        'js_room' => json_encode(room_get(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+        'js_grid' => json_encode(grid_get(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+        'js_assets' => json_encode($assets, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+        'js_links' => json_encode($links, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+        'js_boards' => json_encode($boards, JSON_UNESCAPED_UNICODE),
+        'js_blocks' => json_encode($blocks, JSON_UNESCAPED_UNICODE),
+        'js_room_opts' => json_encode($roomOpts, JSON_UNESCAPED_UNICODE),
+        'js_colors' => json_encode($d['colors']),
+        'room_assets' => array_map(fn($a) => $a + ['del' => 'asset_del:' . substr($a['id'], 2)], $assets),
+        'extra_head' => new Html($extra),
+        'motion' => $d['theme']['motion'],
+    ];
+}
+
+function admin_post_main(): string
+{
+    $do = input('do', 'save');
+
+    if ($do === 'save') {
+        $room = room_normalize(json_decode((string)($_POST['room_json'] ?? ''), true));
+        $grid = grid_normalize(json_decode((string)($_POST['grid_json'] ?? ''), true));
+        setting_set('home_room', json_encode($room, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        setting_set('home_grid', json_encode($grid, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        $d = design_get();
+        $d['theme']['main'] = (is_array($_POST['theme']['main'] ?? null) ? $_POST['theme']['main'] : []) + $d['theme']['main'];
+        setting_set('design', json_encode(design_normalize($d)));
+        return '메인 화면을 저장했습니다.';
+    }
+
+    if ($do === 'asset_upload') {
+        $f = $_FILES['asset'] ?? null;
+        if (!$f || !is_array($f) || ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) {
+            throw new FormError('그림 파일을 골라 주세요.');
+        }
+        if ($f['size'] > 512 * 1024) throw new FormError('그림은 512KB 이하만 올릴 수 있습니다.');
+        $info = @getimagesize($f['tmp_name']);
+        $ext = [IMAGETYPE_PNG => 'png', IMAGETYPE_GIF => 'gif', IMAGETYPE_WEBP => 'webp'][$info[2] ?? 0] ?? null;
+        if (!$ext) throw new FormError('PNG · GIF · WebP 그림만 올릴 수 있습니다. (투명 배경 권장)');
+        if ($info[0] > 512 || $info[1] > 512) throw new FormError('그림 크기는 512×512 픽셀 이하여야 합니다.');
+        $dir = ROOT . '/assets/uploads/room';
+        if (!is_dir($dir) && !@mkdir($dir, 0755, true)) throw new FormError('assets/uploads 폴더를 만들 수 없습니다. 쓰기 권한을 확인해 주세요.');
+        // 올린 폴더에서는 스크립트가 실행되지 않게
+        $ht = ROOT . '/assets/uploads/.htaccess';
+        if (!is_file($ht)) @file_put_contents($ht, "Options -Indexes -ExecCGI\nRemoveHandler .php .phtml .phar .cgi .pl\n<FilesMatch \"\\.(php\\d?|phtml|phar|cgi|pl)$\">\n  Require all denied\n</FilesMatch>\n");
+        $name = bin2hex(random_bytes(6)) . '.' . $ext;
+        if (!move_uploaded_file($f['tmp_name'], "$dir/$name")) throw new FormError('파일을 저장하지 못했습니다.');
+        $list = json_decode((string)setting('room_assets', '[]'), true);
+        $list = is_array($list) ? $list : [];
+        $list[] = [
+            'file' => $name, 'name' => mb_substr(input('asset_name') ?: '내 가구', 0, 30),
+            'w' => post_int('asset_w', 1, 4, 1), 'd' => post_int('asset_d', 1, 4, 1), 'wall' => isset($_POST['asset_wall']),
+            'ox' => post_int('asset_ox', -64, 64, 0), 'oy' => post_int('asset_oy', -64, 64, 0),
+        ];
+        setting_set('room_assets', json_encode($list, JSON_UNESCAPED_UNICODE));
+        return '가구 그림을 올렸습니다.';
+    }
+
+    if (strpos($do, 'asset_del:') === 0) {
+        $id = substr($do, 10);
+        $list = json_decode((string)setting('room_assets', '[]'), true);
+        $keep = [];
+        foreach (is_array($list) ? $list : [] as $a) {
+            if (substr((string)($a['file'] ?? ''), 0, 12) === $id && preg_match('/^[a-f0-9]{12}\.(png|gif|webp)$/', (string)$a['file'])) {
+                @unlink(ROOT . '/assets/uploads/room/' . $a['file']);
+                continue;
+            }
+            $keep[] = $a;
+        }
+        setting_set('room_assets', json_encode($keep, JSON_UNESCAPED_UNICODE));
+        return '가구 그림을 지웠습니다. (방에 놓인 것도 사라집니다)';
     }
 
     throw new FormError('알 수 없는 요청입니다.');

@@ -318,6 +318,7 @@ function head_assets(bool $site): Html
 {
     $h = '';
     $css = ['assets/vendor/phosphor/regular/style.css', 'assets/ui.css'];
+    if ($site) $css[] = 'assets/home.css';
     if (!$site) array_unshift($css, 'assets/vendor/pretendard/pretendard.css', 'assets/vendor/anton/font.css', 'assets/vendor/jetbrains-mono/font.css');
     foreach ($css as $c) $h .= '<link rel="stylesheet" href="' . h(asset_url($c)) . '">' . "\n";
     if ($site) {
