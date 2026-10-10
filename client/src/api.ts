@@ -1,18 +1,19 @@
 import type { Boot } from './types';
 
-export type Api = <T = unknown>(action: string, body?: Record<string, string> | null, params?: Record<string, string>) => Promise<T>;
+export type Api = <T = unknown>(action: string, body?: Record<string, string> | FormData | null, params?: Record<string, string>) => Promise<T>;
 
 /** PHP JSON API (core/app.php page_api). body 가 있으면 POST (csrf 는 body.csrf 가 있으면 그것, 없으면 처음 데이터의 것). 실패하면 서버 메시지로 오류 */
 export function makeApi(boot: Boot): Api {
-  return async function api<T = unknown>(action: string, body?: Record<string, string> | null, params?: Record<string, string>): Promise<T> {
+  return async function api<T = unknown>(action: string, body?: Record<string, string> | FormData | null, params?: Record<string, string>): Promise<T> {
     const u = new URL(boot.api, location.href);
     u.searchParams.set('a', action);
     if (params) Object.entries(params).forEach(([k, v]) => u.searchParams.set(k, v));
     const init: RequestInit = { credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } };
     if (body) {
-      const fd = new FormData();
-      Object.entries(body).forEach(([k, v]) => fd.append(k, v));
-      if (!body.csrf) fd.append('csrf', boot.csrf);
+      let fd: FormData;
+      if (body instanceof FormData) fd = body;
+      else { fd = new FormData(); Object.entries(body).forEach(([k, v]) => fd.append(k, v)); }
+      if (!fd.get('csrf')) fd.set('csrf', boot.csrf);
       init.method = 'POST';
       init.body = fd;
     }

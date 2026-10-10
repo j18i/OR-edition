@@ -1,0 +1,252 @@
+import { useEffect, useRef, useState } from 'react';
+import type { Api } from './api';
+import { forget } from './api';
+import type { Any } from './boards/common';
+
+/*
+ * 글쓰기 · 수정 (앱 화면). 서버의 write_form 이 화면에 넘기던 데이터를 받아 그대로 그리고, 저장은 같은 함수에 보냄 (이미지 파일도 함께).
+ * 본문은 표기 글자로 저장: [b] [i] [u] [s] [font=id] [fold=제목] [html] [img:n] [imgs:1,2] - 목록 > 인용 ## 소제목 (core/content.php render_body)
+ * 이미지 번호는 '남긴 이미지 → 주소 → 새 파일' 순서. 고르거나 끌어다 놓거나 붙여 넣으면 바로 미리보기, 저장할 때 같이 올라감
+ */
+
+interface Props {
+  url: string;
+  api: Api;
+  nav: { close(): void; setUrl(url: string): void; setTitle(t: string): void; refreshBelow(): void };
+}
+
+/** 주소 → 글쓰기(write: b) / 수정(edit: id) */
+export function writeRoute(url: string): null | { kind: 'write' | 'edit'; params: Record<string, string> } {
+  try {
+    const u = new URL(url, location.href);
+    if (u.origin !== location.origin) return null;
+    const r = u.searchParams.get('r');
+    if (r === 'write' && u.searchParams.get('b')) return { kind: 'write', params: { b: u.searchParams.get('b')! } };
+    if (r === 'edit' && u.searchParams.get('id')) return { kind: 'edit', params: { id: u.searchParams.get('id')! } };
+  } catch { /* 무시 */ }
+  return null;
+}
+
+interface NewImg { file: File; url: string }
+
+export function WriteScreen({ url, api, nav }: Props) {
+  const route = writeRoute(url)!;
+  const [d, setD] = useState<Any>(null);
+  const [err, setErr] = useState('');
+  const [keep, setKeep] = useState<boolean[]>([]);
+  const [urls, setUrls] = useState('');
+  const [added, setAdded] = useState<NewImg[]>([]);
+  const [pv, setPv] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [drag, setDrag] = useState(false);
+  const ta = useRef<HTMLTextAreaElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    api<Any>(route.kind, null, route.params)
+      .then((x) => { setD(x.ctx); setKeep((x.ctx.old_images || []).map(() => true)); nav.setTitle(x.ctx.board.name + ' · ' + (x.ctx.is_edit ? '글 수정' : '글쓰기')); })
+      .catch((e) => { setErr(String(e.message || e)); nav.setTitle('글쓰기'); });
+  }, [url]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // 새로 고른 그림 미리보기 주소는 화면을 닫을 때 정리
+  useEffect(() => () => added.forEach((a) => URL.revokeObjectURL(a.url)), []);   // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (err) return <div className="as-page"><p className="flash">{err}</p></div>;
+  if (!d) return null;
+
+  const old: Any[] = d.old_images || [];
+  const kept = old.filter((_, i) => keep[i]);
+  const urlList = urls.split(/\s+/).filter((u) => /^https:\/\//.test(u));
+  const base = kept.length + urlList.length;
+
+  /* ---------- 글자 다루기 (도구 막대) ---------- */
+  const t = () => ta.current!;
+  const sel = () => ({ a: t().selectionStart, b: t().selectionEnd, s: t().value.slice(t().selectionStart, t().selectionEnd) });
+  const put = (text: string, a: number, b: number, sa?: number, sb?: number) => {
+    const el = t(); el.focus(); el.setRangeText(text, a, b, 'end');
+    if (sa != null && sb != null) el.setSelectionRange(a + sa, a + sb);
+  };
+  const wrap = (open: string, close: string, hint = '') => { const s = sel(), x = s.s || hint; put(open + x + close, s.a, s.b, open.length, open.length + x.length); };
+  const prefix = (mark: string) => {
+    const el = t(), v = el.value, a = v.lastIndexOf('\n', el.selectionStart - 1) + 1;
+    let b = v.indexOf('\n', el.selectionEnd); if (b < 0) b = v.length;
+    const lines = v.slice(a, b).split('\n'); let n = 0;
+    const num = mark === '1. ';
+    const all = lines.every((l) => (num ? /^\d+[.)]\s/.test(l) : l.indexOf(mark) === 0));
+    const out = lines.map((l) => (all ? (num ? l.replace(/^\d+[.)]\s/, '') : l.slice(mark.length)) : (num ? ++n + '. ' : mark) + l)).join('\n');
+    put(out, a, b, 0, out.length);
+  };
+  const block = (open: string, close: string, hint: string) => {
+    const s = sel(), v = t().value;
+    const pre = s.a > 0 && v[s.a - 1] !== '\n' ? '\n' : '', post = s.b < v.length && v[s.b] !== '\n' ? '\n' : '';
+    const x = s.s || hint;
+    put(pre + open + '\n' + x + '\n' + close + post, s.a, s.b, pre.length + open.length + 1, pre.length + open.length + 1 + x.length);
+  };
+  const line = (text: string) => {
+    const s = sel(), v = t().value;
+    const pre = s.a > 0 && v[s.a - 1] !== '\n' ? '\n' : '', post = v[s.b] !== '\n' ? '\n' : '';
+    put(pre + text + post, s.a, s.b);
+  };
+  const keys = (e: React.KeyboardEvent) => {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    const k = e.key.toLowerCase();
+    if (k === 'b') { e.preventDefault(); wrap('[b]', '[/b]'); }
+    else if (k === 'i') { e.preventDefault(); wrap('[i]', '[/i]'); }
+    else if (k === 'u') { e.preventDefault(); wrap('[u]', '[/u]'); }
+    else if (k === 'enter') { e.preventDefault(); form.current?.requestSubmit(); }
+  };
+
+  /* ---------- 이미지 ---------- */
+  const addFiles = (list: FileList | File[]) => {
+    const files = Array.from(list).filter((f) => /^image\/(png|jpeg|gif|webp)$/.test(f.type));
+    if (!files.length) return;
+    const first = base + added.length + 1;
+    setAdded((x) => [...x, ...files.map((f) => ({ file: f, url: URL.createObjectURL(f) }))]);
+    // 알아서 배치: 일반 게시판은 커서 자리에 (한 장 = 크게, 여러 장 = 묶음). 로드비는 글 아래에 저절로 묶여 나옴
+    if (!d.is_timeline) {
+      const nums = files.map((_, i) => first + i);
+      line(nums.length === 1 ? `[img:${nums[0]}]` : `[imgs:${nums.join(',')}]`);
+    }
+  };
+  const dropZone = {
+    onDragOver: (e: React.DragEvent) => { if (Array.from(e.dataTransfer.types).includes('Files')) { e.preventDefault(); setDrag(true); } },
+    onDragLeave: () => setDrag(false),
+    onDrop: (e: React.DragEvent) => { if (!e.dataTransfer.files.length) return; e.preventDefault(); setDrag(false); addFiles(e.dataTransfer.files); },
+  };
+
+  /* ---------- 미리보기: 서버와 똑같이 그린 결과 (새 그림은 화면에서 바꿔 끼움) ---------- */
+  const preview = async () => {
+    if (pv !== null) { setPv(null); return; }
+    const fd = new FormData();
+    fd.append('csrf', d.csrf); fd.append('content', t().value);
+    fd.append('images', JSON.stringify([...kept.map((i) => i.src), ...urlList, ...added.map((_, i) => 'new:' + i)]));
+    const html = await fetch(d.preview_url, { method: 'POST', body: fd, credentials: 'same-origin' }).then((r) => r.text()).catch(() => '');
+    const box = document.createElement('div'); box.innerHTML = html;
+    box.querySelectorAll<HTMLImageElement>('img[src*="#new"]').forEach((im) => { const i = +im.getAttribute('src')!.split('#new')[1] - base; if (added[i]) im.src = added[i].url; });
+    setPv(box.innerHTML);
+  };
+
+  /* ---------- 저장 ---------- */
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    const fd = new FormData(form.current!);
+    added.forEach((a) => fd.append('img_files[]', a.file));
+    setBusy(true);
+    try {
+      const r = await api<Any>(route.kind, fd, route.params);
+      window.UI?.toast?.('저장했습니다.', true);
+      forget('b:');           // 목록·글 기억 지움
+      nav.refreshBelow();
+      // 새 글: 이 화면이 저장한 글 화면으로 바뀜 / 수정: 닫고 아래(글·목록)가 바뀐 내용으로
+      if (route.kind === 'edit') nav.close(); else nav.setUrl(r.url);
+    } catch (x) {
+      window.UI?.toast?.(String((x as Error).message), false);
+    } finally { setBusy(false); }
+  };
+
+  const ch = d.ch;
+  return (
+    <div className="as-page">
+      <form ref={form} className={'form wr' + (d.is_timeline ? ' wr-tl' : '')} onSubmit={save}>
+        <input type="hidden" name="csrf" value={d.csrf} />
+        {d.need_name && <label>이름 <input name="author_name" defaultValue={d.form.author_name} maxLength={20} required /></label>}
+        {d.is_timeline ? <input type="hidden" name="title" defaultValue={d.form.title} />
+          : <label>{d.is_character ? '캐릭터 이름' : '제목'} <input name="title" defaultValue={d.form.title} maxLength={200} required /></label>}
+
+        {d.is_character && (
+          <section className="wr-box">
+            <span className="lbl">CHARACTER</span>
+            <div className="fields" style={{ ['--col' as string]: '160px' }}>
+              <label className="field"><span>부제 (영문명·한 줄 소개)</span><input name="ch_sub" defaultValue={ch.sub} maxLength={60} /></label>
+              <label className="field"><span>태그 (쉼표로 구분)</span><input name="ch_tags" defaultValue={ch.tags} placeholder="다정함, 고양이, 비" /></label>
+              <label className="field"><span>이름표 색</span><input name="ch_color" defaultValue={ch.color} placeholder="#RRGGBB (비우면 포인트 색)" maxLength={9} /></label>
+              <label className="field"><span>스탠딩 = 이미지 번호</span><input type="number" name="ch_stand" min={1} max={30} defaultValue={ch.stand} /></label>
+              <label className="field"><span>얼굴(목록용) = 이미지 번호</span><input type="number" name="ch_face" min={1} max={30} defaultValue={ch.face} /></label>
+              {ch.fields.map((f: Any) => <label className="field" key={f.k}><span>{f.l}</span><input name={`ch_f[${f.k}]`} defaultValue={f.v} maxLength={60} /></label>)}
+            </div>
+            <label>대사 (한 줄에 하나 · 화면을 누르면 다음 대사)<textarea name="ch_quotes" rows={4} defaultValue={ch.quotes} placeholder={'안녕, 여기까지 와 줬구나.\n오늘은 비가 오네.'} /></label>
+          </section>
+        )}
+
+        {d.is_card && (
+          <section className="wr-box">
+            <span className="lbl">STICKER</span>
+            <div className="fields" style={{ ['--col' as string]: '160px' }}>
+              <label className="field"><span>스티커 모양</span><select name="card_style" defaultValue={(d.card_styles.find((x: Any) => x.selected) || {}).value}>{d.card_styles.map((o: Any) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
+              <label className="field"><span>색</span><select name="card_tone" defaultValue={(d.card_tones.find((x: Any) => x.selected) || {}).value}>{d.card_tones.map((o: Any) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
+            </div>
+          </section>
+        )}
+
+        <div className="wr-main">
+          {d.allow_images && (
+            <section className={'wr-box wr-img' + (drag ? ' drag' : '')} {...dropZone}>
+              <span className="lbl">IMAGES · 최대 {d.img_max}장 · 한 장 {d.img_kb}KB{d.images_required && ' · 한 장 이상 필요'}</span>
+              <div className="wr-thumbs">
+                {old.map((im, i) => (
+                  <label className="wr-thumb" key={im.src}>
+                    <img src={im.src} alt="" loading="lazy" title="누르면 글에 넣기" onClick={(e) => { if (!keep[i]) return; e.preventDefault(); line(`[img:${old.slice(0, i + 1).filter((_, j) => keep[j]).length}]`); }} />
+                    <span className="tag ink wr-no">{keep[i] ? old.slice(0, i + 1).filter((_, j) => keep[j]).length : '–'}</span>
+                    <span className="check"><input type="checkbox" name="img_keep[]" value={i} checked={!!keep[i]} onChange={(e) => setKeep((k) => k.map((v, j) => (j === i ? e.target.checked : v)))} /> 남기기</span>
+                  </label>
+                ))}
+                {added.map((a, i) => (
+                  <span className="wr-thumb wr-new" key={a.url} title={`${base + i + 1}번 · 누르면 글에 넣기`} onClick={() => line(`[img:${base + i + 1}]`)}>
+                    <img src={a.url} alt="" /><span className="tag ink wr-no">{base + i + 1}</span>
+                    <button type="button" className="sq danger wr-x" title="빼기" onClick={(e) => { e.stopPropagation(); URL.revokeObjectURL(a.url); setAdded((x) => x.filter((_, j) => j !== i)); }}><i className="ph ph-x" /></button>
+                  </span>
+                ))}
+              </div>
+              <button type="button" className="wr-drop" onClick={() => picker.current?.click()}><i className="ph ph-images-square" /><span>이미지 고르기 · 끌어다 놓기<small>여러 장 한 번에 · 저장할 때 함께 올라감</small></span></button>
+              <input ref={picker} type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ''; }} />
+              <details className="fold wr-urls"><summary className="lbl"><i className="ph ph-link" /> 이미지 주소로 넣기</summary>
+                <textarea name="img_urls" rows={2} placeholder="https://… (한 줄에 하나)" value={urls} onChange={(e) => setUrls(e.target.value)} /></details>
+            </section>
+          )}
+
+          <div className="wr-ed">
+            <label className="wr-ed-l">{d.is_character ? '소개' : '내용'} <small className="muted">최대 {d.max_size}</small></label>
+            <div className="ed-bar" role="toolbar" aria-label="글 꾸미기">
+              <B ic="text-b" t="굵게 (Ctrl+B)" on={() => wrap('[b]', '[/b]')} />
+              <B ic="text-italic" t="기울임 (Ctrl+I)" on={() => wrap('[i]', '[/i]')} />
+              <B ic="text-underline" t="밑줄 (Ctrl+U)" on={() => wrap('[u]', '[/u]')} />
+              <B ic="text-strikethrough" t="취소선" on={() => wrap('[s]', '[/s]')} />
+              {(() => { try { const fonts = JSON.parse(d.js_fonts || '[]'); return fonts.length > 0 && (
+                <select className="ed-font" aria-label="글꼴" title="글꼴 (고른 글자에)" value="" onChange={(e) => { if (e.target.value) wrap(`[font=${e.target.value}]`, '[/font]'); }}>
+                  <option value="">글꼴</option>{fonts.map((f: Any) => <option key={f.id} value={f.id}>{f.name}</option>)}
+                </select>); } catch { return null; } })()}
+              <span className="ed-sep" aria-hidden="true" />
+              <B ic="list-bullets" t="글머리 목록" on={() => prefix('- ')} />
+              <B ic="list-numbers" t="번호 목록" on={() => prefix('1. ')} />
+              <B ic="quotes" t="인용" on={() => prefix('> ')} />
+              <B ic="text-h-two" t="소제목" on={() => prefix('## ')} />
+              <span className="ed-sep" aria-hidden="true" />
+              <B ic="caret-circle-down" t="접기·펼치기" label="접기" on={() => { const x = prompt('접기 제목 (누르면 펼쳐지는 글자)', '더 보기'); if (x !== null) block(`[fold=${x.replace(/[\]\n]/g, '')}]`, '[/fold]', '숨길 내용'); }} />
+              <B ic="link-simple" t="링크 (https 주소는 그대로 써도 링크가 됨)" on={() => { const u = prompt('주소 (https://…)', 'https://'); if (u && /^https:\/\//.test(u)) { const s = sel(); put((s.s ? s.s + ' ' : '') + u, s.a, s.b); } }} />
+              <B ic="code" t="HTML (허용한 태그만 남음)" label="HTML" on={() => block('[html]', '[/html]', '<p>HTML</p>')} />
+              {d.allow_images && <><span className="ed-sep" aria-hidden="true" /><B ic="image-square" t="이미지 넣기" label="이미지" on={() => picker.current?.click()} /></>}
+              <B ic="eye" t="미리보기" label="미리보기" on={preview} cls={'ed-pvb' + (pv !== null ? ' on' : '')} />
+            </div>
+            <textarea ref={ta} name="content" rows={16} required defaultValue={d.form.content} hidden={pv !== null} onKeyDown={keys}
+              onPaste={(e) => { const f = e.clipboardData?.files; if (f && f.length && d.allow_images) { e.preventDefault(); addFiles(f); } }} {...(d.allow_images ? dropZone : {})} />
+            {pv !== null && <div className="ed-pv post" dangerouslySetInnerHTML={{ __html: pv }} />}
+          </div>
+        </div>
+
+        <div className="actions">
+          <button type="button" className="ghost" onClick={() => nav.close()}>취소</button>
+          <button className="pt" type="submit" disabled={busy}><i className={'ph ' + (busy ? 'ph-circle-notch' : 'ph-floppy-disk')} />{busy ? '저장 중…' : '저장'}</button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function B({ ic, t, on, label, cls }: { ic: string; t: string; on: () => void; label?: string; cls?: string }) {
+  return (
+    <button type="button" className={'ghost ed-b' + (label ? '' : ' sq') + (cls ? ' ' + cls : '')} title={t} onClick={on}>
+      <i className={'ph ph-' + ic} />{label ? <span className="ed-bl">{label}</span> : <span className="sr">{t}</span>}
+    </button>
+  );
+}

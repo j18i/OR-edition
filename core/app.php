@@ -138,6 +138,23 @@ function page_api(): void
                 $ctx['board']['css'] = board_css_url($type);
                 $out(true, '', ['title' => $cap['title'], 'kind' => $a, 'type' => $type, 'ctx' => $ctx]);
                 return;
+            case 'write':
+            case 'edit':
+                // 글쓰기·수정 (write_form): GET = 입력 칸 데이터, POST = 저장 (이미지 파일도 같이)
+                $GLOBALS['ctx_capture'] = true;
+                if ($a === 'write') page_write(); else page_edit();
+                $cap = $GLOBALS['ctx_capture'];
+                unset($GLOBALS['ctx_capture']);
+                if (is_array($cap) && isset($cap['saved'])) {
+                    $out(true, '저장했습니다.', ['id' => (int)$cap['saved'], 'url' => url('post', ['id' => (int)$cap['saved']])]);
+                    return;
+                }
+                if (!is_array($cap)) throw new HttpError('화면을 만들지 못했습니다.', 500);
+                $ctx = api_plain($cap['ctx']);
+                unset($ctx['board']['assets']);
+                if (is_post() && ($ctx['error'] ?? '') !== '') { http_response_code(400); $out(false, $ctx['error'], ['title' => $cap['title'], 'ctx' => $ctx]); return; }
+                $out(true, '', ['title' => $cap['title'], 'kind' => $a, 'ctx' => $ctx]);
+                return;
             case 'comment':
                 if (!is_post()) throw new HttpError('잘못된 요청입니다.', 405);
                 csrf_check();

@@ -324,6 +324,8 @@ function write_form(array $board, ?array $post): void
         if (!$error) {
             $id = post_save($post, $board, $f, $images, $meta);
             post_images_cleanup($old, $images);
+            // 홈 앱 API: 이동하지 않고 저장한 글 번호만 돌려줌
+            if (isset($GLOBALS['ctx_capture'])) { $GLOBALS['ctx_capture'] = ['saved' => $id]; return; }
             redirect(url('post', ['id' => $id]));
         }
     }

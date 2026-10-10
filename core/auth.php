@@ -41,6 +41,8 @@ function can(int $required): bool
  */
 function deny(): void
 {
+    // 홈 앱 API 는 이동 대신 오류로 (앱이 로그인 창을 띄움)
+    if (input_get('r') === 'api') throw new HttpError(current_user() ? '권한이 없습니다.' : '로그인이 필요합니다.', current_user() ? 403 : 401);
     if (!current_user()) {
         flash_set('로그인이 필요합니다.');
         redirect(url('login', ['next' => '?' . (string)($_SERVER['QUERY_STRING'] ?? '')]));

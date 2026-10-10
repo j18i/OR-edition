@@ -5,6 +5,10 @@ import { Home } from './Home';
 import { Player } from './Player';
 import { sheetTarget, linkTitle } from './links';
 import { BoardScreen, boardRoute, loadBoard } from './BoardScreen';
+import { WriteScreen, writeRoute } from './WriteScreen';
+
+/** 앱 화면으로 여는 주소 (게시판 · 글 · 글쓰기 · 수정) */
+const appRoute = (u: string) => !!(boardRoute(u) || writeRoute(u));
 import { makeApi } from './api';
 
 /** 주소창에 그대로 보여 줄 페이지 (새로 고침하면 서버가 홈 앱 + 그 창으로 다시 엶 — core/app.php APP_HOSTED_ROUTES) */
@@ -43,7 +47,7 @@ export function App({ boot }: { boot: Boot }) {
       }
       const id = seq.current++;
       firstTitle.current[id] = { url: abs, title };
-      return [...st.filter((s) => s.phase !== 'pre'), { id, url: abs, title, wide, phase: 'in', loaded: false, kind: boardRoute(abs) ? 'app' : 'frame', rev: 0 }];
+      return [...st.filter((s) => s.phase !== 'pre'), { id, url: abs, title, wide, phase: 'in', loaded: false, kind: appRoute(abs) ? 'app' : 'frame', rev: 0 }];
     });
     try { history.pushState({ orSheet: 1 }, '', shownUrl(abs) || undefined); pushed.current++; } catch { /* 무시 */ }
   }, []);
@@ -201,7 +205,17 @@ export function App({ boot }: { boot: Boot }) {
       <div className="as-scrim" data-on={anyOpen ? '1' : '0'} onClick={() => closeTop()} />
       {stack.map((s, i) => (
         <Sheet key={s.id} s={s} depth={i} onClose={() => closeTop()} onLoaded={onLoaded}>
-          {s.kind === 'app' && <BoardScreen url={s.url} rev={s.rev} api={api} nav={{
+          {s.kind === 'app' && writeRoute(s.url) && <WriteScreen key={s.url} url={s.url} api={api} nav={{
+            close: () => closeTop(),
+            refreshBelow: () => setStack((x) => { const k = x.findIndex((y) => y.id === s.id); return x.map((y, j) => (j < k && y.kind === 'app' ? { ...y, rev: y.rev + 1 } : y)); }),
+            setUrl: (u) => {
+              const abs = new URL(u, location.href).href;
+              setStack((x) => x.map((y) => (y.id === s.id ? { ...y, url: abs, loaded: false } : y)));
+              const su = shownUrl(abs); if (su && history.state?.orSheet) { try { history.replaceState(history.state, '', su); } catch { /* 무시 */ } }
+            },
+            setTitle: (t) => setStack((x) => x.map((y) => (y.id === s.id ? { ...y, loaded: true, title: t || y.title } : y))),
+          }} />}
+          {s.kind === 'app' && !writeRoute(s.url) && <BoardScreen url={s.url} rev={s.rev} api={api} nav={{
             open: (u, t) => open(u, t || ''),
             close: () => closeTop(),
             refreshBelow: () => setStack((x) => { const k = x.findIndex((y) => y.id === s.id); return x.map((y, j) => (j < k && y.kind === 'app' ? { ...y, rev: y.rev + 1 } : y)); }),
