@@ -172,6 +172,8 @@ function design_default(): array
             'main' => ['type' => 'oneroom', 'room_menu' => '1'],
             'motion' => 'smooth',
             'look' => 'none',
+            // 로고: 이미지가 있으면 이미지, 없으면 글자 로고 (글자·줄나눔·글꼴·크기·회전·자간·줄 간격)
+            'logo' => ['img' => '', 'img_h' => 32, 'text' => '', 'font' => '', 'size' => 18, 'rot' => 0, 'ls' => 0, 'lh' => 1],
             // 뮤직 플레이어: 유튜브 재생목록을 사이트 바깥 틀에서 재생 (페이지를 옮겨도 끊기지 않음)
             'music' => ['on' => '0', 'list' => '', 'video' => '', 'skin' => 'mp3', 'corner' => 'br', 'shuffle' => '0'],
         ],
@@ -272,6 +274,14 @@ function design_normalize($in, bool $strict = false): array
     if (isset(DESIGN_MOTIONS[$m])) $d['theme']['motion'] = $m;
     $l = (string)($in['theme']['look'] ?? '');
     if (isset(DESIGN_LOOKS[$l])) $d['theme']['look'] = $l;
+    $lg = is_array($in['theme']['logo'] ?? null) ? $in['theme']['logo'] : [];
+    $L = &$d['theme']['logo'];
+    if (isset($lg['img']) && ($lg['img'] === '' || design_logo_ok((string)$lg['img']))) $L['img'] = (string)$lg['img'];
+    if (isset($lg['text'])) $L['text'] = mb_substr(str_replace("\r", '', (string)$lg['text']), 0, 60);
+    if (isset($lg['font']) && ((string)$lg['font'] === '' || isset($lib[(string)$lg['font']]))) $L['font'] = (string)$lg['font'];
+    foreach (['img_h' => [16, 96], 'size' => [10, 56], 'rot' => [-20, 20]] as $k => [$mn, $mx]) if (isset($lg[$k]) && is_numeric($lg[$k])) $L[$k] = (int)max($mn, min($mx, (int)$lg[$k]));
+    foreach (['ls' => [-0.1, 0.4], 'lh' => [0.7, 1.6]] as $k => [$mn, $mx]) if (isset($lg[$k]) && is_numeric($lg[$k])) $L[$k] = round(max($mn, min($mx, (float)$lg[$k])), 2);
+    unset($L);
     $mu = is_array($in['theme']['music'] ?? null) ? $in['theme']['music'] : [];
     $d['theme']['music']['on'] = !empty($mu['on']) && $mu['on'] !== '0' ? '1' : '0';
     $d['theme']['music']['shuffle'] = !empty($mu['shuffle']) && $mu['shuffle'] !== '0' ? '1' : '0';
@@ -286,6 +296,26 @@ function design_normalize($in, bool $strict = false): array
     if (isset(DESIGN_MUSIC[$mu['skin'] ?? ''])) $d['theme']['music']['skin'] = $mu['skin'];
     if (isset(DESIGN_MUSIC_CORNERS[$mu['corner'] ?? ''])) $d['theme']['music']['corner'] = $mu['corner'];
     return $d;
+}
+
+/** 로고 이미지 파일 이름 검사 (assets/uploads/logo/ 안에 실제로 있어야 함) */
+function design_logo_ok(string $f): bool
+{
+    return (bool)preg_match('/^[a-f0-9]{12}\.(png|jpe?g|gif|webp|svg)$/', $f) && is_file(ROOT . '/assets/uploads/logo/' . $f);
+}
+
+/** 머리글 로고: 이미지 주소 또는 글자 줄 목록 + 꾸밈 스타일 */
+function design_logo_ctx(): array
+{
+    $L = design_get()['theme']['logo'];
+    if ($L['img'] !== '' && design_logo_ok($L['img'])) return ['img' => 'assets/uploads/logo/' . $L['img'], 'style' => 'height:' . (int)$L['img_h'] . 'px'];
+    $text = trim($L['text']) !== '' ? $L['text'] : (string)setting('site_title', '내 홈페이지');
+    $lines = array_map(fn($t) => ['t' => $t], array_values(array_filter(array_map('trim', explode("\n", $text)), 'strlen')));
+    $fam = $L['font'] !== '' ? (font_library()[$L['font']]['family'] ?? '') : '';
+    $style = 'font-size:' . (int)$L['size'] . 'px;letter-spacing:' . $L['ls'] . 'em;line-height:' . $L['lh']
+        . ($fam !== '' ? ';font-family:"' . str_replace('"', '', $fam) . '",var(--f-display)' : '')
+        . ((int)$L['rot'] !== 0 ? ';transform:rotate(' . (int)$L['rot'] . 'deg)' : '');
+    return ['img' => '', 'lines' => $lines, 'multi' => count($lines) > 1, 'style' => $style];
 }
 
 /** 배경 이미지 파일 이름 검사 (assets/uploads/bg/ 안에 실제로 있어야 함) */
@@ -394,6 +424,7 @@ function design_font_ids(array $d): array
 {
     $ids = [];
     foreach ($d['fonts']['roles'] as $slots) foreach ($slots as $id) if ($id !== '') $ids[] = $id;
+    if (($d['theme']['logo']['font'] ?? '') !== '') $ids[] = $d['theme']['logo']['font'];   // 글자 로고 글꼴도 불러옴
     return array_values(array_unique($ids));
 }
 

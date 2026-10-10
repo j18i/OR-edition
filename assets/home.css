@@ -16,10 +16,11 @@
 .room-cv.room-snap{transition:transform var(--ani) var(--ease)}
 @keyframes room-in{from{opacity:0}}
 /* 확대·축소 단추 */
-.room-zoom{position:absolute;left:var(--s4);bottom:var(--s4);z-index:2;display:flex;gap:var(--s1);padding:var(--s1);
+.room-zoom{position:absolute;left:max(var(--s4),calc(50% - var(--appw-c,100vw) / 2 + var(--s4)));bottom:var(--s4);z-index:2;display:flex;gap:var(--s1);padding:var(--s1);
   background:var(--base-op);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:var(--bw) solid var(--line);border-radius:calc(var(--r-max) * 2.5)}
 .room-zoom .sq{border-radius:50%;--bg:transparent;--bd:transparent}
 .room-zoom .sq:hover{--bg:var(--base)}
+.room-zoom-sep{width:1px;margin:var(--s1) var(--s1);background:var(--line)}
 /* 이름표: 말풍선 */
 .room-tip{position:absolute;z-index:3;transform:translate(-50%,calc(-100% - 14px));padding:var(--s2) var(--s4);background:var(--base);color:var(--text);
   font:700 var(--fs-m)/1.2 var(--f-sans);border:var(--bw) solid var(--text);border-radius:calc(var(--r-max) * 2.5);pointer-events:none;white-space:nowrap;
@@ -32,7 +33,7 @@
 .room-link .ph{font-size:12px;color:var(--text-sub)}
 
 /* 팝업: 방 위를 꽉 채움 */
-.room-pop{position:absolute;inset:var(--s4);z-index:5;display:flex;flex-direction:column;background:var(--base);border:var(--bw) solid var(--text);border-radius:var(--r3);
+.room-pop{position:absolute;inset:var(--s4) max(var(--s4),calc(50% - var(--appw-c,100vw) / 2 + var(--s4)));z-index:5;display:flex;flex-direction:column;background:var(--base);border:var(--bw) solid var(--text);border-radius:var(--r3);
   box-shadow:0 4px 0 var(--text);overflow:hidden;animation:room-pop calc(var(--ani) * 1.4) var(--ease-back) both}
 @keyframes room-pop{from{opacity:0;transform:scale(.94) translateY(var(--rise))}}
 .room-pop-bar{display:flex;align-items:center;gap:var(--s3);height:32px;padding:0 var(--s2) 0 var(--s4);border-bottom:var(--bw) solid var(--text);background:var(--base);flex:none}
@@ -66,6 +67,9 @@
 .blk-b{flex:1;min-height:0;padding:calc(var(--bpad,8px) * .75) var(--bpad,8px);overflow:auto;scrollbar-width:none}
 .blk-b::-webkit-scrollbar{display:none}
 .blk a{text-decoration:none}
+/* 넘치는 블록은 아래로 (home.js flow: 들어가는 열 수 --fc, 블록 폭 --wf) */
+.bento-flow .bento{grid-template-columns:repeat(var(--fc),minmax(0,1fr));grid-auto-flow:row dense}
+.bento-flow .blk{grid-column:auto / span var(--wf);grid-row:auto / span var(--h)}
 @media (max-width:640px){
   .bento{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(var(--row),auto)}
   .blk{grid-column:auto / span var(--mw);grid-row:auto / span var(--h)}

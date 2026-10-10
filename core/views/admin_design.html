@@ -14,6 +14,7 @@
     <a href="#d-theme-main" class="il sub"><i class="ph ph-house-line"></i><span class="t">메인 화면</span></a>
     <a href="#d-theme-motion" class="il sub"><i class="ph ph-sparkle"></i><span class="t">애니메이션</span></a>
     <a href="#d-theme-look" class="il sub"><i class="ph ph-film-strip"></i><span class="t">화면 효과</span></a>
+    <a href="#d-theme-logo" class="il sub"><i class="ph ph-signature"></i><span class="t">로고</span></a>
     <a href="#d-theme-music" class="il sub"><i class="ph ph-music-notes"></i><span class="t">뮤직 플레이어</span></a>
   </nav>
 
@@ -234,6 +235,37 @@
         </label>
         {{/each}}
         <p class="sub small set-note"><i class="ph ph-info"></i> 화면 효과는 사이트에서만 보이고, 글 읽기를 방해하지 않게 옅게 깔립니다. 방문자가 '움직임 줄이기'를 켜 두었으면 멈춘 채로 보입니다.</p>
+      </div>
+    </section>
+
+    <section class="panel set-sec" id="d-theme-logo">
+      <div class="panel-head"><span class="no">D6</span> 로고 <span class="lbl">IMAGE · OR STYLED TEXT</span></div>
+      <div class="panel-body">
+        <input type="hidden" name="theme[logo][img]" value="{{logo.img}}">
+        <div class="set-row"><div class="set-k"><b>로고 이미지</b><span class="sub small">올리면 이미지 로고. 없으면 아래 글자 로고</span></div>
+          <div class="set-v bgimg">
+            {{#if logo.src}}<span class="bgimg-pv" style="background-image:url('{{logo.src}}');background-size:contain"></span>
+              <button name="do" value="logo_del" class="btn-send danger" data-reload><i class="ph ph-trash"></i>지우기</button>
+            {{else}}<span class="bgimg-pv empty"><i class="ph ph-image"></i></span>{{/if}}
+            <input type="file" name="logo_file" accept="image/png,image/jpeg,image/gif,image/webp" aria-label="로고 이미지 파일">
+            <button name="do" value="logo_upload" class="btn-send" data-reload title="지금 설정과 함께 저장됩니다"><i class="ph ph-upload-simple"></i>올리기</button>
+            <span class="sub small">PNG · JPG · GIF · WebP, 1MB 이하 (투명 PNG 추천)</span>
+          </div></div>
+        <div class="set-row"><div class="set-k"><b>이미지 높이</b></div>
+          <div class="set-v rng"><input type="range" name="theme[logo][img_h]" min="16" max="96" step="1" value="{{logo.img_h}}" data-unit="px" aria-label="로고 이미지 높이"><output class="mono">{{logo.img_h}}px</output></div></div>
+        <div class="set-row"><div class="set-k"><b>글자 로고</b><span class="sub small">비우면 사이트 이름. 줄을 바꾸면 로고도 여러 줄</span></div>
+          <div class="set-v"><textarea name="theme[logo][text]" rows="2" maxlength="60" placeholder="{{site.title}}">{{logo.text}}</textarea></div></div>
+        <div class="set-row"><div class="set-k"><b>글꼴</b></div>
+          <div class="set-v"><select name="theme[logo][font]" aria-label="로고 글꼴">{{#each logo.fonts}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></div></div>
+        <div class="set-row"><div class="set-k"><b>크기</b></div>
+          <div class="set-v rng"><input type="range" name="theme[logo][size]" min="10" max="56" step="1" value="{{logo.size}}" data-unit="px" aria-label="로고 글자 크기"><output class="mono">{{logo.size}}px</output></div></div>
+        <div class="set-row"><div class="set-k"><b>회전</b></div>
+          <div class="set-v rng"><input type="range" name="theme[logo][rot]" min="-20" max="20" step="1" value="{{logo.rot}}" data-unit="°" aria-label="로고 회전"><output class="mono">{{logo.rot}}°</output></div></div>
+        <div class="set-row"><div class="set-k"><b>자간</b></div>
+          <div class="set-v rng"><input type="range" name="theme[logo][ls]" min="-0.1" max="0.4" step="0.01" value="{{logo.ls}}" data-unit="em" aria-label="로고 자간"><output class="mono">{{logo.ls}}em</output></div></div>
+        <div class="set-row"><div class="set-k"><b>줄 간격</b><span class="sub small">여러 줄일 때</span></div>
+          <div class="set-v rng"><input type="range" name="theme[logo][lh]" min="0.7" max="1.6" step="0.05" value="{{logo.lh}}" data-unit="×" aria-label="로고 줄 간격"><output class="mono">{{logo.lh}}×</output></div></div>
+        <div class="set-row"><div class="set-k"><b>지금 로고</b><span class="sub small">저장하면 바뀜</span></div><div class="set-v logo-pv">{{logo.preview}}</div></div>
       </div>
     </section>
 

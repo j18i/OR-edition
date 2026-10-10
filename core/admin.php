@@ -358,6 +358,15 @@ function admin_ctx_design(): array
         'skins' => array_map(fn($k) => ['key' => $k, 'name' => DESIGN_MUSIC[$k][0], 'desc' => DESIGN_MUSIC[$k][1], 'checked' => $k === $mu['skin'], 'face' => new Html(MUSIC_FACES[$k])], array_keys(DESIGN_MUSIC)),
     ];
     $extra_music = '<link rel="stylesheet" href="' . h(asset_url('assets/music.css')) . '">';
+    // 로고 (이미지 또는 꾸민 글자)
+    $lg = $d['theme']['logo'];
+    $logo = $lg + [
+        'src' => $lg['img'] !== '' && design_logo_ok($lg['img']) ? 'assets/uploads/logo/' . $lg['img'] : '',
+        'fonts' => array_merge([['value' => '', 'label' => '제목 글꼴 그대로', 'selected' => $lg['font'] === '']],
+            array_map(fn($id) => ['value' => $id, 'label' => $lib[$id]['name'], 'selected' => $lg['font'] === $id], array_keys($lib))),
+        'preview' => new Html('<span class="logo-t" style="' . h(design_logo_ctx()['style'] ?? '') . '">'
+            . implode('', array_map(fn($x) => '<span>' . h($x['t']) . '</span>', design_logo_ctx()['lines'] ?? [])) . '</span>'),
+    ];
 
     $fam = [];
     foreach ($lib as $id => $f) $fam[$id] = $f['family'];
@@ -375,7 +384,7 @@ function admin_ctx_design(): array
         'order_opts' => choice_opts(['en-ja-ko' => '영문 → 일문 → 한글', 'en-ko-ja' => '영문 → 한글 → 일문'], $d['fonts']['order']),
         'roles' => $roles, 'font_all' => $all, 'library' => $library, 'library_count' => count($library),
         'font_cats' => choice_opts(FONT_CATS, 'etc'),
-        'themes' => $themes, 'menu' => $menu, 'main' => $main, 'motions' => $motions, 'looks' => $looks, 'music' => $music,
+        'themes' => $themes, 'menu' => $menu, 'main' => $main, 'motions' => $motions, 'looks' => $looks, 'music' => $music, 'logo' => $logo,
         'js_current' => json_encode($d), 'js_fonts' => json_encode($fam), 'js_motions' => json_encode($mv),
         'extra_head' => new Html($extra),
         'preset_max' => DESIGN_PRESET_MAX,
@@ -487,6 +496,24 @@ function admin_post_design(): string
         return '배경 이미지를 올리고 저장했습니다.';
     }
 
+    // 로고 이미지: 올리면 지금 설정과 함께 저장, 예전 그림은 지움
+    if ($do === 'logo_upload') {
+        $name = admin_upload_image('logo_file', 'logo', 1024, 2000, [IMAGETYPE_PNG => 'png', IMAGETYPE_JPEG => 'jpg', IMAGETYPE_GIF => 'gif', IMAGETYPE_WEBP => 'webp']);
+        $d = design_from_post(false);
+        $old = $d['theme']['logo']['img'];
+        $d['theme']['logo']['img'] = $name;
+        setting_set('design', json_encode($d));
+        if ($old !== '' && design_logo_ok($old)) @unlink(ROOT . '/assets/uploads/logo/' . $old);
+        return '로고를 올리고 저장했습니다.';
+    }
+    if ($do === 'logo_del') {
+        $d = design_get();
+        if ($d['theme']['logo']['img'] !== '' && design_logo_ok($d['theme']['logo']['img'])) @unlink(ROOT . '/assets/uploads/logo/' . $d['theme']['logo']['img']);
+        $d['theme']['logo']['img'] = '';
+        setting_set('design', json_encode($d));
+        return '로고 이미지를 지웠습니다. 이제 글자 로고가 보입니다.';
+    }
+
     if ($do === 'bg_del') {
         $d = design_get();
         if ($d['base']['bg_img'] !== '' && design_bg_ok($d['base']['bg_img'])) @unlink(ROOT . '/assets/uploads/bg/' . $d['base']['bg_img']);
@@ -530,12 +557,19 @@ function admin_upload_file(?array $f, string $sub, int $maxKB, int $maxPx, array
 
 // ---------- 메인 화면 ----------
 
+/** 원룸 가구에 연결할 곳: 게시판·메뉴. name = 앞말 없는 이름 (가구 이름 자동 채우기용) */
+function room_links(): array
+{
+    $links = [['label' => '— 메뉴 없음 (장식)', 'url' => '', 'name' => '']];
+    foreach (qall('SELECT slug, name FROM {boards} ORDER BY sort, id') as $b) $links[] = ['label' => '게시판 · ' . $b['name'], 'url' => url('board', ['b' => $b['slug']]), 'name' => $b['name']];
+    foreach (qall('SELECT label, url FROM {menus} ORDER BY sort, id') as $m) $links[] = ['label' => '메뉴 · ' . $m['label'], 'url' => $m['url'], 'name' => $m['label']];
+    return $links;
+}
+
 function admin_ctx_main(): array
 {
     $d = design_get();
-    $links = [['label' => '— 메뉴 없음 (장식)', 'url' => '']];
-    foreach (qall('SELECT slug, name FROM {boards} ORDER BY sort, id') as $b) $links[] = ['label' => '게시판 · ' . $b['name'], 'url' => url('board', ['b' => $b['slug']])];
-    foreach (qall('SELECT label, url FROM {menus} ORDER BY sort, id') as $m) $links[] = ['label' => '메뉴 · ' . $m['label'], 'url' => $m['url']];
+    $links = room_links();
     $boards = [['value' => '', 'label' => '전체 게시판']];
     foreach (qall('SELECT slug, name FROM {boards} ORDER BY sort, id') as $b) $boards[] = ['value' => $b['slug'], 'label' => $b['name']];
     $blocks = [];
@@ -579,6 +613,18 @@ function admin_post_main(): string
         $name = admin_upload_image('gfile', 'grid', 3072, 4000, [IMAGETYPE_PNG => 'png', IMAGETYPE_JPEG => 'jpg', IMAGETYPE_GIF => 'gif', IMAGETYPE_WEBP => 'webp']);
         $GLOBALS['admin_json'] = ['url' => 'assets/uploads/grid/' . $name];
         return '그림을 올렸습니다.';
+    }
+
+    // 메인 화면 원룸 바로 편집: 필요한 자료(전체 팩 가구·연결할 곳·분류)를 처음 한 번 받아 감
+    if ($do === 'room_data') {
+        $GLOBALS['admin_json'] = ['packs' => room_packs(), 'links' => room_links(), 'assets' => room_assets()];
+        return '';
+    }
+    // 메인 화면 원룸 바로 편집: 방만 저장
+    if ($do === 'room_save') {
+        $room = room_normalize(json_decode((string)($_POST['room_json'] ?? ''), true));
+        setting_set('home_room', json_encode($room, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        return '방을 저장했습니다.';
     }
 
     // 메인 화면에서 블록 하나만 고치기: bi = 저장된 순서의 번호, opt = 그 블록 옵션 전체

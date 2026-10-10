@@ -1,6 +1,6 @@
 <header class="top">
   <div class="wrap top-in">
-    <a class="logo" href="{{urls.home}}">{{site.title}}</a>
+    <a class="logo{{#if site.logo.multi}} logo-multi{{/if}}" href="{{urls.home}}" title="{{site.title}}">{{#if site.logo.img}}<img class="logo-img" src="{{site.logo.img}}" alt="{{site.title}}" style="{{site.logo.style}}">{{else}}<span class="logo-t" style="{{site.logo.style}}">{{#each site.logo.lines}}<span>{{t}}</span>{{/each}}</span>{{/if}}</a>
     {{menu}}
     <div class="userbox">
       {{#if user}}

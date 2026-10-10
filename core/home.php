@@ -205,8 +205,12 @@ function grid_normalize($in): array
         'titles' => in_array($in['titles'] ?? '', ['auto', 'show', 'hide'], true) ? $in['titles'] : 'auto',
         'pad' => isset($in['pad']) && is_numeric($in['pad']) ? clamp((int)$in['pad'], 0, 40) : $d['pad'],
         'hover' => isset(GRID_HOVERS[$in['hover'] ?? '']) ? $in['hover'] : $d['hover'],
+        // 방향: 세로형(모바일 기준, 열 4개까지) / 가로형(좁은 화면에서는 넘치는 블록이 아래로)
+        // (방향 값이 없던 예전 그리드는 열이 5개 이상이면 가로형으로 → 배치가 깨지지 않게)
+        'orient' => isset($in['orient']) ? ($in['orient'] === 'landscape' ? 'landscape' : 'portrait') : ((int)($in['cols'] ?? 4) > 4 ? 'landscape' : 'portrait'),
         'blocks' => [],
     ];
+    if ($out['orient'] === 'portrait') $out['cols'] = min($out['cols'], 4);
     if (!isset($in['blocks']) || !is_array($in['blocks'])) return ['blocks' => $d['blocks']] + $out;
     foreach (array_slice($in['blocks'], 0, GRID_BLOCK_MAX) as $b) {
         // 예전 '히트맵' 블록 → 도형 블록의 히트맵 효과로
@@ -351,7 +355,9 @@ function room_html(array $room, bool $menu): Html
         $label = $it['label'] !== '' ? $it['label'] : $it['m'];
         $list .= '<a class="room-link il" href="' . h($it['link']) . '" data-item="' . $i . '"><i class="ph ph-arrow-elbow-down-right"></i><span class="t">' . h($label) . '</span></a>';
     }
-    $h = '<section class="room' . ($menu ? '' : ' no-menu') . '" data-room="' . h($json) . '" aria-label="방">'
+    // 관리자면 확대 단추 줄 오른쪽에 관리 단추 (관리 페이지 · 메인 화면 편집)
+    $admin = can(LV_ADMIN) ? ' data-admin="' . h(url('admin')) . '" data-edit="' . h(url('admin', ['a' => 'main'])) . '" data-csrf="' . h(csrf_token()) . '"' : '';
+    $h = '<section class="room' . ($menu ? '' : ' no-menu') . '" data-room="' . h($json) . '"' . $admin . ' aria-label="방">'
         . '<div class="room-stage"><div class="room-view"><canvas class="room-cv" role="img" aria-label="픽셀아트로 그린 공간. 가구를 누르면 메뉴가 열립니다"></canvas></div>'
         . '<span class="room-tip" hidden></span>'
         . '<div class="room-pop" hidden role="dialog" aria-modal="true"><div class="room-pop-bar"><span class="lbl room-pop-t"></span>'
@@ -360,7 +366,9 @@ function room_html(array $room, bool $menu): Html
         . ($list !== '' ? '<nav class="room-list il-wrap" aria-label="방 메뉴">' . $list . '</nav>' : '')
         . '</section>'
         . '<script src="' . h(asset_url('assets/room-models.js')) . '" defer></script>'
-        . '<script src="' . h(asset_url('assets/room.js')) . '" defer></script>';
+        . '<script src="' . h(asset_url('assets/room.js')) . '" defer></script>'
+        // 관리자: 메인 화면에서 바로 편집 (가구 고르기 → 옮기기 · 돌리기 · 설정)
+        . (can(LV_ADMIN) ? '<link rel="stylesheet" href="' . h(asset_url('assets/room-edit.css')) . '"><script src="' . h(asset_url('assets/room-edit.js')) . '" defer></script>' : '');
     return new Html($h);
 }
 
@@ -505,7 +513,7 @@ function grid_html(Tpl $T, array $grid, array $ctx): Html
             'boards' => array_map(fn($r) => ['value' => $r['slug'], 'label' => $r['name']], qall('SELECT slug, name FROM {boards} ORDER BY sort, id')),
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
-    $h = '<div class="bento-wrap th-' . $grid['theme'] . ($grid['square'] ? ' sq-cells' : '') . ($titles ? '' : ' no-h') . ' hv-' . $grid['hover'] . '"'
+    $h = '<div class="bento-wrap th-' . $grid['theme'] . ($grid['square'] ? ' sq-cells' : '') . ($titles ? '' : ' no-h') . ' hv-' . $grid['hover'] . ' or-' . $grid['orient'] . '"'
         . ($edit ? ' data-grid-edit="' . h($data) . '"' : '')
         . '><section class="bento" style="--cols:' . $grid['cols'] . ';--row:' . $grid['row'] . 'px;--gap:' . $grid['gap'] . 'px;--bpad:' . $grid['pad'] . 'px">';
     foreach ($blocks as $i => $b) {

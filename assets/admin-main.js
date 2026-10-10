@@ -595,7 +595,8 @@
       if (sel.value === '__custom') { custom.hidden = false; custom.focus(); return; }
       // 이름이 비어 있거나 전에 고른 메뉴 이름 그대로면 → 새 메뉴 이름으로 (예: Cat 99 → 캐릭터)
       var prev = links.filter(function (l) { return l.url === (it.link || ''); })[0], now = links.filter(function (l) { return l.url === sel.value; })[0];
-      if (now && now.url && (!it.label || (prev && it.label === prev.label))) { it.label = now.label; lab.value = now.label; }
+      var nm = function (l) { return l.name || l.label; };
+      if (now && now.url && (!it.label || (prev && it.label === nm(prev)))) { it.label = nm(now); lab.value = nm(now); }
       custom.hidden = true; it.link = sel.value; sync();
     });
     custom.addEventListener('input', function () { it.link = custom.value.trim(); sync(); });
@@ -739,10 +740,20 @@
   var gcv = document.getElementById('grid-cv'), gprop = document.getElementById('grid-prop');
 
   var gopts = document.getElementById('grid-opts');
+  // 방향: 세로형(모바일 기준, 열 4개까지) / 가로형(열 12개까지, 화면이 좁으면 넘치는 블록은 아래로)
+  var ori = h('select', { 'aria-label': '방향' });
+  [['portrait', '세로형 (모바일 기준)'], ['landscape', '가로형 (좁으면 아래로)']].forEach(function (o) { ori.appendChild(h('option', { value: o[0], text: o[1], selected: (grid.orient || 'portrait') === o[0] })); });
+  ori.addEventListener('change', function () {
+    grid.orient = ori.value;
+    if (grid.orient === 'portrait' && grid.cols > 4) { grid.cols = 4; grid.blocks.forEach(function (b) { b.w = Math.min(b.w, 4); b.x = clamp(b.x, 1, 4 - b.w + 1); }); var ci = gopts.querySelector('input[type=number]'); if (ci) ci.value = 4; }
+    gdraw();
+  });
+  gopts.appendChild(field('방향', ori));
   [['cols', '열 수', 2, 12], ['row', '줄 높이(px)', 60, 320], ['gap', '간격(px)', 0, 16]].forEach(function (o) {
     var inp = h('input', { type: 'number', min: o[2], max: o[3], value: grid[o[0]] });
     inp.addEventListener('change', function () {
-      grid[o[0]] = clamp(parseInt(inp.value, 10) || o[2], o[2], o[3]);
+      grid[o[0]] = clamp(parseInt(inp.value, 10) || o[2], o[2], o[0] === 'cols' && (grid.orient || 'portrait') === 'portrait' ? 4 : o[3]);
+      inp.value = grid[o[0]];
       grid.blocks.forEach(function (b) { b.w = Math.min(b.w, grid.cols); b.x = clamp(b.x, 1, grid.cols - b.w + 1); });
       gdraw();
     });

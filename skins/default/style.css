@@ -4,7 +4,11 @@
 .top{position:sticky;top:0;z-index:20;background:var(--base-op);border-bottom:1px solid var(--line);
   backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .top-in{display:flex;align-items:center;gap:var(--s4);min-height:44px}
-.logo{font:400 18px/1 var(--f-display);text-transform:uppercase;text-decoration:none;flex:none}
+.logo{font:400 18px/1 var(--f-display);text-transform:uppercase;text-decoration:none;flex:none;display:flex;align-items:center}
+/* 로고 (관리자 > 디자인 > 로고): 이미지 또는 꾸민 글자 (줄나눔·회전·자간) */
+.logo-img{display:block;width:auto;max-width:180px;object-fit:contain;image-rendering:auto}
+.logo-t{display:inline-flex;flex-direction:column;align-items:flex-start;transform-origin:center;white-space:nowrap}
+.logo-t>span{display:block}
 .menu{flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
 .menu::-webkit-scrollbar{display:none}
 .userbox{display:flex;gap:var(--s2);align-items:center;font-size:var(--fs-m);flex:none}
@@ -83,6 +87,8 @@ main.wrap{padding-top:var(--s4);padding-bottom:var(--s4);margin-bottom:32px;min-
 
 /* ---------- 홈 = 원룸 화면이 꽉 참 (모든 것이 방 위에서 진행) ---------- */
 .home-room main.wrap{padding:0;margin-bottom:0;min-height:0;gap:0}
+/* 방은 기둥에 잘리지 않고 화면 전체 폭에 (확대하면 화면을 꽉 채움). 확대 단추·팝업 같은 UI 는 기둥 안 */
+.app-col.home-room main.wrap{max-width:none}
 .home-room .flash{margin:var(--s4)}
 .home-room .foot{display:none}
 .home-room .room{gap:0}

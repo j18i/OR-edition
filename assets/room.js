@@ -1161,8 +1161,13 @@
     }
     fillHeight();
     window.addEventListener('resize', fillHeight);
+    // 처음 크기는 가운데 기둥(앱 화면 폭)에 맞춤. 확대하면 화면 전체로
+    function colW() {
+      var v = getComputedStyle(document.documentElement).getPropertyValue('--appw-c').trim();
+      return /px$/.test(v) ? Math.min(view.clientWidth, parseFloat(v)) : view.clientWidth;
+    }
     function home() {
-      var s = size(), fit = Math.min(s[0] / room.W, s[1] / room.H) * .94;
+      var s = size(), fit = Math.min(colW() / room.W, s[1] / room.H) * .94;
       var want = Math.max(1, Math.round((R.cell || 64) / (R.base === 64 ? 64 : 32)));   // 관리자가 정한 화면 칸
       var b = fit >= 1 ? Math.min(want, Math.floor(fit)) : Math.max(MIN, Math.floor(fit * 2) / 2);
       return Math.max(MIN, b);
@@ -1256,17 +1261,21 @@
     bar.className = 'room-zoom';
     bar.innerHTML = '<button type="button" class="sq" data-z="in" title="확대"><i class="ph ph-plus"></i><span class="sr">확대</span></button>' +
       '<button type="button" class="sq" data-z="out" title="축소"><i class="ph ph-minus"></i><span class="sr">축소</span></button>' +
-      '<button type="button" class="sq" data-z="home" title="처음 크기 (두 번 누르기)"><i class="ph ph-arrows-in-simple"></i><span class="sr">처음 크기</span></button>';
+      '<button type="button" class="sq" data-z="home" title="처음 크기 (두 번 누르기)"><i class="ph ph-arrows-in-simple"></i><span class="sr">처음 크기</span></button>' +
+      (sec.dataset.admin ? '<span class="room-zoom-sep" aria-hidden="true"></span>' +
+        '<button type="button" class="sq" data-z="edit" title="메인 화면 편집"><i class="ph ph-pencil-simple"></i><span class="sr">메인 화면 편집</span></button>' +
+        '<a class="sq btn" href="' + sec.dataset.admin + '" title="관리"><i class="ph ph-gear-six"></i><span class="sr">관리</span></a>' : '');
     view.parentNode.appendChild(bar);
     bar.addEventListener('click', function (e) {
       var b = e.target.closest('[data-z]'); if (!b) return;
       var s = size();
+      if (b.dataset.z === 'edit') { sec.dispatchEvent(new CustomEvent('room:edit', { bubbles: true })); return; }
       if (b.dataset.z === 'home') reset();
       else stepZoom(b.dataset.z === 'in' ? 1 : -1, s[0] / 2, s[1] / 2);
     });
     new ResizeObserver(function () { apply(false); }).observe(view);
     z = home(); apply(false);
-    return { dragged: function () { return moved > 0; }, reset: reset };
+    return { dragged: function () { return moved > 0; }, reset: reset, bar: bar, apply: apply };
   }
 
   function mount(sec) {
@@ -1322,7 +1331,13 @@
     var MU = musicApi(), playing = null;
     function musical(i) { return !!MU && i >= 0 && isMusic(items[i], modelOf(items[i].m, data.assets)); }
     if (MU) MU.on(function (st) { if (st.playing !== playing) { playing = st.playing; room.render(); } });
+    // 메인 화면에서 바로 편집 (관리자): room-edit.js 가 이어받음. 없으면 관리자 편집기로
+    var editing = function () { return sec.classList.contains('room-editing'); };
+    sec.addEventListener('room:edit', function () {
+      if (window.OrRoomEdit) window.OrRoomEdit(sec, room, V, data); else if (sec.dataset.edit) location.href = sec.dataset.edit;
+    });
     cv.addEventListener('pointermove', function (e) {
+      if (editing()) { tip.hidden = true; return; }
       var i = room.hit(e);
       if (i >= 0 && !items[i].link && !musical(i)) i = -1;
       if (i !== room.hover) { var old = room.hover; room.hover = i; if (old >= 0) room.bump(old); if (i >= 0) room.bump(i); else room.render(); }
@@ -1337,7 +1352,7 @@
     });
     cv.addEventListener('pointerleave', function () { var old = room.hover; room.hover = -1; tip.hidden = true; if (old >= 0) room.bump(old); else room.render(); });
     cv.addEventListener('click', function (e) {
-      if (V.dragged()) return;   // 끌어서 옮긴 직후의 클릭은 무시
+      if (V.dragged() || editing()) return;   // 끌어서 옮긴 직후·편집 중의 클릭은 메뉴를 열지 않음
       var i = room.hit(e);
       if (musical(i)) { MU.toggle(); return; }
       if (i >= 0 && items[i].link) open(items[i].link, label(i));

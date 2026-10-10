@@ -5,6 +5,22 @@
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   var DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 
+  /* ---------- 좁은 화면에서 넘치는 블록은 아래로 ----------
+     한 칸이 너무 좁아지면(90px 미만) 들어가는 열 수로 다시 배치: 블록 폭은 그 열 수까지, 위→아래·왼→오른 순서로 채움 */
+  function flow() {
+    document.querySelectorAll('.bento-wrap').forEach(function (w) {
+      var g = w.querySelector('.bento'); if (!g) return;
+      var cs = getComputedStyle(g), cols = parseInt(cs.getPropertyValue('--cols'), 10) || 4, gap = parseFloat(cs.getPropertyValue('--gap')) || 0;
+      var fit = Math.max(2, Math.floor((w.clientWidth + gap) / (90 + gap)));
+      var on = fit < cols && window.innerWidth > 640;   // 640 이하는 CSS 가 2열로 따로 처리
+      w.classList.toggle('bento-flow', on);
+      g.style.setProperty('--fc', fit);
+      g.querySelectorAll('.blk').forEach(function (b) { b.style.setProperty('--wf', Math.min(parseInt(b.style.getPropertyValue('--w'), 10) || 1, fit)); });
+    });
+  }
+  flow();
+  window.addEventListener('resize', flow);
+
   /* ---------- 시계: 눈금자 / 아날로그 / 디지털 ---------- */
   var clocks = document.querySelectorAll('.blk-clock');
   function tick() {
