@@ -673,7 +673,18 @@
       var last = -Infinity, keyed = [];
       depthSort(mine.filter(function (f) { return !(f.lv === 0 && !f.m.wall); })).forEach(function (fp, n) {
         var key = fp.m.wall ? Math.floor(fp.x / T) + Math.floor(fp.y / T) - 0.4 : cellSum(fp);
-        if (!fp.m.wall) {
+        if (fp.m.wall) {
+          // 벽 가구(문·창·액자): 걸린 벽 줄에서 걸친 칸의 벽들과, 그 줄에 이어진 모서리 벽보다 나중에 (바로 붙은 벽에 가려지지 않게).
+          // 한 칸 앞에 따로 선 벽은 여기에 들지 않으므로 그대로 가림
+          var s = fp.it.wall, P = fp.it.p || 0, rg = s === 'l' ? cellsOf(fp, fp.y, fp.d) : cellsOf(fp, fp.x, fp.w);
+          lvWalls.forEach(function (w) {
+            var along = s === 'l' ? w.y : w.x, line = s === 'l' ? w.x : w.y;
+            var same = w.s === s && line === P && along >= rg[0] && along <= rg[1];
+            // 이 줄에서 앞으로 뻗어 나가는 직각 벽 (ㄱ 모서리 등)
+            var cross = w.s !== s && line === P && along >= rg[0] && along <= rg[1] + 1;
+            if (same || cross) key = Math.max(key, w.x + w.y - 0.5);
+          });
+        } else {
           // 깔개 위에 놓인 것은 깔개 뒤에
           flat.forEach(function (c) { if (overlap(fp, c)) key = Math.max(key, c.key); });
           // 가구 위 소품(층 2)은 받치는 가구 뒤에

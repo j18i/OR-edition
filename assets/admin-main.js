@@ -493,7 +493,9 @@
         if (!it.flip) delete it.flip;
         return;
       }
-      it.v = (((it.v || 0) + (dir || 1)) % n + n) % n;
+      // 모양마다 방향이 dirs 개씩 (책: 줄 = 모양, 줄 안 4칸 = 방향) → 같은 모양 안에서만 돌림
+      var D = m.pack.dirs || n, b = Math.floor((it.v || 0) / D) * D;
+      it.v = b + ((((it.v || 0) - b + (dir || 1)) % D + D) % D);
       if (!it.v) delete it.v;
       return;
     }
@@ -501,9 +503,9 @@
   }
   /** 모양 바꾸기 (색·조각 등, 각도 묶음이 아닌 것) */
   function nextLook(it, m) {
-    var n = m.pack ? m.pack.vars.length : 1, key = m.wall ? 'k' : 'v';
-    if (n < 2) return;
-    it[key] = ((it[key] || 0) + 1) % n;
+    var n = m.pack ? m.pack.vars.length : 1, key = m.wall ? 'k' : 'v', step = m.pack && m.pack.rot ? (m.pack.dirs || n) : 1;
+    if (n <= step) return;
+    it[key] = ((it[key] || 0) + step) % n;
     if (!it[key]) delete it[key];
   }
   /** 층 올리기·내리기 (벽 가구는 벽에서 높이) */
@@ -540,7 +542,7 @@
       h('span', { class: 'lbl', text: (it.label || m.name) }),
       h('button', { type: 'button', role: 'menuitem', onclick: act(function () { turn(it, m, 1); }) }, [icon('arrow-clockwise'), '오른쪽으로 돌리기', h('kbd', { text: 'R' })]),
       h('button', { type: 'button', role: 'menuitem', onclick: act(function () { turn(it, m, -1); }) }, [icon('arrow-counter-clockwise'), '왼쪽으로 돌리기', h('kbd', { text: '⇧R' })]),
-      m.pack && !m.pack.rot && m.pack.vars.length > 1 ? h('button', { type: 'button', role: 'menuitem', onclick: act(function () { nextLook(it, m); }) }, [icon('swatches'), '모양 바꾸기']) : null,
+      m.pack && m.pack.vars.length > (m.pack.rot ? (m.pack.dirs || 99) : 1) ? h('button', { type: 'button', role: 'menuitem', onclick: act(function () { nextLook(it, m); }) }, [icon('swatches'), '모양 바꾸기']) : null,
       h('button', { type: 'button', role: 'menuitem', onclick: act(function () { level(it, 1); }) }, [icon('arrow-fat-up'), m.wall ? '위로' : '위로 (층 +1)', h('kbd', { text: 'PgUp' })]),
       h('button', { type: 'button', role: 'menuitem', onclick: act(function () { level(it, -1); }) }, [icon('arrow-fat-down'), m.wall ? '아래로' : '아래로 (층 −1)', h('kbd', { text: 'PgDn' })]),
       h('button', { type: 'button', role: 'menuitem', class: 'danger', onclick: function () { room.items.splice(R.sel, 1); R.sel = -1; closeCtx(); draw(); props(); } }, [icon('trash'), '삭제', h('kbd', { text: 'Del' })])
@@ -633,14 +635,16 @@
       prop.appendChild(field(hangK ? '벽에 건 높이' : '미세 높이 (층 위에서 더 띄우기)', h('span', { class: 'rng' }, [lift, out])));
     }
     var key = m.wall ? 'k' : 'v';
-    if (m.pack && m.pack.vars.length > 1 && !(m.wall && m.pack.rot)) {
-      // 각도 묶음(의자 A~D 등)은 '방향', 그 밖(색·조각)은 '모양'
+    // 모양 고르기: 색·조각 묶음은 그림마다, 4×4 시트(책 등)는 줄마다. 방향은 가구 위 돌리기 단추로
+    var looks = !m.pack || m.pack.vars.length < 2 ? 0 : m.pack.rot ? (m.pack.dirs ? m.pack.vars.length / m.pack.dirs : 0) : m.pack.vars.length;
+    if (looks > 1) {
+      var D = m.pack.rot ? m.pack.dirs : 1, curLook = Math.floor((it[key] || 0) / D);
       var vs = h('div', { class: 'ed-vars' });
-      m.pack.vars.forEach(function (v, i) {
-        var b = h('button', { type: 'button', class: 'ghost sq' + ((it[key] || 0) === i ? ' on' : ''), title: (m.pack.rot ? '방향 ' : '모양 ') + (i + 1), onclick: function () { it[key] = i; if (!i) delete it[key]; up(); props(); } }, [h('span', { text: String(i + 1) })]);
-        vs.appendChild(b);
-      });
-      prop.appendChild(field(m.pack.rot ? '방향 (R · Shift+R)' : '모양', vs));
+      for (var li = 0; li < looks; li++) (function (i) {
+        vs.appendChild(h('button', { type: 'button', class: 'ghost sq' + (curLook === i ? ' on' : ''), title: '모양 ' + (i + 1),
+          onclick: function () { it[key] = i * D + ((it[key] || 0) % D); if (!it[key]) delete it[key]; up(); props(); } }, [h('span', { text: String(i + 1) })]));
+      })(li);
+      prop.appendChild(field('모양', vs));
     }
     var layer = h('input', { type: 'range', min: -5, max: 5, value: it.layer || 0 });
     layer.addEventListener('input', function () { it.layer = +layer.value; up(); });
