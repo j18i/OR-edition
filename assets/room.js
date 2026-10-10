@@ -775,6 +775,16 @@
     var ox = Math.round(vv.ax * s), oy = Math.round(vv.ay * s), dw = Math.ceil(fr.w * s), dh = Math.ceil(fr.h * s);
     // 열린 문: 닫힌 그림에선 막혀 있었는데 지금 빈 곳(문틈) = 벽에 구멍 → 벽에 덮이기 전 픽셀(벽 너머·화면 배경)로
     var shut = e.door && vv.f[0] && vv.f[0] !== fr && vv.f[0].w === fr.w && vv.f[0].h === fr.h ? vv.f[0].d : null;
+    // 밤의 창문: 유리(반투명한 밝은 픽셀)를 짙은 밤하늘로, 군데군데 작은 별 (어둠은 nightPass 에서 한 번 더 씌움)
+    var nightGlass = /window/i.test(e.name || '') && this.isNight(), colTop = null, colBot = null;
+    if (nightGlass) {
+      // 세로줄마다 창틀(불투명)의 맨 위·맨 아래 → 그 사이의 반투명 = 유리, 아래로 뻗은 반투명 = 햇빛 줄기
+      if (!fr._cb) {
+        fr._ct = new Int16Array(fr.w).fill(-1); fr._cb = new Int16Array(fr.w).fill(-1);
+        for (var cy = 0; cy < fr.h; cy++) for (var cx = 0; cx < fr.w; cx++) if (fr.d[(cy * fr.w + cx) * 4 + 3] >= 250) { if (fr._ct[cx] < 0) fr._ct[cx] = cy; fr._cb[cx] = cy; }
+      }
+      colTop = fr._ct; colBot = fr._cb;
+    }
     for (var yy = 0; yy < dh; yy++) for (var xx = 0; xx < dw; xx++) {
       var sx = Math.min(fr.w - 1, Math.floor(xx / s)), sy = Math.min(fr.h - 1, Math.floor(yy / s));
       var o = (sy * fr.w + sx) * 4, a = d[o + 3];
@@ -792,6 +802,13 @@
       var c = [d[o], d[o + 1], d[o + 2]];
       if (dark) c = dark(c);
       var k2 = Y * W + X;
+      if (nightGlass && a < 250) continue;   // 반투명 = 창으로 들어온 햇빛 줄기 → 밤엔 없음
+      // 유리(창밖 풍경): 창틀 위아래 사이의, 푸르거나 푸릇한 밝은 픽셀 (나무·회색 창틀은 제외)
+      if (nightGlass && sy > colTop[sx] && sy < colBot[sx] && c[0] + c[1] + c[2] > 420 && (c[2] > c[0] + 8 || c[1] > c[0] + 8)) {
+        var star = hash(X, Y) < 0.012;
+        c = star ? [255, 248, 214] : mix([48, 60, 112], [70, 84, 140], (Y % 7) / 14);
+        a = 255;
+      }
       if (a < 250) {
         // 반투명(그림자 등): 아래 색과 섞고, 누르기·외곽선에는 끼지 않음
         var b = this.px[k2], ba = b >>> 24, t2 = a / 255;
