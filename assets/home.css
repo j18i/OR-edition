@@ -169,8 +169,6 @@
 @keyframes an-squish{30%{transform:scale(1.25,.75)}60%{transform:scale(.86,1.14)}80%{transform:scale(1.05,.95)}}
 @keyframes an-wobble{20%{transform:rotate(-14deg)}40%{transform:rotate(11deg)}60%{transform:rotate(-6deg)}80%{transform:rotate(3deg)}}
 @keyframes an-pulse{25%{transform:scale(1.14)}50%{transform:scale(.96)}75%{transform:scale(1.07)}}
-/* 히트맵 효과: 도형이 히트맵으로 그려짐 (assets/heat.js) */
-.blk-shape.an-heat .blk-b{padding:0}
 
 /* 메뉴 */
 .blk-menu ol{list-style:none;margin:0;padding:0;counter-reset:m}
@@ -278,9 +276,6 @@
 .lk-g .ph{font-size:20px}
 .lk-g span{font-size:var(--fs-xs);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-/* 히트맵 (assets/heat.js) */
-.heat{position:relative;width:100%;height:100%;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-.heat-canvas{display:block;width:100%;height:100%}
 
 /* =====================================================================
    위젯 테마 (관리자 > 메인 화면 > 그리드 > 테마). 블록 모양만 바꾸고 색은 토큰 그대로
@@ -304,26 +299,22 @@
 .hv-tilt.bento-wrap .blk:hover{transform:translateZ(14px)}
 @media (prefers-reduced-motion:reduce){ .hv-push.bento-wrap .blk,.hv-tilt .bento{transform:none} }
 
-/* iOS 위젯: 선 없이 크게 둥근 면 + 부드러운 그림자, 머리글은 포인트 색 작은 글자 */
-.th-ios .blk,.th-glass .blk{--wr:calc(var(--r3) + 14px);border:0;border-radius:var(--wr)}
-.th-ios .blk{--g1:var(--point);--g2:var(--point-sub);--ga:22% 18%;--gb:84% 92%;
-  background:radial-gradient(90% 80% at var(--ga),color-mix(in srgb,var(--g1) 46%,transparent),transparent 72%),
-    radial-gradient(80% 90% at var(--gb),color-mix(in srgb,var(--g2) 52%,transparent),transparent 70%),var(--base);
-  box-shadow:0 1px 2px color-mix(in srgb,var(--text) 8%,transparent),0 12px 28px -14px color-mix(in srgb,var(--text) 35%,transparent)}
-/* 블록마다 번짐 위치·색을 바꿔서 단조롭지 않게 */
-.th-ios .blk:nth-child(4n+2){--g1:var(--point-sub);--g2:var(--point);--ga:88% 12%;--gb:10% 96%}
-.th-ios .blk:nth-child(4n+3){--g1:var(--point);--g2:var(--text-sub);--ga:50% 110%;--gb:110% 0%}
-.th-ios .blk:nth-child(4n){--g1:var(--text-sub);--g2:var(--point-sub);--ga:0% 60%;--gb:100% 40%}
-/* 뭉근한 입자: 분무기로 뿌린 듯한 노이즈를 겹침 */
-.th-ios .blk::after,.th-mono .blk::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
-  background:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27140%27 height=%27140%27%3E%3Cfilter id=%27g%27%3E%3CfeTurbulence type=%27fractalNoise%27 baseFrequency=%27.9%27 numOctaves=%273%27 stitchTiles=%27stitch%27/%3E%3CfeColorMatrix values=%270 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.3 -.4%27/%3E%3C/filter%3E%3Crect width=%27140%27 height=%27140%27 filter=%27url(%23g)%27/%3E%3C/svg%3E") 0 0/140px 140px;
-  mix-blend-mode:overlay;opacity:.55}
-.th-ios .blk:hover{transform:translateY(-2px) scale(1.01);box-shadow:0 2px 4px color-mix(in srgb,var(--text) 10%,transparent),0 18px 36px -14px color-mix(in srgb,var(--text) 40%,transparent)}
-.th-ios .blk-h,.th-glass .blk-h{border-bottom:0;height:26px;padding:calc(var(--bpad,8px) * .75) var(--bpad,8px) 0}
-.th-ios .blk-h .lbl:first-of-type{color:var(--point);font-weight:700}
-.th-ios .blk-b,.th-glass .blk-b{padding:calc(var(--bpad,8px) * .75) var(--bpad,8px) var(--bpad,8px)}
-.th-ios .blk-link:hover{background:var(--point);color:var(--on-point)}
+/* 열 지도 (heat): Bencho 'Heat map' 의 손 효과를 블록에 맞춘 것 (home.js 가 --hx --hy --hp 를 부드럽게 따라감)
+   - 커서 둘레만 색이 드러남: 가운데 메인 포인트 → 서브 포인트 → 가장자리 옅은 띠
+   - 밝은 바탕에서는 lighten: 바탕은 그대로, 진한 글씨·선만 열 지도 색으로 물듦 (어두운 바탕은 darken)
+   - 그 아래에 아주 옅은 같은 색 번짐을 깔아서 블록 자체가 데워지는 느낌 */
+.hv-heat .blk .hfx,.hv-heat .blk .hfx-glow{position:absolute;inset:0;pointer-events:none;border-radius:inherit;opacity:var(--hp,0);z-index:4}
+.hv-heat .blk .hfx{mix-blend-mode:lighten;
+  background:radial-gradient(circle var(--hr,120px) at var(--hx,50%) var(--hy,50%),var(--point) 0,var(--point) 22%,color-mix(in srgb,var(--point) 50%,var(--point-sub)) 42%,var(--point-sub) 62%,color-mix(in srgb,var(--point-sub) 30%,transparent) 82%,transparent 100%)}
+.hv-heat.heat-dark .blk .hfx{mix-blend-mode:darken}
+.hv-heat .blk .hfx-glow{z-index:0;mix-blend-mode:normal;
+  background:radial-gradient(circle calc(var(--hr,120px) * 1.3) at var(--hx,50%) var(--hy,50%),color-mix(in srgb,var(--point-sub) 22%,transparent),transparent 70%)}
+.hv-heat.bento-wrap .blk:hover{transform:none}
 
+/* 유리: 둥근 판 + 머리글 선 없음 */
+.th-glass .blk{--wr:calc(var(--r3) + 14px);border:0;border-radius:var(--wr)}
+.th-glass .blk-h{border-bottom:0;height:26px;padding:calc(var(--bpad,8px) * .75) var(--bpad,8px) 0}
+.th-glass .blk-b{padding:calc(var(--bpad,8px) * .75) var(--bpad,8px) var(--bpad,8px)}
 /* 유리: 뒤에 포인트 색 덩어리를 흐리게 깔고, 블록은 반투명 + 배경 흐림 */
 .th-glass{isolation:isolate}
 .th-glass::before{content:"";position:absolute;inset:-24px 0;z-index:-1;pointer-events:none;filter:blur(36px);
@@ -334,34 +325,7 @@
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--base) 55%,transparent),inset 0 1px 0 color-mix(in srgb,#fff 60%,transparent),0 10px 30px -16px color-mix(in srgb,var(--text) 45%,transparent)}
 .th-glass .blk:hover{background:color-mix(in srgb,var(--base) 58%,transparent);transform:translateY(-2px)}
 
-/* 모노: 색을 빼고 입자 + 망점, 딱딱한 선과 고정폭 머리글 (인쇄물 느낌) */
-.th-mono .blk{border:var(--bw) solid var(--text);border-radius:var(--r1);background:var(--base);box-shadow:none}
-/* 망점: 오른쪽 아래 구석에서 점점 옅어지는 점 무늬 */
-.th-mono .blk::before{content:"";position:absolute;right:0;bottom:0;width:70%;height:70%;pointer-events:none;
-  background:radial-gradient(var(--text) 1px,transparent 1.5px) 0 0/6px 6px;
-  -webkit-mask:radial-gradient(100% 100% at 100% 100%,#000,transparent 75%);mask:radial-gradient(100% 100% at 100% 100%,#000,transparent 75%);opacity:.18}
-.th-mono .blk::after{mix-blend-mode:multiply;opacity:.35}
-.th-mono .blk-h{border-bottom:var(--bw) dashed var(--text)}
-.th-mono .blk-h .lbl{font-family:var(--f-mono);letter-spacing:.08em;text-transform:uppercase}
-.th-mono .blk:hover{background-color:var(--base-sub)}
-.th-mono .dd-n,.th-mono .td-bar i,.th-mono .clk-a .ss,.th-mono .cal-g .ev::after{color:var(--text);background-color:var(--text)}
-.th-mono .dd-n{background:none}
-.th-mono img,.th-mono .heat-canvas{filter:grayscale(1)}
 
-/* 팝 컬러 카드: 두꺼운 선 + 딱딱한 그림자, 블록마다 다른 면 색 */
-.th-pop .blk{--wr:calc(var(--r3) + 8px);border:2px solid var(--text);border-radius:var(--wr);box-shadow:3px 3px 0 var(--text)}
-.th-pop .blk:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--text)}
-.th-pop .blk:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--text)}
-.th-pop .blk-h{border-bottom:2px solid currentColor;height:24px}
-.th-pop .blk-h .lbl{color:inherit;font-weight:800}
-.th-pop .blk:nth-child(5n+1){background:var(--point);color:var(--on-point)}
-.th-pop .blk:nth-child(5n+2){background:var(--point-sub);color:var(--text)}
-.th-pop .blk:nth-child(5n+3){background:var(--text);color:var(--base)}
-.th-pop .blk:nth-child(5n+4){background:var(--base-sub);color:var(--text)}
-.th-pop .blk:nth-child(5n+5){background:var(--base);color:var(--text)}
-.th-pop .blk .sub,.th-pop .blk .dd-d,.th-pop .blk .cal-w span{color:inherit;opacity:.7}
-.th-pop .blk:nth-child(5n+1) .td-bar i,.th-pop .blk:nth-child(5n+3) .td-bar i,.th-pop .blk:nth-child(5n+1) .clk-a .ss{background:currentColor}
-.th-pop .dd-n{color:inherit}
 
 /* =====================================================================
    메인 화면 바로 편집 (assets/grid-edit.js, 관리자에게만)

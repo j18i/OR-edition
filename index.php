@@ -12,13 +12,14 @@ require __DIR__ . '/core/boards.php';
 require __DIR__ . '/core/pages.php';
 require __DIR__ . '/core/home.php';
 require __DIR__ . '/core/comments.php';
+require __DIR__ . '/core/account.php';
 
 db_migrate();
 require __DIR__ . '/core/admin.php';
 
 send_security_headers();
 
-const ROUTES = ['home', 'board', 'post', 'write', 'edit', 'delete', 'comment', 'login', 'register', 'logout', 'admin', 'css'];
+const ROUTES = ['home', 'board', 'post', 'write', 'edit', 'delete', 'comment', 'login', 'register', 'logout', 'me', 'admin', 'css'];
 
 try {
     $r = input_get('r', 'home');

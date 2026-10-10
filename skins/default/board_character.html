@@ -1,37 +1,49 @@
-{{! 캐릭터: 비주얼노벨 화면. 목록과 글 보기가 같은 화면 }}
-<section class="vn" data-vn="{{js_chars}}" data-cur="{{cur.id}}">
-  <div class="head-row bd-head">
-    <h1>{{board.name}} <small class="muted">{{board.total}}</small></h1>
-    <span class="lbl bd-type">{{board.type_name}}</span>
-    {{#if can_write}}<a class="btn pt" href="{{write_url}}"><i class="ph ph-user-plus"></i>캐릭터 추가</a>{{/if}}
-  </div>
+{{! 캐릭터: 모바일 게임 메인 화면처럼 — 큰 스탠딩, 왼쪽 위 캐릭터 카드, 오른쪽 위 정보 칩, 오른쪽 메뉴 단추, 아래 대사·캐릭터 목록.
+    목록과 글 보기가 같은 화면이고, 아래 목록에서 고르면 새로 고치지 않고 바뀜 (board.js) }}
+<section class="gm" data-gm="{{js_chars}}" data-cur="{{cur.id}}" style="--nc:{{cur.color}}">
   {{#if cur}}
-  <div class="vn-stage">
-    <div class="vn-bg" aria-hidden="true"></div>
-    <img class="vn-stand" src="{{cur.stand}}" alt="{{cur.name}}" data-tilt="4">
-    <div class="vn-box" style="--nc:{{cur.color}}" tabindex="0" role="button" aria-label="다음 대사">
-      <div class="vn-name"><b>{{cur.name}}</b><span>{{cur.sub}}</span></div>
-      <p class="vn-q" aria-live="polite">{{#each cur.quotes}}{{#if @first}}{{q}}{{/if}}{{/each}}</p>
-      <span class="vn-next" aria-hidden="true">▼</span>
+  <div class="gm-stage">
+    <div class="gm-bg" aria-hidden="true"><i class="gm-ray"></i><span class="gm-wm">{{cur.name}}</span><span class="gm-code lbl">{{board.name}} · ARCHIVE</span></div>
+    <img class="gm-stand" src="{{cur.stand}}" alt="{{cur.name}}">
+
+    <header class="gm-top">
+      <div class="gm-id">
+        <span class="gm-face">{{#if cur.face}}<img src="{{cur.face}}" alt="">{{/if}}</span>
+        <span class="gm-id-t"><span class="gm-no lbl">No.<b class="gm-no-n">{{cur.no}}</b> / {{board.total}}</span><b class="gm-name">{{cur.name}}</b><span class="gm-sub">{{cur.sub}}</span></span>
+      </div>
+      <div class="gm-res">{{#each cur.fields}}<span class="gm-chip"><small>{{label}}</small><b>{{value}}</b></span>{{/each}}</div>
+    </header>
+
+    <nav class="gm-menu" aria-label="캐릭터 메뉴">
+      <button type="button" class="gm-btn big" data-gm-talk><i class="ph ph-chat-teardrop-dots"></i><span><b>TALK</b><small>대사 듣기</small></span></button>
+      <button type="button" class="gm-btn" data-gm-prof><i class="ph ph-identification-card"></i><span><b>PROFILE</b><small>프로필</small></span></button>
+      <a class="gm-btn" href="{{cur.url}}" data-gm-link data-no-pop><i class="ph ph-book-open-text"></i><span><b>ARCHIVE</b><small>전체 소개</small></span></a>
+      <span class="gm-mini">
+        {{#if can_write}}<a class="gm-btn sm" href="{{write_url}}" title="캐릭터 추가"><i class="ph ph-user-plus"></i><span class="sr">캐릭터 추가</span></a>{{/if}}
+        <a class="gm-btn sm" href="{{edit_url}}" data-gm-edit title="수정"{{#if can_edit}}{{else}} hidden{{/if}}><i class="ph ph-pencil-simple"></i><span class="sr">수정</span></a>
+      </span>
+    </nav>
+
+    <div class="gm-say" tabindex="0" role="button" aria-label="다음 대사">
+      <span class="gm-say-n">{{cur.name}}</span>
+      <p class="gm-q" aria-live="polite">{{#each cur.quotes}}{{#if @first}}{{q}}{{/if}}{{/each}}</p>
+      <span class="gm-next" aria-hidden="true"></span>
     </div>
-    <div class="vn-tools">
-      <button type="button" class="sq ghost" data-vn-prof title="프로필"><i class="ph ph-identification-card"></i><span class="sr">프로필</span></button>
-      <a class="btn sq ghost" href="{{cur.url}}" data-vn-link title="이 캐릭터 주소"><i class="ph ph-link"></i><span class="sr">주소</span></a>
-      {{#if can_edit}}<a class="btn sq ghost" href="{{edit_url}}" title="수정"><i class="ph ph-pencil-simple"></i><span class="sr">수정</span></a>{{/if}}
-    </div>
-    <aside class="vn-prof" hidden>
-      <div class="vn-prof-h"><b class="vn-p-name">{{cur.name}}</b><span class="sub small vn-p-sub">{{cur.sub}}</span>
-        <button type="button" class="sq ghost" data-vn-prof title="닫기"><i class="ph ph-x"></i><span class="sr">닫기</span></button></div>
-      <div class="cluster vn-tags">{{#each cur.tags}}<span class="tag">{{t}}</span>{{/each}}</div>
-      <dl class="vn-fields">{{#each cur.fields}}<dt>{{label}}</dt><dd>{{value}}</dd>{{/each}}</dl>
-      <div class="vn-intro">{{cur.intro}}</div>
+
+    <aside class="gm-prof" hidden aria-label="프로필">
+      <div class="gm-prof-h"><span class="lbl">PROFILE</span><b class="gm-p-name">{{cur.name}}</b>
+        <button type="button" class="sq ghost" data-gm-prof title="닫기"><i class="ph ph-x"></i><span class="sr">닫기</span></button></div>
+      <p class="gm-p-sub sub small">{{cur.sub}}</p>
+      <div class="cluster gm-tags">{{#each cur.tags}}<span class="tag">{{t}}</span>{{/each}}</div>
+      <dl class="gm-fields">{{#each cur.fields}}<dt>{{label}}</dt><dd>{{value}}</dd>{{/each}}</dl>
+      <div class="gm-intro">{{cur.intro}}</div>
     </aside>
   </div>
   {{else}}
   <p class="empty">아직 캐릭터가 없어요.{{#if can_write}} <a href="{{write_url}}">첫 캐릭터 추가하기</a>{{/if}}</p>
   {{/if}}
-  <nav class="vn-cast" aria-label="캐릭터 목록">
-    {{#each chars}}<a class="vn-c{{#if on}} on{{/if}}" href="{{url}}" data-id="{{id}}" title="{{name}}" style="--nc:{{color}}">
-      {{#if face}}<img src="{{face}}" alt="" loading="lazy">{{/if}}<span>{{name}}</span></a>{{/each}}
+  <nav class="gm-squad" aria-label="캐릭터 목록">
+    {{#each chars}}<a class="gm-c{{#if on}} on{{/if}}" href="{{url}}" data-id="{{id}}" title="{{name}}" style="--nc:{{color}}">
+      <span class="gm-c-f">{{#if face}}<img src="{{face}}" alt="" loading="lazy">{{/if}}</span><span class="gm-c-n">{{name}}</span></a>{{/each}}
   </nav>
 </section>

@@ -189,18 +189,19 @@ function page_character(array $b, ?array $p): void
                   FROM {posts} WHERE board_id = ? ORDER BY id ASC LIMIT 120', [$b['id']]);
     $chars = [];
     $cur = null;
-    foreach ($rows as $r) {
+    foreach ($rows as $n => $r) {
         $full = $p ? (int)$r['id'] === (int)$p['id'] : $cur === null;
         $c = character_ctx($r, $opt, $full);
-        if ($full) $cur = $c;
+        if ($full) $cur = $c + ['no' => sprintf('%02d', $n + 1)];
         $chars[] = ['id' => $c['id'], 'name' => $c['name'], 'sub' => $c['sub'], 'face' => $c['face'], 'url' => $c['url'], 'on' => $full, 'color' => $c['color']];
     }
     // 화면을 새로 고치지 않고 캐릭터를 바꿀 수 있게 전부 넘김 (소개는 요약만, 전체는 글 주소로)
     $js = [];
-    foreach ($rows as $r) {
+    foreach ($rows as $n => $r) {
         $c = character_ctx($r, $opt, false);
         $js[] = ['id' => $c['id'], 'name' => $c['name'], 'sub' => $c['sub'], 'quotes' => array_column($c['quotes'], 'q'), 'tags' => array_column($c['tags'], 't'),
-                 'fields' => $c['fields'], 'stand' => $c['stand'], 'face' => $c['face'], 'color' => $c['color'], 'url' => $c['url'], 'excerpt' => $c['excerpt']];
+                 'fields' => $c['fields'], 'stand' => $c['stand'], 'face' => $c['face'], 'color' => $c['color'], 'url' => $c['url'], 'excerpt' => $c['excerpt'],
+                 'no' => sprintf('%02d', $n + 1), 'edit' => can_edit_post($r + ['user_id' => $r['user_id']]) ? url('edit', ['id' => $r['id']]) : ''];
     }
     $tpl = skin_has('board_character') ? 'board_character' : 'board';
     render_page($tpl, [
@@ -211,7 +212,7 @@ function page_character(array $b, ?array $p): void
         'posts' => [],
         'can_write' => can((int)$b['write_level']),
         'write_url' => url('write', ['b' => $b['slug']]),
-        'can_edit' => $p ? can_edit_post($p + ['user_id' => $p['user_id']]) : false,
+        'can_edit' => $cur ? (bool)(array_values(array_filter($js, fn($x) => $x['id'] === $cur['id']))[0]['edit'] ?? '') : false,
         'edit_url' => $cur ? url('edit', ['id' => $cur['id']]) : '',
     ], $cur ? $cur['name'] . ' · ' . $b['name'] : $b['name']);
 }

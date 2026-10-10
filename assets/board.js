@@ -1,4 +1,4 @@
-/* 게시판 — 갤러리 슬라이드, 로드비 더 보기, 캐릭터 비주얼노벨, 이미지 크게 보기
+/* 게시판 — 갤러리 슬라이드, 로드비 더 보기, 캐릭터 게임 화면, 덧글, 이미지 크게 보기
    원룸 팝업 안에 불러온 조각에도 붙도록 'frag:load' 이벤트에서 다시 실행 */
 (function () {
   'use strict';
@@ -45,46 +45,56 @@
     });
   }
 
-  /* ---------- 캐릭터: 비주얼노벨 ----------
-     대사는 한 글자씩 나옴. 화면(대사창)을 누르면: 나오는 중이면 끝까지, 다 나왔으면 다음 대사.
-     아래 목록에서 다른 캐릭터를 누르면 새로고침 없이 바뀜 (주소도 바뀜) */
-  function vn(sec) {
+  /* ---------- 캐릭터: 모바일 게임 메인 화면 ----------
+     대사는 한 글자씩. 대사 상자·스탠딩·TALK 를 누르면: 나오는 중이면 끝까지, 다 나왔으면 다음 대사.
+     아래 목록에서 다른 캐릭터를 누르면 새로고침 없이 바뀜 (주소도 바뀜). 좌우 화살표로도 넘김 */
+  function gm(sec) {
     if (sec._ok) return; sec._ok = 1;
-    var chars; try { chars = JSON.parse(sec.dataset.vn || '[]'); } catch (e) { chars = []; }
-    var stage = sec.querySelector('.vn-stage');
+    var chars; try { chars = JSON.parse(sec.dataset.gm || '[]'); } catch (e) { chars = []; }
+    var stage = sec.querySelector('.gm-stage');
     if (!stage) return;
-    var box = sec.querySelector('.vn-box'), q = sec.querySelector('.vn-q'), stand = sec.querySelector('.vn-stand');
-    var prof = sec.querySelector('.vn-prof');
+    var q = sec.querySelector('.gm-q'), stand = sec.querySelector('.gm-stand'), prof = sec.querySelector('.gm-prof'), say = sec.querySelector('.gm-say');
     var cur = chars.filter(function (c) { return String(c.id) === sec.dataset.cur; })[0] || chars[0];
     var line = 0, timer = 0, typing = false;
 
+    function quotes() { return cur.quotes && cur.quotes.length ? cur.quotes : ['…']; }
     function type(text) {
       clearInterval(timer);
       if (reduce || ms() <= 1) { q.textContent = text; typing = false; return; }
       var i = 0; typing = true; q.textContent = '';
-      var step = Math.max(14, ms() / 8);
       timer = setInterval(function () {
         i++; q.textContent = text.slice(0, i);
         if (i >= text.length) { clearInterval(timer); typing = false; }
-      }, step);
+      }, Math.max(14, ms() / 8));
     }
-    function say() { var qs = cur.quotes && cur.quotes.length ? cur.quotes : ['…']; type(qs[line % qs.length]); }
-    function next() {
-      if (typing) { clearInterval(timer); typing = false; var qs = cur.quotes && cur.quotes.length ? cur.quotes : ['…']; q.textContent = qs[line % qs.length]; return; }
-      line++; say();
+    function talk() {
+      if (typing) { clearInterval(timer); typing = false; q.textContent = quotes()[line % quotes().length]; return; }
+      line++; type(quotes()[line % quotes().length]);
+      say.classList.remove('pop'); void say.offsetWidth; say.classList.add('pop');
     }
-    box.addEventListener('click', next);
-    box.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); } });
+    [say, stand].forEach(function (el) { el && el.addEventListener('click', talk); });
+    say.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); talk(); } });
+    sec.querySelectorAll('[data-gm-talk]').forEach(function (b) { b.addEventListener('click', talk); });
+    sec.querySelectorAll('[data-gm-prof]').forEach(function (b) {
+      b.addEventListener('click', function () { prof.hidden = !prof.hidden; });
+    });
 
     function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
     function show(c) {
       cur = c; line = 0;
       sec.dataset.cur = c.id;
-      box.style.setProperty('--nc', c.color || 'var(--point)');
-      box.querySelector('.vn-name b').textContent = c.name;
-      box.querySelector('.vn-name span').textContent = c.sub || '';
-      sec.querySelector('[data-vn-link]').href = c.url;
-      // 스탠딩: 살짝 빠졌다가 새 그림으로 들어옴
+      sec.style.setProperty('--nc', c.color || 'var(--point)');
+      sec.querySelectorAll('.gm-name,.gm-say-n,.gm-p-name,.gm-wm').forEach(function (el) { el.textContent = c.name; });
+      sec.querySelectorAll('.gm-sub,.gm-p-sub').forEach(function (el) { el.textContent = c.sub || ''; });
+      var no = sec.querySelector('.gm-no-n'); if (no) no.textContent = c.no || '';
+      var face = sec.querySelector('.gm-face');
+      if (face) face.innerHTML = c.face ? '<img src="' + esc(c.face) + '" alt="">' : '';
+      var chips = (c.fields || []).map(function (f) { return '<span class="gm-chip"><small>' + esc(f.label) + '</small><b>' + esc(f.value) + '</b></span>'; }).join('');
+      var res = sec.querySelector('.gm-res'); if (res) res.innerHTML = chips;
+      sec.querySelector('[data-gm-link]').href = c.url;
+      var ed = sec.querySelector('[data-gm-edit]');
+      if (ed) { ed.hidden = !c.edit; if (c.edit) ed.href = c.edit; }
+      // 스탠딩: 옆으로 빠졌다가 새 그림으로 들어옴
       stand.classList.add('out');
       setTimeout(function () {
         stand.src = c.stand || ''; stand.alt = c.name;
@@ -92,36 +102,41 @@
         if (!c.stand) stand.classList.remove('out');
       }, reduce ? 0 : ms());
       if (prof) {
-        prof.querySelector('.vn-p-name').textContent = c.name;
-        prof.querySelector('.vn-p-sub').textContent = c.sub || '';
-        prof.querySelector('.vn-tags').innerHTML = (c.tags || []).map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('');
-        prof.querySelector('.vn-fields').innerHTML = (c.fields || []).map(function (f) { return '<dt>' + esc(f.label) + '</dt><dd>' + esc(f.value) + '</dd>'; }).join('');
-        prof.querySelector('.vn-intro').innerHTML = '<p>' + esc(c.excerpt) + '</p><a href="' + esc(c.url) + '" data-no-pop class="btn ghost">전체 소개 보기</a>';
+        prof.querySelector('.gm-tags').innerHTML = (c.tags || []).map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('');
+        prof.querySelector('.gm-fields').innerHTML = (c.fields || []).map(function (f) { return '<dt>' + esc(f.label) + '</dt><dd>' + esc(f.value) + '</dd>'; }).join('');
+        prof.querySelector('.gm-intro').innerHTML = '<p>' + esc(c.excerpt) + '</p><a href="' + esc(c.url) + '" data-no-pop class="btn ghost">전체 소개 보기</a>';
       }
-      sec.querySelectorAll('.vn-c').forEach(function (a) { a.classList.toggle('on', a.dataset.id === String(c.id)); });
+      sec.querySelectorAll('.gm-c').forEach(function (a) { a.classList.toggle('on', a.dataset.id === String(c.id)); });
       if (history.replaceState && !sec.closest('.room-pop')) history.replaceState(null, '', c.url);
-      say();
+      type(quotes()[0]);
     }
-    sec.querySelectorAll('.vn-c').forEach(function (a) {
+    sec.querySelectorAll('.gm-c').forEach(function (a) {
       a.addEventListener('click', function (e) {
         var c = chars.filter(function (x) { return String(x.id) === a.dataset.id; })[0];
         if (!c || e.ctrlKey || e.metaKey) return;
         e.preventDefault(); e.stopPropagation();
-        show(c);
+        if (c !== cur) show(c);
       });
     });
-    sec.querySelectorAll('[data-vn-prof]').forEach(function (b) {
-      b.addEventListener('click', function () { prof.hidden = !prof.hidden; stage.classList.toggle('prof-open', !prof.hidden); });
-    });
-    // 좌우 화살표로 캐릭터 넘기기
     sec.tabIndex = -1;
     sec.addEventListener('keydown', function (e) {
-      if (e.target !== sec && e.target !== box) return;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
       var i = chars.indexOf(cur);
       if (e.key === 'ArrowRight' && chars.length > 1) show(chars[(i + 1) % chars.length]);
       if (e.key === 'ArrowLeft' && chars.length > 1) show(chars[(i - 1 + chars.length) % chars.length]);
+      if (e.key === 'Escape' && prof && !prof.hidden) prof.hidden = true;
     });
-    if (cur) say();
+    // 마우스를 따라 스탠딩과 배경 글씨가 다른 깊이로 움직임 (패럴렉스)
+    if (!reduce && window.matchMedia('(pointer: fine)').matches) {
+      var wm = sec.querySelector('.gm-wm');
+      stage.addEventListener('pointermove', function (e) {
+        var r = stage.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+        stand.style.marginLeft = (x * 14).toFixed(1) + 'px';
+        if (wm) wm.style.translate = (x * -26).toFixed(1) + 'px ' + (y * -10).toFixed(1) + 'px';
+      });
+      stage.addEventListener('pointerleave', function () { stand.style.marginLeft = ''; if (wm) wm.style.translate = ''; });
+    }
+    if (cur) type(quotes()[0]);
   }
 
   /* ---------- 이미지 크게 보기 ([data-zoom]) ---------- */
@@ -180,7 +195,7 @@
     root.querySelectorAll('.cmt').forEach(comments);
     root.querySelectorAll('[data-slider]').forEach(slider);
     root.querySelectorAll('[data-more]').forEach(timeline);
-    root.querySelectorAll('[data-vn]').forEach(vn);
+    root.querySelectorAll('[data-gm]').forEach(gm);
   }
   init(document);
   document.addEventListener('frag:load', function (e) { init(e.detail); });

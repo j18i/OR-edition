@@ -28,7 +28,7 @@ function can_delete_comment(array $c): bool
 /** 글 화면에 넘길 덧글 목록과 입력 칸 정보 */
 function comments_ctx(array $post, array $board): array
 {
-    $rows = qall('SELECT * FROM {comments} WHERE post_id = ? ORDER BY path LIMIT ' . COMMENT_PER_POST, [$post['id']]);
+    $rows = qall('SELECT c.*, u.avatar FROM {comments} c LEFT JOIN {users} u ON u.id = c.user_id WHERE c.post_id = ? ORDER BY c.path LIMIT ' . COMMENT_PER_POST, [$post['id']]);
     $names = [];
     foreach ($rows as $r) $names[(int)$r['id']] = $r['author_name'];
     $list = [];
@@ -39,6 +39,7 @@ function comments_ctx(array $post, array $board): array
             'id' => (int)$r['id'],
             'author' => $del ? '' : $r['author_name'],
             'initial' => $del ? '·' : mb_strtoupper(mb_substr((string)$r['author_name'], 0, 1)),
+            'avatar' => $del ? '' : avatar_url($r['avatar'] ?? null),
             'is_guest' => !$r['user_id'],
             'date' => fmt_time($r['created_at']),
             'lines' => $del ? [] : array_map(fn($l) => ['l' => $l], explode("\n", (string)$r['body'])),

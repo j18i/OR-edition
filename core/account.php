@@ -1,0 +1,91 @@
+<?php
+defined('APP') || exit;
+
+/**
+ * 회원정보 수정 (./?r=me) — 프로필 사진 · 닉네임 · 비밀번호.
+ * 프로필 사진은 assets/uploads/avatar/<무작위>.<확장자>, 이름만 users.avatar 에 저장.
+ */
+
+const AVATAR_KB = 1024;
+const AVATAR_PX = 1024;
+
+/** 저장된 이름 → 주소 (없거나 이상하면 '') */
+function avatar_url(?string $name): string
+{
+    return $name && preg_match('/^[a-f0-9]{12}\.(png|jpe?g|gif|webp)$/', $name) ? 'assets/uploads/avatar/' . $name : '';
+}
+
+function avatar_delete(?string $name): void
+{
+    if (avatar_url($name) !== '') @unlink(ROOT . '/assets/uploads/avatar/' . $name);
+}
+
+function page_me(): void
+{
+    $u = current_user();
+    if (!$u) deny();
+    $error = '';
+    $nick = (string)$u['nickname'];
+    if (is_post()) {
+        csrf_check();
+        $do = input('do');
+        try {
+            if ($do === 'avatar') {
+                if (!rate_allow('avatar:' . $u['id'], 10, 600)) throw new FormError('잠시 후 다시 시도하세요.');
+                $name = admin_upload_image('avatar', 'avatar', AVATAR_KB, AVATAR_PX, [IMAGETYPE_PNG => 'png', IMAGETYPE_JPEG => 'jpg', IMAGETYPE_GIF => 'gif', IMAGETYPE_WEBP => 'webp']);
+                q('UPDATE {users} SET avatar = ? WHERE id = ?', [$name, $u['id']]);
+                avatar_delete($u['avatar'] ?? null);
+                flash_set('프로필 사진을 바꿨습니다.');
+            } elseif ($do === 'avatar_del') {
+                q('UPDATE {users} SET avatar = NULL WHERE id = ?', [$u['id']]);
+                avatar_delete($u['avatar'] ?? null);
+                flash_set('프로필 사진을 지웠습니다.');
+            } elseif ($do === 'nick') {
+                $nick = trim(input('nickname'));
+                if ($nick === $u['nickname']) throw new FormError('지금과 같은 닉네임입니다.');
+                if ($e = validate_account('valid_id', $nick, '12345678')) throw new FormError($e);
+                if (q1('SELECT id FROM {users} WHERE nickname = ? AND id <> ?', [$nick, $u['id']])) throw new FormError('이미 사용 중인 닉네임입니다.');
+                if (q1('SELECT id FROM {posts} WHERE user_id IS NULL AND author_name = ? LIMIT 1', [$nick])) throw new FormError('손님 글에 쓰인 이름이라 쓸 수 없습니다.');
+                if (!rate_allow('nick:' . $u['id'], 5, 3600)) throw new FormError('닉네임은 한 시간에 다섯 번까지 바꿀 수 있습니다.');
+                db_tx(function () use ($u, $nick) {
+                    q('UPDATE {users} SET nickname = ? WHERE id = ?', [$nick, $u['id']]);
+                    // 지금까지 쓴 글·덧글의 글쓴이 이름도 같이
+                    q('UPDATE {posts} SET author_name = ? WHERE user_id = ?', [$nick, $u['id']]);
+                    q('UPDATE {comments} SET author_name = ? WHERE user_id = ?', [$nick, $u['id']]);
+                });
+                flash_set('닉네임을 바꿨습니다.');
+            } elseif ($do === 'pw') {
+                $row = q1('SELECT password_hash, pw_ver FROM {users} WHERE id = ?', [$u['id']]);
+                if (!rate_allow('pwchk:' . $u['id'], 6, 900)) throw new FormError('너무 많이 시도했습니다. 15분 뒤에 다시 하세요.');
+                if (!password_verify((string)($_POST['current'] ?? ''), $row['password_hash'])) throw new FormError('지금 비밀번호가 맞지 않습니다.');
+                $new = (string)($_POST['password'] ?? '');
+                if (strlen($new) < 8 || strlen($new) > 200) throw new FormError('새 비밀번호는 8자 이상입니다.');
+                if (!hash_equals($new, (string)($_POST['password2'] ?? ''))) throw new FormError('새 비밀번호 확인이 일치하지 않습니다.');
+                $ver = (int)$row['pw_ver'] + 1;
+                q('UPDATE {users} SET password_hash = ?, pw_ver = ? WHERE id = ?', [password_hash($new, PASSWORD_DEFAULT), $ver, $u['id']]);
+                // 다른 기기의 로그인은 끊기고, 지금 화면은 그대로
+                $_SESSION['pw_ver'] = $ver;
+                session_regenerate_id(true);
+                flash_set('비밀번호를 바꿨습니다. 다른 기기에서는 다시 로그인해야 합니다.');
+            } else {
+                throw new FormError('잘못된 요청입니다.');
+            }
+            redirect(url('me'));
+        } catch (FormError $e) {
+            $error = $e->getMessage();
+        }
+    }
+    $u = current_user(true);
+    render_page('me', [
+        'error' => $error,
+        'me' => [
+            'nickname' => $nick, 'username' => $u['username'], 'level_name' => level_name((int)$u['level']),
+            'avatar' => avatar_url($u['avatar'] ?? null), 'initial' => mb_strtoupper(mb_substr((string)$u['nickname'], 0, 1)),
+            'posts' => (int)qval('SELECT COUNT(*) FROM {posts} WHERE user_id = ?', [$u['id']]),
+            'comments' => (int)qval('SELECT COUNT(*) FROM {comments} WHERE user_id = ? AND deleted = 0', [$u['id']]),
+        ],
+        'action' => url('me'),
+        'csrf' => csrf_token(),
+        'avatar_kb' => AVATAR_KB,
+    ], '회원정보 수정');
+}

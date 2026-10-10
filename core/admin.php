@@ -532,6 +532,7 @@ function admin_ctx_main(): array
         'js_room' => json_encode(room_get(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
         'js_grid' => json_encode(grid_get(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
         'js_assets' => json_encode($assets, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+        'js_packs' => json_encode(room_packs(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
         'js_links' => json_encode($links, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
         'js_boards' => json_encode($boards, JSON_UNESCAPED_UNICODE),
         'js_blocks' => json_encode($blocks, JSON_UNESCAPED_UNICODE),

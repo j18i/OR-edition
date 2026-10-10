@@ -20,3 +20,6 @@ assets/fonts/**/*.otf
 
 # 관리자가 서버에서 올린 파일
 assets/uploads/
+
+# 구매한 원룸 에셋 팩 (TinyHouse 등) — 재배포 금지. 내 사이트 서버에만 올림
+assets/packs/

@@ -413,11 +413,14 @@
 /* 화면 효과 고르기: 작은 견본 */
 .lk-demo{display:block;height:40px;border-radius:var(--r2);border:var(--bw) solid var(--line);overflow:hidden;position:relative;background:var(--base-sub)}
 .lk-demo i{position:absolute;inset:0}
-.lk-riso{background:radial-gradient(40% 70% at 25% 40%,#FF5B3A,transparent 70%),radial-gradient(40% 70% at 75% 50%,#4FA3FF,transparent 70%),#F3EFE6}
-.lk-noise{background:radial-gradient(30% 70% at 50% 50%,#FF7A2E,transparent 70%),radial-gradient(40% 70% at 40% 60%,#7B5CFF,transparent 70%),#08080A}
-.lk-riso i,.lk-noise i{background:repeating-conic-gradient(rgba(0,0,0,.18) 0 25%,transparent 0 50%) 0 0/2px 2px}
-.lk-xp{background:linear-gradient(#3A6EA5,#6FA0D8)}
-.lk-xp i{inset:8px 18px 0;border-radius:4px 4px 0 0;background:linear-gradient(#245EDC,#245EDC) top/100% 8px no-repeat,#ECE9D8;box-shadow:0 0 0 1px #0A3CB0}
+.lk-grain i{background:repeating-conic-gradient(rgba(0,0,0,.14) 0 25%,transparent 0 50%) 0 0/2px 2px}
+.lk-tree i{background:radial-gradient(30% 40% at 78% 22%,rgba(0,0,0,.16),transparent 70%),radial-gradient(22% 30% at 52% 60%,rgba(0,0,0,.12),transparent 70%),
+  linear-gradient(160deg,transparent 46%,rgba(0,0,0,.14) 47% 50%,transparent 51%)}
+.lk-snow{background:#BFC7D2}
+.lk-snow i{background:radial-gradient(circle,#fff 0 1.5px,transparent 2px) 0 0/14px 14px,radial-gradient(circle,#fff 0 1px,transparent 1.5px) 7px 5px/10px 10px;animation:lk-fall 3s linear infinite}
+.lk-rain{background:linear-gradient(#56657A,#7D8BA0)}
+.lk-rain i{background:radial-gradient(circle,rgba(255,255,255,.8) 0 1px,transparent 2.5px) 0 0/18px 22px,repeating-linear-gradient(100deg,transparent 0 9px,rgba(255,255,255,.35) 9px 10px)}
+@keyframes lk-fall{to{background-position:6px 28px,13px 25px}}
 .lk-card:hover .lk-demo i{animation:lk-wob calc(var(--ani) * 3) var(--ease) infinite alternate}
 @keyframes lk-wob{to{transform:translateY(-2px)}}
 /* 그리드 미리보기 (저장 전 화면을 iframe 으로) */
@@ -445,3 +448,19 @@
 .bt-card:has(input:checked){border-color:var(--text);box-shadow:0 0 0 1px var(--text) inset}
 .bt-card:has(input:focus-visible){outline:1px solid var(--point)}
 .bt-fields{grid-column:span 2}
+
+/* 게시판 유형별 옵션: 다른 유형 칸 숨김 */
+[data-for][hidden]{display:none}
+
+/* 원룸 편집: 에셋 팩 */
+.rp-search{display:flex;align-items:center;gap:var(--s2);padding:0 var(--s2);border:var(--bw) solid var(--line);border-radius:var(--r2);background:var(--base)}
+.rp-search input{border:0;background:none;min-width:0;flex:1;height:26px;padding:0}
+.rp-pk{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:contain}
+.rp-img canvas.rp-pk{width:auto;height:auto;max-width:56px;max-height:48px}
+.ed-pk{width:100%}
+.ed-pk summary{cursor:pointer;display:inline-flex;align-items:center;gap:var(--s1);padding:var(--s1) 0}
+.ed-pk .ed-mats{max-height:132px;overflow:auto;padding:2px}
+.ed-mat-img{width:22px;height:22px;image-rendering:pixelated;object-fit:contain}
+.ed-vars{display:flex;flex-wrap:wrap;gap:2px}
+.ed-vars button{width:24px;height:24px;font:600 var(--fs-xs) var(--f-mono)}
+.ed-vars button.on{background:var(--text);color:var(--base)}

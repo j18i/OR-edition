@@ -5,6 +5,8 @@
   if (!form || !window.OrRoom) return;
   var J = function (k) { try { return JSON.parse(form.dataset[k] || 'null'); } catch (e) { return null; } };
   var room = J('room'), grid = J('grid'), assets = J('assets') || [], links = J('links') || [], boards = J('boards') || [];
+  var packs = J('packs') || { items: [], mats: [], walls: [], cats: [] };   // 에셋 팩 (assets/packs)
+  OrRoom.registerPacks(packs);
   var BLOCKS = J('blocks') || {}, ROOM_OPTS = J('roomOpts') || {}, colors = J('colors') || {};
   var MODELS = window.ROOM_MODELS || {}, T = OrRoom.T;
   var toast = function (m, ok) { window.UI && UI.toast(m, ok); };
@@ -32,7 +34,7 @@
      원룸
      ===================================================================== */
   var cv = document.getElementById('room-cv');
-  var R = new OrRoom.Room(cv, { room: room, assets: assets, motion: 'smooth' }, { edit: true, tokens: function () { return colors; } });
+  var R = new OrRoom.Room(cv, { room: room, assets: assets, packs: packs, motion: 'smooth' }, { edit: true, tokens: function () { return colors; } });
   var armed = null, drag = null;
 
   function model(id) { return OrRoom.modelOf(id, assets); }
@@ -43,7 +45,7 @@
   var curL = 0;                       // 지금 편집 중인 층
   var mode = 'item', brush = { m: 'p', step: '1', wall: 'a' };
   var opts = document.getElementById('room-opts');
-  function rebuild() { R.set({ room: room, assets: assets, motion: 'smooth' }); R.showTo = curL; draw(); }
+  function rebuild() { R.set({ room: room, assets: assets, packs: packs, motion: 'smooth' }); R.showTo = curL; draw(); }
   function reshape() {
     // 칸 수가 바뀌면 층마다 타일 줄을 늘리고 줄임 (1층의 늘어난 칸은 지금 고른 재질로)
     room.levels.forEach(function (lv, L) {
@@ -52,7 +54,7 @@
         var src = lv.tiles[y] || '', row = '';
         for (var x = 0; x < room.w; x++) {
           var s = src.substr(x * 2, 2);
-          row += s.length === 2 ? s : (L === 0 ? brush.m + '0' : '..');
+          row += s.length === 2 ? s : (L === 0 && String(brush.m).indexOf('pk:') < 0 ? brush.m + '0' : L === 0 ? 'p0' : '..');
         }
         rows.push(row);
       }
@@ -141,9 +143,31 @@
       });
       toolsEl.appendChild(box);
     }
-    if (mode === 'paint') chips(OrRoom.FLOORS, 'm', function (v) { return 'f_' + v; }, '바닥 재질');
+    // 팩 재질: 타일 그림을 견본으로. 고르면 brush 에 'pk:<id>' 로 기억했다가 칠할 때 A~Z 글자로 바꿈
+    function packChips(list, key, label) {
+      if (!list.length) return;
+      var box = h('details', { class: 'ed-pk', open: String(brush[key]).indexOf('pk:') === 0 }, [h('summary', { class: 'lbl' }, [icon('package'), ' 에셋 팩 ' + label + ' · ' + list.length])]);
+      var g = h('div', { class: 'ed-mats' });
+      list.forEach(function (m) {
+        var v = 'pk:' + m.id;
+        var b = h('button', { type: 'button', class: 'ed-mat ed-mat-pk' + (brush[key] === v ? ' on' : ''), title: m.name },
+          [h('img', { src: encodeURI(m.src || m.l), alt: '', class: 'ed-mat-img' }), h('span', { text: m.name })]);
+        b.addEventListener('click', function () { brush[key] = v; tools(); });
+        g.appendChild(b);
+      });
+      box.appendChild(g);
+      toolsEl.appendChild(box);
+    }
+    if (mode === 'paint') { chips(OrRoom.FLOORS, 'm', function (v) { return 'f_' + v; }, '바닥 재질'); packChips(packs.mats || [], 'm', '바닥'); }
     if (mode === 'step') chips({ 0: '0 · 평평하게', 1: '1 · 낮은 단차', 2: '2 · 높은 단차' }, 'step', null, '단차');
-    if (mode === 'wall') chips(OrRoom.WALLS, 'wall', function (v) { return 'w' + v; }, '벽 재질');
+    if (mode === 'wall') { chips(OrRoom.WALLS, 'wall', function (v) { return 'w' + v; }, '벽 재질'); packChips(packs.walls || [], 'wall', '벽지'); }
+  }
+  /** 고른 재질 → 칸에 적을 글자 (팩 재질은 방의 목록에 더하고 A~Z) */
+  function matCode(v, list) {
+    if (String(v).indexOf('pk:') !== 0) return v;
+    var c = OrRoom.packCode(room, list, v.slice(3));
+    if (!c) { toast('한 방에서 팩 재질은 26가지까지 쓸 수 있어요.', false); return null; }
+    return c;
   }
   /** 도구 적용 (끌기 중에는 같은 칸·같은 벽을 한 번만) */
   var stroke = null;
@@ -164,29 +188,51 @@
         .sort(function (a, b) { return a[0] - b[0]; })[0];
       if (!ed || ed[0] > 0.5) return;
       if (!once(ed[1] + ',' + ed[2] + ed[3])) return;
-      OrRoom.setWall(room, curL, ed[1], ed[2], ed[3], mode === 'wall' ? brush.wall : null);
+      var wc = mode === 'wall' ? matCode(brush.wall, 'wmats') : null;
+      if (mode === 'wall' && !wc) return;
+      OrRoom.setWall(room, curL, ed[1], ed[2], ed[3], wc);
       return;
     }
     if (c.x < 0 || c.y < 0 || c.x >= room.w || c.y >= room.d) return;
     if (!once(c.x + ',' + c.y)) return;
     var t = OrRoom.tileAt(room, c.x, c.y, curL);
-    if (mode === 'paint') OrRoom.setTile(room, c.x, c.y, { m: brush.m, h: t ? t.h : 0 }, curL);
+    if (mode === 'paint') { var mc = matCode(brush.m, 'mats'); if (mc) OrRoom.setTile(room, c.x, c.y, { m: mc, h: t ? t.h : 0 }, curL); }
     else if (mode === 'erase') OrRoom.setTile(room, c.x, c.y, null, curL);
     else if (mode === 'step' && t) OrRoom.setTile(room, c.x, c.y, { m: t.m, h: +brush.step }, curL);
   }
 
   // 가구 목록: 분류(그림) → 누르면 그 분류의 가구 그림들이 펼쳐짐
   var pal = document.getElementById('room-pal');
-  var CATS = (window.ROOM_CATS || []).slice();
+  var CATS = (window.ROOM_CATS || []).slice().concat(packs.cats || []);
   if (assets.length) CATS.push({ id: 'mine', name: '내 가구', icon: 'upload-simple' });
-  var openCat = CATS.length ? CATS[0].id : null;
+  var openCat = CATS.length ? CATS[0].id : null, query = '';
   var thumbs = {};
   function idsOf(cat) {
+    if (query) {
+      // 검색: 기본 가구 + 팩 + 내 가구에서 이름으로
+      var q = query.toLowerCase(), all = Object.keys(MODELS).concat((packs.items || []).map(function (e) { return e.id; }), assets.map(function (a) { return a.id; }));
+      return all.filter(function (id) { var m = model(id); return m && (m.name || '').toLowerCase().indexOf(q) >= 0; }).slice(0, 120);
+    }
     if (cat === 'mine') return assets.map(function (a) { return a.id; });
-    return Object.keys(MODELS).filter(function (k) { return MODELS[k].cat === cat; });
+    return Object.keys(MODELS).filter(function (k) { return MODELS[k].cat === cat; })
+      .concat((packs.items || []).filter(function (e) { return e.cat === cat; }).map(function (e) { return e.id; }));
+  }
+  /** 팩 가구 견본: 첫 모양의 첫 프레임 (시트 조각이면 그 칸만) */
+  function packThumb(e) {
+    var c = h('canvas', { width: 1, height: 1, class: 'rp-pk' });
+    var look = e.vars[0].f[0];
+    Promise.all(look.map(OrRoom.loadImg)).then(function (ims) {
+      var w = 0, hh = 0;
+      var parts = look.map(function (s, i) { var im = ims[i]; if (!im) return null; var m = /#(\d+)@(\d+)$/.exec(s); var sw = m ? +m[2] : im.width; w = Math.max(w, sw); hh = Math.max(hh, im.height); return { im: im, sx: m ? +m[1] * sw : 0, sw: sw }; }).filter(Boolean);
+      c.width = w || 1; c.height = hh || 1;
+      var g = c.getContext('2d');
+      parts.forEach(function (p) { g.drawImage(p.im, p.sx, 0, p.sw, p.im.height, 0, 0, p.sw, p.im.height); });
+    });
+    return c;
   }
   function thumbOf(id) {
     var m = model(id);
+    if (m && m.pack) return packThumb(m.pack);
     if (m && m.img) return h('img', { src: m.img.src, alt: '' });
     var key = id + '|' + room.palette;
     if (!thumbs[key]) thumbs[key] = OrRoom.thumb(id, assets, colors, room.palette);
@@ -196,9 +242,15 @@
     return img;
   }
   function palette() {
+    var focus = document.activeElement && document.activeElement.classList.contains('rp-q');
     pal.innerHTML = '';
+    var qi = h('input', { type: 'search', class: 'rp-q', placeholder: '가구 찾기 (이름)', value: query, 'aria-label': '가구 찾기' });
+    qi.addEventListener('input', function () { query = qi.value.trim(); palette(); });
+    pal.appendChild(h('label', { class: 'rp-search' }, [icon('magnifying-glass'), qi]));
+    if (focus) { qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); }
     var tabs = h('div', { class: 'rp-cats', role: 'tablist' });
     CATS.forEach(function (c) {
+      if (!idsOf(c.id).length && c.id !== openCat) return;
       var first = idsOf(c.id)[0];
       var b = h('button', { type: 'button', class: 'rp-cat' + (openCat === c.id ? ' on' : ''), role: 'tab', 'aria-selected': openCat === c.id ? 'true' : 'false', title: c.name },
         [h('span', { class: 'rp-img' }, [first ? thumbOf(first) : icon(c.icon)]), h('span', { class: 'rp-n', text: c.name })]);
@@ -312,7 +364,7 @@
     if (!it) return;
     var m = model(it.m), k = e.key;
     if (k === 'Delete' || k === 'Backspace') { room.items.splice(R.sel, 1); R.sel = -1; }
-    else if (k === 'r' || k === 'R') { if (!m.wall) it.flip = !it.flip; else it.wall = it.wall === 'l' ? 'r' : 'l'; }
+    else if (k === 'r' || k === 'R') turn(it, m, e.shiftKey);
     else if (k === 'PageUp') level(it, 1);
     else if (k === 'PageDown') level(it, -1);
     else if (/^Arrow/.test(k)) {
@@ -324,6 +376,11 @@
     draw(); props();
   });
 
+  /** R: 팩 가구는 다음 모양(방향·색·켜짐 등), 기본 가구는 돌리기. Shift+R 은 좌우 뒤집기 */
+  function turn(it, m, shift) {
+    if (m.pack && m.pack.vars.length > 1 && !shift) { it.v = ((it.v || 0) + 1) % m.pack.vars.length; if (!it.v) delete it.v; return; }
+    if (!m.wall) it.flip = !it.flip; else it.wall = it.wall === 'l' ? 'r' : 'l';
+  }
   /** 층 올리기·내리기 (벽 가구는 벽에서 높이) */
   function level(it, d) {
     var m = model(it.m);
@@ -356,7 +413,8 @@
     var act = function (fn) { return function () { fn(); draw(); props(); }; };
     ctx = h('div', { class: 'rp-ctx', role: 'menu' }, [
       h('span', { class: 'lbl', text: (it.label || m.name) }),
-      h('button', { type: 'button', role: 'menuitem', onclick: act(function () { if (!m.wall) it.flip = !it.flip; else it.wall = it.wall === 'l' ? 'r' : 'l'; }) }, [icon('arrows-clockwise'), '회전', h('kbd', { text: 'R' })]),
+      h('button', { type: 'button', role: 'menuitem', onclick: act(function () { turn(it, m, false); }) }, [icon('arrows-clockwise'), m.pack && m.pack.vars.length > 1 ? '모양 바꾸기' : '회전', h('kbd', { text: 'R' })]),
+      m.pack && !m.wall ? h('button', { type: 'button', role: 'menuitem', onclick: act(function () { it.flip = !it.flip; }) }, [icon('flip-horizontal'), '좌우 뒤집기', h('kbd', { text: '⇧R' })]) : null,
       h('button', { type: 'button', role: 'menuitem', onclick: act(function () { level(it, 1); }) }, [icon('arrow-fat-up'), m.wall ? '위로' : '위로 (층 +1)', h('kbd', { text: 'PgUp' })]),
       h('button', { type: 'button', role: 'menuitem', onclick: act(function () { level(it, -1); }) }, [icon('arrow-fat-down'), m.wall ? '아래로' : '아래로 (층 −1)', h('kbd', { text: 'PgDn' })]),
       h('button', { type: 'button', role: 'menuitem', class: 'danger', onclick: function () { room.items.splice(R.sel, 1); R.sel = -1; closeCtx(); draw(); props(); } }, [icon('trash'), '삭제', h('kbd', { text: 'Del' })])
@@ -450,6 +508,15 @@
       fl.addEventListener('change', function () { it.flip = fl.checked; up(); });
       prop.appendChild(h('label', { class: 'check' }, [fl, ' 방향 돌리기 (R)']));
     }
+    if (m.pack && m.pack.vars.length > 1) {
+      // 팩 가구의 모양: 같은 이름의 A·B·C… (방향·색·켜짐 등)
+      var vs = h('div', { class: 'ed-vars' });
+      m.pack.vars.forEach(function (v, i) {
+        var b = h('button', { type: 'button', class: 'ghost sq' + ((it.v || 0) === i ? ' on' : ''), title: '모양 ' + (i + 1), onclick: function () { it.v = i; if (!i) delete it.v; up(); props(); } }, [h('span', { text: String(i + 1) })]);
+        vs.appendChild(b);
+      });
+      prop.appendChild(field('모양 (R · 뒤집기는 Shift+R)', vs));
+    }
     var layer = h('input', { type: 'range', min: -5, max: 5, value: it.layer || 0 });
     layer.addEventListener('input', function () { it.layer = +layer.value; up(); });
     prop.appendChild(field('겹침 순서 (앞으로 / 뒤로)', layer));
@@ -508,7 +575,7 @@
   gopts.appendChild(h('div', { class: 'field' }, [h('span', { text: '칸 모양' }), h('label', { class: 'check' }, [sqc, ' 정사각 칸 (줄 높이 무시)'])]));
   // 블록 제목: 테마마다 기본값이 다름 (iOS·유리는 숨김)
   var ttl = h('select', { 'aria-label': '블록 제목' });
-  [['auto', '테마 기본값'], ['show', '모두 보이기'], ['hide', '숨기기 (텍스트 제목은 그대로)']].forEach(function (o) { ttl.appendChild(h('option', { value: o[0], text: o[1], selected: (grid.titles || 'auto') === o[0] })); });
+  [['auto', '테마 기본값 (유리는 숨김)'], ['show', '모두 보이기'], ['hide', '숨기기 (텍스트 제목은 그대로)']].forEach(function (o) { ttl.appendChild(h('option', { value: o[0], text: o[1], selected: (grid.titles || 'auto') === o[0] })); });
   ttl.addEventListener('change', function () { grid.titles = ttl.value; sync(); });
   gopts.appendChild(field('블록 제목', ttl));
   // 블록 안쪽 여백 (블록마다 같은 값)
@@ -517,7 +584,7 @@
   bp.addEventListener('input', function () { grid.pad = +bp.value; bpo.textContent = bp.value + 'px'; sync(); });
   gopts.appendChild(field('블록 안쪽 여백', h('span', { class: 'rng ed-wh' }, [bp, bpo])));
   var hv = h('select', { 'aria-label': '마우스 반응' });
-  [['lift', '떠오르기'], ['push', '눌려 밀리기 (블록)'], ['tilt', '판 전체가 기울기'], ['none', '없음']].forEach(function (o) { hv.appendChild(h('option', { value: o[0], text: o[1], selected: (grid.hover || 'lift') === o[0] })); });
+  [['lift', '떠오르기'], ['heat', '열 지도 (커서 주변이 포인트 색으로)'], ['push', '눌려 밀리기 (블록)'], ['tilt', '판 전체가 기울기'], ['none', '없음']].forEach(function (o) { hv.appendChild(h('option', { value: o[0], text: o[1], selected: (grid.hover || 'lift') === o[0] })); });
   hv.addEventListener('change', function () { grid.hover = hv.value; sync(); });
   gopts.appendChild(field('마우스를 올리면', hv));
 

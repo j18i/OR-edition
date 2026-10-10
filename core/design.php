@@ -105,9 +105,10 @@ const DESIGN_MOTIONS = [
 /** 화면 효과: 사이트 전체에 덧입히는 층 (assets/looks.css, body.look-<키>) */
 const DESIGN_LOOKS = [
     'none'  => ['NONE', '효과 없음'],
-    'riso'  => ['RISO', '입자가 흩날리는 밝은 그라데이션 포스터. 포인트 색 덩어리가 천천히 흐름'],
-    'noise' => ['NOISE', '어두운 바탕에 빛나는 입자 그라데이션. 거친 노이즈'],
-    'xp'    => ['XP', '오래된 창 화면. 블록·패널이 창이 되고 메뉴가 작업 표시줄이 됨'],
+    'grain' => ['FILM GRAIN', '필름 입자가 아주 연하게 곱하기로 올라감'],
+    'tree'  => ['TREE SHADOW', '창밖 나무 그림자가 옅게 드리워 살랑 흔들림'],
+    'snow'  => ['SNOW', '눈이 천천히 내림'],
+    'rain'  => ['RAIN', '비 오는 날 창문: 유리에 맺힌 물방울과 흘러내리는 빗줄기'],
 ];
 
 const DESIGN_ANI_DEFAULT = 240; // ms
@@ -174,38 +175,6 @@ function design_themes(): array
     $x['theme'] = ['menu' => ['pos' => 'top', 'mode' => 'float', 'style' => 'index'], 'main' => ['type' => 'grid', 'room_menu' => '1'], 'motion' => 'simple'];
     $t['paper'] = ['PAPER / 지면', '세리프와 넉넉한 줄 간격의 읽기 중심', $x];
 
-    // 입자 그라데이션 포스터 (밝은 판): 크림 바탕 + 코랄·하늘색 덩어리, 반투명 면
-    $x = $d;
-    $x['colors'] = [
-        'base' => '#FFFDF8E6', 'base-sub' => '#F3EFE6FF', 'text' => '#2A2622FF', 'text-sub' => '#7C756BFF',
-        'point' => '#FF5B3AFF', 'point-sub' => '#4FA3FFFF', 'base-op' => '#FFFDF8B3', 'text-op' => '#2A26221A',
-    ];
-    $x['base'] = ['size' => 13, 'radius' => 12, 'bg' => 'none', 'icon' => 'light', 'button' => 'morph'] + $x['base'];
-    $x['fonts']['roles']['display'] = ['en' => 'anton', 'ja' => 'dela-gothic-one', 'ko' => 'paperlogy'];
-    $x['theme'] = ['menu' => ['pos' => 'top', 'mode' => 'float', 'style' => 'tab'], 'main' => ['type' => 'grid', 'room_menu' => '1'], 'motion' => 'smooth', 'look' => 'riso'];
-    $t['riso'] = ['RISO / 입자 포스터', '흩날리는 입자와 번진 그라데이션. 밝은 포스터 톤', $x];
-
-    // 입자 그라데이션 포스터 (어두운 판): 검정 바탕 + 빛나는 주황·보라
-    $x = $d;
-    $x['colors'] = [
-        'base' => '#141318D9', 'base-sub' => '#08080AFF', 'text' => '#F2EEE8FF', 'text-sub' => '#8E8A96FF',
-        'point' => '#FF7A2EFF', 'point-sub' => '#7B5CFFFF', 'base-op' => '#141318B3', 'text-op' => '#F2EEE81F',
-    ];
-    $x['base'] = ['size' => 12, 'radius' => 4, 'bg' => 'none', 'icon' => 'thin', 'line' => '1'] + $x['base'];
-    $x['fonts']['roles']['display'] = ['en' => 'anton', 'ja' => 'dela-gothic-one', 'ko' => 'paperlogy'];
-    $x['theme'] = ['menu' => ['pos' => 'bottom', 'mode' => 'float', 'style' => 'dock'], 'main' => ['type' => 'grid', 'room_menu' => '1'], 'motion' => 'smooth', 'look' => 'noise'];
-    $t['noise'] = ['NOISE / 어두운 입자', '어둠 속에서 빛나는 입자 그라데이션과 거친 노이즈', $x];
-
-    // 오래된 창 화면: 베이지 창 + 파란 제목줄 + 초록 시작 버튼
-    $x = $d;
-    $x['colors'] = [
-        'base' => '#ECE9D8FF', 'base-sub' => '#3A6EA5FF', 'text' => '#000000FF', 'text-sub' => '#5A5A5AFF',
-        'point' => '#245EDCFF', 'point-sub' => '#3C9A2EFF', 'base-op' => '#ECE9D8E6', 'text-op' => '#0000001F',
-    ];
-    $x['base'] = ['size' => 12, 'radius' => 6, 'bg' => 'none', 'icon' => 'regular', 'line' => '1', 'scroll' => 'default'] + $x['base'];
-    $x['fonts']['roles']['display'] = ['en' => 'pretendard', 'ja' => 'noto-sans-jp', 'ko' => 'pretendard'];
-    $x['theme'] = ['menu' => ['pos' => 'bottom', 'mode' => 'attach', 'style' => 'bar'], 'main' => ['type' => 'grid', 'room_menu' => '1'], 'motion' => 'simple', 'look' => 'xp'];
-    $t['xp'] = ['XP / 창 화면', '파란 제목줄 창과 작업 표시줄. 그 시절 바탕화면', $x];
     return $t;
 }
 

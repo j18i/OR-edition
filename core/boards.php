@@ -12,7 +12,7 @@ const BOARD_TYPES = [
     'timeline'  => ['로드비', 'chats-teardrop', '글이 흐르듯 이어지고 그 자리에서 읽음 (타임라인)'],
     'article'   => ['아티클', 'newspaper', '잡지처럼 큰 대표 글과 칼럼'],
     'card'      => ['카드스티커', 'sticker', '글마다 다른 모양의 스티커 카드'],
-    'character' => ['캐릭터', 'user-circle', '비주얼노벨 화면으로 캐릭터(OC) 소개'],
+    'character' => ['캐릭터', 'user-circle', '모바일 게임 메인 화면처럼 캐릭터(OC) 소개'],
 ];
 const CARD_STYLES = ['ticket' => '티켓', 'label' => '라벨', 'round' => '동그라미', 'receipt' => '영수증', 'polaroid' => '폴라로이드', 'note' => '메모지', 'tag' => '꼬리표', 'stamp' => '우표'];
 const CARD_TONES = ['point' => '메인 포인트', 'sub' => '서브 포인트', 'paper' => '종이', 'ink' => '먹색'];

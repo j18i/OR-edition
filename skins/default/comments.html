@@ -5,7 +5,7 @@
   <ol class="cmt-l">
     {{#each comments.list}}
     <li class="cmt-i{{#if deleted}} del{{/if}}" id="c{{id}}" style="--in:{{indent}}">
-      <span class="cmt-av" aria-hidden="true">{{initial}}</span>
+      <span class="cmt-av" aria-hidden="true">{{#if avatar}}<img src="{{avatar}}" alt="">{{else}}{{initial}}{{/if}}</span>
       <div class="cmt-b">
         {{#if deleted}}<p class="cmt-t muted">지워진 덧글입니다.</p>{{else}}
         <div class="cmt-m"><b>{{author}}</b>{{#if is_guest}}<small class="tag">손님</small>{{/if}}<time class="mono">{{date}}</time></div>

@@ -4,7 +4,7 @@
     {{menu}}
     <div class="userbox">
       {{#if user}}
-        <span class="me">{{user.nickname}} <small>{{user.level_name}}</small></span>
+        <a class="me" href="{{urls.me}}" title="회원정보 수정">{{#if user.avatar}}<img class="me-av" src="{{user.avatar}}" alt="">{{/if}}{{user.nickname}} <small>{{user.level_name}}</small></a>
         {{#if is_admin}}<a href="{{urls.admin}}">관리</a>{{/if}}
         <form method="post" action="{{urls.logout}}" class="inline">
           <input type="hidden" name="csrf" value="{{csrf}}">

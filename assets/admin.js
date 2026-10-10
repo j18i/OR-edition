@@ -78,6 +78,19 @@
     if (i && /^[a-z0-9-]+$/.test(t.value)) i.className = 'ph ph-' + t.value;
   });
 
+  /* ---------- 게시판 유형별 옵션: 고른 유형에 해당하는 칸만 보임 ---------- */
+  function boardOpts(form) {
+    var cur = form.querySelector('input[name=type]:checked');
+    var t = cur ? cur.value : 'bbs';
+    form.querySelectorAll('[data-for]').forEach(function (el) { el.hidden = el.dataset.for.split(' ').indexOf(t) < 0; });
+    var lbl = form.querySelector('.bt-opts-t');
+    if (lbl) lbl.textContent = 'OPTIONS · ' + t.toUpperCase();
+  }
+  document.querySelectorAll('form').forEach(function (f) { if (f.querySelector('input[name=type]') && f.querySelector('[data-for]')) boardOpts(f); });
+  document.addEventListener('change', function (e) {
+    if (e.target.name === 'type' && e.target.form) boardOpts(e.target.form);
+  });
+
   /* ---------- 설정 화면: 목차 따라가기 ---------- */
   document.querySelectorAll('.set').forEach(function (set) {
     var links = Array.prototype.slice.call(set.querySelectorAll('.set-toc a[href^="#"]'));

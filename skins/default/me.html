@@ -1,0 +1,33 @@
+{{! 회원정보 수정: 프로필 사진 · 닉네임 · 비밀번호. 세 가지는 따로 저장 }}
+<section class="me-page">
+  <header class="me-card">
+    <span class="me-big" aria-hidden="true">{{#if me.avatar}}<img src="{{me.avatar}}" alt="">{{else}}{{me.initial}}{{/if}}</span>
+    <span class="stack tight"><b class="me-name">{{me.nickname}}</b><span class="sub small">@{{me.username}} · {{me.level_name}}</span>
+      <span class="lbl">POSTS {{me.posts}} · COMMENTS {{me.comments}}</span></span>
+  </header>
+  {{#if error}}<p class="error">{{error}}</p>{{/if}}
+
+  <form method="post" action="{{action}}" enctype="multipart/form-data" class="me-sec">
+    <h2 class="lbl"><i class="ph ph-image-square"></i> 프로필 사진</h2>
+    <input type="hidden" name="csrf" value="{{csrf}}">
+    <label class="field"><span>새 사진 (PNG · JPG · GIF · WebP, {{avatar_kb}}KB 이하)</span><input type="file" name="avatar" accept="image/png,image/jpeg,image/gif,image/webp" required></label>
+    <div class="me-acts">{{#if me.avatar}}<button type="submit" name="do" value="avatar_del" class="ghost danger" formnovalidate><i class="ph ph-trash"></i>사진 지우기</button>{{/if}}<span class="grow"></span>
+      <button type="submit" name="do" value="avatar" class="pt"><i class="ph ph-upload-simple"></i>올리기</button></div>
+  </form>
+
+  <form method="post" action="{{action}}" class="me-sec">
+    <h2 class="lbl"><i class="ph ph-identification-badge"></i> 닉네임</h2>
+    <input type="hidden" name="csrf" value="{{csrf}}">
+    <label class="field"><span>닉네임 (1~20자 · 지금까지 쓴 글과 덧글의 이름도 같이 바뀜)</span><input name="nickname" value="{{me.nickname}}" maxlength="20" required autocomplete="nickname"></label>
+    <div class="me-acts"><span class="grow"></span><button type="submit" name="do" value="nick" class="pt"><i class="ph ph-check"></i>바꾸기</button></div>
+  </form>
+
+  <form method="post" action="{{action}}" class="me-sec">
+    <h2 class="lbl"><i class="ph ph-key"></i> 비밀번호</h2>
+    <input type="hidden" name="csrf" value="{{csrf}}">
+    <label class="field"><span>지금 비밀번호</span><input type="password" name="current" required autocomplete="current-password"></label>
+    <label class="field"><span>새 비밀번호 (8자 이상)</span><input type="password" name="password" minlength="8" required autocomplete="new-password"></label>
+    <label class="field"><span>새 비밀번호 확인</span><input type="password" name="password2" minlength="8" required autocomplete="new-password"></label>
+    <div class="me-acts"><span class="grow"></span><button type="submit" name="do" value="pw" class="pt"><i class="ph ph-lock-key"></i>바꾸기</button></div>
+  </form>
+</section>

@@ -109,6 +109,52 @@
     go(0); play();
   });
 
+  /* ---------- 마우스 반응: 열 지도 ----------
+     Bencho 'Heat map'(MIT) 의 손 움직임을 그대로 씀: 커서를 부드럽게 따라가고(0.002^dt),
+     다가오면 서서히 데워지고 떠나면 식음(0.01^dt). 움직이는 동안만 그림 */
+  document.querySelectorAll('.hv-heat').forEach(function (wrap) {
+    // 바탕이 어두우면 darken 으로 (밝은 글씨가 물듦)
+    var pr = document.createElement('span'); pr.style.color = 'var(--base)'; wrap.appendChild(pr);
+    var m = (getComputedStyle(pr).color.match(/[\d.]+/g) || [255, 255, 255]).map(Number); pr.remove();
+    if (m[0] * .3 + m[1] * .59 + m[2] * .11 < 110) wrap.classList.add('heat-dark');
+    wrap.querySelectorAll('.blk').forEach(function (b) {
+      var glow = document.createElement('i'), fx = document.createElement('i');
+      glow.className = 'hfx-glow'; fx.className = 'hfx';
+      glow.setAttribute('aria-hidden', 'true'); fx.setAttribute('aria-hidden', 'true');
+      b.insertBefore(glow, b.firstChild); b.appendChild(fx);
+      var s = { px: .5, py: .5, tx: .5, ty: .5, power: 0, want: 0, raf: 0 };
+      function put() {
+        var r = b.getBoundingClientRect();
+        b.style.setProperty('--hx', (s.px * 100).toFixed(2) + '%');
+        b.style.setProperty('--hy', (s.py * 100).toFixed(2) + '%');
+        b.style.setProperty('--hp', s.power.toFixed(3));
+        b.style.setProperty('--hr', Math.max(60, Math.min(170, Math.min(r.width, r.height) * .6)).toFixed(0) + 'px');
+      }
+      /* the loop runs only while something is moving */
+      function run() {
+        if (s.raf) return;
+        var prev = performance.now();
+        function step(t) {
+          var dt = Math.min(0.05, (t - prev) / 1000);
+          prev = t;
+          var k = 1 - Math.pow(0.002, dt);
+          s.px += (s.tx - s.px) * k;
+          s.py += (s.ty - s.py) * k;
+          s.power += (s.want - s.power) * (1 - Math.pow(0.01, dt));
+          put();
+          var still = Math.abs(s.want - s.power) < 0.004 && Math.abs(s.tx - s.px) < 0.001 && Math.abs(s.ty - s.py) < 0.001;
+          if (still && s.want === 0) { s.power = 0; put(); }
+          s.raf = still ? 0 : requestAnimationFrame(step);
+        }
+        s.raf = requestAnimationFrame(step);
+      }
+      function aim(e) { var r = b.getBoundingClientRect(); s.tx = (e.clientX - r.left) / r.width; s.ty = (e.clientY - r.top) / r.height; }
+      b.addEventListener('pointerenter', function (e) { aim(e); s.px = s.tx; s.py = s.ty; s.want = 1; run(); });
+      b.addEventListener('pointermove', function (e) { aim(e); s.want = 1; run(); });
+      b.addEventListener('pointerleave', function () { s.want = 0; run(); });
+    });
+  });
+
   /* ---------- 마우스 반응: 눌려 밀리기 / 판 전체 기울기 ---------- */
   if (!reduce && window.matchMedia('(pointer: fine)').matches) {
     // 블록: 커서가 있는 쪽이 뒤로 눌림 (커서에서 먼 쪽이 앞으로 들림)

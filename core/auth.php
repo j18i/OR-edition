@@ -13,7 +13,7 @@ function current_user(bool $reload = false): ?array
     if ($u !== false && !$reload) return $u;
     $u = null;
     if (session_boot(false) && !empty($_SESSION['uid'])) {
-        $row = q1('SELECT id, username, nickname, level, is_banned, pw_ver FROM {users} WHERE id = ?', [(int)$_SESSION['uid']]);
+        $row = q1('SELECT id, username, nickname, level, is_banned, pw_ver, avatar FROM {users} WHERE id = ?', [(int)$_SESSION['uid']]);
         // 차단되었거나 비밀번호가 바뀌었으면 기존 세션 무효
         if ($row && !(int)$row['is_banned'] && (int)$row['pw_ver'] === (int)($_SESSION['pw_ver'] ?? -1)) {
             $row['level'] = (int)$row['level'];
