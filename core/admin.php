@@ -352,7 +352,8 @@ function admin_ctx_design(): array
     $mu = $d['theme']['music'];
     $music = [
         'on' => $mu['on'] === '1', 'shuffle' => $mu['shuffle'] === '1',
-        'list_url' => $mu['list'] !== '' ? 'https://www.youtube.com/playlist?list=' . $mu['list'] : '',
+        'list_url' => $mu['video'] !== '' ? 'https://www.youtube.com/watch?v=' . $mu['video'] . ($mu['list'] !== '' ? '&list=' . $mu['list'] : '')
+            : ($mu['list'] !== '' ? 'https://www.youtube.com/playlist?list=' . $mu['list'] : ''),
         'corners' => choice_opts(DESIGN_MUSIC_CORNERS, $mu['corner']),
         'skins' => array_map(fn($k) => ['key' => $k, 'name' => DESIGN_MUSIC[$k][0], 'desc' => DESIGN_MUSIC[$k][1], 'checked' => $k === $mu['skin'], 'face' => new Html(MUSIC_FACES[$k])], array_keys(DESIGN_MUSIC)),
     ];

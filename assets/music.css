@@ -96,3 +96,63 @@
 /* ---------- 관리자 > 디자인 미리보기 카드 ---------- */
 .mu-demo{position:relative;display:grid;place-items:center;min-height:96px;margin-top:var(--s2);background:var(--base-sub);border-radius:var(--r2)}
 .mu-demo .mp3-cord{display:none}
+
+/* ---------- MP3 (기기 전체가 플레이어) ----------
+   목걸이 줄 · 숨기기(–) · 화면(반사광, 상태 줄 PLAY/EQ/VOL, 곡 이름, 진행 막대·시간) · 휠(위 재생, 좌우 소리, 아래 NEXT, 가운데 끄기)
+   접힘(.min): 줄 + 작은 화면만, 누르면 펼침 */
+.p3{--p3-body:color-mix(in srgb,var(--point) 70%,var(--base));position:relative;display:flex;flex-direction:column;align-items:center;gap:var(--s4);width:156px;padding:var(--s4) var(--s4) var(--s4);
+  background:linear-gradient(165deg,color-mix(in srgb,var(--p3-body) 70%,var(--base)) 0 30%,var(--p3-body) 31% 70%,color-mix(in srgb,var(--p3-body) 80%,var(--text)) 71%);
+  border:var(--bw) solid var(--text);border-radius:var(--r3);box-shadow:inset 2px 2px 0 color-mix(in srgb,var(--base) 45%,transparent),inset -2px -2px 0 color-mix(in srgb,var(--text) 18%,transparent),3px 3px 0 var(--text-op);
+  font:var(--fw) var(--fs-s)/1.25 var(--f-mono);transition:width var(--ani) var(--ease)}
+.p3-strap{position:absolute;left:50%;top:-26px;width:44px;height:28px;margin-left:-22px;border:2px solid var(--text);border-bottom:0;border-radius:var(--r3) var(--r3) 0 0;pointer-events:none}
+.mp-tr .p3-strap,.mp-tl .p3-strap{display:none}
+.p3-hide{position:absolute;right:var(--s2);top:var(--s2);width:18px;height:18px;min-height:0;padding:0;justify-content:center;font:700 var(--fs-s)/1 var(--f-mono);
+  color:var(--on-point);background:color-mix(in srgb,var(--text) 35%,transparent);border:0;border-radius:var(--r1)}
+.p3-screen{position:relative;align-self:stretch;display:flex;flex-direction:column;gap:var(--s2);margin-top:var(--s4);padding:var(--s3);overflow:hidden;cursor:default;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--text) 92%,var(--point)),var(--text));color:var(--base);
+  border:2px solid color-mix(in srgb,var(--text) 70%,var(--base));border-radius:var(--r2);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--base) 12%,transparent)}
+.p3-glare{position:absolute;inset:-40% -10% auto 35%;height:120%;background:linear-gradient(115deg,transparent 40%,color-mix(in srgb,var(--base) 14%,transparent) 50%,transparent 62%);pointer-events:none}
+.p3-status{display:flex;align-items:center;gap:var(--s2)}
+.p3-badge{padding:0 var(--s1);font:700 var(--fs-xs)/1.4 var(--f-mono);letter-spacing:.06em;color:var(--text);background:var(--point-sub);border-radius:var(--r1)}
+.muted .p3-badge{animation:ui-blink calc(var(--ani) * 6) steps(2) infinite}
+.p3-eq{display:flex;align-items:flex-end;gap:2px;height:10px;flex:1}
+.p3-eq i{width:3px;height:30%;background:var(--point-sub)}
+[data-state=playing] .p3-eq i{animation:mp-eq calc(var(--ani) * 2) ease-in-out infinite alternate}
+.p3-eq i:nth-child(2){animation-delay:calc(var(--ani) * -.7)!important}
+.p3-eq i:nth-child(3){animation-delay:calc(var(--ani) * -1.3)!important}
+.p3-eq i:nth-child(4){animation-delay:calc(var(--ani) * -.4)!important}
+.p3-vol{font-size:var(--fs-xs);opacity:.8}
+.p3-meta{min-width:0}
+.p3-title{overflow:hidden;white-space:nowrap}
+.p3-title .mp-title{display:inline-block;padding-left:100%;font:700 var(--fs-m)/1.3 var(--f-sans);font-style:italic;animation:mp-marquee calc(var(--ani) * 50) linear infinite}
+.p3-sub{font-size:var(--fs-xs);opacity:.7}
+.p3-barrow{display:flex;flex-direction:column;gap:var(--s1)}
+.p3-bar{position:relative;height:4px;background:color-mix(in srgb,var(--base) 25%,transparent);cursor:pointer;overflow:hidden}
+.p3-bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--point-sub);transition:width var(--ani) linear}
+.p3-clock{align-self:flex-end;font-size:var(--fs-xs);opacity:.8}
+/* 휠: 동그란 판 + 네 방향 + 가운데 */
+.p3-wheel{position:relative;width:100px;height:100px;border-radius:50%;
+  background:radial-gradient(circle,color-mix(in srgb,var(--base) 92%,var(--point)) 0 60%,color-mix(in srgb,var(--base) 70%,var(--text)) 100%);
+  border:var(--bw) solid var(--text);box-shadow:inset 0 2px 0 color-mix(in srgb,var(--base) 60%,transparent),0 2px 0 var(--text-op)}
+.p3-wheel button{position:absolute;min-height:0;height:auto;padding:0;justify-content:center;background:none;border:0;box-shadow:none;color:var(--text);
+  font:700 var(--fs-xs)/1 var(--f-mono);letter-spacing:.04em;transition:transform var(--ani) var(--ease),color var(--ani-fast)}
+.p3-wheel button:hover{color:var(--point);transform:scale(1.12)}
+.p3-wheel button:active{transform:scale(var(--press))}
+.w-play{left:50%;top:8px;transform:translateX(-50%)}
+.w-play:hover{transform:translateX(-50%) scale(1.12)!important}
+.w-next{left:50%;bottom:8px;transform:translateX(-50%)}
+.w-next:hover{transform:translateX(-50%) scale(1.12)!important}
+.w-vdn{left:10px;top:50%;transform:translateY(-50%)}
+.w-vdn:hover{transform:translateY(-50%) scale(1.12)!important}
+.w-vup{right:10px;top:50%;transform:translateY(-50%)}
+.w-vup:hover{transform:translateY(-50%) scale(1.12)!important}
+.p3-center{left:50%;top:50%;width:38px!important;height:38px!important;margin:-19px 0 0 -19px;border-radius:50%!important;
+  background:color-mix(in srgb,var(--p3-body) 60%,var(--base))!important;border:var(--bw) solid var(--text)!important;box-shadow:inset 0 2px 0 color-mix(in srgb,var(--base) 50%,transparent)!important}
+/* 접힘: 줄 + 작은 화면만 */
+.mp.min .p3{width:112px;gap:0}
+.mp.min .p3-wheel,.mp.min .p3-hide,.mp.min .p3-barrow,.mp.min .p3-sub{display:none}
+.mp.min .p3-screen{cursor:pointer;margin-top:0}
+.mp.min .p3:hover{transform:translateY(var(--lift))}
+@media (prefers-reduced-motion:reduce){.p3-title .mp-title{animation:none;padding-left:0}}
+.p3-badge,.p3-vol{flex:none;white-space:nowrap}
+.mp.min .p3-vol{display:none}

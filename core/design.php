@@ -113,26 +113,35 @@ const DESIGN_LOOKS = [
 
 /** 뮤직 플레이어 모양 (assets/music.css .mp-<키>) */
 const DESIGN_MUSIC = [
-    'mp3'    => ['MP3', '목에 걸고 다니는 작은 MP3 — 세로로 긴 몸체, 작은 화면에 흐르는 곡 이름, 이어폰 줄'],
+    'mp3'    => ['MP3', '목에 걸고 다니는 MP3 — 화면(PLAY · 막대 · 음량 · 곡 이름 · 진행)과 휠로 조작, – 로 작게 접힘'],
     'cd'     => ['CD', '재생하는 동안 빙글빙글 도는 CD (가운데 구멍 + 곡 그림)'],
     'lp'     => ['LP', '턴테이블 — 바늘 팔이 내려오고 홈이 파인 레코드가 돎'],
     'modern' => ['MODERN', '반투명 유리 카드 — 곡 그림, 이름, 얇은 진행 막대'],
 ];
 const DESIGN_MUSIC_CORNERS = ['br' => '오른쪽 아래', 'bl' => '왼쪽 아래', 'tr' => '오른쪽 위', 'tl' => '왼쪽 위'];
 
-/** 유튜브 재생목록 주소(…list=PL…) 또는 목록 id → id. 잘못되면 '' */
-function music_list_id(string $v): string
+/**
+ * 유튜브 주소 → ['list' => 재생목록 id, 'video' => 영상 id]. 둘 다 있으면 그 영상부터 목록 재생, 영상만 있으면 한 곡 반복.
+ * 받는 꼴: …list=PL… · watch?v=… · youtu.be/… · shorts/… · embed/… · 목록 id(PL… 등 13자 이상) · 영상 id(11자)
+ */
+function music_source(string $v): array
 {
     $v = trim($v);
-    if (preg_match('/[?&]list=([A-Za-z0-9_-]{10,64})/', $v, $m)) return $m[1];
-    return preg_match('/^[A-Za-z0-9_-]{10,64}$/', $v) ? $v : '';
+    $out = ['list' => '', 'video' => ''];
+    if (preg_match('/[?&]list=([A-Za-z0-9_-]{10,64})/', $v, $m)) $out['list'] = $m[1];
+    if (preg_match('~(?:[?&]v=|youtu\.be/|/shorts/|/embed/|/live/)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])~', $v, $m)) $out['video'] = $m[1];
+    if ($out['list'] === '' && $out['video'] === '') {
+        if (preg_match('/^[A-Za-z0-9_-]{11}$/', $v)) $out['video'] = $v;
+        elseif (preg_match('/^[A-Za-z0-9_-]{12,64}$/', $v)) $out['list'] = $v;
+    }
+    return $out;
 }
 
-/** 뮤직 플레이어 설정. on = 켜짐 + 재생목록 있음 */
+/** 뮤직 플레이어 설정. active = 켜짐 + 재생목록이나 곡이 있음 */
 function music_cfg(): array
 {
     $m = design_get()['theme']['music'];
-    return $m + ['active' => $m['on'] === '1' && $m['list'] !== ''];
+    return $m + ['active' => $m['on'] === '1' && ($m['list'] !== '' || $m['video'] !== '')];
 }
 
 const DESIGN_ANI_DEFAULT = 240; // ms
@@ -163,7 +172,7 @@ function design_default(): array
             'motion' => 'smooth',
             'look' => 'none',
             // 뮤직 플레이어: 유튜브 재생목록을 사이트 바깥 틀에서 재생 (페이지를 옮겨도 끊기지 않음)
-            'music' => ['on' => '0', 'list' => '', 'skin' => 'mp3', 'corner' => 'br', 'shuffle' => '0'],
+            'music' => ['on' => '0', 'list' => '', 'video' => '', 'skin' => 'mp3', 'corner' => 'br', 'shuffle' => '0'],
         ],
     ];
 }
@@ -265,7 +274,14 @@ function design_normalize($in, bool $strict = false): array
     $mu = is_array($in['theme']['music'] ?? null) ? $in['theme']['music'] : [];
     $d['theme']['music']['on'] = !empty($mu['on']) && $mu['on'] !== '0' ? '1' : '0';
     $d['theme']['music']['shuffle'] = !empty($mu['shuffle']) && $mu['shuffle'] !== '0' ? '1' : '0';
-    $d['theme']['music']['list'] = music_list_id((string)($mu['list'] ?? ''));
+    // 관리자 폼은 유튜브 주소 한 칸(src) → 목록·영상 id 로 나눔. 저장된 값(list·video)은 형식만 검사
+    if (isset($mu['src'])) $src = music_source((string)$mu['src']);
+    else $src = [
+        'list' => preg_match('/^[A-Za-z0-9_-]{10,64}$/', (string)($mu['list'] ?? '')) ? (string)$mu['list'] : '',
+        'video' => preg_match('/^[A-Za-z0-9_-]{11}$/', (string)($mu['video'] ?? '')) ? (string)$mu['video'] : '',
+    ];
+    $d['theme']['music']['list'] = $src['list'];
+    $d['theme']['music']['video'] = $src['video'];
     if (isset(DESIGN_MUSIC[$mu['skin'] ?? ''])) $d['theme']['music']['skin'] = $mu['skin'];
     if (isset(DESIGN_MUSIC_CORNERS[$mu['corner'] ?? ''])) $d['theme']['music']['corner'] = $mu['corner'];
     return $d;
