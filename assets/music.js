@@ -127,6 +127,9 @@
     box.dataset.state = st.playing ? 'playing' : 'paused';
     box.classList.toggle('muted', muted);
     box.querySelectorAll('.mp-title').forEach(function (el) { if (st.title && el.textContent !== st.title) el.textContent = st.title; });
+    // MP3 화면의 곡 이름은 칸보다 길 때만 흐름
+    var pt = box.querySelector('.p3-title');
+    if (pt) { var tb = pt.querySelector('.mp-title'), tw = tb.scrollWidth - (pt.classList.contains('flow') ? pt.clientWidth : 0); pt.classList.toggle('flow', tw > pt.clientWidth + 2); }
     var art = st.id ? 'url("https://i.ytimg.com/vi/' + st.id + '/mqdefault.jpg")' : '';
     box.querySelectorAll('.mp-art').forEach(function (el) { el.style.backgroundImage = art; });
     var no = st.n > 1 ? ('0' + (st.i + 1)).slice(-2) + ' / ' + ('0' + st.n).slice(-2) : st.n === 1 ? 'REPEAT' : '-- / --';

@@ -36,25 +36,21 @@
 .mp-ctl .mp-b{flex:1}
 @media (prefers-reduced-motion:reduce){.mp-name .mp-title{animation:none;padding-left:0}}
 
-/* 1) MP3 — 목에 거는 작은 플레이어: 세로 몸체 + 작은 화면(흐르는 곡 이름·막대) + 휠 + 이어폰 줄 */
-.mp3-body{position:relative;display:flex;flex-direction:column;align-items:center;gap:var(--s2);width:46px;height:78px;padding:var(--s2);
-  background:linear-gradient(160deg,color-mix(in srgb,var(--point) 82%,var(--base)) 0 45%,var(--point) 46%);border:var(--bw) solid var(--text);border-radius:var(--r3);
-  box-shadow:inset 2px 2px 0 color-mix(in srgb,var(--base) 35%,transparent),2px 2px 0 var(--text-op)}
-.mp3-scr{position:relative;width:100%;height:28px;background:var(--text);border-radius:var(--r1);overflow:hidden}
-.mp3-t{position:absolute;left:0;right:0;top:2px;overflow:hidden;white-space:nowrap}
-.mp3-t .mp-title{display:inline-block;padding-left:100%;font:700 var(--fs-xs)/1 var(--f-mono);font-style:italic;color:var(--base);animation:mp-marquee calc(var(--ani) * 40) linear infinite}
-.mp3-eq{position:absolute;left:3px;right:3px;bottom:3px;height:10px;display:flex;gap:2px;align-items:flex-end}
-.mp3-eq i{flex:1;height:30%;background:var(--point-sub);transform-origin:bottom}
+/* 1) MP3 작은 모습 (그리드 블록·관리자 미리보기) — 구석 플레이어와 같은 가로형 기기: 왼쪽 화면 + 오른쪽 휠 */
+.mp3-body{position:relative;display:flex;align-items:center;gap:var(--s2);width:84px;height:40px;padding:var(--s2);
+  background:color-mix(in srgb,var(--text) 88%,var(--point));border-radius:var(--r2);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--base) 18%,transparent),0 2px 6px var(--text-op)}
+.mp3-scr{position:relative;flex:1;height:100%;background:color-mix(in srgb,var(--text) 95%,var(--point));border-radius:var(--r1);overflow:hidden}
+.mp3-t{display:none}
+.mp3-eq{position:absolute;left:4px;right:4px;bottom:5px;height:12px;display:flex;gap:2px;align-items:flex-end;justify-content:center}
+.mp3-eq i{width:2px;height:30%;background:var(--base);transform-origin:bottom}
 [data-state=playing] .mp3-eq i{animation:mp-eq calc(var(--ani) * 2) ease-in-out infinite alternate}
 .mp3-eq i:nth-child(2){animation-delay:calc(var(--ani) * -.7)!important}
 .mp3-eq i:nth-child(3){animation-delay:calc(var(--ani) * -1.3)!important}
 .mp3-eq i:nth-child(4){animation-delay:calc(var(--ani) * -.4)!important}
 @keyframes mp-eq{0%{height:20%}50%{height:90%}100%{height:45%}}
-.mp3-wheel{width:26px;height:26px;border-radius:50%;background:color-mix(in srgb,var(--base) 30%,var(--point));border:var(--bw) solid var(--text);display:grid;place-items:center}
-.mp3-wheel i{width:9px;height:9px;border-radius:50%;background:var(--base);border:1px solid var(--text)}
-/* 이어폰 줄: 몸체 위에서 휘어져 올라감 */
-.mp3-cord{position:absolute;left:50%;top:-14px;width:24px;height:16px;border:2px solid var(--text);border-bottom:0;border-radius:50% 50% 0 0;transform:translateX(-30%)}
-.mp-tr .mp3-cord,.mp-tl .mp3-cord{display:none}
+.mp3-wheel{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:color-mix(in srgb,var(--text) 80%,var(--base));border:1px solid color-mix(in srgb,var(--text) 60%,var(--base))}
+.mp3-wheel i{width:10px;height:10px;border-radius:50%;background:color-mix(in srgb,var(--text) 65%,var(--base))}
+.mp3-cord{display:none}
 
 /* 2) CD — 도는 원판 + 가운데 곡 그림 + 구멍 */
 .cd-disc{position:relative;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;border:var(--bw) solid var(--text);
@@ -98,61 +94,66 @@
 .mu-demo .mp3-cord{display:none}
 
 /* ---------- MP3 (기기 전체가 플레이어) ----------
-   목걸이 줄 · 숨기기(–) · 화면(반사광, 상태 줄 PLAY/EQ/VOL, 곡 이름, 진행 막대·시간) · 휠(위 재생, 좌우 소리, 아래 NEXT, 가운데 끄기)
-   접힘(.min): 줄 + 작은 화면만, 누르면 펼침 */
-.p3{--p3-body:color-mix(in srgb,var(--point) 70%,var(--base));position:relative;display:flex;flex-direction:column;align-items:center;gap:var(--s4);width:156px;padding:var(--s4) var(--s4) var(--s4);
-  background:linear-gradient(165deg,color-mix(in srgb,var(--p3-body) 70%,var(--base)) 0 30%,var(--p3-body) 31% 70%,color-mix(in srgb,var(--p3-body) 80%,var(--text)) 71%);
-  border:var(--bw) solid var(--text);border-radius:var(--r3);box-shadow:inset 2px 2px 0 color-mix(in srgb,var(--base) 45%,transparent),inset -2px -2px 0 color-mix(in srgb,var(--text) 18%,transparent),3px 3px 0 var(--text-op);
-  font:var(--fw) var(--fs-s)/1.25 var(--f-mono);transition:width var(--ani) var(--ease)}
-.p3-strap{position:absolute;left:50%;top:-26px;width:44px;height:28px;margin-left:-22px;border:2px solid var(--text);border-bottom:0;border-radius:var(--r3) var(--r3) 0 0;pointer-events:none}
-.mp-tr .p3-strap,.mp-tl .p3-strap{display:none}
-.p3-hide{position:absolute;right:var(--s2);top:var(--s2);width:18px;height:18px;min-height:0;padding:0;justify-content:center;font:700 var(--fs-s)/1 var(--f-mono);
-  color:var(--on-point);background:color-mix(in srgb,var(--text) 35%,transparent);border:0;border-radius:var(--r1)}
-.p3-screen{position:relative;align-self:stretch;display:flex;flex-direction:column;gap:var(--s2);margin-top:var(--s4);padding:var(--s3);overflow:hidden;cursor:default;
-  background:linear-gradient(180deg,color-mix(in srgb,var(--text) 92%,var(--point)),var(--text));color:var(--base);
-  border:2px solid color-mix(in srgb,var(--text) 70%,var(--base));border-radius:var(--r2);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--base) 12%,transparent)}
-.p3-glare{position:absolute;inset:-40% -10% auto 35%;height:120%;background:linear-gradient(115deg,transparent 40%,color-mix(in srgb,var(--base) 14%,transparent) 50%,transparent 62%);pointer-events:none}
-.p3-status{display:flex;align-items:center;gap:var(--s2)}
-.p3-badge{padding:0 var(--s1);font:700 var(--fs-xs)/1.4 var(--f-mono);letter-spacing:.06em;color:var(--text);background:var(--point-sub);border-radius:var(--r1)}
+   가로로 긴 어두운 기기: 왼쪽 넓은 화면 + 오른쪽 동그란 휠. 왼쪽 옆면에 목걸이 고리, 오른쪽 위 모서리에 걸친 숨기기(–).
+   화면: 윗줄(PLAY 표시 · 막대 · VOL) / 곡 이름 · 부제 / 아래 얇은 진행 막대 + 시간.
+   휠: 위 재생, 좌우 소리, 아래 NEXT, 가운데 끄기. 접힘(.min): 화면만 작게 */
+.p3{--p3-body:color-mix(in srgb,var(--text) 88%,var(--point));--p3-ink:var(--base);--p3-dim:color-mix(in srgb,var(--base) 55%,var(--text));
+  position:relative;display:flex;align-items:center;gap:var(--s4);width:300px;max-width:calc(100vw - 16px);padding:var(--s4);
+  background:linear-gradient(180deg,color-mix(in srgb,var(--p3-body) 90%,var(--base)) 0,var(--p3-body) 12%,color-mix(in srgb,var(--p3-body) 88%,var(--text)) 100%);
+  border:1px solid color-mix(in srgb,var(--p3-body) 70%,var(--base));border-radius:var(--r3);
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--base) 18%,transparent),0 6px 16px color-mix(in srgb,var(--text) 35%,transparent);
+  color:var(--p3-ink);font:var(--fw) var(--fs-s)/1.3 var(--f-sans)}
+/* 왼쪽 옆면 목걸이 고리 */
+.p3-strap{position:absolute;left:-6px;top:50%;width:7px;height:14px;margin-top:-7px;background:var(--p3-body);border:1px solid color-mix(in srgb,var(--p3-body) 60%,var(--base));border-right:0;border-radius:var(--r2) 0 0 var(--r2)}
+/* 오른쪽 위 모서리에 걸친 숨기기 */
+.p3-hide{position:absolute;right:-8px;top:-8px;z-index:1;width:20px;height:20px;min-height:0;padding:0;justify-content:center;border-radius:50%;
+  font:700 var(--fs-m)/1 var(--f-mono);color:var(--text);background:var(--base);border:1px solid var(--line);box-shadow:0 1px 2px var(--text-op)}
+.p3-hide:hover{transform:scale(1.1)}
+/* 화면 */
+.p3-screen{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--s1);padding:var(--s3) var(--s4);overflow:hidden;cursor:default;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--text) 92%,var(--point)) 0,color-mix(in srgb,var(--text) 97%,var(--text)) 100%);
+  border:1px solid color-mix(in srgb,var(--p3-body) 60%,var(--text));border-radius:var(--r2);box-shadow:inset 0 1px 6px color-mix(in srgb,var(--text) 50%,transparent)}
+.p3-glare{position:absolute;inset:0;background:linear-gradient(160deg,color-mix(in srgb,var(--base) 7%,transparent) 0 35%,transparent 36%);pointer-events:none}
+.p3-status{display:flex;align-items:center;gap:var(--s2);margin-bottom:var(--s1)}
+.p3-badge{flex:none;padding:0 var(--s2);font:800 var(--fs-xs)/1.5 var(--f-mono);letter-spacing:.06em;white-space:nowrap;color:var(--text);
+  background:color-mix(in srgb,var(--point-sub) 55%,var(--point));border-radius:var(--r1)}
 .muted .p3-badge{animation:ui-blink calc(var(--ani) * 6) steps(2) infinite}
-.p3-eq{display:flex;align-items:flex-end;gap:2px;height:10px;flex:1}
-.p3-eq i{width:3px;height:30%;background:var(--point-sub)}
+.p3-eq{flex:1;display:flex;justify-content:center;align-items:flex-end;gap:2px;height:9px}
+.p3-eq i{width:2px;height:35%;background:var(--p3-ink)}
 [data-state=playing] .p3-eq i{animation:mp-eq calc(var(--ani) * 2) ease-in-out infinite alternate}
 .p3-eq i:nth-child(2){animation-delay:calc(var(--ani) * -.7)!important}
 .p3-eq i:nth-child(3){animation-delay:calc(var(--ani) * -1.3)!important}
 .p3-eq i:nth-child(4){animation-delay:calc(var(--ani) * -.4)!important}
-.p3-vol{font-size:var(--fs-xs);opacity:.8}
+.p3-vol{flex:none;white-space:nowrap;font:var(--fs-xs)/1 var(--f-mono);color:var(--p3-dim)}
 .p3-meta{min-width:0}
 .p3-title{overflow:hidden;white-space:nowrap}
-.p3-title .mp-title{display:inline-block;padding-left:100%;font:700 var(--fs-m)/1.3 var(--f-sans);font-style:italic;animation:mp-marquee calc(var(--ani) * 50) linear infinite}
-.p3-sub{font-size:var(--fs-xs);opacity:.7}
-.p3-barrow{display:flex;flex-direction:column;gap:var(--s1)}
-.p3-bar{position:relative;height:4px;background:color-mix(in srgb,var(--base) 25%,transparent);cursor:pointer;overflow:hidden}
-.p3-bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--point-sub);transition:width var(--ani) linear}
-.p3-clock{align-self:flex-end;font-size:var(--fs-xs);opacity:.8}
-/* 휠: 동그란 판 + 네 방향 + 가운데 */
-.p3-wheel{position:relative;width:100px;height:100px;border-radius:50%;
-  background:radial-gradient(circle,color-mix(in srgb,var(--base) 92%,var(--point)) 0 60%,color-mix(in srgb,var(--base) 70%,var(--text)) 100%);
-  border:var(--bw) solid var(--text);box-shadow:inset 0 2px 0 color-mix(in srgb,var(--base) 60%,transparent),0 2px 0 var(--text-op)}
-.p3-wheel button{position:absolute;min-height:0;height:auto;padding:0;justify-content:center;background:none;border:0;box-shadow:none;color:var(--text);
-  font:700 var(--fs-xs)/1 var(--f-mono);letter-spacing:.04em;transition:transform var(--ani) var(--ease),color var(--ani-fast)}
-.p3-wheel button:hover{color:var(--point);transform:scale(1.12)}
-.p3-wheel button:active{transform:scale(var(--press))}
-.w-play{left:50%;top:8px;transform:translateX(-50%)}
-.w-play:hover{transform:translateX(-50%) scale(1.12)!important}
-.w-next{left:50%;bottom:8px;transform:translateX(-50%)}
-.w-next:hover{transform:translateX(-50%) scale(1.12)!important}
-.w-vdn{left:10px;top:50%;transform:translateY(-50%)}
-.w-vdn:hover{transform:translateY(-50%) scale(1.12)!important}
-.w-vup{right:10px;top:50%;transform:translateY(-50%)}
-.w-vup:hover{transform:translateY(-50%) scale(1.12)!important}
-.p3-center{left:50%;top:50%;width:38px!important;height:38px!important;margin:-19px 0 0 -19px;border-radius:50%!important;
-  background:color-mix(in srgb,var(--p3-body) 60%,var(--base))!important;border:var(--bw) solid var(--text)!important;box-shadow:inset 0 2px 0 color-mix(in srgb,var(--base) 50%,transparent)!important}
-/* 접힘: 줄 + 작은 화면만 */
-.mp.min .p3{width:112px;gap:0}
-.mp.min .p3-wheel,.mp.min .p3-hide,.mp.min .p3-barrow,.mp.min .p3-sub{display:none}
-.mp.min .p3-screen{cursor:pointer;margin-top:0}
+.p3-title .mp-title{display:inline-block;font:800 var(--fs)/1.3 var(--f-sans)}
+.p3-title.flow .mp-title{padding-left:100%;animation:mp-marquee calc(var(--ani) * 50) linear infinite}
+.p3-sub{font-size:var(--fs-s);color:var(--p3-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p3-barrow{display:flex;align-items:center;gap:var(--s3);margin-top:var(--s2)}
+.p3-bar{position:relative;flex:1;height:2px;background:color-mix(in srgb,var(--base) 18%,transparent);cursor:pointer}
+.p3-bar::after{content:"";position:absolute;inset:-6px 0}
+.p3-bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--p3-ink);transition:width var(--ani) linear}
+.p3-clock{flex:none;font:var(--fs-xs)/1 var(--f-mono);color:var(--p3-dim)}
+/* 휠 */
+.p3-wheel{position:relative;flex:none;width:76px;height:76px;border-radius:50%;
+  background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--p3-body) 85%,var(--base)) 0,var(--p3-body) 70%);
+  border:1px solid color-mix(in srgb,var(--p3-body) 55%,var(--base));box-shadow:inset 0 1px 0 color-mix(in srgb,var(--base) 12%,transparent),inset 0 -2px 4px color-mix(in srgb,var(--text) 40%,transparent)}
+.p3-wheel button{position:absolute;min-height:0;height:auto;padding:2px;justify-content:center;background:none;border:0;box-shadow:none;color:var(--p3-dim);
+  font:700 var(--fs-xs)/1 var(--f-mono);letter-spacing:.04em;transition:color var(--ani-fast)}
+.p3-wheel button:hover{color:var(--p3-ink)}
+.p3-wheel button:active{opacity:.7}
+.w-play{left:50%;top:5px;transform:translateX(-50%)}
+.w-next{left:50%;bottom:5px;transform:translateX(-50%)}
+.w-vdn{left:4px;top:50%;transform:translateY(-50%)}
+.w-vup{right:4px;top:50%;transform:translateY(-50%)}
+.p3-center{left:50%;top:50%;width:30px;height:30px!important;margin:-15px 0 0 -15px;border-radius:50%!important;padding:0!important;
+  background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--p3-body) 70%,var(--base)),var(--p3-body))!important;
+  border:1px solid color-mix(in srgb,var(--p3-body) 50%,var(--base))!important;color:var(--p3-dim)!important}
+/* 접힘: 화면만 작게 */
+.mp.min .p3{width:184px}
+.mp.min .p3-wheel,.mp.min .p3-hide,.mp.min .p3-vol,.mp.min .p3-sub{display:none}
+.mp.min .p3-screen{cursor:pointer}
+.mp.min .p3{transition:transform var(--ani) var(--ease)}
 .mp.min .p3:hover{transform:translateY(var(--lift))}
-@media (prefers-reduced-motion:reduce){.p3-title .mp-title{animation:none;padding-left:0}}
-.p3-badge,.p3-vol{flex:none;white-space:nowrap}
-.mp.min .p3-vol{display:none}
+@media (prefers-reduced-motion:reduce){.p3-title .mp-title{animation:none!important;padding-left:0!important}}
