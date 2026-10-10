@@ -1223,13 +1223,23 @@
     view.addEventListener('pointerup', up);
     view.addEventListener('pointercancel', up);
     view.addEventListener('dblclick', function (e) { e.preventDefault(); reset(); });
-    var wt = 0;
+    // 휠: 한 칸마다 다음 배율 단계로 바로 (0.5 → 1 → 2 → 3 …). 트랙패드처럼 잘게 오는 입력은 한 칸 분량이 쌓이면 한 단계
+    function stepZoom(dir, cx, cy) {
+      var nz = dir > 0 ? (z >= 1 ? Math.floor(z) + 1 : z + .5) : (z > 1 ? Math.ceil(z) - 1 : z - .5);
+      zoomAt(snap(nz), cx, cy, true);
+    }
+    var acc = 0, accT = 0;
     view.addEventListener('wheel', function (e) {
       e.preventDefault();
-      var p = local(e), k = Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0025));
-      zoomAt(z * k, p[0], p[1], false);
-      clearTimeout(wt);
-      wt = setTimeout(function () { zoomAt(snap(z), p[0], p[1], true); }, 160);
+      var p = local(e), now = Date.now();
+      if (now - accT > 250) acc = 0;
+      accT = now;
+      var d = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY, need = e.ctrlKey ? 30 : 60;
+      if (!d) return;
+      // 마우스 휠 한 칸 = 정확히 한 단계 (남는 양을 다음 칸에 더하지 않음)
+      if (Math.abs(d) >= need) { acc = 0; stepZoom(d < 0 ? 1 : -1, p[0], p[1]); return; }
+      acc += d;
+      if (Math.abs(acc) >= need) { stepZoom(acc < 0 ? 1 : -1, p[0], p[1]); acc = 0; }
     }, { passive: false });
     // 확대·축소 단추
     var bar = document.createElement('div');
@@ -1242,7 +1252,7 @@
       var b = e.target.closest('[data-z]'); if (!b) return;
       var s = size();
       if (b.dataset.z === 'home') reset();
-      else zoomAt(b.dataset.z === 'in' ? snap(z >= 1 ? z + 1 : z + .5) : snap(z > 1 ? z - 1 : z - .5), s[0] / 2, s[1] / 2, true);
+      else stepZoom(b.dataset.z === 'in' ? 1 : -1, s[0] / 2, s[1] / 2);
     });
     new ResizeObserver(function () { apply(false); }).observe(view);
     z = home(); apply(false);
