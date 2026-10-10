@@ -111,3 +111,6 @@
   .gm-say{left:var(--s3);right:var(--s3);bottom:var(--s3);width:auto}
   .gm-wm{font-size:28vw;bottom:auto;top:30%}
 }
+.gm-mini form{display:flex}
+.gm-mini form[hidden]{display:none}
+.gm-btn.danger:hover{color:#D7261E}

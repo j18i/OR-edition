@@ -278,15 +278,17 @@ details.fold>.fold-body{padding:var(--s4);border-top:var(--bw) solid var(--line)
 .nav-tab .nav-i{border-radius:calc(var(--r-max) * 2.5)}
 .nav-tab .nav-i.ind-on{color:var(--on-point)}
 /* dock: 아이콘만. 크기는 그대로 두고 가까운 아이콘이 살짝 떠오름 (--ds 0~1) */
-.nav-dock{gap:var(--s1);align-items:center}
-.nav-dock .nav-i{--ds:0;width:30px;height:30px;padding:0;justify-content:center;border-radius:var(--r2);
-  transform:translateY(calc(var(--ds) * -5px));color:var(--text-sub)}
-.nav-dock .nav-i:hover,.nav-dock .nav-i.on{color:var(--text)}
-.nav-dock .nav-i::before{content:"";position:absolute;inset:3px;border-radius:var(--r2);background:var(--text-op);opacity:calc(var(--ds) * 1.4);z-index:-1}
+.nav-dock{--hx:50%;--hy:50%;--heat:0;gap:2px;align-items:center;padding:2px;border-radius:calc(var(--r-max) * 2.5)}
+/* 히트맵: 커서 자리에서 포인트 색이 번져 나감 (ui.js 가 --hx --hy --heat 를 정함). 아이콘은 움직이지 않음 */
+.nav-dock::before{content:"";position:absolute;inset:0;z-index:0;border-radius:inherit;pointer-events:none;opacity:var(--heat);transition:opacity var(--ani) var(--ease);
+  background:radial-gradient(circle 56px at var(--hx) var(--hy),color-mix(in srgb,var(--point) 55%,transparent),color-mix(in srgb,var(--point) 18%,transparent) 55%,transparent 100%)}
+.nav-dock .nav-i{--ds:0;width:32px;height:32px;padding:0;justify-content:center;border-radius:50%;
+  color:color-mix(in srgb,var(--point) calc(var(--ds) * 100%),var(--text-sub))}
+.nav-dock .nav-i.on{color:color-mix(in srgb,var(--point) calc(var(--ds) * 100%),var(--text))}
 .nav-dock .nav-i .t{position:absolute;bottom:calc(100% + 4px);left:50%;padding:var(--s1) var(--s2);background:var(--text);color:var(--base);border-radius:var(--r1);
   font-size:var(--fs-xs);white-space:nowrap;pointer-events:none;opacity:0;transform:translate(-50%,4px);transition:opacity var(--ani-fast),transform var(--ani) var(--ease)}
 .nav-dock .nav-i:hover .t,.nav-dock .nav-i:focus-visible .t{opacity:1;transform:translate(-50%,0)}
-.nav-dock .nav-i.on::after{content:"";position:absolute;bottom:0;left:50%;width:10px;height:2px;margin-left:-5px;border-radius:2px;background:var(--point)}/* index: 번호 목차 */
+.nav-dock .nav-i.on::after{content:"";position:absolute;bottom:1px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--point)}/* index: 번호 목차 */
 .nav-index{counter-reset:ni}
 .nav-index .nav-i{font-family:var(--f-mono);font-size:var(--fs-s);text-transform:uppercase;letter-spacing:.04em;padding-left:14px;color:var(--text-sub);
   transition:color var(--ani-fast),padding var(--ani) var(--ease)}

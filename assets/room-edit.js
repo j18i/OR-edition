@@ -232,6 +232,57 @@
       it.y = clamp(c.y - Math.floor((fd - 1) / 2), 0, Math.max(0, R.d - Math.ceil(fd)));
       return true;
     }
+    /** 가구 추가: 지금 층에서 가장 앞쪽(화면 아래쪽) 빈자리에 바로 놓음 → 그대로 끌어서 옮김. 자리가 없으면 false */
+    function autoPlace(id) {
+      var m = model(id); if (!m) return false;
+      var it = { m: id, label: '', link: '', f: curL }, best = null;
+      if (m.wall) {
+        // 벽 가구: 벽이 이어진 곳 중 겹치지 않는 가장 앞쪽
+        var span = m.wall, whv = R.wh || 32, walls = OR.wallList(R, curL).filter(function (w) { return w.m !== 'f'; });
+        var has = function (s, p, c) { return walls.some(function (w) { return w.s === s && (s === 'l' ? w.x === p && w.y === c : w.y === p && w.x === c); }); };
+        ['l', 'r'].forEach(function (s) {
+          var len = (s === 'l' ? R.d : R.w) * T;
+          for (var p = 0; p <= (s === 'l' ? R.w : R.d); p++) {
+            var used = items.filter(function (o) { return o.wall === s && (o.p || 0) === p && (o.f || 0) === curL; }).map(function (o) { var om = model(o.m); return [o.u || 0, (o.u || 0) + (om ? om.wall : T)]; });
+            for (var u = len - span; u >= 0; u -= 4) {
+              var ok = true;
+              for (var c = Math.floor(u / T); c <= Math.floor((u + span - 1) / T); c++) if (!has(s, p, c)) { ok = false; break; }
+              if (!ok || used.some(function (r) { return u < r[1] && u + span > r[0]; })) continue;
+              var sc = p + (u + span) / T;
+              if (!best || sc > best.sc) best = { sc: sc, wall: s, p: p, u: u };
+              break;
+            }
+          }
+        });
+        if (!best) return false;
+        it.wall = best.wall; it.p = best.p; it.u = best.u;
+        it.v = m.pack && m.pack.door ? 0 : Math.max(0, Math.round((whv - OR.wallTop(m)) / 2));
+      } else {
+        // 바닥 가구: 바닥이 있는 칸 중 같은 층(깔개끼리 / 가구끼리)과 겹치지 않는 가장 앞쪽
+        it.lv = OR.levelOf(it, m);
+        if (m.kind === 'hang') it.lift = OR.hangLift(R);
+        var rug = it.lv === 0, sz = OR.dims(it, m), fw = Math.max(1, Math.ceil(sz[0] - 1e-6)), fd = Math.max(1, Math.ceil(sz[1] - 1e-6)), occ = {};
+        items.forEach(function (o) {
+          var om = model(o.m);
+          if (!om || om.wall || (o.f || 0) !== curL || (OR.levelOf(o, om) === 0) !== rug) return;
+          var s2 = OR.dims(o, om);
+          for (var y = Math.floor(o.y || 0); y < Math.ceil((o.y || 0) + s2[1] - 1e-6); y++) for (var x = Math.floor(o.x || 0); x < Math.ceil((o.x || 0) + s2[0] - 1e-6); x++) occ[x + ',' + y] = 1;
+        });
+        for (var y0 = 0; y0 + fd <= R.d; y0++) for (var x0 = 0; x0 + fw <= R.w; x0++) {
+          var free2 = true;
+          for (var yy = y0; yy < y0 + fd && free2; yy++) for (var xx = x0; xx < x0 + fw; xx++) if (occ[xx + ',' + yy] || !OR.tileAt(R, xx, yy, curL)) { free2 = false; break; }
+          if (!free2) continue;
+          var sc2 = (x0 + fw) + (y0 + fd) - Math.abs((x0 + fw / 2) - (y0 + fd / 2)) * 0.01;   // 앞쪽일수록, 같으면 가운데
+          if (!best || sc2 > best.sc) best = { sc: sc2, x: x0, y: y0 };
+        }
+        if (!best) return false;
+        it.x = best.x; it.y = best.y;
+      }
+      items.push(it); sel = items.length - 1; closePanel(); changed();
+      say('가장 앞쪽 빈자리에 놓았어요. 끌어서 옮기세요');
+      return true;
+    }
+    function addItem(id) { setTool('item'); if (!autoPlace(id)) startPlace(id); }
     function startPlace(id) {
       setTool('item');
       placing = id; mode = 'place'; sel = -1; draw(); closePanel();
@@ -597,7 +648,7 @@
           list.innerHTML = '';
           var ids = all.filter(function (e) { return query ? e.name.toLowerCase().indexOf(query) >= 0 : e.cat === openCat; }).slice(0, 160);
           ids.forEach(function (e) {
-            list.appendChild(h('button', { type: 'button', class: 're-item', title: e.name, onclick: function () { startPlace(e.id); } },
+            list.appendChild(h('button', { type: 'button', class: 're-item', title: e.name, onclick: function () { addItem(e.id); } },
               [h('span', { class: 're-img' }, [thumb(e)]), h('span', { class: 're-n', text: e.name })]));
           });
           if (!ids.length) list.appendChild(h('p', { class: 'sub small', text: '없어요.' }));

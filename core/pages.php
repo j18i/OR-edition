@@ -134,6 +134,11 @@ function post_list_ctx(array $r, string $type, array $opt): array
         $c['img_n'] = min(5, count($c['rest_images']));
         // 그 자리에서 덧글: 목록 화면으로 돌아오게
         $c['comments'] = comments_ctx($r, ['comment_level' => $opt['_comment_level'] ?? 1], url('board', ['b' => $opt['_slug'] ?? '']) . '#tl-' . (int)$r['id']);
+        // 그 자리에서 수정·삭제
+        $c['can_edit'] = can_edit_post($r);
+        $c['edit_url'] = url('edit', ['id' => $r['id']]);
+        $c['delete_url'] = url('delete', ['id' => $r['id']]);
+        $c['csrf'] = $c['can_edit'] ? csrf_token() : '';
     }
     return $c;
 }
@@ -230,7 +235,8 @@ function page_character(array $b, ?array $p): void
         $c = character_ctx($r, $opt, false);
         $js[] = ['id' => $c['id'], 'name' => $c['name'], 'sub' => $c['sub'], 'quotes' => array_column($c['quotes'], 'q'), 'tags' => array_column($c['tags'], 't'),
                  'fields' => $c['fields'], 'stand' => $c['stand'], 'face' => $c['face'], 'color' => $c['color'], 'url' => $c['url'], 'excerpt' => $c['excerpt'],
-                 'no' => sprintf('%02d', $n + 1), 'edit' => can_edit_post($r + ['user_id' => $r['user_id']]) ? url('edit', ['id' => $r['id']]) : ''];
+                 'no' => sprintf('%02d', $n + 1), 'edit' => can_edit_post($r + ['user_id' => $r['user_id']]) ? url('edit', ['id' => $r['id']]) : '',
+                 'del' => can_edit_post($r + ['user_id' => $r['user_id']]) ? url('delete', ['id' => $r['id']]) : ''];
     }
     render_page(board_tpl('character', 'list'), [
         'board' => board_ctx($b, count($rows)),
@@ -242,6 +248,8 @@ function page_character(array $b, ?array $p): void
         'write_url' => url('write', ['b' => $b['slug']]),
         'can_edit' => $cur ? (bool)(array_values(array_filter($js, fn($x) => $x['id'] === $cur['id']))[0]['edit'] ?? '') : false,
         'edit_url' => $cur ? url('edit', ['id' => $cur['id']]) : '',
+        'delete_url' => $cur ? url('delete', ['id' => $cur['id']]) : '',
+        'csrf' => array_filter(array_column($js, 'edit')) ? csrf_token() : '',
     ], $cur ? $cur['name'] . ' · ' . $b['name'] : $b['name']);
 }
 

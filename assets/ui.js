@@ -307,7 +307,7 @@
   /* ---------- 메뉴 (data-nav = bar | tab | dock | index) ----------
      bar   : 밑줄이 미끄러지듯 따라감 (두 끝이 같이 움직임)
      tab   : 알약 표시가 늘어나며 따라감 (앞 끝이 먼저, 뒤 끝이 늦게 — 액체처럼)
-     dock  : 크기는 그대로, 마우스 가까운 아이콘이 살짝 떠오르는 물결 (최대 5px). 이름은 위로 올라오는 말풍선
+     dock  : 아이콘은 그대로, 마우스 자리에 포인트 색이 히트맵처럼 번지고 가까운 아이콘일수록 포인트 색. 이름은 말풍선
      index : 번호 목차. 작은 표식이 줄을 따라 내려가고, 항목은 옆으로 밀리며 선이 그려짐 */
   function initNav(nav) {
     if (nav._nav) nav._nav.off();
@@ -362,6 +362,7 @@
     var onLeave = function () {
       if (style === 'dock') {
         st.hover = false;
+        nav.style.setProperty('--heat', '0');
         var t = now(), w = omega(nav);
         items.forEach(function (it, i) { st.scale[i] = new Ch(parseFloat(it.style.getPropertyValue('--ds')) || 0).to(0, t, w); });
         loop();
@@ -370,11 +371,15 @@
     var onMove = function (e) {
       if (style !== 'dock' || reduce) return;
       st.hover = true;
+      var nr = nav.getBoundingClientRect();
+      nav.style.setProperty('--hx', (e.clientX - nr.left).toFixed(1) + 'px');
+      nav.style.setProperty('--hy', (e.clientY - nr.top).toFixed(1) + 'px');
+      nav.style.setProperty('--heat', '1');
       var v = vertical(), p = v ? e.clientY : e.clientX;
       items.forEach(function (it) {
         var r = it.getBoundingClientRect(), c = v ? r.top + r.height / 2 : r.left + r.width / 2, size = v ? r.height : r.width;
         var d = Math.abs(p - c) / (size * 1.6);
-        setScale(it, Math.max(0, 1 - d * d)); // 직접 조작: 커서 위치가 곧 떠오르는 정도(0~1)
+        setScale(it, Math.max(0, 1 - d * d)); // 커서에 가까울수록 포인트 색 (0~1)
       });
     };
     items.forEach(function (it) { it.addEventListener('pointerenter', onEnter); it.addEventListener('focus', onEnter); });
@@ -385,6 +390,7 @@
     nav._nav = {
       off: function () {
         items.forEach(function (it) { it.removeEventListener('pointerenter', onEnter); it.removeEventListener('focus', onEnter); it.style.removeProperty('--ds'); it.classList.remove('ind-on'); });
+        ['--hx', '--hy', '--heat'].forEach(function (k) { nav.style.removeProperty(k); });
         nav.removeEventListener('pointerleave', onLeave); nav.removeEventListener('pointermove', onMove);
         window.removeEventListener('resize', onResize);
         if (st.raf) cancelAnimationFrame(st.raf);

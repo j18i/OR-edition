@@ -28,3 +28,12 @@
 .tl-cmt>summary:hover{color:var(--point)}
 .tl-cmt .cmt{margin-top:var(--s1);padding-top:var(--s2);border-top:1px dashed var(--line)}
 .tl-cmt .cmt-h{display:none}
+/* 수정·삭제: 머리줄 오른쪽 작은 아이콘 */
+.tl-h{align-items:center}
+.tl-act{display:inline-flex;gap:2px}
+.tl-act .sq{width:24px;min-width:24px;height:24px}
+.tl-act .ph{font-size:13px}
+/* 덧글 접기: 펼치면 화살표가 뒤집히고, 맨 아래에도 접기 단추 */
+.tl-caret{transition:transform var(--ani) var(--ease)}
+.tl-cmt[open] .tl-caret{transform:rotate(180deg)}
+.tl-cmt-x{margin-top:var(--s2);height:24px;padding:0 var(--s3);gap:var(--s1);font-size:var(--fs-s);color:var(--text-sub)}

@@ -6,13 +6,15 @@
   <article class="tl-item reveal" id="tl-{{id}}">
     <div class="tl-av" aria-hidden="true">{{initial}}</div>
     <div class="tl-main">
-      <header class="tl-h"><b>{{author}}</b><time>{{date}}</time><a href="{{url}}" class="lbl tl-link" title="이 글만 보기">#{{no}}</a></header>
+      <header class="tl-h"><b>{{author}}</b><time>{{date}}</time><a href="{{url}}" class="lbl tl-link" title="이 글만 보기">#{{no}}</a>
+        {{#if can_edit}}<span class="tl-act"><a class="btn ghost sq" href="{{edit_url}}" title="수정"><i class="ph ph-pencil-simple"></i><span class="sr">수정</span></a><form method="post" action="{{delete_url}}" class="inline" data-confirm="이 글을 삭제할까요?"><input type="hidden" name="csrf" value="{{csrf}}"><button class="ghost sq danger" type="submit" title="삭제"><i class="ph ph-trash"></i><span class="sr">삭제</span></button></form></span>{{/if}}</header>
       <div class="tl-body">{{body}}</div>
       {{#if rest_images}}<div class="b-imgs n{{img_n}}">{{#each rest_images}}<img src="{{src}}" alt="" loading="lazy" data-zoom>{{/each}}</div>{{/if}}
       {{#if is_long}}<a href="{{url}}" class="btn ghost tl-full"><i class="ph ph-article"></i>전체 읽기</a>{{/if}}
       <details class="tl-cmt"{{#if comments.count}} open{{/if}}>
-        <summary class="lbl"><i class="ph ph-chat-circle"></i> 덧글 {{comments.count}}</summary>
+        <summary class="lbl"><i class="ph ph-chat-circle"></i> 덧글 {{comments.count}}<i class="ph ph-caret-down tl-caret" aria-hidden="true"></i></summary>
         {{> comments}}
+        <button type="button" class="ghost tl-cmt-x" data-cmt-close><i class="ph ph-caret-up"></i>덧글 접기</button>
       </details>
     </div>
   </article>

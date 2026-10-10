@@ -26,4 +26,15 @@
   }
 
   ORBoard.on('[data-more]', timeline);
+
+  /* ---------- 덧글 접기 단추: 접고 나서 그 글의 덧글 줄이 화면에 보이게 ---------- */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-cmt-close]');
+    if (!b) return;
+    var d = b.closest('details');
+    if (!d) return;
+    d.open = false;
+    var s = d.querySelector('summary');
+    if (s.getBoundingClientRect().top < 0) s.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+  });
 })();

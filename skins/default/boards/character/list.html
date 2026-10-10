@@ -22,6 +22,7 @@
       <span class="gm-mini">
         {{#if can_write}}<a class="gm-btn sm" href="{{write_url}}" title="캐릭터 추가"><i class="ph ph-user-plus"></i><span class="sr">캐릭터 추가</span></a>{{/if}}
         <a class="gm-btn sm" href="{{edit_url}}" data-gm-edit title="수정"{{#if can_edit}}{{else}} hidden{{/if}}><i class="ph ph-pencil-simple"></i><span class="sr">수정</span></a>
+        {{#if csrf}}<form method="post" action="{{delete_url}}" class="inline" data-gm-del data-confirm="이 캐릭터를 삭제할까요?"{{#if can_edit}}{{else}} hidden{{/if}}><input type="hidden" name="csrf" value="{{csrf}}"><button type="submit" class="gm-btn sm danger" title="삭제"><i class="ph ph-trash"></i><span class="sr">삭제</span></button></form>{{/if}}
       </span>
     </nav>
 

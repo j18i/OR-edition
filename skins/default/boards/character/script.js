@@ -53,6 +53,8 @@
       sec.querySelector('[data-gm-link]').href = c.url;
       var ed = sec.querySelector('[data-gm-edit]');
       if (ed) { ed.hidden = !c.edit; if (c.edit) ed.href = c.edit; }
+      var dl = sec.querySelector('[data-gm-del]');
+      if (dl) { dl.hidden = !c.del; if (c.del) dl.action = c.del; }
       // 스탠딩: 옆으로 빠졌다가 새 그림으로 들어옴
       stand.classList.add('out');
       setTimeout(function () {
