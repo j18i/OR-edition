@@ -181,7 +181,7 @@
     // 팩 재질: 타일 그림을 견본으로. 고르면 brush 에 'pk:<id>' 로 기억했다가 칠할 때 A~Z 글자로 바꿈
     function packChips(list, key, label) {
       if (!list.length) return;
-      var box = h('details', { class: 'ed-pk', open: String(brush[key]).indexOf('pk:') === 0 }, [h('summary', { class: 'lbl' }, [icon('package'), ' 에셋 팩 ' + label + ' · ' + list.length])]);
+      var box = h('details', { class: 'ed-pk', open: true }, [h('summary', { class: 'lbl' }, [icon('package'), ' 에셋 팩 ' + label + ' · ' + list.length])]);
       var g = h('div', { class: 'ed-mats' });
       list.forEach(function (m) {
         var v = 'pk:' + m.id;

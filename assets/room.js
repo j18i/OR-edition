@@ -711,7 +711,8 @@
       return function () {
         var it = fp.it, m = fp.m, id = fp.i + 1, dy = -(self.lift[fp.i] || 0);
         if (fp.i === -2) id = -1;
-        if (m.pack) { self.blitPack(it, m, fp, id, dy, pidN++, fp.i, dark); return; }
+        // 조명은 밤에도 어두워지지 않음 (불이 켜진 채로)
+        if (m.pack) { self.blitPack(it, m, fp, id, dy, pidN++, fp.i, m.pack.glow ? null : dark); return; }
         if (m.img) { self.blit(it, m, fp, id, dy, pidN++); return; }
         depthSort(itemBoxes(it, m, R)).forEach(function (b) {
           var key = b.mat === m.tint && it.tint ? null : b.mat;
@@ -886,6 +887,21 @@
     var self = this, t = this.t, k = this.k;
     list.forEach(function (fp) {
       var m = fp.m;
+      // 팩 조명: 밤이면 따뜻한 불빛이 주변을 밝힘 (전등갓 높이에서 둥글게, 픽셀을 한 칸씩 걸러 찍어 도트 느낌)
+      if (m && m.pack && m.pack.glow && night && fp.i >= 0) {
+        var gy = -(self.lift[fp.i] || 0) * k;
+        var gc = m.wall ? self.P(fp.x + fp.w / 2, fp.y + fp.d / 2, fp.z + fp.h * 0.7) : self.P(fp.x + fp.w / 2, fp.y + fp.d / 2, fp.z + fp.h * 0.75);
+        var R0 = 34 * k, warm = [255, 200, 120];
+        for (var yy = -R0; yy <= R0; yy++) for (var xx = -R0 * 2; xx <= R0 * 2; xx++) {
+          var rr = Math.sqrt(xx * xx / 4 + yy * yy);
+          // 가운데는 빈틈 없이, 바깥으로 갈수록 한 칸씩 걸러 (도트 느낌의 번짐)
+          if (rr > R0 || (rr > R0 * .45 && (xx + yy + self.t) % 2)) continue;
+          var gx2 = Math.round(gc[0] + xx), gy2 = Math.round(gc[1] + yy + gy);
+          if (gx2 < 0 || gy2 < 0 || gx2 >= self.W || gy2 >= self.H || !(self.px[gy2 * self.W + gx2] >>> 24)) continue;   // 빈 배경에는 찍지 않음
+          self.dot(gx2, gy2, warm, .55 * Math.pow(1 - rr / R0, 1.3));
+        }
+        return;
+      }
       if (!m || m.img || fp.i < 0) return;
       var dy = -(self.lift[fp.i] || 0) * k;
       var top = self.P(fp.x + fp.w / 2, fp.y + fp.d / 2, fp.z + fp.h);
