@@ -259,7 +259,7 @@
     if (e._st === 2) return true;
     if (!e._st) {
       e._st = 1;
-      var srcs = e.src ? [e.src] : [e.l, e.r];
+      var srcs = e.src ? [e.src].concat(e.alt ? [e.alt] : []) : [e.l, e.r];
       Promise.all(srcs.map(loadImg)).then(function (ims) {
         e._img = ims.map(function (im) {
           if (!im) return null;
@@ -580,7 +580,8 @@
               // 팩 바닥: 32px 타일의 윗면 마름모(꼭짓점 16,4)를 칸마다 그대로 이어 붙임, 옆면은 타일 두께 색
               var pm = isPackCode(t.m) ? PACK.mats[R.mats[t.m.charCodeAt(0) - 65]] : null;
               if (pm && loadMat(pm, function () { self.render(); }) && pm._img[0]) {
-                var im = pm._img[0], G = TILE[pm.tile] || TILE[32];
+                // 섞을 타일이 있으면 칸 위치로 정해지는 난수로 골라 씀 (다시 그려도 같은 칸)
+                var im = pm.alt && pm._img[1] && hash(x * 7 + L, y * 13 + 5) < (pm.altRate || .3) ? pm._img[1] : pm._img[0], G = TILE[pm.tile] || TILE[32];
                 var dd = R.palette === 'token' ? recolor(im, im.ti, tokenTint(im.ti, tk, ['base', 'base-sub', 'text-sub'])) : im.d;
                 c = dark(px(im, G.mid[0], G.mid[1], dd) || pal.f_n);
                 ids.grp = 810000 + L * 100 + H + t.m.charCodeAt(0) * 1000;
@@ -625,7 +626,8 @@
           var hh = Math.max(2, (covered ? ceil - SLAB : ceil) - gz);
           var nb = function (dx, dy) {
             return walls.some(function (o) {
-              return o.s === wl.s && o.x === wl.x + dx && o.y === wl.y + dy && o.m === wl.m && wallGround(R, L, o) === gz
+              // 재질이 달라도 높이가 같으면 이어진 벽 (재질이 바뀌는 곳에 끝면이 세로 띠로 보이지 않게)
+              return o.s === wl.s && o.x === wl.x + dx && o.y === wl.y + dy && o.m !== 'f' && wallGround(R, L, o) === gz
                 && (L + 1 < R.floors && !!tileAt(R, o.x, o.y, L + 1)) === covered;
             });
           };
@@ -633,7 +635,8 @@
           // (r 을 늘리면 왼쪽 벽 면 앞으로 튀어나옴 → 두 벽 면이 바닥 모서리와 같은 선에서 만나게)
           var corner = wl.s === 'r' && walls.some(function (o) { return o.s === 'l' && o.m !== 'f' && o.x === wl.x && (o.y === wl.y || o.y === wl.y - 1); });
           queue.push([wl.x + wl.y - 0.5, L, wl.s === 'r' ? -1.9 : -2, function () {
-            var c = dark(pal[mat] || pal.wa), ids = { item: 0, part: pidN++, grp: 900000 + L * 10 + wl.m.charCodeAt(0) * 100, wall: L * 4096 + i + 1 };
+            // 외곽선 묶음은 재질과 상관없이 층마다 하나 → 재질 경계에 선이 생기지 않음
+            var c = dark(pal[mat] || pal.wa), ids = { item: 0, part: pidN++, grp: 900000 + L * 10, wall: L * 4096 + i + 1 };
             var wm = mat;
             // 팩 벽지: Wall_L/R 32px 타일의 면(한 칸 폭 16px, 높이 20px = 10 단위)을 위에서부터 반복
             var pw = isPackCode(wl.m) ? PACK.walls[R.wmats[wl.m.charCodeAt(0) - 65]] : null;

@@ -316,7 +316,12 @@ function room_packs(?array $used = null): array
                     'base' => (int)($p['base'] ?? 32) === 64 ? 64 : 32, 'pack' => $pid, 'vars' => $vars];
             }
             foreach ((array)($p['mats'] ?? []) as $m) {
-                if (is_array($m) && preg_match(ROOM_PACK_ID, (string)($m['id'] ?? '')) && ($src = $path($m['src'] ?? null))) $all['mats'][] = ['id' => $m['id'], 'name' => str_opt($m['name'] ?? '', 30), 'src' => $src, 'tile' => $tile];
+                if (is_array($m) && preg_match(ROOM_PACK_ID, (string)($m['id'] ?? '')) && ($src = $path($m['src'] ?? null))) {
+                    $e = ['id' => $m['id'], 'name' => str_opt($m['name'] ?? '', 30), 'src' => $src, 'tile' => $tile];
+                    // 섞을 타일: 칸마다 altRate 확률로 다른 그림 (Old = Bone 에 Old 가 몇 칸)
+                    if ($alt = $path($m['alt'] ?? null)) { $e['alt'] = $alt; $e['altRate'] = max(0, min(1, (float)($m['altRate'] ?? 0.3))); }
+                    $all['mats'][] = $e;
+                }
             }
             foreach ((array)($p['walls'] ?? []) as $m) {
                 if (is_array($m) && preg_match(ROOM_PACK_ID, (string)($m['id'] ?? '')) && ($l = $path($m['l'] ?? null)) && ($r = $path($m['r'] ?? null))) $all['walls'][] = ['id' => $m['id'], 'name' => str_opt($m['name'] ?? '', 30), 'l' => $l, 'r' => $r, 'tile' => $tile];
