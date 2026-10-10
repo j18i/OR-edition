@@ -35,6 +35,20 @@
 @keyframes sn-70{70%{transform:translate(var(--x1),var(--y1)) scale(var(--s))}to{transform:translate(var(--x2),var(--h)) scale(var(--s))}}
 @keyframes sn-80{80%{transform:translate(var(--x1),var(--y1)) scale(var(--s))}to{transform:translate(var(--x2),var(--h)) scale(var(--s))}}
 
+/* ---------- 그라데이션: 빛 층 여섯 장이 마우스를 따라 서로 반대로 움직이며 섞임 (assets/aura.js 가 --posX/--posY).
+   색은 사이트 토큰, 배경 설정(색·이미지·무늬) 위에 소프트 라이트로 얹혀 배경이 그대로 비침 ---------- */
+.look-aura::before,.lk-live.lk-aura::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.75;mix-blend-mode:soft-light;
+  --x:calc(var(--posX,0) * 1px);--y:calc(var(--posY,0) * 1px);
+  background-image:
+    linear-gradient(115deg,var(--point-sub),var(--text)),
+    radial-gradient(90% 100% at calc(50% + var(--x)) calc(0% + var(--y)),var(--base),var(--point)),
+    radial-gradient(100% 100% at calc(80% - var(--x)) calc(0% - var(--y)),var(--point-sub),var(--text)),
+    radial-gradient(150% 210% at calc(100% + var(--x)) calc(0% + var(--y)),var(--point),var(--base-sub)),
+    radial-gradient(100% 100% at calc(100% - var(--x)) calc(30% - var(--y)),var(--point),var(--point-sub)),
+    linear-gradient(60deg,var(--point-sub),var(--point));
+  background-blend-mode:overlay,overlay,difference,difference,difference,normal;transition:background-position var(--ani) var(--ease)}
+.lk-live.lk-aura::before{position:absolute;z-index:0}
+
 /* ---------- 비: 유리창 물방울은 assets/rain.js가 캔버스로 그림 (글 뒤에 깔림) ---------- */
 .rain-cv{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 .rain-cv.in{position:absolute;z-index:0}

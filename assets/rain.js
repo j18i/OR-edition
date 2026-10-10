@@ -44,18 +44,12 @@
 
   function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim() || '#888'; }
 
-  // 배경 이미지가 없을 때: 사이트 색으로 창밖 풍경(흐린 불빛)을 만듦
+  // 배경 이미지가 없을 때: 디자인의 배경색 그대로 (물방울이 비칠 만큼만 위아래로 아주 옅게 음영)
   function scene(g) {
+    g.fillStyle = css('--base-sub'); g.fillRect(0, 0, W, H);
     var gr = g.createLinearGradient(0, 0, 0, H);
-    gr.addColorStop(0, css('--base-sub')); gr.addColorStop(.55, css('--text-sub')); gr.addColorStop(1, css('--base-sub'));
+    gr.addColorStop(0, 'rgba(255,255,255,.10)'); gr.addColorStop(.5, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.10)');
     g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    var cols = [css('--point'), css('--point-sub'), css('--base'), css('--text'), css('--point')], i, x, y, r;
-    for (i = 0; i < 34; i++) {
-      x = (i * 0.618 % 1) * W; y = H * (.15 + ((i * 0.377) % 1) * .8); r = (10 + (i * 37 % 60)) * Math.max(.6, W / 1400);
-      g.globalAlpha = .55; g.fillStyle = cols[i % cols.length];
-      g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
-    }
-    g.globalAlpha = 1;
   }
 
   function cover(g, w, h) {
@@ -90,10 +84,10 @@
     // 물방울 속 풍경은 살짝만 흐리게 (작은 렌즈라 초점이 맞지 않음)
     sharp.width = Math.round(W / 3); sharp.height = Math.round(H / 3);
     sc.drawImage(raw, 0, 0, sharp.width, sharp.height);
-    sc.fillStyle = 'rgba(16,24,36,.12)'; sc.fillRect(0, 0, sharp.width, sharp.height);
+    sc.fillStyle = 'rgba(0,0,0,.05)'; sc.fillRect(0, 0, sharp.width, sharp.height);
     blur.width = W; blur.height = H;
     soften(raw, blur, 6);
-    bc.fillStyle = 'rgba(16,24,36,.16)'; bc.fillRect(0, 0, W, H);
+    bc.fillStyle = 'rgba(0,0,0,.06)'; bc.fillRect(0, 0, W, H);
   }
 
   /* ---------- 물방울 움직임 ---------- */

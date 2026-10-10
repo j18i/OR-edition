@@ -48,9 +48,8 @@
     var mats = h('div', { class: 're-mats', role: 'radiogroup', 'aria-label': '재질' });
     var top = h('div', { class: 're-top', role: 'toolbar', 'aria-label': '메인 화면 편집' }, [
       h('div', { class: 're-row' }, [
-        h('span', { class: 'lbl re-tag', text: 'EDIT' }),
         h('button', { type: 'button', class: 'ghost', title: '가구 추가', onclick: function () { setTool('item'); palette(); } }, [icon('plus'), h('span', { text: '가구' })]),
-        h('button', { type: 'button', class: 'ghost', title: '방 설정 (크기·층·색·시간대)', onclick: function () { roomSettings(); } }, [icon('house-line'), h('span', { text: '방' })]),
+        h('button', { type: 'button', class: 'ghost', title: '방 설정 (크기·층·색·시간대)', onclick: function () { roomSettings(); } }, [icon('house-line'), h('span', { text: '방 설정' })]),
         h('span', { class: 'grow' }),
         h('button', { type: 'button', class: 'pt re-save', onclick: function () { save(); } }, [icon('floppy-disk'), '저장']),
         btn('x', '편집 끝내기 (Esc)', function () { toggle(); })

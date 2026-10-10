@@ -58,7 +58,18 @@
     if (reloadOnClose) { reloadOnClose = false; location.reload(); }
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && box && !box.hidden) close(false); });
-  window.ORSheet = { open: open, close: close, changed: function () { dirty = true; }, title: function (t) { if (ttl) setTitle(t); } };
+  // 관리 화면(창 안이든 다른 탭이든)에서 저장하면: 디자인 CSS 는 바로 새로 받고, 나머지(메뉴·배치)는 창을 닫을 때 / 창이 없으면 바로 새로 고침
+  function restyle() {
+    document.querySelectorAll('link[rel=stylesheet][href*="r=css"]').forEach(function (l) {
+      var u = new URL(l.href, location.href); u.searchParams.set('v', Date.now().toString(36));
+      var n = l.cloneNode(); n.href = u.href; n.onload = function () { l.remove(); }; l.after(n);
+    });
+  }
+  window.addEventListener('storage', function (e) {
+    if (e.key !== 'or-site-ver') return;
+    if (box && !box.hidden) { dirty = true; restyle(); } else location.reload();
+  });
+  window.ORSheet = { open: open, close: close, changed: function () { dirty = true; restyle(); }, title: function (t) { if (ttl) setTitle(t); } };
 
   // 홈 화면의 사이트 안 링크 → 창으로 (홈·로그아웃·새 창·내려받기·바깥 링크는 그대로)
   function internal(href) { try { var u = new URL(href, location.href); return u.origin === location.origin ? u : null; } catch (e) { return null; } }

@@ -520,3 +520,33 @@
   }
   if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
 })();
+
+/* 관리 화면에서 저장하면 열려 있는 사이트 화면(홈·다른 탭)이 바로 새로 그리도록 알림 (assets/sheet.js 가 받음) */
+document.addEventListener('sent', function () { try { localStorage.setItem('or-site-ver', String(Date.now())); } catch (e) {} }, true);
+
+/* 디자인 > 애니메이션 > 버튼 마우스오버: 고르는 즉시 관리 화면 전체(저장·프리셋 저장 단추, 미리보기의 전송·취소)에 적용해 보여 줌.
+   사이트에는 저장하면 core/design.php 가 같은 규칙을 넣음 */
+(function () {
+  'use strict';
+  var radios = document.querySelectorAll('[name="base[hover]"]');
+  if (!radios.length) return;
+  var st = document.createElement('style');
+  st.id = 'bh-live';
+  document.head.appendChild(st);
+  var B = '.btn:not(.no-fill):not(.dz-preset),button:not(.no-fill):not(.dz-preset)', H = B.split(',').map(function (x) { return x + ':hover'; }).join(',');
+  function css(mode) {
+    if (mode === 'scale') return ':root{--bh-tf:scale(1.05);--bh-sh:none}';
+    if (mode === 'ring') return ':root{--bh-tf:none;--bh-sh:0 0 0 3px color-mix(in srgb,var(--point) 30%,transparent)}' + H + '{--bd:var(--point)}';
+    if (mode === 'fill') return ':root{--bh-tf:none;--bh-sh:none}' +
+      B + '{background-image:linear-gradient(var(--bh-fill,var(--point)),var(--bh-fill,var(--point)));background-repeat:no-repeat;background-position:0 0;background-size:0 100%;' +
+      'transition:background-size var(--ani) var(--ease),color var(--ani-fast),border-color var(--ani-fast),transform var(--ani-fast) var(--ease)}' +
+      '.btn.pt,button.pt{--bh-fill:var(--text);--bh-on:var(--base)}.btn.danger,button.danger{--bh-fill:#D7261E;--bh-on:#fff}' +
+      H + '{background-image:linear-gradient(var(--bh-fill,var(--point)),var(--bh-fill,var(--point)))!important;background-repeat:no-repeat!important;background-size:100% 100%!important;' +
+      '--fg:var(--bh-on,var(--on-point));--bd:var(--bh-fill,var(--point));color:var(--bh-on,var(--on-point))!important}' +
+      H.split(',').map(function (x) { return x + ' *'; }).join(',') + '{color:inherit!important}';
+    return '';
+  }
+  function apply() { var r = document.querySelector('[name="base[hover]"]:checked'); st.textContent = css(r ? r.value : 'lift'); }
+  radios.forEach(function (r) { r.addEventListener('change', apply); });
+  apply();
+})();

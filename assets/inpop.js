@@ -20,7 +20,9 @@
     try { if (new URL(a.href, location.href).origin !== location.origin) a.target = '_blank'; } catch (x) {}
   }, true);
   // 창 안에서 무언가 저장하면(폼 전송) 창을 닫을 때 홈을 새로 고침 → 디자인·메뉴 등이 바로 반영
-  document.addEventListener('submit', function () { P.ORSheet && P.ORSheet.changed && P.ORSheet.changed(); }, true);
+  function changed() { P.ORSheet && P.ORSheet.changed && P.ORSheet.changed(); }
+  document.addEventListener('submit', changed, true);
+  document.addEventListener('sent', changed, true);   // fetch 로 보내는 폼(data-send) 성공
   document.addEventListener('DOMContentLoaded', function () {
     var b = document.body.classList;
     // 저장·로그인 뒤 홈으로 돌아옴 → 창을 닫고 홈을 새로 (바뀐 것이 보이게)

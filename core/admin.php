@@ -364,7 +364,8 @@ function admin_ctx_design(): array
     $extra_music = '<link rel="stylesheet" href="' . h(asset_url('assets/music.css')) . '">'
         // 화면 효과 미리보기: 사이트와 같은 효과를 작은 상자 안에서 실제로 돌림
         . '<link rel="stylesheet" href="' . h(asset_url('assets/looks.css')) . '">'
-        . '<script src="' . h(asset_url('assets/snow.js')) . '" defer></script><script src="' . h(asset_url('assets/rain.js')) . '" defer></script>';
+        . '<script src="' . h(asset_url('assets/snow.js')) . '" defer></script><script src="' . h(asset_url('assets/rain.js')) . '" defer></script>'
+        . '<script src="' . h(asset_url('assets/aura.js')) . '" defer></script>';
     // 로고 (이미지 또는 꾸민 글자)
     $lg = $d['theme']['logo'];
     $logo = $lg + [

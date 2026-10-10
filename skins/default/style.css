@@ -149,3 +149,5 @@ main.wrap{padding-top:var(--s4);padding-bottom:var(--s4);margin-bottom:32px;min-
 .menu-attach.menu-top .top-in,.menu-attach.menu-bottom .top-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) minmax(0,1fr);max-width:none}
 .menu-attach.menu-top .top-in>.menu,.menu-attach.menu-bottom .top-in>.menu{grid-column:2}
 .menu-attach.menu-top .top-in>.userbox,.menu-attach.menu-bottom .top-in>.userbox{grid-column:3;justify-self:end}
+/* 띄운 막대 메뉴: 현재 메뉴 밑줄이 알약 밖으로 튀어나오지 않게 안쪽에 */
+.menu-float .nav-bar .nav-ind{bottom:6px;height:2px;border-radius:2px;transform:scaleX(.6)}

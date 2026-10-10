@@ -111,6 +111,7 @@ const DESIGN_LOOKS = [
     'tree'  => ['TREE SHADOW', '창밖 나무 그림자가 옅게 드리워 살랑 흔들림'],
     'snow'  => ['SNOW', '눈이 천천히 내림'],
     'rain'  => ['RAIN', '비 오는 날 창문: 유리에 맺힌 물방울과 흘러내리는 빗줄기'],
+    'aura'  => ['GRADIENT', '마우스를 따라 사이트 색 빛 그라데이션이 배경 위에서 일렁임'],
 ];
 
 /** 뮤직 플레이어 모양 (assets/music.css .mp-<키>) */
@@ -481,6 +482,7 @@ function head_assets(bool $site): Html
     // 뮤직 플레이어가 켜져 있으면 안쪽 화면에서 틀의 플레이어와 이어 주는 스크립트 (그리드 블록·원룸 가구·바깥 링크)
     if ($site && music_cfg()['active']) $h .= '<link rel="stylesheet" href="' . h(asset_url('assets/music.css')) . '">' . "\n"
         . '<script src="' . h(asset_url('assets/music-in.js')) . '" defer></script>' . "\n";
+    if ($site && design_get()['theme']['look'] === 'aura') $h .= '<script src="' . h(asset_url('assets/aura.js')) . '" defer></script>' . "\n";
     if ($site && design_get()['theme']['look'] === 'snow') $h .= '<script src="' . h(asset_url('assets/snow.js')) . '" defer data-auto></script>' . "\n";
     if ($site && design_get()['theme']['look'] === 'rain') {
         $bgi = design_get()['base']['bg_img'];
