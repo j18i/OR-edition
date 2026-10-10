@@ -101,7 +101,10 @@
   });
   var note = h('span', { class: 'lbl ed-scale' });
   opts.appendChild(note);
-  function scaleNote() { note.textContent = '원본 ' + room.base + ' → 화면 ' + room.cell + ' = ' + Math.round(room.cell / room.base) + '배 확대 (pixelated)'; }
+  function scaleNote() {
+    note.textContent = '원본 ' + room.base + ' → 화면 ' + room.cell + ' = ' + Math.round(room.cell / room.base) + '배 확대 (pixelated)'
+      + (room.base === 32 && room.items.some(function (it) { return /^p:/.test(it.m); }) ? ' · 에셋 팩 가구는 원본 칸 64 에서 제 크기 (지금은 절반으로 줄여 그림)' : '');
+  }
   scaleNote();
 
   // 층 고르기: 고른 층까지만 보이고, 칠하기·가구 놓기는 그 층에
@@ -223,10 +226,16 @@
     var look = e.vars[0].f[0];
     Promise.all(look.map(OrRoom.loadImg)).then(function (ims) {
       var w = 0, hh = 0;
-      var parts = look.map(function (s, i) { var im = ims[i]; if (!im) return null; var m = /#(\d+)@(\d+)$/.exec(s); var sw = m ? +m[2] : im.width; w = Math.max(w, sw); hh = Math.max(hh, im.height); return { im: im, sx: m ? +m[1] * sw : 0, sw: sw }; }).filter(Boolean);
+      // 시트 조각: 정사각 칸, 왼→오·위→아래
+      var parts = look.map(function (s, i) {
+        var im = ims[i]; if (!im) return null;
+        var m = /#(\d+)@(\d+)$/.exec(s), sw = m ? +m[2] : im.width, sh = m ? Math.min(+m[2], im.height) : im.height, cols = Math.max(1, Math.floor(im.width / sw));
+        w = Math.max(w, sw); hh = Math.max(hh, sh);
+        return { im: im, sx: m ? (+m[1] % cols) * sw : 0, sy: m ? Math.floor(+m[1] / cols) * sw : 0, sw: sw, sh: sh };
+      }).filter(Boolean);
       c.width = w || 1; c.height = hh || 1;
       var g = c.getContext('2d');
-      parts.forEach(function (p) { g.drawImage(p.im, p.sx, 0, p.sw, p.im.height, 0, 0, p.sw, p.im.height); });
+      parts.forEach(function (p) { g.drawImage(p.im, p.sx, p.sy, p.sw, p.sh, 0, 0, p.sw, p.sh); });
     });
     return c;
   }

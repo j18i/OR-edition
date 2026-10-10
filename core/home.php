@@ -301,6 +301,7 @@ function room_packs(?array $used = null): array
             $p = json_decode((string)file_get_contents($f), true);
             if (!is_array($p)) continue;
             $base = 'assets/packs/' . $pid . '/';
+            $tile = (int)($p['tile'] ?? 32) === 64 ? 64 : 32; // 바닥·벽 타일 그림 크기
             $path = function ($s) use ($base) { return is_string($s) && preg_match('~^[\w .()\-/]+\.png(#\d+@\d+)?$~', $s) && strpos($s, '..') === false ? $base . $s : null; };
             foreach ((array)($p['items'] ?? []) as $it) {
                 if (!is_array($it) || !preg_match('/^p:' . preg_quote($pid, '/') . '\/[a-z0-9\-]{1,60}$/', (string)($it['id'] ?? ''))) continue;
@@ -310,6 +311,7 @@ function room_packs(?array $used = null): array
                     $e = ['f' => $fr($v['f'] ?? []), 'ax' => (int)($v['ax'] ?? 0), 'ay' => (int)($v['ay'] ?? 0)];
                     if (!empty($v['h'])) $e['h'] = $fr($v['h']);
                     if (isset($v['side'])) $e['side'] = $v['side'] === 'r' ? 'r' : 'l';
+                    foreach (['hh', 'span'] as $k) if (isset($v[$k])) $e[$k] = clamp((int)$v[$k], 1, 200); // 높이·벽 폭 (단위)
                     if ($e['f']) $vars[] = $e;
                 }
                 if (!$vars) continue;
@@ -319,10 +321,10 @@ function room_packs(?array $used = null): array
                     'base' => (int)($p['base'] ?? 32) === 64 ? 64 : 32, 'pack' => $pid, 'vars' => $vars];
             }
             foreach ((array)($p['mats'] ?? []) as $m) {
-                if (is_array($m) && preg_match(ROOM_PACK_ID, (string)($m['id'] ?? '')) && ($src = $path($m['src'] ?? null))) $all['mats'][] = ['id' => $m['id'], 'name' => str_opt($m['name'] ?? '', 30), 'src' => $src];
+                if (is_array($m) && preg_match(ROOM_PACK_ID, (string)($m['id'] ?? '')) && ($src = $path($m['src'] ?? null))) $all['mats'][] = ['id' => $m['id'], 'name' => str_opt($m['name'] ?? '', 30), 'src' => $src, 'tile' => $tile];
             }
             foreach ((array)($p['walls'] ?? []) as $m) {
-                if (is_array($m) && preg_match(ROOM_PACK_ID, (string)($m['id'] ?? '')) && ($l = $path($m['l'] ?? null)) && ($r = $path($m['r'] ?? null))) $all['walls'][] = ['id' => $m['id'], 'name' => str_opt($m['name'] ?? '', 30), 'l' => $l, 'r' => $r];
+                if (is_array($m) && preg_match(ROOM_PACK_ID, (string)($m['id'] ?? '')) && ($l = $path($m['l'] ?? null)) && ($r = $path($m['r'] ?? null))) $all['walls'][] = ['id' => $m['id'], 'name' => str_opt($m['name'] ?? '', 30), 'l' => $l, 'r' => $r, 'tile' => $tile];
             }
             foreach ((array)($p['cats'] ?? []) as $c) {
                 if (is_array($c) && preg_match('/^[a-z]{1,20}$/', (string)($c['id'] ?? ''))) $all['cats'][$c['id']] = ['id' => $c['id'], 'name' => str_opt($c['name'] ?? '', 20), 'icon' => preg_replace('/[^a-z0-9\-]/', '', (string)($c['icon'] ?? 'package'))];

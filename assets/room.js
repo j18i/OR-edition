@@ -163,17 +163,51 @@
     if (!PIMG[k]) PIMG[k] = new Promise(function (ok) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = function () { ok(null); }; im.src = k; });
     return PIMG[k];
   }
+  /** 시트 조각 "#번호@칸" → 그림 안의 자리 (칸은 정사각, 왼→오·위→아래) */
+  function cell(s, im) {
+    var m = /#(\d+)@(\d+)$/.exec(s);
+    if (!m) return { sx: 0, sy: 0, sw: im.width, sh: im.height };
+    var c = +m[2], cols = Math.max(1, Math.floor(im.width / c)), i = +m[1];
+    return { sx: (i % cols) * c, sy: Math.floor(i / cols) * c, sw: c, sh: Math.min(c, im.height) };
+  }
+  /** 색 바꾸기: 바꿀 영역(주된 색상 ±30°)의 색상을 tint 로, 채도·명도는 비율로. 결과는 그림별·색별로 기억 */
+  function recolor(fr, ti, tintHex) {
+    if (!ti || !tintHex) return fr.d;
+    fr._c = fr._c || {};
+    if (fr._c[tintHex]) return fr._c[tintHex];
+    var tq = hsv.apply(null, hex(tintHex)), d = fr.d, o = new Uint8ClampedArray(d);
+    for (var i = 0; i < d.length; i += 4) {
+      if (!d[i + 3]) continue;
+      var q = hsv(d[i], d[i + 1], d[i + 2]);
+      if (q[1] > .18 && Math.abs(((q[0] - ti.hue + 540) % 360) - 180) < 30) {
+        var c = rgbOf(tq[0], Math.min(1, tq[1] * q[1] / Math.max(.05, ti.s)), Math.min(1, q[2] * tq[2] / Math.max(.05, ti.v)));
+        o[i] = c[0]; o[i + 1] = c[1]; o[i + 2] = c[2];
+      }
+    }
+    return (fr._c[tintHex] = o);
+  }
+  /** '사이트 색 따라감': 주된 색과 밝기가 가장 가까운 사이트 색으로 */
+  function tokenTint(ti, tk, keys) {
+    if (!ti || !tk) return null;
+    var best = null, bd = 9;
+    keys.forEach(function (k) {
+      var v = tk[k]; if (!v) return;
+      var q = hsv.apply(null, hex(v)), dd = Math.abs(q[2] - ti.v) + Math.abs(q[1] - ti.s) * .3;
+      if (dd < bd) { bd = dd; best = v.slice(0, 7); }
+    });
+    return best;
+  }
   /** 겹 목록을 한 장으로 합침 → {w, h, d(RGBA)} */
   function compose(look, imgs) {
     var w = 0, h = 0, parts = look.map(function (s) {
       var im = imgs[srcOf(s)]; if (!im) return null;
-      var m = /#(\d+)@(\d+)$/.exec(s), sx = m ? +m[1] * +m[2] : 0, sw = m ? +m[2] : im.width;
-      w = Math.max(w, sw); h = Math.max(h, im.height);
-      return { im: im, sx: sx, sw: sw };
+      var r = cell(s, im);
+      w = Math.max(w, r.sw); h = Math.max(h, r.sh);
+      return { im: im, r: r };
     }).filter(Boolean);
     var c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h);
     var g = c.getContext('2d');
-    parts.forEach(function (p) { g.drawImage(p.im, p.sx, 0, p.sw, p.im.height, 0, 0, p.sw, p.im.height); });
+    parts.forEach(function (p) { g.drawImage(p.im, p.r.sx, p.r.sy, p.r.sw, p.r.sh, 0, 0, p.r.sw, p.r.sh); });
     return { w: c.width, h: c.height, d: g.getImageData(0, 0, c.width, c.height).data };
   }
   function hsv(r, g, b) {
@@ -232,19 +266,28 @@
           if (!im) return null;
           var c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
           var g = c.getContext('2d'); g.drawImage(im, 0, 0);
-          return { w: im.width, h: im.height, d: g.getImageData(0, 0, im.width, im.height).data };
+          var fr = { w: im.width, h: im.height, d: g.getImageData(0, 0, im.width, im.height).data };
+          fr.ti = tintInfo(fr);
+          return fr;
         });
         e._st = 2; cb && cb();
       });
     }
     return false;
   }
-  function px(img, x, y) {
+  function px(img, x, y, d) {
     if (!img) return null;
     x = Math.max(0, Math.min(img.w - 1, x | 0)); y = Math.max(0, Math.min(img.h - 1, y | 0));
-    var o = (y * img.w + x) * 4;
-    return img.d[o + 3] > 40 ? [img.d[o], img.d[o + 1], img.d[o + 2]] : null;
+    var o = (y * img.w + x) * 4; d = d || img.d;
+    return d[o + 3] > 40 ? [d[o], d[o + 1], d[o + 2]] : null;
   }
+  /** 바닥·벽 타일 그림 안의 자리 (32 / 64 타일). 단위 좌표 → 픽셀
+     바닥: 윗면 마름모 꼭짓점(cx, top), 한 단위 = 가로 2·세로 1 (64 는 ×2)
+     벽: 방 쪽 면의 시작 열(l: 오른쪽 끝 / r: 왼쪽 끝)과 윗줄, 높이 10 단위마다 반복 */
+  var TILE = {
+    32: { cx: 16, top: 4, s: 1, side2: [8, 22], side3: [24, 22], lx: 27, rx: 4, wy: 4, capL: [6, 14], capR: [25, 14], mid: [16, 12], wmidL: [20, 16], wmidR: [12, 16] },
+    64: { cx: 32, top: 16, s: 2, side2: [16, 44], side3: [48, 44], lx: 47, rx: 16, wy: 8, capL: [10, 30], capR: [53, 30], mid: [32, 32], wmidL: [36, 34], wmidR: [26, 34] }
+  };
   function m8(a) { return ((a % T) + T) % T; }
 
   /* ---------- 모델 ---------- */
@@ -256,7 +299,8 @@
     if (/^p:/.test(id)) {
       var e = PACK.items[id];
       if (!e) return null;
-      if (!e._model) e._model = { name: e.name, cat: e.cat, kind: e.kind, size: [e.w, e.d], wall: e.wall ? Math.max(1, e.w) * T : 0, tint: 'auto', pack: e, img: { pack: e, h: 16 } };
+      var v0 = e.vars[0] || {};
+      if (!e._model) e._model = { name: e.name, cat: e.cat, kind: e.kind, size: [e.w, e.d], wall: e.wall ? (v0.span || Math.max(1, e.w) * T) : 0, tint: 'auto', pack: e, img: { pack: e, h: v0.hh || 16 } };
       return e._model;
     }
     return (window.ROOM_MODELS || {})[id] || null;
@@ -502,11 +546,12 @@
               // 팩 바닥: 32px 타일의 윗면 마름모(꼭짓점 16,4)를 칸마다 그대로 이어 붙임, 옆면은 타일 두께 색
               var pm = isPackCode(t.m) ? PACK.mats[R.mats[t.m.charCodeAt(0) - 65]] : null;
               if (pm && loadMat(pm, function () { self.render(); }) && pm._img[0]) {
-                var im = pm._img[0];
-                c = dark(px(im, 16, 12) || pal.f_n);
+                var im = pm._img[0], G = TILE[pm.tile] || TILE[32];
+                var dd = R.palette === 'token' ? recolor(im, im.ti, tokenTint(im.ti, tk, ['base', 'base-sub', 'text-sub'])) : im.d;
+                c = dark(px(im, G.mid[0], G.mid[1], dd) || pal.f_n);
                 ids.grp = 810000 + L * 100 + H + t.m.charCodeAt(0) * 1000;
                 mat = { mat: 'pk', sample: function (face, u, v) {
-                  var col = face === 1 ? px(im, 16 + 2 * (m8(u) - m8(v)), 4 + m8(u) + m8(v)) : px(im, face === 2 ? 8 : 24, 22);
+                  var col = face === 1 ? px(im, G.cx + 2 * G.s * (m8(u) - m8(v)), G.top + G.s * (m8(u) + m8(v)), dd) : px(im, (face === 2 ? G.side2 : G.side3)[0], G.side2[1], dd);
                   return col ? dark(col) : null;
                 } };
               }
@@ -549,14 +594,18 @@
             // 팩 벽지: Wall_L/R 32px 타일의 면(한 칸 폭 16px, 높이 20px = 10 단위)을 위에서부터 반복
             var pw = isPackCode(wl.m) ? PACK.walls[R.wmats[wl.m.charCodeAt(0) - 65]] : null;
             if (pw && loadMat(pw, function () { self.render(); })) {
-              var im = pw._img[wl.s === 'l' ? 0 : 1], top = gz + hh;
+              var im = pw._img[wl.s === 'l' ? 0 : 1], top = gz + hh, G = TILE[pw.tile] || TILE[32];
               if (im) {
-                c = dark(px(im, wl.s === 'l' ? 20 : 12, 16) || pal.wa);
+                var wd = R.palette === 'token' ? recolor(im, im.ti, tokenTint(im.ti, tk, ['base', 'base-sub'])) : im.d;
+                var md = wl.s === 'l' ? G.wmidL : G.wmidR;
+                c = dark(px(im, md[0], md[1], wd) || pal.wa);
                 wm = { mat: 'pk', sample: function (face, u, v) {
                   var a = m8(u), tt = (((top - v) % 10) + 10) % 10, col;
-                  if (wl.s === 'l' && face === 3) col = px(im, 27 - 2 * a, 4 + a + tt * 2);
-                  else if (wl.s === 'r' && face === 2) col = px(im, 4 + 2 * a, 4 + a + tt * 2);
-                  else col = px(im, wl.s === 'l' ? 6 : 25, 14);
+                  // 면의 열은 [시작, 시작 ± 한 칸 폭 - 1] 안에서만 (칸 끝에서 타일 두께 쪽 픽셀을 집지 않게)
+                  var span = 2 * G.s * T - 1, off = Math.min(span, Math.floor(2 * G.s * a));
+                  if (wl.s === 'l' && face === 3) col = px(im, G.lx - off, G.wy + G.s * a + tt * 2 * G.s, wd);
+                  else if (wl.s === 'r' && face === 2) col = px(im, G.rx + off, G.wy + G.s * a + tt * 2 * G.s, wd);
+                  else col = px(im, (wl.s === 'l' ? G.capL : G.capR)[0], G.capL[1], wd);
                   return col ? dark(col) : null;
                 } };
               }
@@ -630,7 +679,7 @@
   Room.prototype.blitPack = function (it, m, fp, id, dy, pid, idx, dark) {
     var e = m.pack, self = this;
     if (e._st !== 2) {
-      loadPack(e, function () { var v0 = e._vars[0]; if (v0 && e._model) e._model.img.h = Math.max(6, Math.round(v0.ay / 2)); self.render(); });
+      loadPack(e, function () { self.render(); });
       return;
     }
     var vv = e._vars[(it.v || 0) % e._vars.length];
@@ -640,31 +689,32 @@
     if (!hov && this._hv === idx) this._hv = -1;
     var list = hov ? vv.h : vv.f, n = hov ? this.t - this.hoverT : this.t;
     var fr = vv.once && hov ? list[Math.min(n, list.length - 1)] : list[n % list.length] || list[0]; // 문이 열리는 동작은 끝에서 멈춤
-    var s = Math.max(1, Math.round(this.k * 32 / (e.base || 32)));
+    // 배율: 팩 원본(64 기준) → 이 방의 칸. 원본 칸 64 방이면 1배, 32 방이면 0.5배(한 칸 건너 읽기)
+    var s = this.k * 32 / (e.base || 32);
     var p = m.wall ? (it.wall === 'l' ? this.P(fp.x, fp.y + fp.d / 2, fp.z) : this.P(fp.x + fp.w / 2, fp.y, fp.z)) : this.P(fp.x + fp.w, fp.y + fp.d, fp.z);
     var mirror = m.wall ? it.wall !== vv.side : !!it.flip;
     var x0 = Math.round(p[0]), y0 = Math.round(p[1] + (dy || 0) * this.k);
-    var tq = it.tint && vv.tint ? hsv.apply(null, hex(it.tint)) : null, ti = vv.tint;
-    var W = this.W, H = this.H, d = fr.d;
-    for (var y = 0; y < fr.h; y++) for (var x = 0; x < fr.w; x++) {
-      var o = (y * fr.w + x) * 4;
-      if (d[o + 3] < 128) continue;
+    var tint = it.tint || (this.room.palette === 'token' && this.opt.tokens ? tokenTint(vv.tint, this.opt.tokens(), ['point', 'point-sub', 'text-sub', 'base-sub', 'text']) : null);
+    var d = recolor(fr, vv.tint, tint), W = this.W, H = this.H;
+    var ox = Math.round(vv.ax * s), oy = Math.round(vv.ay * s), dw = Math.ceil(fr.w * s), dh = Math.ceil(fr.h * s);
+    for (var yy = 0; yy < dh; yy++) for (var xx = 0; xx < dw; xx++) {
+      var sx = Math.min(fr.w - 1, Math.floor(xx / s)), sy = Math.min(fr.h - 1, Math.floor(yy / s));
+      var o = (sy * fr.w + sx) * 4, a = d[o + 3];
+      if (!a) continue;
+      var X = mirror ? x0 + ox - 1 - xx : x0 + xx - ox, Y = y0 + yy - oy;
+      if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
       var c = [d[o], d[o + 1], d[o + 2]];
-      if (tq) {
-        var q = hsv(c[0], c[1], c[2]);
-        if (q[1] > .18 && Math.abs(((q[0] - ti.hue + 540) % 360) - 180) < 30) {
-          c = rgbOf(tq[0], Math.min(1, tq[1] * q[1] / Math.max(.05, ti.s)), Math.min(1, q[2] * tq[2] / Math.max(.05, ti.v)));
-        }
-      }
       if (dark) c = dark(c);
-      var X = x0 + (mirror ? vv.ax - 1 - x : x - vv.ax) * s, Y = y0 + (y - vv.ay) * s;
-      var col = (255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0];
-      for (var j = 0; j < s; j++) for (var i2 = 0; i2 < s; i2++) {
-        var XX = X + i2, YY = Y + j;
-        if (XX < 0 || YY < 0 || XX >= W || YY >= H) continue;
-        var k2 = YY * W + XX;
-        this.px[k2] = col; this.id[k2] = id; this.pid[k2] = pid; this.grp[k2] = pid; this.face[k2] = 9;
+      var k2 = Y * W + X;
+      if (a < 250) {
+        // 반투명(그림자 등): 아래 색과 섞고, 누르기·외곽선에는 끼지 않음
+        var b = this.px[k2], ba = b >>> 24, t2 = a / 255;
+        if (ba) c = [(b & 255) + (c[0] - (b & 255)) * t2 | 0, (b >> 8 & 255) + (c[1] - (b >> 8 & 255)) * t2 | 0, (b >> 16 & 255) + (c[2] - (b >> 16 & 255)) * t2 | 0];
+        this.px[k2] = ((ba ? 255 : a) << 24 >>> 0) | (c[2] << 16) | (c[1] << 8) | c[0];
+        continue;
       }
+      this.px[k2] = (255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0];
+      this.id[k2] = id; this.pid[k2] = pid; this.grp[k2] = pid; this.face[k2] = 9;
     }
   };
 
