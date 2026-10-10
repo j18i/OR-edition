@@ -558,6 +558,8 @@
     var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, i;
     for (i = 0; i < pts.length; i++) { x0 = Math.min(x0, pts[i][0]); x1 = Math.max(x1, pts[i][0]); y0 = Math.min(y0, pts[i][1]); y1 = Math.max(y1, pts[i][1]); }
     x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(this.W - 1, Math.ceil(x1)); y1 = Math.min(this.H - 1, Math.ceil(y1));
+    var CL = this.C;
+    if (CL) { x0 = Math.max(x0, CL.x0); y0 = Math.max(y0, CL.y0); x1 = Math.min(x1, CL.x1); y1 = Math.min(y1, CL.y1); if (x1 < x0 || y1 < y0) return; }
     var n = pts.length, k = this.k;
     for (var y = y0; y <= y1; y++) {
       for (var x = x0; x <= x1; x++) {
@@ -604,8 +606,13 @@
     this.poly([P(x, y, z + h), P(x + w, y, z + h), P(x + w, y + d, z + h), P(x, y + d, z + h)].map(sh), rgb, ids, 1, tx({ z: z + h, alongY: d > w }));
   };
 
-  Room.prototype.render = function () {
+  /** 그리기. clip = [x0, y0, x1, y1] 이면 그 사각형 안만 다시 그림 (움직이는 가구 둘레만 — 나머지 픽셀은 그대로) */
+  Room.prototype.render = function (clip) {
     var R = this.room, self = this, MU = musicApi();
+    var C = clip ? { x0: Math.max(0, clip[0] | 0), y0: Math.max(0, clip[1] | 0), x1: Math.min(this.W - 1, clip[2] | 0), y1: Math.min(this.H - 1, clip[3] | 0) } : null;
+    if (C && (C.x1 < C.x0 || C.y1 < C.y0)) return;
+    this.C = C;
+    this._an = {};   // 이번에 그리면서 찾은 '움직이는 가구' (프레임 애니메이션·음악·김·zzz·밤의 반짝임)
     this.musicOn = !!(MU && MU.playing && !this.opt.edit);
     WATER.now = performance.now() / 1000;
     this.ripples = (this.ripples || []).filter(function (r) { return WATER.now - r.t < r.life; });
@@ -614,7 +621,13 @@
     var pal = palette(R.palette, tk), night = this.isNight();
     // 밤: 그릴 때는 낮 색 그대로 → 마지막에 어둠을 씌우고 조명 둘레만 걷어 냄 (nightPass)
     var dark = function (c) { return c; };
-    this.px.fill(0); this.id.fill(0); this.pid.fill(0); this.grp.fill(0); this.face.fill(0); this.tid.fill(0); this.wid.fill(0); this.uset.fill(0); this.wF.fill(0);
+    if (C) {
+      for (var cy = C.y0; cy <= C.y1; cy++) {
+        var a0 = cy * this.W + C.x0, a1 = cy * this.W + C.x1 + 1;
+        this.px.fill(0, a0, a1); this.id.fill(0, a0, a1); this.pid.fill(0, a0, a1); this.grp.fill(0, a0, a1); this.face.fill(0, a0, a1);
+        this.tid.fill(0, a0, a1); this.wid.fill(0, a0, a1); this.uset.fill(0, a0, a1); this.wF.fill(0, a0, a1);
+      }
+    } else { this.px.fill(0); this.id.fill(0); this.pid.fill(0); this.grp.fill(0); this.face.fill(0); this.tid.fill(0); this.wid.fill(0); this.uset.fill(0); this.wF.fill(0); }
     var pidN = 1, WHt = R.wh || 32, maxL = Math.min(R.floors, this.showTo + 1);
     var queue = []; // [칸 합(앞뒤), 층, 순서, 그리기]
 
@@ -783,7 +796,7 @@
       return function () {
         var it = fp.it, m = fp.m, id = fp.i + 1, dy = -(self.lift[fp.i] || 0);
         // 음악 재생 중: 연결된 가구가 박자에 맞춰 '둠 둠' 통통 튐
-        if (self.musicOn && fp.i >= 0 && isMusic(it, m)) dy -= self.t % 2 ? 0 : 1;
+        if (self.musicOn && fp.i >= 0 && isMusic(it, m)) { dy -= self.t % 2 ? 0 : 1; self._an[fp.i] = self._an[fp.i] || 1; }
         if (fp.i === -2) id = -1;
         // 조명은 밤에도 어두워지지 않음 (불이 켜진 채로)
         if (m.pack) { self.blitPack(it, m, fp, id, dy, pidN++, fp.i, m.pack.glow ? null : dark); return; }
@@ -792,6 +805,7 @@
         depthSort(itemBoxes(it, m, R)).forEach(function (b) {
           var key = b.mat === m.tint && it.tint ? null : b.mat;
           var c = key ? (pal[key] || pal.point) : hex(it.tint);
+          if ((fxHas(b.fx, 'blink') || fxHas(b.fx, 'sway')) && fp.i >= 0) self._an[fp.i] = self._an[fp.i] || 1;
           if (fxHas(b.fx, 'blink') && Math.floor(self.t / 4) % 3 === 2) c = mix(c, [255, 255, 255], .35);
           var bb = b;
           if (fxHas(b.fx, 'sway')) { var s = Math.round(Math.sin(self.t / 3 + b.z) * .6); bb = { x: b.x + (it.flip ? 0 : s), y: b.y + (it.flip ? s : 0), z: b.z, w: b.w, d: b.d, h: b.h }; }
@@ -818,12 +832,55 @@
     if (this.opt.silhouette) this.silhouette(pal);
     this.effects(list, pal, night);
     this.waterIndex();
-    this.ctx.putImageData(this.img, 0, 0);
+    if (C) this.ctx.putImageData(this.img, 0, 0, C.x0, C.y0, C.x1 - C.x0 + 1, C.y1 - C.y0 + 1);
+    else { this.ctx.putImageData(this.img, 0, 0); this.animRects(list); this._full = Date.now(); }
+    this.C = null;
     this._pal = pal; this._night = night;
     this.drawSplash(pal, night);
   };
+  /** 전체를 그린 뒤: 움직이는 가구마다 차지한 사각형(+ 음표·김이 오르는 위쪽 여유)을 구해 둠 → 평소엔 그 사각형만 다시 그림 */
+  Room.prototype.animRects = function (list) {
+    var an = this._an, ids = Object.keys(an).map(Number), k = this.k;
+    this.rects = [];
+    if (!ids.length) return;
+    var W = this.W, id = this.id, n = id.length, box = {};
+    ids.forEach(function (i) { box[i + 1] = [1e9, 1e9, -1, -1]; });
+    for (var p = 0; p < n; p++) {
+      var b = box[id[p]];
+      if (!b) continue;
+      var x = p % W, y = (p / W) | 0;
+      if (x < b[0]) b[0] = x; if (x > b[2]) b[2] = x; if (y < b[1]) b[1] = y; if (y > b[3]) b[3] = y;
+    }
+    var rs = [];
+    ids.forEach(function (i) {
+      var b = box[i + 1], wide = an[i] === 2 ? 32 * k : 8 * k;   // 2 = 밤의 불빛 반짝임 (둘레가 넓음)
+      if (b[2] < 0) return;
+      rs.push([b[0] - wide, b[1] - Math.max(wide, 34 * k), b[2] + wide, b[3] + Math.max(4 * k, an[i] === 2 ? wide : 0)]);
+    });
+    // 겹치는 사각형은 하나로
+    for (var merged = true; merged;) {
+      merged = false;
+      for (var a = 0; a < rs.length && !merged; a++) for (var c = a + 1; c < rs.length; c++) {
+        var A = rs[a], B = rs[c];
+        if (A[0] <= B[2] && B[0] <= A[2] && A[1] <= B[3] && B[1] <= A[3]) { rs[a] = [Math.min(A[0], B[0]), Math.min(A[1], B[1]), Math.max(A[2], B[2]), Math.max(A[3], B[3])]; rs.splice(c, 1); merged = true; break; }
+      }
+    }
+    this.rects = rs;
+  };
   /** 다 그린 뒤: 아직 물로 보이는 픽셀(가구·외곽선에 덮이지 않은 바닥 윗면)과 그 최종 색을 기억 */
   Room.prototype.waterIndex = function () {
+    var C = this.C;
+    // 일부만 다시 그렸으면: 그 안의 물 픽셀 색만 새로 기억 (밖의 픽셀은 물결로 이미 바뀐 색이라 기준으로 쓰면 안 됨)
+    if (C && this.wList) {
+      var Lw = this.wList, Cw = this.wC, W0 = this.W;
+      for (var j = 0; j < Lw.length; j++) {
+        var kk = Lw[j], xx = kk % W0, yy = (kk / W0) | 0;
+        if (xx < C.x0 || xx > C.x1 || yy < C.y0 || yy > C.y1) continue;
+        Cw[j] = this.wF[kk] && this.face[kk] === 1 && this.id[kk] === 0 ? this.px[kk] : 0;   // 0 = 지금은 가려짐
+      }
+      return;
+    }
+    if (C) return;
     var n = this.W * this.H, wF = this.wF, face = this.face, id = this.id, list = [], x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1, W = this.W;
     for (var k = 0; k < n; k++) if (wF[k] && face[k] === 1 && id[k] === 0) {
       list.push(k);
@@ -845,7 +902,9 @@
     WATER.rip = this.ripples;
     var L = this.wList, C = this.wC, px = this.px, wU = this.wU, wV = this.wV, wS = this.wS;
     for (var i = 0; i < L.length; i++) {
-      var k = L[i], f = water(wU[k], wV[k]) / (wS[k] || 1), o = C[i];
+      var k = L[i], o = C[i];
+      if (!o) continue;
+      var f = water(wU[k], wV[k]) / (wS[k] || 1);
       if (f === 1) { px[k] = o; continue; }
       var r = Math.min(255, (o & 255) * f) | 0, g = Math.min(255, (o >> 8 & 255) * f) | 0, b = Math.min(255, (o >> 16 & 255) * f) | 0;
       px[k] = (255 << 24) | (b << 16) | (g << 8) | r;
@@ -913,6 +972,7 @@
     if (hov && this._hv !== idx) { this._hv = idx; this.hoverT = this.t; }   // 마우스를 올린 순간부터 재생
     if (!hov && this._hv === idx) this._hv = -1;
     var list = hov ? vv.h : vv.f, n = hov ? this.t - this.hoverT : this.t;
+    if (idx >= 0 && list.length > 1) this._an[idx] = this._an[idx] || 1;
     var fr = vv.once && hov ? list[Math.min(n, list.length - 1)] : list[n % list.length] || list[0]; // 문이 열리는 동작은 끝에서 멈춤
     // 배율: 팩 원본(64 기준) → 이 방의 칸. 원본 칸 64 방이면 1배, 32 방이면 0.5배(한 칸 건너 읽기)
     var s = this.k * 32 / (e.base || 32);
@@ -920,7 +980,7 @@
     var mirror = m.wall ? it.wall !== vv.side : !!it.flip;
     var x0 = Math.round(p[0]), y0 = Math.round(p[1] + (dy || 0) * this.k);
     var tint = it.tint || (this.room.palette === 'token' && this.opt.tokens ? tokenTint(vv.tint, this.opt.tokens(), ['point', 'point-sub', 'text-sub', 'base-sub', 'text']) : null);
-    var d = recolor(fr, vv.tint, tint), W = this.W, H = this.H;
+    var d = recolor(fr, vv.tint, tint), W = this.W, H = this.H, CB = this.C;
     var ox = Math.round(vv.ax * s), oy = Math.round(vv.ay * s), dw = Math.ceil(fr.w * s), dh = Math.ceil(fr.h * s);
     // 그림이 실제로 그려진 위쪽 끝 (음표 등 효과를 가구 머리 위에서 시작하려고)
     fp._px = mirror ? x0 + ox - dw / 2 : x0 - ox + dw / 2; fp._py = y0 - oy + Math.round((vv.top || 0) * s);
@@ -942,6 +1002,7 @@
       if (!a && !(shut && shut[o + 3] >= 200)) continue;
       var X = mirror ? x0 + ox - 1 - xx : x0 + xx - ox, Y = y0 + yy - oy;
       if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
+      if (CB && (X < CB.x0 || X > CB.x1 || Y < CB.y0 || Y > CB.y1)) continue;
       if (!a) {
         var kh = Y * W + X;
         if (this.wid[kh] && this.uset[kh]) {
@@ -987,6 +1048,7 @@
         if (im.d[o + 3] < 128) continue;
         var X = x0 + x, Y = y0 + y;
         if (X < 0 || Y < 0 || X >= self.W || Y >= self.H) continue;
+        if (self.C && (X < self.C.x0 || X > self.C.x1 || Y < self.C.y0 || Y > self.C.y1)) continue;
         var r = im.d[o], g = im.d[o + 1], b = im.d[o + 2];
         if (colorize) { var l = (r * .3 + g * .59 + b * .11) / 255; r = tint[0] * l; g = tint[1] * l; b = tint[2] * l; }
         var k = Y * self.W + X;
@@ -1013,8 +1075,9 @@
 
   /** 가구 위쪽 모서리 픽셀 깎기 (둥글게). 깎은 자리는 바로 위 픽셀로 채움 */
   Room.prototype.round = function () {
-    var W = this.W, H = this.H, id = this.id, pid = this.pid, px = this.px, face = this.face, cut = [];
-    for (var y = 1; y < H - 1; y++) for (var x = 1; x < W - 1; x++) {
+    var W = this.W, H = this.H, id = this.id, pid = this.pid, px = this.px, face = this.face, cut = [], C = this.C;
+    var ya = C ? Math.max(1, C.y0) : 1, yb = C ? Math.min(H - 2, C.y1) : H - 2, xa = C ? Math.max(1, C.x0) : 1, xb = C ? Math.min(W - 2, C.x1) : W - 2;
+    for (var y = ya; y <= yb; y++) for (var x = xa; x <= xb; x++) {
       var k = y * W + x, v = id[k];
       if (v <= 0 || face[k] === 9) continue;
       var up = id[k - W] !== v, lf = id[k - 1] !== v, rt = id[k + 1] !== v;
@@ -1033,8 +1096,9 @@
      - 선택·hover → 포인트 색 */
   Room.prototype.outline = function (pal) {
     var W = this.W, H = this.H, id = this.id, pid = this.pid, grp = this.grp, face = this.face, px = this.px;
-    var hl = this.sel + 1, hv = this.hover + 1, pt = pal.point, ol = pal.outline, marks = [];
-    for (var y = 1; y < H - 1; y++) for (var x = 1; x < W - 1; x++) {
+    var hl = this.sel + 1, hv = this.hover + 1, pt = pal.point, ol = pal.outline, marks = [], C = this.C;
+    var ya = C ? Math.max(1, C.y0) : 1, yb = C ? Math.min(H - 2, C.y1) : H - 2, xa = C ? Math.max(1, C.x0) : 1, xb = C ? Math.min(W - 2, C.x1) : W - 2;
+    for (var y = ya; y <= yb; y++) for (var x = xa; x <= xb; x++) {
       var k = y * W + x, p = pid[k];
       if (!p) continue;
       var v = id[k], g = grp[k], kind = 0;
@@ -1070,8 +1134,8 @@
       var c = self.P(fp.x + fp.w / 2, fp.y + fp.d / 2, fp.z + fp.h * (m.wall ? 0.7 : 0.75));
       lights.push([c[0], c[1] - (self.lift[fp.i] || 0) * k]);
     });
-    var R0 = 40 * k, R2 = R0 * R0, warm = [255, 196, 120], shade = [36, 44, 88];
-    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+    var R0 = 40 * k, R2 = R0 * R0, warm = [255, 196, 120], shade = [36, 44, 88], C = this.C;
+    for (var y = C ? C.y0 : 0; y < (C ? C.y1 + 1 : H); y++) for (var x = C ? C.x0 : 0; x < (C ? C.x1 + 1 : W); x++) {
       var i = y * W + x, o = px[i];
       if (!(o >>> 24)) continue;
       var L = 0;
@@ -1093,8 +1157,8 @@
   /** 방 전체 둘레 외곽선 (미니 디오라마처럼): 빈 곳 중 그림에 맞닿은 픽셀을 진한 선 색으로, 두께는 원본 칸 배율만큼 */
   Room.prototype.silhouette = function (pal) {
     var W = this.W, H = this.H, px = this.px, k = this.k, ol = mix(mul(pal.outline, .7), [20, 18, 24], .4);
-    var col = (255 << 24) | (ol[2] << 16) | (ol[1] << 8) | ol[0], mark = [];
-    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+    var col = (255 << 24) | (ol[2] << 16) | (ol[1] << 8) | ol[0], mark = [], C = this.C;
+    for (var y = C ? C.y0 : 0; y < (C ? C.y1 + 1 : H); y++) for (var x = C ? C.x0 : 0; x < (C ? C.x1 + 1 : W); x++) {
       var i = y * W + x;
       if (px[i] >>> 24) continue;
       var hit = false;
@@ -1129,6 +1193,7 @@
       if (!m || m.img || fp.i < 0) return;
       var dy = -(self.lift[fp.i] || 0) * k;
       var top = self.P(fp.x + fp.w / 2, fp.y + fp.d / 2, fp.z + fp.h);
+      if (m.fx === 'steam' || (m.fx === 'zzz' && night)) self._an[fp.i] = self._an[fp.i] || 1;
       if (m.fx === 'steam') {
         var sp = m.steam || [3, 3, 9], mug = self.P(fp.x + (fp.it.flip ? sp[1] : sp[0]), fp.y + (fp.it.flip ? sp[0] : sp[1]), fp.z + sp[2]);
         for (var s = 0; s < 3; s++) {
@@ -1143,7 +1208,9 @@
         }
       }
       if (!night) return;
-      itemBoxes(fp.it, m, self.room).filter(function (x) { return fxHas(x.fx, 'glow'); }).forEach(function (b) {
+      var glows = itemBoxes(fp.it, m, self.room).filter(function (x) { return fxHas(x.fx, 'glow'); });
+      if (glows.length) self._an[fp.i] = 2;
+      glows.forEach(function (b) {
         var c = self.P(b.x + b.w / 2, b.y + b.d / 2, fp.z), r0 = 14 * k;
         for (var yy = -r0; yy <= r0; yy++) for (var xx = -r0 * 2; xx <= r0 * 2; xx++) {
           var r = Math.sqrt(xx * xx / 4 + yy * yy);
@@ -1156,6 +1223,7 @@
   Room.prototype.dot = function (x, y, rgb, a) {
     x = Math.round(x); y = Math.round(y);
     if (x < 0 || y < 0 || x >= this.W || y >= this.H || a <= 0) return;
+    if (this.C && (x < this.C.x0 || x > this.C.x1 || y < this.C.y0 || y > this.C.y1)) return;
     var k = y * this.W + x, o = this.px[k];
     var r0 = o & 255, g0 = o >> 8 & 255, b0 = o >> 16 & 255, a0 = o >>> 24;
     if (!a0) { r0 = rgb[0]; g0 = rgb[1]; b0 = rgb[2]; }
@@ -1217,7 +1285,13 @@
   Room.prototype.animate = function () {
     var self = this, motion = this.data.motion || 'smooth';
     if (motion === 'none' || this.timer) return;
-    this.timer = setInterval(function () { self.t++; self.render(); }, motion === 'retro' ? 260 : 170);
+    this.timer = setInterval(function () {
+      self.t++;
+      if (document.hidden) return;
+      // 평소에는 움직이는 가구 둘레만 다시 그림. 1분에 한 번은 전체 (밤·낮이 바뀌는 시각 등)
+      if (!self.rects || Date.now() - (self._full || 0) > 60000) { self.render(); return; }
+      self.rects.forEach(function (r) { self.render(r); });
+    }, motion === 'retro' ? 260 : 170);
     // 물: 사이사이에 물 픽셀만 다시 칠해 부드럽게 (가벼움)
     this.wtimer = setInterval(function () { if (!document.hidden && !self._wk) self.waterTick(); }, 60);
   };
