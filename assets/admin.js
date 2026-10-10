@@ -107,11 +107,13 @@
   document.querySelectorAll('.set').forEach(function (set) {
     var links = Array.prototype.slice.call(set.querySelectorAll('.set-toc a[href^="#"]'));
     var secs = links.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); }).filter(Boolean);
+    var toc = set.querySelector('.set-toc'), lockUntil = 0;
     function mark(id) {
       links.forEach(function (a) {
         var on = a.getAttribute('href') === '#' + id;
         a.classList.toggle('on', on);
-        if (on && a.scrollIntoView && window.innerWidth <= 720) a.scrollIntoView({ block: 'nearest', inline: 'center' });
+        // 좁은 화면(가로 칩): 목차 줄만 옆으로 밀어 고른 칩을 가운데로. scrollIntoView 는 페이지 스크롤까지 멈추게 해서 쓰지 않음
+        if (on && toc && toc.scrollWidth > toc.clientWidth) toc.scrollTo({ left: a.offsetLeft - toc.clientWidth / 2 + a.offsetWidth / 2, behavior: 'smooth' });
       });
     }
     if ('IntersectionObserver' in window) {
@@ -119,7 +121,7 @@
       var io = new IntersectionObserver(function (es) {
         es.forEach(function (x) { vis[x.target.id] = x.isIntersecting ? x.intersectionRatio : 0; });
         var best = secs.filter(function (s) { return vis[s.id] > 0; })[0];
-        if (best) mark(best.id);
+        if (best && Date.now() > lockUntil) mark(best.id);
       }, { rootMargin: '-90px 0px -55% 0px', threshold: [0, .01, .5, 1] });
       secs.forEach(function (s) { io.observe(s); });
     }
@@ -128,6 +130,7 @@
         var s = document.getElementById(a.getAttribute('href').slice(1));
         if (!s) return;
         e.preventDefault();
+        lockUntil = Date.now() + 900;   // 눌러서 이동하는 동안 지나가는 칸으로 목차가 흔들리지 않게
         s.scrollIntoView({ behavior: 'smooth', block: 'start' });
         history.replaceState(null, '', a.getAttribute('href'));
         s.classList.remove('flash-in'); void s.offsetWidth; s.classList.add('flash-in');

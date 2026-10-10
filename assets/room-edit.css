@@ -1,7 +1,7 @@
 /* 메인 화면 원룸 바로 편집 (assets/room-edit.js, 관리자에게만). 색은 토큰만, 시간은 --ani */
 .room-editing .room-cv{cursor:pointer}
 /* 위 줄: 가운데 기둥 안 */
-.re-top{position:absolute;z-index:6;top:var(--s4);left:max(var(--s4),calc(50% - var(--appw-c,100vw) / 2 + var(--s4)));right:max(var(--s4),calc(50% - var(--appw-c,100vw) / 2 + var(--s4)));
+.re-top{position:fixed;z-index:40;top:var(--s4);left:max(var(--s4),calc(50% - var(--appw-c,100vw) / 2 + var(--s4)));right:max(var(--s4),calc(50% - var(--appw-c,100vw) / 2 + var(--s4)));
   display:flex;flex-direction:column;gap:var(--s1);padding:var(--s2);background:var(--base-op);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   border:1px solid var(--text);border-radius:var(--r2);animation:ui-in var(--ani) var(--ease) both}
 .re-row{display:flex;align-items:center;gap:var(--s2);min-width:0}

@@ -155,10 +155,11 @@ dd{margin:0}
   font:600 var(--fs-m)/1 var(--f-sans);cursor:pointer;text-decoration:none;white-space:nowrap;user-select:none;position:relative;
   transition:background var(--ani-fast) var(--ease),color var(--ani-fast) var(--ease),border-color var(--ani-fast),
     transform var(--ani-fast) var(--ease),box-shadow var(--ani-fast) var(--ease)}
-.btn:hover,button:hover{--bd:var(--text);color:var(--fg);transform:translateY(var(--lift));box-shadow:var(--hover-shadow)}
+/* 마우스오버 모양은 관리자 > 디자인 > 애니메이션에서 (--bh-tf 움직임 · --bh-sh 그림자). 기본은 떠오름 */
+.btn:hover,button:hover{--bd:var(--text);color:var(--fg);transform:var(--bh-tf,translateY(var(--lift)));box-shadow:var(--bh-sh,var(--hover-shadow))}
 .btn:active,button:active{transform:translateY(1px) scale(var(--press));box-shadow:none;transition-duration:60ms}
 .btn.pt,button.pt{--bg:var(--point);--fg:var(--on-point);--bd:var(--point)}
-.btn.pt:hover,button.pt:hover{box-shadow:var(--hover-shadow),0 0 0 1px var(--point) inset}
+.btn.pt:hover,button.pt:hover{box-shadow:var(--bh-sh,var(--hover-shadow)),0 0 0 1px var(--point) inset}
 .btn.ghost,button.ghost{--bg:transparent;--bd:transparent}
 .btn.ghost:hover,button.ghost:hover{--bg:var(--text-op);box-shadow:none}
 .btn.danger,button.danger{--fg:#D7261E;--bd:color-mix(in srgb,#D7261E 40%,transparent)}

@@ -162,7 +162,7 @@
       var cr = cv.getBoundingClientRect(), sr = stage.getBoundingClientRect();
       var x = cr.left - sr.left + p[0] * cr.width / room.W, y = cr.top - sr.top + p[1] * cr.height / room.H;
       ibar.style.left = clamp(x, 80, sr.width - 80) + 'px';
-      ibar.style.top = clamp(y - 10, top.offsetHeight + 48, sr.height - 20) + 'px';
+      ibar.style.top = clamp(y - 10, top.getBoundingClientRect().bottom - sr.top + 44, sr.height - 20) + 'px';
     }
     // 확대·이동하면 따라감
     new MutationObserver(function () { if (on) bar(); }).observe(cv, { attributes: true, attributeFilter: ['style'] });

@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   if (window.ORSheet) return;
-  var box = null, frame = null, ttl = null, pushed = false, reloadOnClose = false;
+  var box = null, frame = null, ttl = null, pushed = false, reloadOnClose = false, dirty = false;
 
   function build() {
     box = document.createElement('div');
@@ -45,6 +45,7 @@
     box.querySelector('[data-sh=x]').focus();
   }
   function close(reload) {
+    reload = reload || dirty; dirty = false;
     if (!box || box.hidden) { if (reload) location.reload(); return; }
     box.hidden = true;
     document.documentElement.classList.remove('sheet-open');
@@ -53,11 +54,11 @@
     if (reload) location.reload();
   }
   window.addEventListener('popstate', function () {
-    if (pushed && box && !box.hidden) { pushed = false; box.hidden = true; document.documentElement.classList.remove('sheet-open'); frame.src = 'about:blank'; }
+    if (pushed && box && !box.hidden) { pushed = false; box.hidden = true; document.documentElement.classList.remove('sheet-open'); frame.src = 'about:blank'; if (dirty) { dirty = false; reloadOnClose = true; } }
     if (reloadOnClose) { reloadOnClose = false; location.reload(); }
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && box && !box.hidden) close(false); });
-  window.ORSheet = { open: open, close: close, title: function (t) { if (ttl) setTitle(t); } };
+  window.ORSheet = { open: open, close: close, changed: function () { dirty = true; }, title: function (t) { if (ttl) setTitle(t); } };
 
   // 홈 화면의 사이트 안 링크 → 창으로 (홈·로그아웃·새 창·내려받기·바깥 링크는 그대로)
   function internal(href) { try { var u = new URL(href, location.href); return u.origin === location.origin ? u : null; } catch (e) { return null; } }

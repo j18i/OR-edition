@@ -414,13 +414,16 @@ function design_css(array $d): string
         $blend[] = 'normal';
         $css .= 'body{background:' . implode(',', $layers) . ',var(--base-sub);background-blend-mode:' . implode(',', $blend) . "}\n";
     }
-    // 버튼 마우스오버 (애니메이션 설정). 떠오름은 ui.css 기본 그대로
-    $hov = '.btn:hover,button:hover';
-    if ($b['hover'] === 'fill') $css .= '.btn,button{background-image:linear-gradient(var(--point),var(--point));background-repeat:no-repeat;background-position:0 0;background-size:0 100%;'
+    // 버튼 마우스오버 (애니메이션 설정): 모든 버튼이 같은 변수를 씀. 떠오름은 ui.css 기본 그대로
+    if ($b['hover'] === 'scale') $css .= ':root{--bh-tf:scale(1.05);--bh-sh:none}' . "\n";
+    if ($b['hover'] === 'ring') $css .= ':root{--bh-tf:none;--bh-sh:0 0 0 3px color-mix(in srgb,var(--point) 30%,transparent)}.btn:hover,button:hover{--bd:var(--point)}' . "\n";
+    if ($b['hover'] === 'fill') $css .= ':root{--bh-tf:none;--bh-sh:none}'
+        // 채움: 왼쪽부터 색이 차오르고 글자색도 함께 바뀜 (보통 버튼 = 포인트 면 + 포인트 위 글자, 포인트 버튼 = 글자색 면 + 바탕색 글자)
+        . '.btn,button{background-image:linear-gradient(var(--bh-fill,var(--point)),var(--bh-fill,var(--point)));background-repeat:no-repeat;background-position:0 0;background-size:0 100%;'
         . 'transition:background-size var(--ani) var(--ease),color var(--ani-fast),border-color var(--ani-fast),transform var(--ani-fast) var(--ease)}'
-        . $hov . '{background-size:100% 100%;color:var(--on-point);--bd:var(--point);transform:none;box-shadow:none}' . "\n";
-    if ($b['hover'] === 'scale') $css .= $hov . '{transform:scale(1.05);box-shadow:none}' . "\n";
-    if ($b['hover'] === 'ring') $css .= $hov . '{transform:none;--bd:var(--point);box-shadow:0 0 0 3px color-mix(in srgb,var(--point) 28%,transparent)}' . "\n";
+        . '.btn.pt,button.pt{--bh-fill:var(--text);--bh-on:var(--base)}.btn.danger,button.danger{--bh-fill:#D7261E;--bh-on:#fff}'
+        . '.btn:hover,button:hover{background-size:100% 100%;--fg:var(--bh-on,var(--on-point));--bd:var(--bh-fill,var(--point));color:var(--bh-on,var(--on-point))}'
+        . '.btn:hover .ph,button:hover .ph{color:inherit}' . "\n";
     if ($b['scroll'] === 'thin') $css .= 'html{scrollbar-width:thin;scrollbar-color:var(--text-sub) transparent}' . "\n";
     if ($b['scroll'] === 'hidden') $css .= 'html{scrollbar-width:none}html::-webkit-scrollbar{display:none}' . "\n";
     if ($b['icon'] !== 'regular') {
