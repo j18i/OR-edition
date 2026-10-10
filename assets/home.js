@@ -1,19 +1,113 @@
-/* 그리드 메인 — 시계, 이미지 띠 효과 */
+/* 그리드 메인 — 시계(1초마다), 캘린더, 디데이, 슬라이더, 이미지 띠 효과 */
 (function () {
   'use strict';
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function pad(n) { return (n < 10 ? '0' : '') + n; }
+  var DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+
+  /* ---------- 시계: 눈금자 / 아날로그 / 디지털 ---------- */
   var clocks = document.querySelectorAll('.blk-clock');
   function tick() {
-    var d = new Date(), h = d.getHours(), m = d.getMinutes();
+    var d = new Date(), h = d.getHours(), m = d.getMinutes(), s = d.getSeconds();
     clocks.forEach(function (c) {
       var t = c.querySelector('.clk-t');
-      if (t) t.innerHTML = (h % 12 || 12) + ':' + pad(m) + '<small>' + (h < 12 ? 'AM' : 'PM') + '</small>';
+      var dig = c.querySelector('.clk-s');
+      if (t) t.innerHTML = (h % 12 || 12) + '<span class="clk-colon">:</span>' + pad(m) + (dig ? '<small>' + pad(s) + '</small>' : '') + '<small>' + (h < 12 ? 'AM' : 'PM') + '</small>';
+      var dd = c.querySelector('.clk-d');
+      if (dd) dd.textContent = DAYS[d.getDay()] + ' ' + pad(d.getMonth() + 1) + '.' + pad(d.getDate());
       // 눈금: 1칸 = 30분, 현재 시각이 가운데 바늘에 오도록
       var tr = c.querySelector('.clk-track');
       if (tr) tr.style.transform = 'translateX(' + (-((h * 60 + m) / 30) % 48 * 4 - 2) + 'px)';
+      // 아날로그: 바늘 각도. 초침은 한 칸씩 똑딱 (59 → 0 에서 거꾸로 돌지 않게 누적 각도)
+      var a = c.querySelector('.clk-a');
+      if (a) {
+        var turns = a._t || 0;
+        if (a._s != null && s < a._s) turns++;
+        a._t = turns; a._s = s;
+        a.style.setProperty('--h', ((h % 12) * 30 + m / 2) + 'deg');
+        a.style.setProperty('--m', (m * 6 + s / 10) + 'deg');
+        a.style.setProperty('--s', (turns * 360 + s * 6) + 'deg');
+      }
+      if (dig) dig.style.setProperty('--p', (s / 59).toFixed(3));
     });
   }
-  if (clocks.length) { tick(); setInterval(tick, 15000); }
+  if (clocks.length) {
+    tick();
+    // 다음 정각 초에 맞춰 1초마다
+    setTimeout(function () { tick(); setInterval(tick, 1000); }, 1000 - new Date().getMilliseconds());
+  }
+
+  /* ---------- 캘린더: 이번 달 + 일정 점, 앞뒤 달 넘기기 ---------- */
+  document.querySelectorAll('.blk-calendar').forEach(function (blk) {
+    var body = blk.querySelector('[data-events]'), g = blk.querySelector('.cal-g'), list = blk.querySelector('.cal-ev'), title = blk.querySelector('.cal-m');
+    var ev; try { ev = JSON.parse(body.dataset.events || '[]'); } catch (e) { ev = []; }
+    var now = new Date(), cur = new Date(now.getFullYear(), now.getMonth(), 1);
+    // "2026-10-12" = 그날 한 번, "10-12" = 매년
+    function on(y, mo, day) {
+      return ev.filter(function (e) {
+        var p = e.d.split('-').map(Number);
+        if (p.length === 2) p.unshift(y);
+        return p[0] === y && p[1] === mo + 1 && p[2] === day;
+      });
+    }
+    function draw() {
+      var y = cur.getFullYear(), mo = cur.getMonth(), first = new Date(y, mo, 1).getDay(), n = new Date(y, mo + 1, 0).getDate();
+      title.textContent = y + '. ' + pad(mo + 1);
+      g.innerHTML = '';
+      var items = [];
+      for (var i = 0; i < first; i++) g.appendChild(document.createElement('span'));
+      for (var day = 1; day <= n; day++) {
+        var c = document.createElement('span'), es = on(y, mo, day);
+        c.textContent = day;
+        if (y === now.getFullYear() && mo === now.getMonth() && day === now.getDate()) c.className = 'today';
+        if (es.length) {
+          c.classList.add('ev'); c.title = es.map(function (e) { return e.t; }).join(', ');
+          es.forEach(function (e) { items.push([day, e.t]); });
+        }
+        g.appendChild(c);
+      }
+      list.innerHTML = '';
+      items.slice(0, 4).forEach(function (it) {
+        var li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span');
+        b.textContent = pad(it[0]); s.textContent = it[1];
+        li.appendChild(b); li.appendChild(s); list.appendChild(li);
+      });
+    }
+    blk.querySelectorAll('[data-cal]').forEach(function (b) {
+      b.addEventListener('click', function () { cur = new Date(cur.getFullYear(), cur.getMonth() + (+b.dataset.cal), 1); draw(); });
+    });
+    draw();
+  });
+
+  /* ---------- 디데이: 방문자 날짜 기준으로 다시 셈 ---------- */
+  document.querySelectorAll('[data-dday]').forEach(function (b) {
+    var p = b.dataset.dday.split('-').map(Number), t = new Date(p[0], p[1] - 1, p[2]), n = new Date();
+    var diff = Math.round((t - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 864e5);
+    var el = b.querySelector('.dd-n');
+    el.textContent = diff === 0 ? 'D-DAY' : diff > 0 ? 'D-' + diff : 'D+' + (-diff);
+    el.classList.toggle('past', diff < 0);
+  });
+
+  /* ---------- 슬라이더: 자동으로 넘김, 누르거나 좌우 키로도 ---------- */
+  document.querySelectorAll('.sl').forEach(function (sl) {
+    var imgs = sl.querySelectorAll('img'), dots = sl.querySelector('.sl-dots'), i = 0, timer = 0;
+    if (imgs.length < 2) return;
+    imgs.forEach(function () { dots.appendChild(document.createElement('i')); });
+    function go(k) {
+      i = (k + imgs.length) % imgs.length;
+      imgs.forEach(function (im, j) { im.classList.toggle('on', j === i); });
+      Array.prototype.forEach.call(dots.children, function (d, j) { d.classList.toggle('on', j === i); });
+    }
+    function play() { clearInterval(timer); if (!reduce) timer = setInterval(function () { go(i + 1); }, (+sl.dataset.sec || 5) * 1000); }
+    sl.addEventListener('click', function () { go(i + 1); play(); });
+    sl.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight') { go(i + 1); play(); }
+      if (e.key === 'ArrowLeft') { go(i - 1); play(); }
+    });
+    sl.addEventListener('pointerenter', function () { clearInterval(timer); });
+    sl.addEventListener('pointerleave', play);
+    go(0); play();
+  });
 
   // 띠 효과: 그림 하나를 5조각으로
   document.querySelectorAll('.fx-strips[data-src]').forEach(function (s) {

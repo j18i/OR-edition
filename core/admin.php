@@ -336,6 +336,9 @@ function admin_ctx_design(): array
         $motions[] = ['key' => $k, 'name' => $name, 'desc' => $desc, 'style' => $style, 'checked' => $k === $d['theme']['motion']];
     }
 
+    $looks = [];
+    foreach (DESIGN_LOOKS as $k => [$name, $desc]) $looks[] = ['key' => $k, 'name' => $name, 'desc' => $desc, 'checked' => $k === $d['theme']['look']];
+
     $fam = [];
     foreach ($lib as $id => $f) $fam[$id] = $f['family'];
     $mv = [];
@@ -351,7 +354,7 @@ function admin_ctx_design(): array
         'order_opts' => choice_opts(['en-ja-ko' => '영문 → 일문 → 한글', 'en-ko-ja' => '영문 → 한글 → 일문'], $d['fonts']['order']),
         'roles' => $roles, 'font_all' => $all, 'library' => $library, 'library_count' => count($library),
         'font_cats' => choice_opts(FONT_CATS, 'etc'),
-        'themes' => $themes, 'menu' => $menu, 'main' => $main, 'motions' => $motions,
+        'themes' => $themes, 'menu' => $menu, 'main' => $main, 'motions' => $motions, 'looks' => $looks,
         'js_current' => json_encode($d), 'js_fonts' => json_encode($fam), 'js_motions' => json_encode($mv),
         'extra_head' => new Html($extra),
         'preset_max' => DESIGN_PRESET_MAX,
@@ -531,6 +534,7 @@ function admin_ctx_main(): array
         'js_boards' => json_encode($boards, JSON_UNESCAPED_UNICODE),
         'js_blocks' => json_encode($blocks, JSON_UNESCAPED_UNICODE),
         'js_room_opts' => json_encode($roomOpts, JSON_UNESCAPED_UNICODE),
+        'js_grid_themes' => json_encode(GRID_THEMES, JSON_UNESCAPED_UNICODE),
         'js_colors' => json_encode($d['colors']),
         'room_assets' => array_map(fn($a) => $a + ['del' => 'asset_del:' . substr($a['id'], 2)], $assets),
         'extra_head' => new Html($extra),
@@ -541,6 +545,13 @@ function admin_ctx_main(): array
 function admin_post_main(): string
 {
     $do = input('do', 'save');
+
+    // 미리보기: 저장하지 않고 지금 편집 중인 그리드로 메인 화면을 그려서 iframe 에 보냄
+    if ($do === 'preview') {
+        $GLOBALS['home_preview'] = grid_normalize(json_decode((string)($_POST['grid_json'] ?? ''), true));
+        page_home();
+        exit;
+    }
 
     if ($do === 'save') {
         $room = room_normalize(json_decode((string)($_POST['room_json'] ?? ''), true));
@@ -554,13 +565,20 @@ function admin_post_main(): string
     }
 
     if ($do === 'asset_upload') {
-        $name = admin_upload_image('asset', 'room', 512, 512, [IMAGETYPE_PNG => 'png', IMAGETYPE_GIF => 'gif', IMAGETYPE_WEBP => 'webp']);
+        $mask = input('asset_kind') === 'mask';
+        $name = admin_upload_image('asset', 'room', 512, $mask ? 1024 : 512, [IMAGETYPE_PNG => 'png', IMAGETYPE_GIF => 'gif', IMAGETYPE_WEBP => 'webp']);
+        if ($mask) {
+            // 색 입히기: 왼쪽 절반 = 선·명암, 오른쪽 절반 = 색 영역 → 가로가 짝수여야 함
+            $sz = @getimagesize(ROOT . '/assets/uploads/room/' . $name);
+            if (!$sz || $sz[0] % 2) { @unlink(ROOT . '/assets/uploads/room/' . $name); throw new FormError('색 입히기 그림은 가로가 세로 그림 두 칸(짝수 폭)이어야 합니다. 예) 32×32 가구 → 64×32 그림'); }
+        }
         $list = json_decode((string)setting('room_assets', '[]'), true);
         $list = is_array($list) ? $list : [];
         $list[] = [
             'file' => $name, 'name' => mb_substr(input('asset_name') ?: '내 가구', 0, 30),
             'w' => post_int('asset_w', 1, 4, 1), 'd' => post_int('asset_d', 1, 4, 1), 'wall' => isset($_POST['asset_wall']),
             'ox' => post_int('asset_ox', -64, 64, 0), 'oy' => post_int('asset_oy', -64, 64, 0),
+            'mask' => $mask, 'tint' => design_hex(input('asset_tint')) ?? '',
         ];
         setting_set('room_assets', json_encode($list, JSON_UNESCAPED_UNICODE));
         return '가구 그림을 올렸습니다.';

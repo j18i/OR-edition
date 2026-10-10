@@ -1,0 +1,90 @@
+/* 화면 효과 (관리자 > 디자인 > 테마 > 화면 효과). body.look-<키> 일 때만 적용.
+   색은 모두 8색 토큰에서 나옴 — 어떤 팔레트에도 어울리게. 스킨은 덮어써도 됨 */
+
+/* 입자(노이즈) 그림: 아주 작은 SVG 를 바둑판으로. 두 효과가 같이 씀 */
+.look-riso,.look-noise{
+  --grain:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27160%27 height=%27160%27%3E%3Cfilter id=%27g%27%3E%3CfeTurbulence type=%27fractalNoise%27 baseFrequency=%27.85%27 numOctaves=%273%27 stitchTiles=%27stitch%27/%3E%3CfeColorMatrix values=%270 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.2 -.35%27/%3E%3C/filter%3E%3Crect width=%27160%27 height=%27160%27 filter=%27url(%23g)%27/%3E%3C/svg%3E");
+}
+/* 뒤: 번진 색 덩어리 (천천히 흐름) · 앞: 입자. 둘 다 누를 수 없음 */
+.look-riso::before,.look-noise::before{content:"";position:fixed;inset:-20vmax;z-index:-1;pointer-events:none;
+  animation:lk-drift calc(var(--ani) * 120) ease-in-out infinite alternate}
+.look-riso::after,.look-noise::after{content:"";position:fixed;inset:0;z-index:999;pointer-events:none;background:var(--grain) 0 0/160px 160px}
+@keyframes lk-drift{
+  33%{transform:translate(4vmax,-3vmax) rotate(8deg) scale(1.05)}
+  66%{transform:translate(-3vmax,2vmax) rotate(-6deg) scale(.97)}
+  to{transform:translate(2vmax,4vmax) rotate(4deg) scale(1.08)}
+}
+@media (prefers-reduced-motion:reduce){ .look-riso::before,.look-noise::before{animation:none} }
+
+/* ---------- RISO: 밝은 판 ----------
+   바탕 위에 포인트 두 색이 크게 번지고, 그 위를 입자가 덮어 인쇄물처럼 */
+.look-riso::before{
+  background:
+    radial-gradient(28vmax 24vmax at 22% 30%,var(--point),transparent 70%),
+    radial-gradient(30vmax 26vmax at 78% 26%,var(--point-sub),transparent 70%),
+    radial-gradient(26vmax 30vmax at 60% 80%,color-mix(in srgb,var(--point) 60%,var(--point-sub)),transparent 70%),
+    radial-gradient(22vmax 22vmax at 18% 86%,color-mix(in srgb,var(--point-sub) 70%,var(--base)),transparent 70%);
+  filter:blur(40px) saturate(1.2);opacity:.85}
+.look-riso::after{mix-blend-mode:multiply;opacity:.55}
+.look-riso .blk,.look-riso .panel,.look-riso .post,.look-riso .room-pop{backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3)}
+.look-riso .top{background:transparent;backdrop-filter:none}
+
+/* ---------- NOISE: 어두운 판 ----------
+   검은 바탕에서 포인트 색이 빛나고, 굵은 입자가 화면 전체에 */
+.look-noise::before{
+  background:
+    radial-gradient(24vmax 20vmax at 50% 46%,var(--point),transparent 68%),
+    radial-gradient(30vmax 22vmax at 36% 62%,var(--point-sub),transparent 70%),
+    radial-gradient(18vmax 18vmax at 68% 34%,color-mix(in srgb,var(--point) 50%,#fff),transparent 70%);
+  filter:blur(56px) saturate(1.4);opacity:.7}
+.look-noise::after{mix-blend-mode:overlay;opacity:.9;background-size:120px 120px}
+.look-noise .blk,.look-noise .panel,.look-noise .post,.look-noise .room-pop{backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.look-noise .lbl,.look-noise .blk-h{letter-spacing:.12em}
+.look-noise .tx-title,.look-noise .clk-t,.look-noise .dd-n,.look-noise .gg-v{text-shadow:0 0 18px color-mix(in srgb,var(--point) 55%,transparent)}
+
+/* ---------- XP: 창 화면 ----------
+   바탕 = 하늘 + 초록 언덕, 블록·팝업 = 창(파란 제목줄 + 버튼 세 개), 메뉴 = 작업 표시줄 */
+.look-xp{
+  --xp-bar:linear-gradient(180deg,color-mix(in srgb,var(--point) 55%,#fff) 0,var(--point) 9%,color-mix(in srgb,var(--point) 85%,#000) 60%,var(--point) 92%,color-mix(in srgb,var(--point) 70%,#000) 100%);
+  --xp-face:linear-gradient(180deg,#fff,var(--base) 86%,color-mix(in srgb,var(--base) 85%,#000));
+  background:
+    radial-gradient(140% 60% at 30% 108%,color-mix(in srgb,var(--point-sub) 85%,#fff) 0 38%,transparent 38.4%),
+    radial-gradient(120% 50% at 90% 112%,var(--point-sub) 0 40%,transparent 40.4%),
+    linear-gradient(180deg,color-mix(in srgb,var(--base-sub) 70%,#000),var(--base-sub) 40%,color-mix(in srgb,var(--base-sub) 55%,#fff) 78%) fixed;
+  background-attachment:fixed}
+/* 창 */
+.look-xp .blk,.look-xp .room-pop,.look-xp .post{border:0;border-radius:8px 8px 2px 2px;background:var(--base);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--point) 80%,#000),inset 0 0 0 3px var(--point),3px 4px 10px rgba(0,0,0,.35);padding-bottom:3px}
+.look-xp .blk:hover{transform:none;box-shadow:0 0 0 1px color-mix(in srgb,var(--point) 80%,#000),inset 0 0 0 3px var(--point),4px 6px 14px rgba(0,0,0,.45)}
+/* 제목줄: 머리글이 있는 블록은 그것이, 없는 블록은 위에 얇은 줄만 */
+.look-xp .blk::before{content:"";display:block;height:6px;flex:none;background:var(--xp-bar);border-radius:7px 7px 0 0}
+.look-xp .blk:has(> .blk-h)::before{display:none}
+.look-xp .blk-h,.look-xp .room-pop-bar{position:relative;height:24px;padding:0 64px 0 var(--s3);border:0;border-radius:7px 7px 0 0;background:var(--xp-bar);
+  color:#fff;text-shadow:1px 1px 0 rgba(0,0,0,.45)}
+.look-xp .blk-h .lbl,.look-xp .room-pop-t{color:#fff;font:700 var(--fs-m)/1 var(--f-sans);letter-spacing:0;text-transform:none}
+.look-xp .blk-h .ph{color:#fff}
+/* 최소화 · 최대화 · 닫기 (장식) */
+.look-xp .blk-h::after{content:"";position:absolute;right:4px;top:3px;width:56px;height:18px;
+  background:
+    linear-gradient(#fff,#fff) 6px 12px/6px 2px no-repeat,
+    linear-gradient(#fff,#fff) 24px 4px/8px 2px no-repeat,linear-gradient(#fff,#fff) 24px 4px/2px 9px no-repeat,linear-gradient(#fff,#fff) 30px 4px/2px 9px no-repeat,linear-gradient(#fff,#fff) 24px 11px/8px 2px no-repeat,
+    conic-gradient(from 45deg at 47px 9px,transparent 0 22%,#fff 0 28%,transparent 0 47%,#fff 0 53%,transparent 0 72%,#fff 0 78%,transparent 0 97%,#fff 0) 41px 3px/12px 12px no-repeat,
+    linear-gradient(180deg,#E8806A,#C8381E) 38px 0/18px 18px no-repeat,
+    linear-gradient(180deg,color-mix(in srgb,var(--point) 40%,#fff),var(--point)) 19px 0/18px 18px no-repeat,
+    linear-gradient(180deg,color-mix(in srgb,var(--point) 40%,#fff),var(--point)) 0 0/18px 18px no-repeat;
+  border-radius:3px;box-shadow:0 0 0 1px rgba(255,255,255,.5)}
+.look-xp .blk-b,.look-xp .room-pop-body{margin:0 3px}
+.look-xp .room-pop-x{height:18px;width:18px;min-height:0;border-radius:3px;background:linear-gradient(180deg,#E8806A,#C8381E);color:#fff;border:1px solid rgba(255,255,255,.6)}
+/* 단추: 둥근 베이지 단추 */
+.look-xp .btn,.look-xp button{--bg:var(--xp-face);border-radius:3px;border:1px solid color-mix(in srgb,var(--base) 40%,#000);box-shadow:inset 0 -1px 0 rgba(0,0,0,.15)}
+.look-xp .btn:hover,.look-xp button:hover{box-shadow:inset 0 0 0 2px #F8B636;transform:none}
+.look-xp .btn.pt,.look-xp button.pt{background:linear-gradient(180deg,color-mix(in srgb,var(--point-sub) 60%,#fff),var(--point-sub) 60%,color-mix(in srgb,var(--point-sub) 80%,#000));color:#fff;border-color:color-mix(in srgb,var(--point-sub) 70%,#000)}
+/* 메뉴 = 작업 표시줄 (아래·위 어디든) + 로고 = 시작 단추 */
+.look-xp .top{background:var(--xp-bar);color:#fff;border:0;box-shadow:0 -1px 0 color-mix(in srgb,var(--point) 60%,#fff) inset}
+.look-xp .top a,.look-xp .top .me,.look-xp .top .linklike{color:#fff}
+.look-xp .logo{display:inline-flex;align-items:center;height:26px;padding:0 14px 0 10px;margin-left:-4px;border-radius:0 12px 12px 0;font-style:italic;font-weight:800;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--point-sub) 55%,#fff),var(--point-sub) 45%,color-mix(in srgb,var(--point-sub) 75%,#000));
+  text-shadow:1px 1px 1px rgba(0,0,0,.5);box-shadow:inset -2px 0 3px rgba(0,0,0,.3)}
+.look-xp .nav-i{color:#fff}
+.look-xp .nav-i.on{background:color-mix(in srgb,var(--point) 70%,#000);box-shadow:inset 1px 1px 2px rgba(0,0,0,.45);border-radius:3px}
+.look-xp .foot{color:#fff;text-shadow:1px 1px 0 rgba(0,0,0,.4)}

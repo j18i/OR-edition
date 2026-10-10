@@ -410,6 +410,29 @@
 .ed-mat-sw{width:14px;height:14px;border:1px solid var(--line);border-radius:var(--r1)}
 .ed-wh{display:grid;grid-template-columns:120px 28px;gap:var(--s2);align-items:center}
 .ed-scale{align-self:center}
+/* 화면 효과 고르기: 작은 견본 */
+.lk-demo{display:block;height:40px;border-radius:var(--r2);border:var(--bw) solid var(--line);overflow:hidden;position:relative;background:var(--base-sub)}
+.lk-demo i{position:absolute;inset:0}
+.lk-riso{background:radial-gradient(40% 70% at 25% 40%,#FF5B3A,transparent 70%),radial-gradient(40% 70% at 75% 50%,#4FA3FF,transparent 70%),#F3EFE6}
+.lk-noise{background:radial-gradient(30% 70% at 50% 50%,#FF7A2E,transparent 70%),radial-gradient(40% 70% at 40% 60%,#7B5CFF,transparent 70%),#08080A}
+.lk-riso i,.lk-noise i{background:repeating-conic-gradient(rgba(0,0,0,.18) 0 25%,transparent 0 50%) 0 0/2px 2px}
+.lk-xp{background:linear-gradient(#3A6EA5,#6FA0D8)}
+.lk-xp i{inset:8px 18px 0;border-radius:4px 4px 0 0;background:linear-gradient(#245EDC,#245EDC) top/100% 8px no-repeat,#ECE9D8;box-shadow:0 0 0 1px #0A3CB0}
+.lk-card:hover .lk-demo i{animation:lk-wob calc(var(--ani) * 3) var(--ease) infinite alternate}
+@keyframes lk-wob{to{transform:translateY(-2px)}}
+/* 그리드 미리보기 (저장 전 화면을 iframe 으로) */
+.gpv{display:flex;flex-direction:column;gap:var(--s2);border-top:var(--bw) dashed var(--line);padding-top:var(--s4)}
+.gpv .lbl .ph{vertical-align:-1px}
+.gpv-w span{padding:0 var(--s3)}
+#grid-pv{display:block;width:var(--pvw,100%);max-width:100%;height:min(80vh,720px);margin:0 auto;border:var(--bw) solid var(--line);border-radius:var(--r3);background:var(--base);
+  transition:width var(--ani-slow) var(--ease),opacity var(--ani)}
+#grid-pv.busy{opacity:.55}
+/* 층 고르기: 도구 줄 앞에 붙는 작은 탭 */
+.ed-levels{align-self:flex-start;margin-right:var(--s3)}
+.ed-levels[hidden]{display:none}
+.ed-levels label span{font-family:var(--f-mono,monospace);letter-spacing:.04em}
+.seg span.ed-tl{display:inline;height:auto;padding:0;background:none;color:inherit}
+@media (max-width:720px){ .seg span.ed-tl{display:none} }
 
 /* 게시판 유형 고르기 */
 .bt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--s2)}

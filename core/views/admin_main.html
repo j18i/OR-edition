@@ -1,6 +1,6 @@
 <form method="post" action="{{action}}" class="set no-pv mn" data-send id="mn" enctype="multipart/form-data"
       data-room="{{js_room}}" data-grid="{{js_grid}}" data-assets="{{js_assets}}" data-links="{{js_links}}" data-boards="{{js_boards}}"
-      data-blocks="{{js_blocks}}" data-room-opts="{{js_room_opts}}" data-colors="{{js_colors}}" data-motion="{{motion}}">
+      data-blocks="{{js_blocks}}" data-room-opts="{{js_room_opts}}" data-colors="{{js_colors}}" data-motion="{{motion}}" data-themes="{{js_grid_themes}}">
   <input type="hidden" name="csrf" value="{{csrf}}">
   <button name="do" value="save" class="sr" tabindex="-1" aria-hidden="true">저장</button>
   <input type="hidden" name="room_json" id="mn-room-json">
@@ -39,7 +39,7 @@
           <div class="ed-pal" id="room-pal" aria-label="가구 목록"></div>
           <div class="ed-stage room-ed-stage">
             <canvas class="room-cv" id="room-cv" aria-label="방 편집 화면"></canvas>
-            <p class="lbl ed-hint" id="room-hint">가구를 고른 뒤 방을 누르면 놓입니다 · 놓인 가구는 끌어서 옮기기 · Delete 삭제 · R 돌리기 · ↑↓ 높이</p>
+            <p class="lbl ed-hint" id="room-hint">가구를 고른 뒤 방을 누르면 놓입니다 · 놓인 가구는 끌어서 옮기기 · Delete 삭제 · R 돌리기 · PageUp/Down 높이</p>
           </div>
           <div class="ed-prop" id="room-prop"></div>
         </div>
@@ -49,7 +49,7 @@
     <section class="panel set-sec" id="m-asset">
       <div class="panel-head"><span class="no">B2</span> 가구 그림 올리기 <span class="lbl">CUSTOM SPRITE · PNG/GIF/WEBP</span></div>
       <div class="panel-body stack">
-        <p class="sub small set-note"><i class="ph ph-info"></i> 투명 배경의 도트 그림을 올리면 가구 목록에 추가됩니다. 그림의 <b>아래 가운데</b>가 가구 칸의 맨 앞 모서리에 맞춰집니다. 위치가 어긋나면 X·Y 보정값으로 맞추세요. 512KB, 512×512 이하.</p>
+        <p class="sub small set-note"><i class="ph ph-info"></i> 투명 배경의 도트 그림을 올리면 가구 목록에 추가됩니다. 그림의 <b>아래 가운데</b>가 가구 칸의 맨 앞 모서리에 맞춰집니다. <b>그대로 쓰기</b>는 그림 색 그대로, <b>색 입히기</b>는 왼쪽 절반(선·명암) + 오른쪽 절반(색 영역, 흰색~회색) 두 칸 그림이며 방에서 색을 바꿀 수 있습니다. 예) 원본 32 기준 32×32 가구 → 64×32 그림. 512KB 이하.</p>
         {{#if room_assets}}
         <div class="as-grid">
           {{#each room_assets}}
@@ -59,7 +59,11 @@
         </div>
         {{/if}}
         <div class="fields" style="--col:120px">
+          <div class="field as-kind"><span>종류</span><div class="seg" role="radiogroup" aria-label="그림 종류">
+            <label><input type="radio" name="asset_kind" value="plain" checked><span>그대로 쓰기</span></label>
+            <label><input type="radio" name="asset_kind" value="mask"><span>색 입히기 (2칸 그림)</span></label></div></div>
           <label class="field as-file"><span>그림 파일</span><input type="file" name="asset" accept="image/png,image/gif,image/webp"></label>
+          <label class="field"><span>기본 색 (색 입히기)</span><input name="asset_tint" placeholder="#E0866A" maxlength="9"></label>
           <label class="field"><span>이름</span><input name="asset_name" maxlength="30" placeholder="내 가구"></label>
           <label class="field"><span>가로 칸</span><input type="number" name="asset_w" min="1" max="4" value="1"></label>
           <label class="field"><span>세로 칸</span><input type="number" name="asset_d" min="1" max="4" value="1"></label>
@@ -79,6 +83,13 @@
           <div class="ed-pal" id="grid-pal" aria-label="블록 종류"></div>
           <div class="ed-stage"><div class="ge" id="grid-cv"></div><p class="lbl ed-hint">블록을 끌어서 옮기고, 오른쪽 아래 모서리를 끌어서 크기를 바꿉니다 · 모바일에서는 위→아래 순서로 2칸씩 쌓입니다</p></div>
           <div class="ed-prop" id="grid-prop"></div>
+        </div>
+        <div class="gpv" id="grid-pv-box">
+          <div class="split"><span class="lbl"><i class="ph ph-eye"></i> PREVIEW · 저장 전 화면</span>
+            <span class="seg gpv-w" role="radiogroup" aria-label="미리보기 폭">
+              <label><input type="radio" name="gpv_w" value="100%" checked><span><i class="ph ph-desktop"></i></span></label>
+              <label><input type="radio" name="gpv_w" value="375px"><span><i class="ph ph-device-mobile"></i></span></label></span></div>
+          <iframe name="grid-pv" id="grid-pv" title="그리드 미리보기" loading="lazy"></iframe>
         </div>
       </div>
     </section>

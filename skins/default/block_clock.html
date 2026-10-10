@@ -1,2 +1,3 @@
-<header class="blk-h"><i class="ph ph-clock"></i><span class="lbl">{{opt.title}}</span></header>
-<div class="blk-b"><span class="clk-t">--:--</span><div class="clk-ruler" aria-hidden="true"><div class="clk-track">{{#each ticks}}<i{{#if major}} class="M"{{/if}}></i>{{/each}}</div></div></div>
+<header class="blk-h"><i class="ph ph-clock"></i><span class="lbl">{{opt.title}}</span><span class="lbl clk-d"></span></header>
+<div class="blk-b">{{#if is_analog}}<div class="clk-a" aria-hidden="true">{{#each marks}}<i style="--d:{{deg}}deg"{{#if major}} class="M"{{/if}}></i>{{/each}}<b class="hh"></b><b class="mm"></b><b class="ss"></b><span class="clk-c"></span></div><span class="clk-t sm">--:--</span>
+{{else}}<span class="clk-t">--:--</span>{{#if is_digital}}<span class="clk-s" aria-hidden="true"><i></i></span>{{/if}}{{#if is_ruler}}<div class="clk-ruler" aria-hidden="true"><div class="clk-track">{{#each ticks}}<i{{#if major}} class="M"{{/if}}></i>{{/each}}</div></div>{{/if}}{{/if}}</div>

@@ -79,7 +79,8 @@ function render_page(string $tpl, array $ctx, string $title, ?callable $extra = 
     $T = new Tpl(skin_dirs());
     $ctx = $ctx + common_ctx();
     $ctx['page_title'] = $title;
-    $ctx['body_class'] = $ctx['body_class'] ?? '';
+    // 화면 효과(관리자 > 디자인 > 테마)는 스킨과 상관없이 엔진이 붙임
+    $ctx['body_class'] = trim(($ctx['body_class'] ?? '') . ' look-' . design_get()['theme']['look']);
     if ($extra) $ctx = $extra($T, $ctx) + $ctx;
     header('Content-Type: text/html; charset=utf-8');
 

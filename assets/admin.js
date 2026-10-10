@@ -172,6 +172,7 @@
       Object.keys(d.theme.menu || {}).forEach(function (k) { setVal('theme[menu][' + k + ']', d.theme.menu[k]); });
       Object.keys(d.theme.main || {}).forEach(function (k) { setVal('theme[main][' + k + ']', d.theme.main[k]); });
       setVal('theme[motion]', d.theme.motion);
+      setVal('theme[look]', d.theme.look || 'none');
     }
     paint(); cp.load();
   }
