@@ -437,6 +437,8 @@
     this.face = new Uint8Array(this.W * this.H);   // 1 윗면 2 왼면 3 오른면 9 그림
     this.tid = new Int32Array(this.W * this.H);    // (층×4096 + 칸) + 1 — 타일 칠하기
     this.wid = new Int32Array(this.W * this.H);    // (층×4096 + 벽 번호) + 1 — 벽 고르기
+    this.under = new Uint32Array(this.W * this.H); // 벽에 덮이기 전 픽셀 (열린 문 뒤로 벽 너머를 보여 줌)
+    this.uset = new Uint8Array(this.W * this.H);
     this.loadImages();
   };
   Room.prototype.loadImages = function () {
@@ -531,6 +533,7 @@
           }
         }
         var kk = y * this.W + x;
+        if (ids.wall && !this.uset[kk]) { this.uset[kk] = 1; this.under[kk] = this.px[kk]; }
         this.px[kk] = (255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0];
         this.id[kk] = ids.item; this.pid[kk] = ids.part; this.grp[kk] = ids.grp || ids.part; this.face[kk] = face; this.tid[kk] = ids.tile || 0; this.wid[kk] = ids.wall || 0;
       }
@@ -553,7 +556,7 @@
     var tk = this.opt.tokens ? this.opt.tokens() : {};
     var pal = palette(R.palette, tk), night = this.isNight();
     var dark = function (c) { return night ? mix(mul(c, .56), [36, 44, 88], .2) : c; };
-    this.px.fill(0); this.id.fill(0); this.pid.fill(0); this.grp.fill(0); this.face.fill(0); this.tid.fill(0); this.wid.fill(0);
+    this.px.fill(0); this.id.fill(0); this.pid.fill(0); this.grp.fill(0); this.face.fill(0); this.tid.fill(0); this.wid.fill(0); this.uset.fill(0);
     var pidN = 1, WHt = R.wh || 32, maxL = Math.min(R.floors, this.showTo + 1);
     var queue = []; // [칸 합(앞뒤), 층, 순서, 그리기]
 
@@ -756,12 +759,22 @@
     var tint = it.tint || (this.room.palette === 'token' && this.opt.tokens ? tokenTint(vv.tint, this.opt.tokens(), ['point', 'point-sub', 'text-sub', 'base-sub', 'text']) : null);
     var d = recolor(fr, vv.tint, tint), W = this.W, H = this.H;
     var ox = Math.round(vv.ax * s), oy = Math.round(vv.ay * s), dw = Math.ceil(fr.w * s), dh = Math.ceil(fr.h * s);
+    // 열린 문: 닫힌 그림에선 막혀 있었는데 지금 빈 곳(문틈) = 벽에 구멍 → 벽에 덮이기 전 픽셀(벽 너머·화면 배경)로
+    var shut = e.door && vv.f[0] && vv.f[0] !== fr && vv.f[0].w === fr.w && vv.f[0].h === fr.h ? vv.f[0].d : null;
     for (var yy = 0; yy < dh; yy++) for (var xx = 0; xx < dw; xx++) {
       var sx = Math.min(fr.w - 1, Math.floor(xx / s)), sy = Math.min(fr.h - 1, Math.floor(yy / s));
       var o = (sy * fr.w + sx) * 4, a = d[o + 3];
-      if (!a) continue;
+      if (!a && !(shut && shut[o + 3] >= 200)) continue;
       var X = mirror ? x0 + ox - 1 - xx : x0 + xx - ox, Y = y0 + yy - oy;
       if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
+      if (!a) {
+        var kh = Y * W + X;
+        if (this.wid[kh] && this.uset[kh]) {
+          this.px[kh] = this.under[kh];
+          this.id[kh] = 0; this.pid[kh] = 0; this.grp[kh] = 0; this.face[kh] = 0; this.wid[kh] = 0; this.tid[kh] = 0;
+        }
+        continue;
+      }
       var c = [d[o], d[o + 1], d[o + 2]];
       if (dark) c = dark(c);
       var k2 = Y * W + X;
