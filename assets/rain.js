@@ -19,8 +19,8 @@
   var MIN = 3, MAX = 24;                    // 물방울 반지름 (CSS px, K 곱하기 전)
   var img = null, drops = [];
   function mk() { return document.createElement('canvas'); }
-  var sharp = mk(), blur = mk(), water = mk(), mist = mk();
-  var sc = sharp.getContext('2d'), bc = blur.getContext('2d'), wc = water.getContext('2d'), mc = mist.getContext('2d');
+  var sharp = mk(), blur = mk(), water = mk(), mist = mk(), trail = mk();
+  var sc = sharp.getContext('2d'), bc = blur.getContext('2d'), wc = water.getContext('2d'), mc = mist.getContext('2d'), tc = trail.getContext('2d');
 
   /* ---------- 물방울 한 개의 물 지도 그림 (반구 모양) ---------- */
   var DROP = (function () {
@@ -122,11 +122,11 @@
       d = drops[i];
       if (d.dead) continue;
       d.spread *= Math.pow(.92, dt);
-      if (!d.sliding && d.r > big * .4 && Math.random() < .012 * dt * (d.r / big)) d.sliding = true;
+      if (!d.sliding && d.r > big * .35 && Math.random() < .02 * dt * (d.r / big)) d.sliding = true;
       if (d.sliding) {
         var top = .6 + d.r / big * 6;
         d.vy = Math.min(top, d.vy + .08 * dt * (d.r / big));
-        if (Math.random() < .02 * dt) d.vy *= .15;          // 유리 위 마찰로 멈칫
+        if (Math.random() < .006 * dt) d.vy *= .35;          // 유리 위 마찰로 멈칫
         if (Math.random() < .03 * dt) d.vx = rnd(-.5, .5);
         d.vx *= .9;
         d.x += d.vx * dt; d.y += d.vy * dt;
@@ -134,9 +134,12 @@
         // 지나간 자리: 물안개를 닦아 냄
         mc.save(); mc.globalCompositeOperation = 'destination-out';
         mc.beginPath(); mc.ellipse(d.x, d.y - d.r * .8, d.r * .8, d.r * 1.6, 0, 0, 7); mc.fill(); mc.restore();
+        // 지나간 자리에 가는 물줄기를 그림 (몇 초에 걸쳐 마르며 가늘어짐)
+        var tw = d.r * .42, tl = d.vy * dt + d.r * 1.2;
+        tc.drawImage(DROP, d.x - tw, d.y - d.r * .6 - tl, tw * 2, tl + d.r * .6);
         // 지나간 자리에 작은 방울을 남김
         d.trail += d.vy * dt;
-        if (d.trail > d.r * rnd(.8, 2.4) && d.r > MIN * K * 1.5) {
+        if (d.trail > d.r * rnd(.5, 1.5) && d.r > MIN * K * 1.5) {
           d.trail = 0;
           var tr = d.r * rnd(.15, .32);
           keep.push(drop(d.x + rnd(-1, 1), d.y - d.r * 1.3, tr));
@@ -160,6 +163,7 @@
   function paintWater() {
     wc.clearRect(0, 0, W, H);
     wc.drawImage(mist, 0, 0);
+    wc.drawImage(trail, 0, 0);
     for (var i = 0; i < drops.length; i++) {
       var d = drops[i], rx = d.r * (1 - d.spread * .25), ry = d.r * (1 + d.spread);
       wc.drawImage(DROP, d.x - rx, d.y - ry * 1.4 + d.r * .4, rx * 2, ry * 2);
@@ -175,8 +179,9 @@
     'uniform sampler2D uWater,uFg,uBg;uniform vec2 uRes;varying vec2 uv;',
     'void main(){',
     '  vec4 w=texture2D(uWater,uv);',
-    '  float a=clamp(w.a*14.-7.,0.,1.);',                 // 물의 양 → 물방울 모양 (겹치면 녹아 이어짐)
     '  vec2 n=(vec2(w.g,w.r)-.5)*2.;',
+    '  float top=clamp(-n.y*1.2,0.,1.);',                  // 물방울 윗부분: 경계를 넓게 풀어 흐리게
+    '  float a=clamp((w.a-.5)/mix(.07,.32,top),0.,1.);',  // 물의 양 → 물방울 모양 (겹치면 녹아 이어짐)
     '  vec2 pos=uv+n*(24.+w.b*90.)/uRes;',                 // 굴절: 바깥일수록 멀리, 반대쪽을 비춤
     '  vec3 fg=texture2D(uFg,pos).rgb*1.04;',
     '  float rim=1.-smoothstep(.5,.85,w.a);',               // 가장자리는 어둡게
@@ -184,6 +189,7 @@
     '  float sh=smoothstep(.7,.95,dot(n,vec2(.6,.8)))*smoothstep(.3,.7,w.b);',   // 위 왼쪽 반짝임
     '  fg+=sh*.5+(1.-rim)*.04;',
     '  vec3 bg=texture2D(uBg,uv).rgb;',
+    '  fg=mix(fg,bg,top*top*.45);',
     '  gl_FragColor=vec4(mix(bg,fg,a),1.);',
     '}'].join('\n');
 
@@ -256,7 +262,7 @@
     W = innerWidth; H = innerHeight; DPR = Math.min(window.devicePixelRatio || 1, 1.5);
     K = Math.max(.7, Math.min(1, W / 1100));
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
-    water.width = mist.width = W; water.height = mist.height = H;
+    water.width = mist.width = trail.width = W; water.height = mist.height = trail.height = H;
     paintBg();
     if (gl) { upload('uFg', sharp); upload('uBg', blur); }
     drops = drops.filter(function (d) { return d.x < W && d.y < H; });
@@ -268,6 +274,9 @@
     frame++;
     if (Math.random() < .35 * dt) spawn();
     sprinkle(Math.round(W * H / 40000 * dt));
+    if (frame % 20 === 0) {                                 // 물줄기 자국은 몇 초에 걸쳐 마름
+      tc.save(); tc.globalCompositeOperation = 'destination-out'; tc.fillStyle = 'rgba(0,0,0,.03)'; tc.fillRect(0, 0, W, H); tc.restore();
+    }
     if (frame % 60 === 0) {                                 // 오래된 물안개는 조금씩 마름
       mc.save(); mc.globalCompositeOperation = 'destination-out'; mc.fillStyle = 'rgba(0,0,0,.06)'; mc.fillRect(0, 0, W, H); mc.restore();
     }
