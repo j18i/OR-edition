@@ -7,6 +7,18 @@
   var room = J('room'), grid = J('grid'), assets = J('assets') || [], links = J('links') || [], boards = J('boards') || [];
   var packs = J('packs') || { items: [], mats: [], walls: [], cats: [] };   // 에셋 팩 (assets/packs)
   OrRoom.registerPacks(packs);
+  // 없어진 가구(예전 기본 가구 등)는 목록에서 뺌 → 저장하면 사라짐
+  room.items = (room.items || []).filter(function (it) { return !!OrRoom.modelOf(it.m, assets); });
+  // 없어진 팩 재질(대문자 칸)은 기본 재질로 (바닥 마루 p · 벽 단색 a)
+  (function () {
+    var mats = room.mats || [], wmats = room.wmats || [];
+    (room.levels || []).forEach(function (lv) {
+      lv.tiles = (lv.tiles || []).map(function (row) { return row.replace(/[A-Z](?=\d)/g, function (ch) { return OrRoom.PACK.mats[mats[ch.charCodeAt(0) - 65]] ? ch : 'p'; }); });
+      lv.walls = (lv.walls || []).map(function (w) { return w.replace(/,([A-Z])$/, function (m0, ch) { return OrRoom.PACK.walls[wmats[ch.charCodeAt(0) - 65]] ? m0 : ',a'; }); });
+    });
+    room.mats = mats.map(function (id) { return OrRoom.PACK.mats[id] ? id : ''; });
+    room.wmats = wmats.map(function (id) { return OrRoom.PACK.walls[id] ? id : ''; });
+  })();
   var BLOCKS = J('blocks') || {}, ROOM_OPTS = J('roomOpts') || {}, colors = J('colors') || {};
   var MODELS = window.ROOM_MODELS || {}, T = OrRoom.T;
   var toast = function (m, ok) { window.UI && UI.toast(m, ok); };
@@ -38,7 +50,7 @@
   var armed = null, drag = null;
 
   function model(id) { return OrRoom.modelOf(id, assets); }
-  function draw() { R.render(); sync(); }
+  function draw() { R.fit(null); R.render(); sync(); }
 
   // 공간 설정 (크기·층 수·층 높이·색·시간대·칸 크기)
   OrRoom.norm(room);
@@ -172,6 +184,34 @@
     if (!c) { toast('한 방에서 팩 재질은 26가지까지 쓸 수 있어요.', false); return null; }
     return c;
   }
+  /** 벽 그리기: 한 붓 그리기처럼 칸의 꼭짓점을 따라 이어 그림.
+     처음 움직인 방향(가로 x / 세로 y)으로만 이어지고, 다른 방향으로 한 칸 이상 확실히 끌면 그 꼭짓점에서 꺾임 (ㄱ·ㄴ 자).
+     끌지 않고 누르기만 하면 가장 가까운 모서리 하나 */
+  function floorPoint(e) { var c = R.cellAt(e, curL); return { x: c.x + c.fx, y: c.y + c.fy }; }
+  function wallStep(axis, sgn) {
+    var v = stroke.v, nx = v.x + (axis === 'x' ? sgn : 0), ny = v.y + (axis === 'y' ? sgn : 0);
+    if (nx < 0 || ny < 0 || nx > room.w || ny > room.d) return false;
+    // x 방향 선분 = 오른쪽 벽(r) (칸 x, 줄 y) · y 방향 선분 = 왼쪽 벽(l)
+    var wx = axis === 'x' ? Math.min(v.x, nx) : v.x, wy = axis === 'y' ? Math.min(v.y, ny) : v.y, side = axis === 'x' ? 'r' : 'l';
+    var code = mode === 'wall' ? matCode(brush.wall, 'wmats') : null;
+    if (mode === 'wall' && !code) return false;
+    OrRoom.setWall(room, curL, wx, wy, side, code);
+    stroke.v = { x: nx, y: ny }; stroke.moved = true;
+    return true;
+  }
+  function wallDrag(e) {
+    var p = floorPoint(e), guard = 0;
+    while (guard++ < 40) {
+      var dx = p.x - stroke.v.x, dy = p.y - stroke.v.y, ax = stroke.axis;
+      var along = ax === 'x' ? dx : ax === 'y' ? dy : 0, cross = ax === 'x' ? dy : ax === 'y' ? dx : 0;
+      if (ax && Math.abs(along) >= 0.6 && Math.abs(along) >= Math.abs(cross) * 0.5) { if (!wallStep(ax, along > 0 ? 1 : -1)) break; continue; }
+      // 처음이거나, 다른 방향으로 한 칸 이상 끌었을 때만 방향을 바꿈
+      var need = ax ? 1 : 0.6;
+      if (Math.abs(dx) >= Math.abs(dy) && Math.abs(dx) >= need && ax !== 'x') { stroke.axis = 'x'; continue; }
+      if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) >= need && ax !== 'y') { stroke.axis = 'y'; continue; }
+      break;
+    }
+  }
   /** 도구 적용 (끌기 중에는 같은 칸·같은 벽을 한 번만) */
   var stroke = null;
   function once(key) { if (stroke && stroke[key]) return false; if (stroke) stroke[key] = 1; return true; }
@@ -208,7 +248,7 @@
   var pal = document.getElementById('room-pal');
   var CATS = (window.ROOM_CATS || []).slice().concat(packs.cats || []);
   if (assets.length) CATS.push({ id: 'mine', name: '내 가구', icon: 'upload-simple' });
-  var openCat = CATS.length ? CATS[0].id : null, query = '';
+  var openCat = null, query = '';
   var thumbs = {};
   function idsOf(cat) {
     if (query) {
@@ -267,6 +307,11 @@
       tabs.appendChild(b);
     });
     pal.appendChild(tabs);
+    if (!openCat || !idsOf(openCat).length) { var first = CATS.filter(function (c) { return idsOf(c.id).length; })[0]; openCat = first ? first.id : null; }
+    if (!CATS.some(function (c) { return idsOf(c.id).length; }) && !query) {
+      pal.appendChild(h('p', { class: 'sub small rp-empty', text: '아직 가구 그림이 없어요. 아래 "가구 그림 올리기"에서 도트 그림을 올리면 여기에 나옵니다.' }));
+      return;
+    }
     var grid = h('div', { class: 'rp-items' });
     idsOf(openCat).forEach(function (id) {
       var m = model(id);
@@ -284,8 +329,8 @@
         paint: F + ' 바닥을 누르거나 끌어서 칠합니다 (빈 칸에도 새로 깔림) · 1층의 잔디·물·콘크리트는 받침 없이 땅에 붙습니다',
         erase: F + ' 바닥을 누르거나 끌어서 지웁니다. 공간 모양을 자유롭게 만들 수 있습니다',
         step: '고른 단차(0 평평 · 1 낮게 · 2 높게)로 ' + F + ' 바닥을 누르거나 끌어서 바꿉니다',
-        wall: F + ' 칸의 모서리 근처를 누르거나 끌면 가장 가까운 모서리에 벽(울타리)이 섭니다. 같은 재질끼리는 이음매 없이 이어집니다',
-        wallerase: F + ' 벽·울타리나 칸의 모서리를 누르거나 끌어서 지웁니다'
+        wall: F + ' 칸 꼭짓점에서 끌면 한 붓 그리기처럼 한 방향으로 이어 그려지고, 다른 방향으로 한 칸 넘게 끌면 ㄱ 자로 꺾입니다 · 누르기만 하면 가까운 모서리 하나',
+        wallerase: F + ' 벽·울타리를 누르거나, 꼭짓점을 따라 한 붓 그리기로 끌어서 지웁니다'
       }[mode]
       : armed
       ? '"' + model(armed).name + '" — ' + F + '을 누르면 놓입니다 (Shift 누르고 놓으면 계속 놓기 · Esc 취소)'
@@ -325,6 +370,7 @@
   }
 
   cv.addEventListener('pointermove', function (e) {
+    if (stroke && stroke.wall) { wallDrag(e); rebuild(); return; }
     if (stroke) { applyTile(e); rebuild(); return; }
     if (drag) { placeAt(room.items[drag.i], e); draw(); return; }
     if (mode !== 'item') { cv.style.cursor = 'crosshair'; return; }
@@ -340,6 +386,13 @@
   cv.addEventListener('pointerdown', function (e) {
     cv.focus();
     if (e.button === 2) return;
+    if (mode === 'wall' || mode === 'wallerase') {
+      // 시작점 = 가장 가까운 칸 꼭짓점
+      var p0 = floorPoint(e);
+      stroke = { wall: true, v: { x: Math.max(0, Math.min(room.w, Math.round(p0.x))), y: Math.max(0, Math.min(room.d, Math.round(p0.y))) }, axis: null, moved: false, e0: e };
+      cv.setPointerCapture(e.pointerId);
+      return;
+    }
     if (mode !== 'item') {
       stroke = {};
       cv.setPointerCapture(e.pointerId);
@@ -363,6 +416,7 @@
     draw();
   });
   cv.addEventListener('pointerup', function () {
+    if (stroke && stroke.wall && !stroke.moved) { var e0 = stroke.e0; stroke = {}; applyTile(e0); }   // 누르기만: 가까운 모서리 하나
     if (stroke) { stroke = null; rebuild(); return; }
     if (drag) { drag = null; cv.style.cursor = ''; props(); sync(); }
   });

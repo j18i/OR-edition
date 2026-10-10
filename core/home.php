@@ -53,18 +53,7 @@ function room_default(): array
     return [
         'w' => 7, 'd' => 7, 'wh' => 32, 'floors' => 1, 'palette' => 'natural', 'time' => 'auto', 'base' => 32, 'cell' => 64,
         'levels' => [['tiles' => array_fill(0, 7, str_repeat('p0', 7)), 'walls' => room_auto_walls(7, 7)]],
-        'items' => [
-            ['m' => 'window', 'wall' => 'r', 'u' => 2, 'v' => 6, 'label' => '', 'link' => ''],
-            ['m' => 'poster', 'wall' => 'l', 'u' => 2, 'v' => 8, 'label' => '공지', 'link' => url('board', ['b' => 'notice'])],
-            ['m' => 'bed', 'x' => 0, 'y' => 3, 'label' => '', 'link' => ''],
-            ['m' => 'rug', 'x' => 2, 'y' => 2, 'label' => '', 'link' => ''],
-            ['m' => 'bookshelf', 'x' => 3, 'y' => 0, 'label' => '자유게시판', 'link' => url('board', ['b' => 'free'])],
-            ['m' => 'desk', 'x' => 5, 'y' => 1, 'flip' => true, 'label' => '', 'link' => ''],
-            ['m' => 'pc', 'x' => 5, 'y' => 1, 'lv' => 2, 'flip' => true, 'label' => '공지', 'link' => url('board', ['b' => 'notice'])],
-            ['m' => 'plant', 'x' => 6, 'y' => 0, 'label' => '', 'link' => ''],
-            ['m' => 'lamp', 'x' => 0, 'y' => 1, 'label' => '', 'link' => ''],
-            ['m' => 'table', 'x' => 4, 'y' => 4, 'label' => '', 'link' => ''],
-        ],
+        'items' => [], // 가구는 관리자가 올린 그림(u:) 또는 에셋 팩(p:)으로만
     ];
 }
 
@@ -170,7 +159,8 @@ function room_normalize($in): array
     }
     if (!isset($in['items']) || !is_array($in['items'])) return ['items' => $d['items']] + $out;
     foreach (array_slice($in['items'], 0, ROOM_ITEM_MAX) as $it) {
-        if (!is_array($it) || !preg_match('/^((u:)?[a-z0-9\-]{1,30}|p:[a-z0-9_\-]{1,30}\/[a-z0-9\-]{1,60})$/', (string)($it['m'] ?? ''))) continue;
+        // 코드로 그린 기본 가구는 빠짐 → 올린 그림(u:)·에셋 팩(p:)만 남김
+        if (!is_array($it) || !preg_match('/^(u:[a-z0-9\-]{1,30}|p:[a-z0-9_\-]{1,30}\/[a-z0-9\-]{1,60})$/', (string)($it['m'] ?? ''))) continue;
         $o = ['m' => (string)$it['m'], 'label' => str_opt($it['label'] ?? '', 30), 'link' => home_link($it['link'] ?? '')];
         if (in_array($it['wall'] ?? '', ['l', 'r'], true)) {
             $o['wall'] = $it['wall'];

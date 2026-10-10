@@ -11,9 +11,8 @@
   var T = 8;                  // 한 칸 = 8 단위
   var STEP = [0, 2, 5];       // 단차: 0 / 1(낮음) / 2(높음)
   var SLAB = 4;               // 위층 바닥판 두께
-  var RAISE = 2;              // 1층 방바닥(마루·타일 등)은 땅보다 한 단 위 — 잔디·물·콘크리트(땅)는 0
-  var FLAT = { g: 1, w: 1, o: 1 }; // 땅: 받침 없이 높이 0 에 붙는 바닥 (잔디·물·콘크리트)
-  var HALF = { w: 1 };             // 물은 반 단 높이 (방바닥 사이에 끼어도 입체로 보이게)
+  var RAISE = 2;              // 1층 방바닥(마루·타일 등)의 높이
+  var GROUND = { g: 1, o: 1, w: 0 }; // 땅(잔디·콘크리트)은 방바닥보다 반 단 아래, 물은 땅보다 반 단 더 아래
   var FENCE = 7;              // 울타리 높이
 
   /* ---------- 색 ---------- */
@@ -115,7 +114,7 @@
   }
   function levelZ(R, L) { return (L || 0) * (R.wh || 32); }
   /** 타일 윗면이 층 바닥에서 얼마나 높은지: 1층 방바닥은 RAISE 만큼 위, 땅은 0, 그 위에 단차 */
-  function tileLift(t, L) { return ((L || 0) === 0 ? (HALF[t.m] ? RAISE / 2 : FLAT[t.m] ? 0 : RAISE) : 0) + STEP[t.h]; }
+  function tileLift(t, L) { return ((L || 0) === 0 ? (t.m in GROUND ? GROUND[t.m] : RAISE) : 0) + STEP[t.h]; }
   function groundAt(R, L, x, y) { var t = tileAt(R, x, y, L); return levelZ(R, L) + (t ? tileLift(t, L) : 0); }
   /** 벽(울타리)이 서는 높이: 벽을 사이에 둔 두 칸 중 높은 쪽 (앞쪽 가장자리 울타리도 바닥에 맞게) */
   function wallGround(R, L, w) {
@@ -536,7 +535,7 @@
           var t = tileAt(R, x, y, L);
           if (!t) continue;
           (function (x, y, t) {
-            var H = tileLift(t, L), flat = L === 0 && FLAT[t.m] && !HALF[t.m] && t.h === 0;
+            var H = tileLift(t, L);
             // 위층 바닥판은 아래층 벽 두께만큼 넓혀서 벽 윗면을 덮음 (벽이 뚫고 올라와 보이지 않게)
             var exL = under.some(function (w) { return w.m !== 'f' && w.s === 'l' && w.x === x && w.y === y; }) ? 2 : 0;
             var exR = under.some(function (w) { return w.m !== 'f' && w.s === 'r' && w.x === x && w.y === y; }) ? 2 : 0;
@@ -555,8 +554,7 @@
                   return col ? dark(col) : null;
                 } };
               }
-              if (flat) self.box({ x: x * T, y: y * T, z: base, w: T, d: T, h: 0 }, c, ids, 0, mat);
-              else if (L === 0) self.box({ x: x * T, y: y * T, z: -3, w: T, d: T, h: 3 + H }, c, ids, 0, mat);
+              if (L === 0) self.box({ x: x * T, y: y * T, z: -3, w: T, d: T, h: 3 + H }, c, ids, 0, mat);
               else self.box({ x: x * T - exL, y: y * T - exR, z: base - SLAB, w: T + exL, d: T + exR, h: SLAB + H }, c, ids, 0, mat);
             }]);
           })(x, y, t);
@@ -588,8 +586,9 @@
                 && (L + 1 < R.floors && !!tileAt(R, o.x, o.y, L + 1)) === covered;
             });
           };
+          var corner = wl.s === 'l' && walls.some(function (o) { return o.s === 'r' && o.m !== 'f' && o.y === wl.y && (o.x === wl.x || o.x === wl.x - 1); }) ? 2 : 0;
           queue.push([wl.x + wl.y - 0.5, L, -2, function () {
-            var c = dark(pal[mat] || pal.wa), ids = { item: 0, part: pidN++, grp: 900000 + L * 10 + (wl.s === 'l' ? 1 : 2) + wl.m.charCodeAt(0) * 100, wall: L * 4096 + i + 1 };
+            var c = dark(pal[mat] || pal.wa), ids = { item: 0, part: pidN++, grp: 900000 + L * 10 + wl.m.charCodeAt(0) * 100, wall: L * 4096 + i + 1 };
             var wm = mat;
             // 팩 벽지: Wall_L/R 32px 타일의 면(한 칸 폭 16px, 높이 20px = 10 단위)을 위에서부터 반복
             var pw = isPackCode(wl.m) ? PACK.walls[R.wmats[wl.m.charCodeAt(0) - 65]] : null;
@@ -610,7 +609,7 @@
                 } };
               }
             }
-            if (wl.s === 'l') self.box({ x: wl.x * T - 2, y: wl.y * T, z: gz, w: 2, d: T, h: hh }, mul(c, 1.08), ids, 0, wm, { l: nb(0, 1) });
+            if (wl.s === 'l') self.box({ x: wl.x * T - 2, y: wl.y * T - corner, z: gz, w: 2, d: T + corner, h: hh }, mul(c, 1.08), ids, 0, wm, { l: nb(0, 1) });
             else self.box({ x: wl.x * T, y: wl.y * T - 2, z: gz, w: T, d: 2, h: hh }, c, ids, 0, wm, { r: nb(1, 0) });
             // 걸레받이
             var tr = dark(pal.trim), tid = { item: 0, part: pidN++, grp: 950000 + L * 10 };
@@ -905,8 +904,7 @@
   /** 화면 칸 ÷ 원본 칸 = 정수 배율로만 확대 */
   Room.prototype.fit = function (box) {
     var R = this.room, want = Math.max(1, Math.round((R.cell || 64) / (R.base === 64 ? 64 : 32)));
-    var avail = box ? box.clientWidth : Infinity, s = want;
-    while (s > 1 && this.W * s > avail) s--;
+    var s = want; // 화면 칸 크기 그대로 (넘치면 감싼 칸이 가로 스크롤)
     this.cv.style.width = this.W * s + 'px';
     this.cv.style.height = this.H * s + 'px';
     this.scale = s;
