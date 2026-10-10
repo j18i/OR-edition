@@ -554,8 +554,11 @@
                   return col ? dark(col) : null;
                 } };
               }
-              if (L === 0) self.box({ x: x * T, y: y * T, z: -3, w: T, d: T, h: 3 + H }, c, ids, 0, mat);
-              else self.box({ x: x * T - exL, y: y * T - exR, z: base - SLAB, w: T + exL, d: T + exR, h: SLAB + H }, c, ids, 0, mat);
+              // 앞쪽에 붙은 칸이 같거나 더 높으면 그쪽 옆면은 그리지 않음 (붙은 바닥 사이에 틈·선이 안 생기게)
+              var nl = tileAt(R, x, y + 1, L), nr = tileAt(R, x + 1, y, L);
+              var sk = { l: !!nl && tileLift(nl, L) >= H, r: !!nr && tileLift(nr, L) >= H };
+              if (L === 0) self.box({ x: x * T, y: y * T, z: -3, w: T, d: T, h: 3 + H }, c, ids, 0, mat, sk);
+              else self.box({ x: x * T - exL, y: y * T - exR, z: base - SLAB, w: T + exL, d: T + exR, h: SLAB + H }, c, ids, 0, mat, sk);
             }]);
           })(x, y, t);
         }
@@ -667,7 +670,7 @@
     queue.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1] || a[2] - b[2]; });
     queue.forEach(function (q) { q[3](); });
 
-    if (this.opt.edit) this.gridLines();
+    // 편집기에서도 칸 테두리를 그리지 않음 (바닥이 틈 없이 붙어 보이게)
     this.round();
     this.outline(pal);
     this.effects(list, pal, night);
