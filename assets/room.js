@@ -316,12 +316,13 @@
     }
     return (((m.wall ? it.k : it.v) || 0) % n + n) % n;
   }
-  /** 바닥 가구의 칸 수 [가로, 세로] (돌리거나 뒤집으면 바뀜). 소품은 1/8칸 단위로 실제 크기 */
+  /** 바닥 가구의 크기 [가로, 세로] (칸, 돌리거나 뒤집으면 바뀜).
+     팩 가구는 그림의 실제 크기(1/8칸 단위) → 칸보다 작은 가구도 칸의 뒤쪽 모서리(벽)에 딱 붙음 */
   function dims(it, m) {
     var s = m.size || [1, 1];
     if (m.pack) {
       var pv = m.pack.vars[varIndex(it, m)] || {};
-      s = m.kind === 'small' && pv.wu ? [pv.wu / T, pv.du / T] : [pv.w || s[0], pv.d || s[1]];
+      s = pv.wu ? [pv.wu / T, pv.du / T] : [pv.w || s[0], pv.d || s[1]];
     }
     return it.flip ? [s[1], s[0]] : [s[0], s[1]];
   }
@@ -661,14 +662,31 @@
       list.push(fp);
     });
     var cellSum = function (fp) { return Math.floor((fp.x + fp.w - 1) / T) + Math.floor((fp.y + fp.d - 1) / T); };
+    var overlap = function (a, b) { return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.d && b.y < a.y + a.d; };
+    var cellsOf = function (a, o, n) { var s = Math.floor(o / T), e = Math.ceil((o + n) / T - 1e-6) - 1; return [s, Math.max(s, e)]; };
     for (var L2 = 0; L2 < maxL; L2++) {
       var mine = list.filter(function (f) { return (f.it.f || 0) === L2; });
-      mine.filter(function (f) { return f.lv === 0 && !f.m.wall; }).forEach(function (fp) { queue.push([cellSum(fp), L2, 1 + fp.layer * 0.01, drawItem(fp)]); });
-      var last = -Infinity;
+      // 층 0 (바닥에 까는 것): 겹친 가구보다 언제나 먼저
+      var flat = mine.filter(function (f) { return f.lv === 0 && !f.m.wall; });
+      flat.forEach(function (fp) { fp.key = cellSum(fp); queue.push([fp.key, L2, 1 + fp.layer * 0.01, drawItem(fp)]); });
+      var lvWalls = wallList(R, L2).filter(function (w) { return w.m !== 'f'; });
+      var last = -Infinity, keyed = [];
       depthSort(mine.filter(function (f) { return !(f.lv === 0 && !f.m.wall); })).forEach(function (fp, n) {
         var key = fp.m.wall ? Math.floor(fp.x / T) + Math.floor(fp.y / T) - 0.4 : cellSum(fp);
-        key = Math.max(key, last); last = key;
-        queue.push([key, L2, 4 + n * 0.001, drawItem(fp)]);
+        if (!fp.m.wall) {
+          // 깔개 위에 놓인 것은 깔개 뒤에
+          flat.forEach(function (c) { if (overlap(fp, c)) key = Math.max(key, c.key); });
+          // 가구 위 소품(층 2)은 받치는 가구 뒤에
+          if (fp.lv === 2) keyed.forEach(function (s) { if (s.lv === 1 && overlap(fp, s)) key = Math.max(key, s.key); });
+          // 가구에 바로 맞닿은 앞쪽 벽(오른쪽 끝 l 벽 · 앞쪽 끝 r 벽)은 가구를 가리지 않게: 벽을 먼저 그림
+          var xs = cellsOf(fp, fp.x, fp.w), ys = cellsOf(fp, fp.y, fp.d);
+          lvWalls.forEach(function (w) {
+            var touch = w.s === 'l' ? w.x === xs[1] + 1 && w.y >= ys[0] && w.y <= ys[1] : w.y === ys[1] + 1 && w.x >= xs[0] && w.x <= xs[1];
+            if (touch) key = Math.max(key, w.x + w.y - 0.5);
+          });
+        }
+        key = Math.max(key, last); last = key; fp.key = key; keyed.push(fp);
+        queue.push([key, L2, (fp.lv === 2 ? 6 : 4) + n * 0.001, drawItem(fp)]);
       });
     }
     function drawItem(fp) {

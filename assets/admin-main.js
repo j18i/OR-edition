@@ -379,8 +379,8 @@
       it.wall = best.wall; it.p = best.p; it.f = curL;
       var max = (best.wall === 'l' ? room.d : room.w) * T - span;
       it.u = clamp(Math.round(best.along - span / 2), 0, Math.max(0, max));
-      // 문은 바닥에 붙여서
-      it.v = m.pack && m.pack.door ? 0 : clamp(Math.round(best.z - top / 2), 0, Math.max(0, whv - top));
+      // 문은 바닥에 붙여서. 그 밖은 포인터 높이에 자유롭게 (가구가 벽보다 커도 위로 올릴 수 있게)
+      it.v = m.pack && m.pack.door ? 0 : clamp(Math.round(best.z - top / 2), 0, Math.max(whv - 2, whv - top));
       delete it.x; delete it.y; delete it.lift;
       return;
     }
@@ -480,6 +480,19 @@
     if (m.wall) { it.wall = it.wall === 'l' ? 'r' : 'l'; return; }
     if (m.pack && m.pack.rot) {
       var n = m.pack.vars.length;
+      if (m.pack.mir) {
+        // 앞·뒷면 그림 + 좌우 반전 = 4방향. 시계 방향: 앞 → 뒤(반전) → 뒤 → 앞(반전)
+        var seq = [];
+        if (n === 2) seq = [[0, false], [1, true], [1, false], [0, true]];
+        else for (var q = 0; q < n; q++) seq.push([q, false], [q, true]);
+        var cur = 0;
+        seq.forEach(function (s, i) { if (s[0] === (it.v || 0) && s[1] === !!it.flip) cur = i; });
+        var nx = seq[((cur + (dir || 1)) % seq.length + seq.length) % seq.length];
+        it.v = nx[0]; it.flip = nx[1];
+        if (!it.v) delete it.v;
+        if (!it.flip) delete it.flip;
+        return;
+      }
       it.v = (((it.v || 0) + (dir || 1)) % n + n) % n;
       if (!it.v) delete it.v;
       return;

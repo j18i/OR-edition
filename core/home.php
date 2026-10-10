@@ -312,7 +312,7 @@ function room_packs(?array $used = null): array
                 $all['items'][] = ['id' => $it['id'], 'name' => str_opt($it['name'] ?? '', 30), 'cat' => preg_replace('/[^a-z]/', '', (string)($it['cat'] ?? 'deco')),
                     'w' => clamp((int)($it['w'] ?? 1), 1, 4), 'd' => clamp((int)($it['d'] ?? 1), 1, 4), 'wall' => !empty($it['wall']),
                     'kind' => in_array($it['kind'] ?? '', ['floor', 'small', 'hang'], true) ? $it['kind'] : null, 'fps' => clamp((int)($it['fps'] ?? 0), 0, 24),
-                    'rot' => !empty($it['rot']), 'door' => !empty($it['door']),
+                    'rot' => !empty($it['rot']), 'mir' => !empty($it['mir']), 'door' => !empty($it['door']),
                     'base' => (int)($p['base'] ?? 32) === 64 ? 64 : 32, 'pack' => $pid, 'vars' => $vars];
             }
             foreach ((array)($p['mats'] ?? []) as $m) {
