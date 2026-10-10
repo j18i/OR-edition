@@ -341,7 +341,7 @@
   /** 벽걸이(윗장·선반 등) 기본 높이: 벽 높이의 반 조금 넘게 */
   function hangLift(R) { return Math.round((R && R.wh || 32) * 0.55); }
   /* ---------- 뮤직 플레이어 (바깥 틀 assets/music.js 의 ORMusic) ---------- */
-  function musicApi() { try { return window.parent !== window && window.parent.ORMusic || null; } catch (e) { return null; } }
+  function musicApi() { try { return window.ORMusic || (window.parent !== window && window.parent.ORMusic) || null; } catch (e) { return window.ORMusic || null; } }
   var MUSIC_NAME = /speaker|radio|stereo|boombox|jukebox|record|turntable|gramophone|music|sound|cassette|ipod|walkman|hi-?fi/i;
   /** 음악과 연결된 가구: 편집기에서 정한 값, 없으면 이름에 스피커·라디오 같은 말이 있는 것 */
   function isMusic(it, m) { return it.music != null ? !!it.music : !!(m && MUSIC_NAME.test(m.name || '')); }
@@ -1582,5 +1582,7 @@
       a.addEventListener('pointerleave', function () { var i = room.hover; room.hover = -1; if (i >= 0) room.bump(i); });
     });
   }
-  document.querySelectorAll('section.room[data-room]').forEach(mount);
+  // 홈 앱(React)은 방을 그린 뒤 OrRoom.mount(section) 을 부름. 예전 화면은 처음에 있는 방을 바로
+  window.OrRoom.mount = function (sec) { if (!sec._mounted) { sec._mounted = 1; mount(sec); } };
+  document.querySelectorAll('section.room[data-room]').forEach(window.OrRoom.mount);
 })();

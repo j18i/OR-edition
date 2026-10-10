@@ -8,8 +8,9 @@
    - 안쪽 화면은 window.parent.ORMusic 으로 조작·구독 (원룸 가구, 그리드 블록) */
 (function () {
   'use strict';
-  var box = document.getElementById('mp'), site = document.getElementById('mf-site');
-  if (!box || !site) return;
+  var box = document.getElementById('mp'), site = document.getElementById('mf-site');   // site = 예전 바깥 틀의 안쪽 화면 (홈 앱에서는 없음)
+  if (!box || box._mp) return;
+  box._mp = 1;
   var FACE = {
     cd: '<span class="cd-disc"><span class="cd-art mp-art"></span><i class="cd-hole"></i></span>',
     lp: '<span class="lp-base"><span class="lp-rec"><span class="lp-lbl mp-art"></span></span><span class="lp-arm"><i></i></span></span>',
@@ -40,7 +41,7 @@
       hookGesture(w.document);
     } catch (e) { /* 다른 사이트로 나간 경우 */ }
   }
-  site.addEventListener('load', sync);
+  if (site) site.addEventListener('load', sync);
 
   /* ---------- 첫 동작에서 소리 켜기 (음악 + 환경음) ---------- */
   function gesture() {
@@ -88,6 +89,7 @@
     prev: function () { if (!yt) return; gesture(); if (LIST) yt.previousVideo(); else yt.seekTo(0, true); },
     seek: function (r) { if (yt && st.d) yt.seekTo(st.d * r, true); },
     vol: function (delta) { setVol(st.vol + delta); },
+    gesture: function () { gesture(); },
     on: function (fn) { subs.push(fn); fn(st); return function () { subs = subs.filter(function (x) { return x !== fn; }); }; },
     // 안쪽 화면에 창(게시판 등)이 떠 있는 동안: 플레이어는 그 창 뒤로
     cover: function (on) { box.classList.toggle('covered', !!on); if (on) box.classList.remove('open'); }

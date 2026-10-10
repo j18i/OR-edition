@@ -1,6 +1,8 @@
 /* 그리드 메인 — 시계(1초마다), 캘린더, 디데이, 슬라이더, 이미지 띠 효과 */
 (function () {
   'use strict';
+  // 홈 앱(React)은 블록 HTML 을 넣은 뒤 ORHome.init(그 상자) 를 부름. 예전 화면은 처음에 문서 전체로
+  function init(root) {
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   var DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
@@ -18,7 +20,7 @@
     flow();
   }
   function flow() {
-    document.querySelectorAll('.bento-wrap').forEach(function (w) {
+    root.querySelectorAll('.bento-wrap').forEach(function (w) {
       var g = w.querySelector('.bento'); if (!g) return;
       var cs = getComputedStyle(g), cols = parseInt(cs.getPropertyValue('--cols'), 10) || 4, gap = parseFloat(cs.getPropertyValue('--gap')) || 0;
       var fit = Math.max(2, Math.floor((w.clientWidth + gap) / (90 + gap)));
@@ -43,7 +45,7 @@
   window.addEventListener('resize', flow);
 
   /* ---------- 시계: 눈금자 / 아날로그 / 디지털 ---------- */
-  var clocks = document.querySelectorAll('.blk-clock');
+  var clocks = root.querySelectorAll('.blk-clock');
   function tick() {
     var d = new Date(), h = d.getHours(), m = d.getMinutes(), s = d.getSeconds();
     clocks.forEach(function (c) {
@@ -75,7 +77,7 @@
   }
 
   /* ---------- 캘린더: 이번 달 + 일정 점, 앞뒤 달 넘기기 ---------- */
-  document.querySelectorAll('.blk-calendar').forEach(function (blk) {
+  root.querySelectorAll('.blk-calendar').forEach(function (blk) {
     var body = blk.querySelector('[data-events]'), g = blk.querySelector('.cal-g'), list = blk.querySelector('.cal-ev'), title = blk.querySelector('.cal-m');
     var ev; try { ev = JSON.parse(body.dataset.events || '[]'); } catch (e) { ev = []; }
     var now = new Date(), cur = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -117,7 +119,7 @@
   });
 
   /* ---------- 디데이: 방문자 날짜 기준으로 다시 셈 ---------- */
-  document.querySelectorAll('[data-dday]').forEach(function (b) {
+  root.querySelectorAll('[data-dday]').forEach(function (b) {
     var p = b.dataset.dday.split('-').map(Number), t = new Date(p[0], p[1] - 1, p[2]), n = new Date();
     var diff = Math.round((t - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 864e5);
     var el = b.querySelector('.dd-n');
@@ -126,7 +128,7 @@
   });
 
   /* ---------- 슬라이더: 자동으로 넘김, 누르거나 좌우 키로도 ---------- */
-  document.querySelectorAll('.sl').forEach(function (sl) {
+  root.querySelectorAll('.sl').forEach(function (sl) {
     var imgs = sl.querySelectorAll('img'), dots = sl.querySelector('.sl-dots'), i = 0, timer = 0;
     if (imgs.length < 2) return;
     imgs.forEach(function () { dots.appendChild(document.createElement('i')); });
@@ -149,7 +151,7 @@
   /* ---------- 마우스 반응: 열 지도 ----------
      Bencho 'Heat map'(MIT) 의 손 움직임을 그대로 씀: 커서를 부드럽게 따라가고(0.002^dt),
      다가오면 서서히 데워지고 떠나면 식음(0.01^dt). 움직이는 동안만 그림 */
-  document.querySelectorAll('.hv-heat').forEach(function (wrap) {
+  root.querySelectorAll('.hv-heat').forEach(function (wrap) {
     // 바탕이 어두우면 darken 으로 (밝은 글씨가 물듦)
     var pr = document.createElement('span'); pr.style.color = 'var(--base)'; wrap.appendChild(pr);
     var m = (getComputedStyle(pr).color.match(/[\d.]+/g) || [255, 255, 255]).map(Number); pr.remove();
@@ -195,7 +197,7 @@
   /* ---------- 마우스 반응: 눌려 밀리기 / 판 전체 기울기 ---------- */
   if (!reduce && window.matchMedia('(pointer: fine)').matches) {
     // 블록: 커서가 있는 쪽이 뒤로 눌림 (커서에서 먼 쪽이 앞으로 들림)
-    document.querySelectorAll('.hv-push .blk').forEach(function (b) {
+    root.querySelectorAll('.hv-push .blk').forEach(function (b) {
       b.addEventListener('pointermove', function (e) {
         var r = b.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
         var k = 10 / Math.max(1, Math.sqrt(r.width * r.height) / 140); // 큰 블록은 덜 기울게
@@ -206,7 +208,7 @@
       b.addEventListener('pointerleave', function () { b.style.removeProperty('--rx'); b.style.removeProperty('--ry'); });
     });
     // 판 전체: 커서 쪽 모서리가 눌려 들어가듯 기울기
-    document.querySelectorAll('.hv-tilt').forEach(function (w) {
+    root.querySelectorAll('.hv-tilt').forEach(function (w) {
       var g = w.querySelector('.bento'), raf = 0, px = 0, py = 0;
       function put() { raf = 0; g.style.setProperty('--gry', (px * 5).toFixed(2) + 'deg'); g.style.setProperty('--grx', (-py * 4).toFixed(2) + 'deg'); }
       w.addEventListener('pointermove', function (e) {
@@ -219,7 +221,7 @@
   }
 
   // 띠 효과: 그림 하나를 5조각으로
-  document.querySelectorAll('.fx-strips[data-src]').forEach(function (s) {
+  root.querySelectorAll('.fx-strips[data-src]').forEach(function (s) {
     var src = s.dataset.src;
     for (var i = 0; i < 5; i++) {
       var sp = document.createElement('span');
@@ -229,4 +231,7 @@
       s.appendChild(sp);
     }
   });
+  }
+  window.ORHome = { init: init };
+  if (!document.getElementById('or-app')) init(document);
 })();

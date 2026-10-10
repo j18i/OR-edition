@@ -2,8 +2,13 @@
    누르면 그 블록의 내용(일정·글·링크·디데이…)을 그 자리에서 고쳐 저장. 위치·크기는 관리자 > 메인 화면에서 */
 (function () {
   'use strict';
-  var wrap = document.querySelector('[data-grid-edit]');
-  if (!wrap || !window.GridFields) return;
+  // 홈 앱(React)은 블록 HTML 을 넣은 뒤 ORGridEdit.init(그 상자) 를 부름
+  window.ORGridEdit = { init: init };
+  if (!document.getElementById('or-app')) init(document);
+  function init(root) {
+  var wrap = root.querySelector('[data-grid-edit]');
+  if (!wrap || !window.GridFields || wrap._ge) return;
+  wrap._ge = 1;
   var D; try { D = JSON.parse(wrap.dataset.gridEdit); } catch (e) { return; }
   var GF = window.GridFields, h = GF.h;
   var env = { boards: [{ value: '', label: '전체 게시판' }].concat(D.boards || []), upload: GF.uploader(D.action, D.csrf) };
@@ -138,4 +143,5 @@
   });
   // 저장하고 새로 고친 뒤에도 편집 상태 유지
   try { if (sessionStorage.getItem('ge-on')) { sessionStorage.removeItem('ge-on'); tog.click(); } } catch (e) { /* 무시 */ }
+  }
 })();

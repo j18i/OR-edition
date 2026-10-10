@@ -7,6 +7,6 @@ import './app.css';
 const el = document.getElementById('or-app');
 if (el) {
   let boot: Boot;
-  try { boot = JSON.parse(el.dataset.boot || '{}'); } catch { boot = { api: './?r=api', csrf: '', user: null, site: { title: '' }, home: 'oneroom', appw: 480 }; }
+  try { boot = JSON.parse(el.dataset.boot || '{}'); } catch { boot = { api: './?r=api', csrf: '', user: null, site: { title: '' }, home: 'oneroom', appw: 480, music: null, open: null, me: { login: './?r=login', register: null } }; }
   createRoot(el).render(<App boot={boot} />);
 }

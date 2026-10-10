@@ -20,6 +20,8 @@
     try { if (new URL(a.href, location.href).origin !== location.origin) a.target = '_blank'; } catch (x) {}
   }, true);
   // 창 안에서 무언가 저장하면(폼 전송) 창을 닫을 때 홈을 새로 고침 → 디자인·메뉴 등이 바로 반영
+  // 창 안에서 처음 누르는 동작으로도 소리 켜기 (플레이어는 홈 앱에 있음)
+  ['pointerdown', 'keydown'].forEach(function (ev) { document.addEventListener(ev, function () { try { P.ORMusic && P.ORMusic.gesture && P.ORMusic.gesture(); } catch (x) {} }, { capture: true, passive: true }); });
   function changed() { P.ORSheet && P.ORSheet.changed && P.ORSheet.changed(); }
   document.addEventListener('submit', function (e) {
     changed();

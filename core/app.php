@@ -21,7 +21,7 @@ function app_build(): ?array
 }
 
 /** 앱이 처음 뜰 때 필요한 데이터 (client/src/types.ts Boot 와 같은 모양) */
-function app_boot(): array
+function app_boot(array $extra = []): array
 {
     $u = current_user();
     $lv = user_level();
@@ -32,17 +32,57 @@ function app_boot(): array
         'site' => ['title' => (string)setting('site_title', '내 홈페이지')],
         'home' => design_get()['theme']['main']['type'] === 'grid' ? 'grid' : 'oneroom',
         'appw' => (int)design_get()['base']['appw'],
-    ];
+        // 뮤직 플레이어 (앱 안에 상주 → 페이지를 옮겨도 이어짐). 스크립트는 앱이 필요할 때 불러옴
+        'music' => (function () {
+            $m = music_cfg();
+            return $m['active'] ? ['list' => $m['list'], 'video' => $m['video'], 'skin' => $m['skin'], 'corner' => $m['corner'], 'shuffle' => $m['shuffle'], 'ambient' => $m['ambient'],
+                'js' => asset_url('assets/music.js'), 'ambientJs' => asset_url('assets/ambient.js')] : null;
+        })(),
+        // 게시판 등 주소로 바로 들어왔을 때: 홈 위 창으로 그 페이지를 엶
+        'open' => $GLOBALS['app_open'] ?? null,
+        'me' => app_me(),
+    ] + $extra;
 }
 
-/** 홈 화면 끝에 붙는 앱 자리 + 스크립트 */
-function app_shell(): string
+/** 왼쪽 아래 내 정보 상자 */
+function app_me(): array
+{
+    $u = current_user();
+    if (!$u) return ['login' => url('login'), 'register' => registration_mode() !== 'closed' ? url('register') : null];
+    $lv = user_level();
+    return ['nickname' => $u['nickname'], 'levelName' => level_name($lv), 'avatar' => avatar_url($u['avatar'] ?? null) ?: null,
+        'initial' => mb_strtoupper(mb_substr((string)$u['nickname'], 0, 1)), 'me' => url('me'), 'logout' => url('logout'), 'csrf' => csrf_token()];
+}
+
+/** 주소창으로 들어온 게시판·글·내 정보 등 → 홈 앱을 띄우고 그 페이지를 창으로 (앱 밖으로 나가지 않게) */
+const APP_HOSTED_ROUTES = ['board', 'post', 'me', 'login', 'register'];
+function app_should_host(string $route): bool
+{
+    if (!app_build() || !in_array($route, APP_HOSTED_ROUTES, true)) return false;
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') return false;
+    if (($_SERVER['HTTP_SEC_FETCH_DEST'] ?? '') !== 'document') return false;   // 창 안(iframe)·fetch·옛 브라우저는 그대로
+    if (input_get('frag') === '1' || input_get('nf') === '1') return false;
+    return true;
+}
+
+/** 홈 화면 보안 머리글: 뮤직 플레이어가 있으면 유튜브 플레이어를 허용 (유튜브는 출처가 있어야 재생됨) */
+function app_home_headers(): void
+{
+    if (!app_build() || !music_cfg()['active']) return;
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header("Content-Security-Policy: default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; "
+        . "script-src 'self' https://www.youtube.com https://s.ytimg.com; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; "
+        . "connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'");
+}
+
+/** 홈 화면 끝에 붙는 앱 자리 + 스크립트. $extra = 홈 화면 내용 (원룸 데이터 · 그리드 HTML) */
+function app_shell(array $extra = []): string
 {
     $b = app_build();
     if (!$b) return '<script src="' . h(asset_url('assets/sheet.js')) . '" defer></script>';
     $h = '';
     foreach ($b['css'] as $c) $h .= '<link rel="stylesheet" href="' . h($c) . '">';
-    return $h . '<div id="or-app" data-boot="' . h(json_encode(app_boot(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) . '"></div>'
+    return $h . '<div id="or-app" data-boot="' . h(json_encode(app_boot($extra), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) . '"></div>'
         . '<script type="module" src="' . h($b['js']) . '"></script>';
 }
 

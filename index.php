@@ -27,7 +27,9 @@ try {
     $r = input_get('r', 'home');
     if (!in_array($r, ROUTES, true)) throw new HttpError('페이지를 찾을 수 없습니다.', 404);
     // 뮤직 플레이어가 켜져 있으면 주소창으로 들어온 첫 화면을 바깥 틀로 감쌈 (노래가 끊기지 않게)
-    if (music_should_wrap($r)) { page_frame(); exit; }
+    if (app_should_host($r)) { $GLOBALS['app_open'] = (string)($_SERVER['REQUEST_URI'] ?? ''); $r = 'home'; }
+    elseif (!app_build() && music_should_wrap($r)) { page_frame(); exit; }   // 홈 앱이 없을 때만 바깥 틀 (앱은 페이지를 옮기지 않으므로 노래가 이어짐)
+    if ($r === 'home') app_home_headers();
     ('page_' . $r)();
 } catch (HttpError $e) {
     http_response_code($e->getCode());

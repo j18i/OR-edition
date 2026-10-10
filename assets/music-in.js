@@ -4,14 +4,13 @@
    원룸 가구의 재생·애니메이션은 assets/room.js 가 같은 ORMusic 을 직접 씀 */
 (function () {
   'use strict';
-  if (window.top === window) return;
-  function api() { try { return window.parent.ORMusic || null; } catch (e) { return null; } }
+  function api() { try { return window.ORMusic || (window.parent !== window && window.parent.ORMusic) || null; } catch (e) { return window.ORMusic || null; } }
   function fmt(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
 
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[href]');
     if (!a || a.target) return;
-    try { if (new URL(a.href, location.href).origin !== location.origin) a.target = '_top'; } catch (x) {}
+    try { if (window.top !== window && new URL(a.href, location.href).origin !== location.origin) a.target = '_top'; } catch (x) {}
   }, true);
 
   function btn(act, ic, label) { return '<button type="button" class="sq ghost mp-b" data-act="' + act + '" title="' + label + '"><i class="ph ph-' + ic + '"></i><span class="sr">' + label + '</span></button>'; }
@@ -41,12 +40,16 @@
       tg.title = st.playing ? '일시 정지' : '재생';
     });
   }
-  // 바깥 플레이어가 준비될 때까지 잠깐 기다림
-  var tries = 0;
-  (function wait() {
-    var M = api();
-    if (M && M.on) { document.querySelectorAll('[data-music-block]').forEach(function (el) { block(el, M); }); return; }
-    if (++tries < 40) setTimeout(wait, 250);
-  })();
+  // 플레이어가 준비될 때까지 잠깐 기다림. 홈 앱이 블록을 나중에 넣으면 ORMusicBlocks(그 상자) 로 다시
+  function scan(root) {
+    var tries = 0;
+    (function wait() {
+      var M = api();
+      if (M && M.on) { root.querySelectorAll('[data-music-block]').forEach(function (el) { block(el, M); }); return; }
+      if (++tries < 40) setTimeout(wait, 250);
+    })();
+  }
+  window.ORMusicBlocks = scan;
+  scan(document);
   document.addEventListener('frag:load', function (e) { var M = api(); if (M) e.detail.querySelectorAll('[data-music-block]').forEach(function (el) { block(el, M); }); });
 })();

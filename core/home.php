@@ -348,12 +348,25 @@ function room_html(array $room, bool $menu): Html
     $packs = room_packs(array_values(array_unique(array_column($room['items'], 'm'))));
     $packs['mats'] = array_values(array_filter($packs['mats'], fn($m) => in_array($m['id'], $room['mats'], true)));
     $packs['walls'] = array_values(array_filter($packs['walls'], fn($m) => in_array($m['id'], $room['wmats'], true)));
-    $json = json_encode(['room' => $room, 'assets' => room_assets(), 'packs' => $packs, 'motion' => design_get()['theme']['motion']], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    $data = ['room' => $room, 'assets' => room_assets(), 'packs' => $packs, 'motion' => design_get()['theme']['motion']];
+    $json = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     $list = '';
     foreach ($room['items'] as $i => $it) {
         if ($it['link'] === '') continue;
         $label = $it['label'] !== '' ? $it['label'] : $it['m'];
         $list .= '<a class="room-link il" href="' . h($it['link']) . '" data-item="' . $i . '"><i class="ph ph-arrow-elbow-down-right"></i><span class="t">' . h($label) . '</span></a>';
+    }
+    $scripts = '<script src="' . h(asset_url('assets/room-models.js')) . '" defer></script>'
+        . '<script src="' . h(asset_url('assets/room.js')) . '" defer></script>'
+        . (can(LV_ADMIN) ? '<link rel="stylesheet" href="' . h(asset_url('assets/room-edit.css')) . '"><script src="' . h(asset_url('assets/room-edit.js')) . '" defer></script>' : '');
+    // 홈 앱(React)이 있으면 방은 앱이 그림 (처음 데이터로 넘김)
+    if (app_build()) {
+        $links = [];
+        foreach ($room['items'] as $i => $it) if ($it['link'] !== '') $links[] = ['i' => $i, 'href' => $it['link'], 'label' => $it['label'] !== '' ? $it['label'] : $it['m']];
+        return new Html($scripts . app_shell(['view' => 'room', 'room' => [
+            'data' => $data, 'menu' => $menu, 'links' => $links,
+            'admin' => can(LV_ADMIN) ? ['admin' => url('admin'), 'edit' => url('admin', ['a' => 'main']), 'csrf' => csrf_token()] : null,
+        ]]));
     }
     // 관리자면 확대 단추 줄 오른쪽에 관리 단추 (관리 페이지 · 메인 화면 편집)
     $admin = can(LV_ADMIN) ? ' data-admin="' . h(url('admin')) . '" data-edit="' . h(url('admin', ['a' => 'main'])) . '" data-csrf="' . h(csrf_token()) . '"' : '';
@@ -553,9 +566,11 @@ function grid_html(Tpl $T, array $grid, array $ctx): Html
                 . '<button type="button" class="sq" data-gz="admin" data-href="' . h(url('admin', ['a' => 'main'])) . '" title="관리"><i class="ph ph-gear-six"></i><span class="sr">관리</span></button>' : '')
             . '</div></div>';
     }
-    $h .= '<script src="' . h(asset_url('assets/home.js')) . '" defer></script>' . app_shell();
-    if ($edit) $h .= '<script src="' . h(asset_url('assets/grid-fields.js')) . '" defer></script><script src="' . h(asset_url('assets/grid-edit.js')) . '" defer></script>';
-    return new Html($h);
+    $scripts = '<script src="' . h(asset_url('assets/home.js')) . '" defer></script>'
+        . ($edit ? '<script src="' . h(asset_url('assets/grid-fields.js')) . '" defer></script><script src="' . h(asset_url('assets/grid-edit.js')) . '" defer></script>' : '');
+    // 홈 앱(React)이 있으면: 블록(스킨 템플릿으로 서버가 만든 HTML)을 앱이 받아 띄움. 관리자 미리보기는 예전처럼
+    if (app_build() && !isset($GLOBALS['home_preview'])) return new Html($scripts . app_shell(['view' => 'grid', 'grid' => ['html' => $h]]));
+    return new Html($h . $scripts . app_shell());
 }
 
 function page_home(): void

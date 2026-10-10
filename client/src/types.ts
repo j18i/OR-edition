@@ -6,6 +6,28 @@ export interface Boot {
   site: { title: string };
   home: 'oneroom' | 'grid';
   appw: number;           // 앱 화면 폭 (0 = 끔)
+  music: MusicCfg | null; // 뮤직 플레이어 (꺼져 있으면 null)
+  open: string | null;    // 주소창으로 들어온 페이지 → 홈 위 창으로
+  me: MeInfo;
+  view?: 'room' | 'grid';
+  room?: RoomBoot;
+  grid?: { html: string };
+}
+
+export interface MusicCfg {
+  list: string; video: string; skin: string; corner: string; shuffle: string; ambient: string;
+  js: string; ambientJs: string;
+}
+
+export type MeInfo =
+  | { login: string; register: string | null }
+  | { nickname: string; levelName: string; avatar: string | null; initial: string; me: string; logout: string; csrf: string };
+
+export interface RoomBoot {
+  data: unknown;            // room.js 가 읽는 방 데이터 (room · assets · packs · motion)
+  menu: boolean;            // 원룸에서 메뉴 따로 출력
+  links: { i: number; href: string; label: string }[];
+  admin: null | { admin: string; edit: string; csrf: string };
 }
 
 /** 화면 쌓기의 한 장 (지금은 PHP 페이지를 창 안에 띄움 — 3단계에서 React 화면으로 바뀜) */
@@ -31,6 +53,11 @@ declare global {
   interface Window {
     ORSheet?: SheetApi;
     ORApp?: { boot: Boot };
-    ORMusic?: { cover?(on: boolean): void };
+    ORMusic?: { cover?(on: boolean): void; gesture?(): void };
+    OrRoom?: { mount(sec: HTMLElement): void };
+    ORHome?: { init(root: ParentNode): void };
+    ORGridEdit?: { init(root: ParentNode): void };
+    ORMusicBlocks?(root: ParentNode): void;
+    UI?: { nav?(el: Element): void };
   }
 }

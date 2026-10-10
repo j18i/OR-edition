@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Boot, Screen } from './types';
 import { Sheet } from './Sheet';
+import { Home } from './Home';
+import { Player } from './Player';
 import { sheetTarget, linkTitle } from './links';
+
+/** 주소창에 그대로 보여 줄 페이지 (새로 고침하면 서버가 홈 앱 + 그 창으로 다시 엶 — core/app.php APP_HOSTED_ROUTES) */
+const HOSTED = ['board', 'post', 'me', 'login', 'register'];
+function shownUrl(url: string): string | null {
+  try { const u = new URL(url, location.href); return u.origin === location.origin && HOSTED.includes(u.searchParams.get('r') || '') ? u.pathname + u.search : null; } catch { return null; }
+}
 
 /**
  * 홈 앱 뼈대 (1단계): 홈 화면 위에 창을 쌓아 보여 주는 화면 쌓기.
@@ -33,8 +41,15 @@ export function App({ boot }: { boot: Boot }) {
       firstTitle.current[id] = { url: abs, title };
       return [...st.filter((s) => s.phase !== 'pre'), { id, url: abs, title, wide, phase: 'in', loaded: false }];
     });
-    try { history.pushState({ orSheet: 1 }, ''); pushed.current++; } catch { /* 무시 */ }
+    try { history.pushState({ orSheet: 1 }, '', shownUrl(abs) || undefined); pushed.current++; } catch { /* 무시 */ }
   }, []);
+
+  // 게시판 등 주소로 바로 들어왔으면: 주소를 홈으로 바꿔 두고(닫으면 홈) 그 페이지를 창으로
+  useEffect(() => {
+    if (!boot.open) return;
+    try { history.replaceState(null, '', location.pathname); } catch { /* 무시 */ }
+    open(boot.open);
+  }, [boot.open, open]);
 
   /** 맨 위 창 닫기 (history 와 맞춤) */
   const closeTop = useCallback((reload = false) => {
@@ -84,7 +99,7 @@ export function App({ boot }: { boot: Boot }) {
   const anyOpen = live.some((s) => s.phase !== 'out');
   useEffect(() => {
     document.documentElement.classList.toggle('sheet-open', anyOpen);
-    try { window.parent !== window && window.parent.ORMusic?.cover?.(anyOpen); } catch { /* 무시 */ }
+    try { (window.ORMusic || (window.parent !== window ? window.parent.ORMusic : undefined))?.cover?.(anyOpen); } catch { /* 무시 */ }
   }, [anyOpen]);
 
   // 홈 화면의 링크: 누르는 순간 미리 받기, 클릭에 열기
@@ -141,6 +156,9 @@ export function App({ boot }: { boot: Boot }) {
       if (s.id !== id) return s;
       const f = firstTitle.current[id];
       const title = f && f.title && (!href || href === f.url) ? f.title : (String(t).split(' · ')[0] || s.title);
+      // 창 안에서 다른 페이지로 가면 주소창도 그 페이지로 (맨 위 창일 때)
+      const su = href && shownUrl(href);
+      if (su && st[st.length - 1]?.id === id && history.state?.orSheet) { try { history.replaceState(history.state, '', su); } catch { /* 무시 */ } }
       return { ...s, loaded: true, title };
     }));
   }, []);
@@ -153,9 +171,13 @@ export function App({ boot }: { boot: Boot }) {
   }, [stack]);
 
   return (
+    <>
+    <Home boot={boot} />
+    {boot.music && <Player m={boot.music} />}
     <div className="as-stack">
       <div className="as-scrim" data-on={anyOpen ? '1' : '0'} onClick={() => closeTop()} />
       {stack.map((s, i) => <Sheet key={s.id} s={s} depth={i} onClose={() => closeTop()} onLoaded={onLoaded} />)}
     </div>
+    </>
   );
 }
