@@ -133,3 +133,6 @@ main.wrap{padding-top:var(--s4);padding-bottom:var(--s4);margin-bottom:32px;min-
 }@media (max-width:640px){.c-no,.c-v,.c-dt{display:none}.userbox small{display:none}}
 
 .menu.nav-dock{overflow:visible}
+/* 도크 메뉴가 위쪽에 있으면 이름표를 아이콘 아래로 (위로 뜨면 화면 밖으로 나가 안 보임) */
+.menu-top .nav-dock .nav-i .t,.menu-none .nav-dock .nav-i .t{bottom:auto;top:calc(100% + 4px)}
+.menu-top .nav-dock .nav-i.on::after{bottom:auto;top:0}

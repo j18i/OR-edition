@@ -2,9 +2,29 @@
 .room-editing .room-cv{cursor:pointer}
 /* 위 줄: 가운데 기둥 안 */
 .re-top{position:absolute;z-index:6;top:var(--s4);left:max(var(--s4),calc(50% - var(--appw-c,100vw) / 2 + var(--s4)));right:max(var(--s4),calc(50% - var(--appw-c,100vw) / 2 + var(--s4)));
-  display:flex;align-items:center;gap:var(--s2);padding:var(--s1) var(--s2);background:var(--base-op);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-  border:var(--bw) solid var(--text);border-radius:calc(var(--r-max) * 2.5);box-shadow:0 2px 0 var(--text);animation:ui-in var(--ani) var(--ease) both}
+  display:flex;flex-direction:column;gap:var(--s1);padding:var(--s2);background:var(--base-op);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  border:var(--bw) solid var(--text);border-radius:var(--r3);box-shadow:0 2px 0 var(--text);animation:ui-in var(--ani) var(--ease) both}
+.re-row{display:flex;align-items:center;gap:var(--s2);min-width:0}
+.re-row+.re-row{padding-top:var(--s1);border-top:1px dashed var(--line)}
 .re-top .grow{flex:1}
+.re-top button{box-shadow:none}
+/* 도구 · 층: 동그란 아이콘, 고른 것은 채움 */
+.re-tools,.re-lv{display:flex;gap:2px}
+.re-lv{margin-left:auto}
+.re-lv[hidden]{display:none}
+.re-tools .sq,.re-lv button{--bg:transparent;--bd:transparent;border-radius:50%;color:var(--text-sub);transform:none}
+.re-lv button{width:auto;min-width:var(--h-ctl);padding:0 var(--s2);border-radius:calc(var(--r-max) * 2.5);font:600 var(--fs-xs) var(--f-mono)}
+.re-tools .sq:hover,.re-lv button:hover{--bg:var(--text-op);--bd:transparent;color:var(--text);transform:none}
+.re-tools .on,.re-lv .on,.re-tools .on:hover,.re-lv .on:hover{--bg:var(--text);--fg:var(--base);--bd:var(--text);color:var(--base)}
+/* 재질 띠: 넘치면 띠 안에서만 옆으로 밀어 봄 */
+.re-mats{display:flex;gap:2px;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-bottom:2px}
+.re-mats[hidden]{display:none}
+.re-mat{flex:none;height:26px;padding:0 var(--s2);gap:var(--s1);font-weight:500;font-size:var(--fs-s);--bg:transparent;--bd:var(--line);border-radius:calc(var(--r-max) * 2.5)}
+.re-mat:hover{--bd:var(--text);transform:none}
+.re-mat.on{--bg:var(--text);--fg:var(--base);--bd:var(--text)}
+.re-sw{width:14px;height:14px;flex:none;border:1px solid var(--line);border-radius:var(--r1);image-rendering:pixelated;object-fit:cover}
+.re-num{width:64px}
+.re-painting .room-cv{cursor:crosshair}
 .re-tag{padding:0 var(--s2);color:var(--on-point);background:var(--point);border-radius:var(--r1)}
 .re-top.dirty .re-save::after{content:"";width:6px;height:6px;margin-left:var(--s1);border-radius:50%;background:var(--point-sub)}
 /* 안내 문구 */

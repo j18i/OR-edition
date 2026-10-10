@@ -617,7 +617,9 @@ function admin_post_main(): string
 
     // 메인 화면 원룸 바로 편집: 필요한 자료(전체 팩 가구·연결할 곳·분류)를 처음 한 번 받아 감
     if ($do === 'room_data') {
-        $GLOBALS['admin_json'] = ['packs' => room_packs(), 'links' => room_links(), 'assets' => room_assets()];
+        $opts = [];
+        foreach (ROOM_OPTS as $k => [$label, $opt]) $opts[$k] = ['label' => $label, 'opt' => $opt];
+        $GLOBALS['admin_json'] = ['packs' => room_packs(), 'links' => room_links(), 'assets' => room_assets(), 'opts' => $opts];
         return '';
     }
     // 메인 화면 원룸 바로 편집: 방만 저장

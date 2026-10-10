@@ -456,6 +456,8 @@ function head_assets(bool $site): Html
         foreach ($links as $l) $h .= '<link rel="stylesheet" href="' . h($l) . '">' . "\n";
         $h .= '<link rel="stylesheet" href="' . h(design_css_url()) . '">' . "\n";
     }
+    // 홈 위 창 안에서 열렸으면 머리글·바닥글을 숨기고 홈 링크는 창 닫기 (깜빡임 없게 defer 없이)
+    $h .= '<script src="' . h(asset_url('assets/inpop.js')) . '"></script>' . "\n";
     $h .= '<script src="' . h(asset_url('assets/ui.js')) . '" defer></script>' . "\n";
     if ($site) $h .= '<script src="' . h(asset_url('assets/board.js')) . '" defer></script>' . "\n";
     // 뮤직 플레이어가 켜져 있으면 안쪽 화면에서 틀의 플레이어와 이어 주는 스크립트 (그리드 블록·원룸 가구·바깥 링크)

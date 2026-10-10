@@ -593,7 +593,8 @@
             // 위층 바닥판은 아래층 벽 두께만큼 넓혀서 벽 윗면을 덮음 (벽이 뚫고 올라와 보이지 않게)
             var exL = under.some(function (w) { return w.m !== 'f' && w.s === 'l' && w.x === x && w.y === y; }) ? 2 : 0;
             var exR = under.some(function (w) { return w.m !== 'f' && w.s === 'r' && w.x === x && w.y === y; }) ? 2 : 0;
-            queue.push([x + y, L, 0, function () {
+            // 단차 없는 1층 바닥은 무엇보다 먼저 (겹침 순서를 어떻게 바꿔도 가구를 가리지 않게). 바닥끼리는 앞뒤 순서대로
+            queue.push([L === 0 && t.h === 0 ? x + y - 1000 : x + y, L, 0, function () {
               var c = dark(pal['f_' + t.m] || pal.f_n), ids = { item: 0, part: pidN++, grp: 800000 + L * 100 + H, tile: L * 4096 + y * R.w + x + 1 };
               var mat = 'f_' + t.m;
               // 팩 바닥: 32px 타일의 윗면 마름모(꼭짓점 16,4)를 칸마다 그대로 이어 붙임, 옆면은 타일 두께 색
@@ -1264,12 +1265,13 @@
       '<button type="button" class="sq" data-z="home" title="처음 크기 (두 번 누르기)"><i class="ph ph-arrows-in-simple"></i><span class="sr">처음 크기</span></button>' +
       (sec.dataset.admin ? '<span class="room-zoom-sep" aria-hidden="true"></span>' +
         '<button type="button" class="sq" data-z="edit" title="메인 화면 편집"><i class="ph ph-pencil-simple"></i><span class="sr">메인 화면 편집</span></button>' +
-        '<a class="sq btn" href="' + sec.dataset.admin + '" title="관리"><i class="ph ph-gear-six"></i><span class="sr">관리</span></a>' : '');
+        '<button type="button" class="sq" data-z="admin" title="관리"><i class="ph ph-gear-six"></i><span class="sr">관리</span></button>' : '');
     view.parentNode.appendChild(bar);
     bar.addEventListener('click', function (e) {
       var b = e.target.closest('[data-z]'); if (!b) return;
       var s = size();
       if (b.dataset.z === 'edit') { sec.dispatchEvent(new CustomEvent('room:edit', { bubbles: true })); return; }
+      if (b.dataset.z === 'admin') { if (window.ORSheet) window.ORSheet.open(sec.dataset.admin, '관리', true); else location.href = sec.dataset.admin; return; }
       if (b.dataset.z === 'home') reset();
       else stepZoom(b.dataset.z === 'in' ? 1 : -1, s[0] / 2, s[1] / 2);
     });
@@ -1293,6 +1295,8 @@
     function open(href, title) {
       var u = internal(href);
       if (!u) { window.open(href, '_blank', 'noopener'); return; }
+      // 홈 위 창(sheet.js)이 있으면 실제 페이지를 창 안에 (글쓰기·로그인·저장까지 메인 화면 안에서)
+      if (window.ORSheet) { window.ORSheet.open(u.href, title, u.searchParams.get('r') === 'admin'); return; }
       u.searchParams.set('frag', '1');
       lastFocus = document.activeElement;
       pop.hidden = false;

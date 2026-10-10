@@ -17,7 +17,7 @@ const ROOM_PACK_ID = '/^[a-z0-9_\-]{1,30}\/[a-z0-9\-]{1,60}$/';
 const ROOM_OPTS = [
     'palette' => ['색', ['token' => '사이트 색 따라감', 'natural' => '내추럴 (나무·패브릭)'], 'natural'],
     'time'    => ['시간대', ['auto' => '방문자 시간 따라감', 'day' => '항상 낮', 'night' => '항상 밤'], 'auto'],
-    'base'    => ['원본 칸', ['32' => '32 × 32 (기본)', '64' => '64 × 64'], '32'],
+    'base'    => ['원본 칸', ['32' => '32 × 32', '64' => '64 × 64 (기본)'], '64'],
     'cell'    => ['화면 칸', ['32' => '32px', '64' => '64px', '128' => '128px'], '64'],
 ];
 
@@ -52,7 +52,7 @@ const GRID_LINES = ['events' => 2000, 'items' => 3000, 'srcs' => 3000];
 function room_default(): array
 {
     return [
-        'w' => 7, 'd' => 7, 'wh' => 32, 'floors' => 1, 'palette' => 'natural', 'time' => 'auto', 'base' => 32, 'cell' => 64,
+        'w' => 7, 'd' => 7, 'wh' => 32, 'floors' => 1, 'palette' => 'natural', 'time' => 'auto', 'base' => 64, 'cell' => 64,
         'levels' => [['tiles' => array_fill(0, 7, str_repeat('p0', 7)), 'walls' => room_auto_walls(7, 7)]],
         'items' => [], // 가구는 관리자가 올린 그림(u:) 또는 에셋 팩(p:)으로만
     ];
@@ -366,6 +366,7 @@ function room_html(array $room, bool $menu): Html
         . ($list !== '' ? '<nav class="room-list il-wrap" aria-label="방 메뉴">' . $list . '</nav>' : '')
         . '</section>'
         . '<script src="' . h(asset_url('assets/room-models.js')) . '" defer></script>'
+        . '<script src="' . h(asset_url('assets/sheet.js')) . '" defer></script>'
         . '<script src="' . h(asset_url('assets/room.js')) . '" defer></script>'
         // 관리자: 메인 화면에서 바로 편집 (가구 고르기 → 옮기기 · 돌리기 · 설정)
         . (can(LV_ADMIN) ? '<link rel="stylesheet" href="' . h(asset_url('assets/room-edit.css')) . '"><script src="' . h(asset_url('assets/room-edit.js')) . '" defer></script>' : '');
@@ -524,7 +525,7 @@ function grid_html(Tpl $T, array $grid, array $ctx): Html
         $h .= '<article class="blk blk-' . $b['type'] . $cls . ' reveal"' . ($grid['hover'] === 'lift' ? ' data-tilt="2"' : '') . ' data-bi="' . $b['_i'] . '" style="--x:' . $b['x'] . ';--y:' . $b['y'] . ';--w:' . $b['w'] . ';--h:' . $b['h']
             . ';--mw:' . min($b['w'], 2) . ';--i:' . $i . '">' . $inner . '</article>';
     }
-    $h .= '</section></div><script src="' . h(asset_url('assets/home.js')) . '" defer></script>';
+    $h .= '</section></div><script src="' . h(asset_url('assets/home.js')) . '" defer></script><script src="' . h(asset_url('assets/sheet.js')) . '" defer></script>';
     if ($edit) $h .= '<script src="' . h(asset_url('assets/grid-fields.js')) . '" defer></script><script src="' . h(asset_url('assets/grid-edit.js')) . '" defer></script>';
     return new Html($h);
 }

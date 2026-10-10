@@ -1,0 +1,74 @@
+/* 홈 위 창 — 홈에서는 다른 페이지로 옮겨 가지 않고 모든 것이 이 창 안에서 (미니 코지룸)
+   - 사이트 안 링크(메뉴·로그인·내 정보·가구·블록…)를 누르면 창 안에 그 페이지를 띄움 (iframe: 글쓰기·저장도 창 안에서)
+   - 창 크기는 가운데 기둥(앱 화면 폭)에 맞춤, 관리 화면만 화면 전체
+   - 창 안 페이지는 assets/inpop.js 가 머리글·바닥글을 숨기고, 홈으로 가면 창을 닫음
+   - 뒤로 가기 · Esc · 닫기 단추로 닫힘 */
+(function () {
+  'use strict';
+  if (window.ORSheet) return;
+  var box = null, frame = null, ttl = null, pushed = false, reloadOnClose = false;
+
+  function build() {
+    box = document.createElement('div');
+    box.className = 'sheet';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.innerHTML = '<div class="sheet-card"><div class="sheet-bar"><span class="sheet-dot" aria-hidden="true"></span><b class="sheet-t"></b>' +
+      '<button type="button" class="sq sheet-b" data-sh="back" title="뒤로"><i class="ph ph-arrow-left"></i><span class="sr">뒤로</span></button>' +
+      '<button type="button" class="sq sheet-b" data-sh="x" title="닫기 (Esc)"><i class="ph ph-x"></i><span class="sr">닫기</span></button></div>' +
+      '<iframe class="sheet-f" data-sheet title="창"></iframe></div>';
+    document.body.appendChild(box);
+    frame = box.querySelector('iframe'); ttl = box.querySelector('.sheet-t');
+    box.addEventListener('click', function (e) {
+      if (e.target === box) { close(false); return; }
+      var b = e.target.closest('[data-sh]'); if (!b) return;
+      if (b.dataset.sh === 'x') close(false);
+      if (b.dataset.sh === 'back') { try { frame.contentWindow.history.back(); } catch (x) {} }
+    });
+    frame.addEventListener('load', function () { try { setTitle(frame.contentDocument.title); } catch (x) {} });
+  }
+  // 처음 연 페이지는 누른 메뉴 이름 그대로, 창 안에서 다른 페이지로 가면 그 페이지 제목
+  var first = '', firstT = '';
+  function setTitle(t) {
+    var here = ''; try { here = frame.contentWindow.location.href; } catch (x) {}
+    ttl.textContent = here === first && firstT ? firstT : String(t || '').split(' · ')[0];
+  }
+  function open(url, title, wide) {
+    if (!box) build();
+    first = new URL(url, location.href).href; firstT = title || '';
+    box.classList.toggle('wide', !!wide);
+    ttl.textContent = title || '';
+    frame.src = url;
+    box.hidden = false;
+    document.documentElement.classList.add('sheet-open');
+    if (!pushed) { try { history.pushState({ sheet: 1 }, ''); pushed = true; } catch (x) {} }
+    box.querySelector('[data-sh=x]').focus();
+  }
+  function close(reload) {
+    if (!box || box.hidden) { if (reload) location.reload(); return; }
+    box.hidden = true;
+    document.documentElement.classList.remove('sheet-open');
+    frame.src = 'about:blank';
+    if (pushed) { pushed = false; reloadOnClose = !!reload; try { history.back(); } catch (x) {} return; }
+    if (reload) location.reload();
+  }
+  window.addEventListener('popstate', function () {
+    if (pushed && box && !box.hidden) { pushed = false; box.hidden = true; document.documentElement.classList.remove('sheet-open'); frame.src = 'about:blank'; }
+    if (reloadOnClose) { reloadOnClose = false; location.reload(); }
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && box && !box.hidden) close(false); });
+  window.ORSheet = { open: open, close: close, title: function (t) { if (ttl) setTitle(t); } };
+
+  // 홈 화면의 사이트 안 링크 → 창으로 (홈·로그아웃·새 창·내려받기·바깥 링크는 그대로)
+  function internal(href) { try { var u = new URL(href, location.href); return u.origin === location.origin ? u : null; } catch (e) { return null; } }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href]');
+    if (!a || e.defaultPrevented || a.target || a.hasAttribute('download') || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+    if (a.closest('.sheet')) return;
+    var u = internal(a.href); if (!u) return;
+    var r = u.searchParams.get('r');
+    if (!r || r === 'home' || r === 'logout' || (u.hash && u.pathname === location.pathname && u.search === location.search)) return;
+    e.preventDefault();
+    open(u.href, a.getAttribute('title') || a.textContent.trim(), r === 'admin');
+  });
+})();
