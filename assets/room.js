@@ -304,6 +304,29 @@
     }
     return (window.ROOM_MODELS || {})[id] || null;
   }
+  /** 팩 가구의 지금 모양 번호: 바닥 가구는 it.v, 벽 가구는 it.k (it.v 는 벽에서의 높이).
+     벽에 거는 회전 묶음(왼쪽 벽용·오른쪽 벽용 그림)은 걸린 벽 쪽 그림을 고름 */
+  function varIndex(it, m) {
+    var e = m && m.pack;
+    if (!e) return 0;
+    var n = e.vars.length || 1;
+    if (m.wall && e.rot) {
+      for (var i = 0; i < n; i++) if ((e.vars[i].side || 'l') === (it.wall || 'l')) return i;
+      return 0;
+    }
+    return (((m.wall ? it.k : it.v) || 0) % n + n) % n;
+  }
+  /** 바닥 가구의 칸 수 [가로, 세로] (돌리거나 뒤집으면 바뀜). 소품은 1/8칸 단위로 실제 크기 */
+  function dims(it, m) {
+    var s = m.size || [1, 1];
+    if (m.pack) {
+      var pv = m.pack.vars[varIndex(it, m)] || {};
+      s = m.kind === 'small' && pv.wu ? [pv.wu / T, pv.du / T] : [pv.w || s[0], pv.d || s[1]];
+    }
+    return it.flip ? [s[1], s[0]] : [s[0], s[1]];
+  }
+  /** 벽걸이(윗장·선반 등) 기본 높이: 벽 높이의 반 조금 넘게 */
+  function hangLift(R) { return Math.round((R && R.wh || 32) * 0.55); }
   function wallTop(mdl) {
     if (mdl.img) return Math.max(6, Math.round(mdl.img.h || 16));
     var t = 12; (mdl.parts || []).forEach(function (p) { t = Math.max(t, p[2] + p[5]); }); return t;
@@ -344,14 +367,15 @@
       var span = mdl.wall, top = wallTop(mdl), P0 = (it.p || 0) * T, V = (it.v || 0) + (R ? wallBase(R, it) : 0);
       return it.wall === 'l' ? { x: P0, y: it.u || 0, z: V, w: 2, d: span, h: top } : { x: it.u || 0, y: P0, z: V, w: span, d: 2, h: top };
     }
-    var s = mdl.size || [1, 1], w = it.flip ? s[1] : s[0], d = it.flip ? s[0] : s[1], h = 1;
+    var s = dims(it, mdl), w = s[0], d = s[1], h = 1;
     (mdl.parts || []).forEach(function (p) { h = Math.max(h, p[2] + p[5]); });
     if (mdl.img) h = Math.max(4, Math.round(mdl.img.h || 16));
+    if (mdl.pack) h = Math.max(2, (mdl.pack.vars[varIndex(it, mdl)] || {}).hh || h);
     return { x: (it.x || 0) * T, y: (it.y || 0) * T, z: zOf(it), w: w * T, d: d * T, h: mdl.kind === 'floor' ? 1 : h };
   }
   function groundOf(R, it, m) {
-    var s = m.size || [1, 1], w = it.flip ? s[1] : s[0], d = it.flip ? s[0] : s[1], g = levelZ(R, it.f || 0);
-    for (var y = it.y || 0; y < (it.y || 0) + d; y++) for (var x = it.x || 0; x < (it.x || 0) + w; x++) g = Math.max(g, groundAt(R, it.f || 0, x, y));
+    var s = dims(it, m), g = levelZ(R, it.f || 0), x0 = it.x || 0, y0 = it.y || 0;
+    for (var y = Math.floor(y0); y < Math.ceil(y0 + s[1] - 1e-6); y++) for (var x = Math.floor(x0); x < Math.ceil(x0 + s[0] - 1e-6); x++) g = Math.max(g, groundAt(R, it.f || 0, x, y));
     return g;
   }
   /** 층에 따라 실제 높이: 0 바닥재 = 바닥 / 1 가구 = 바닥 + 미세 / 2 소품 = 아래 가구 윗면 + 미세 */
@@ -361,16 +385,21 @@
       if (!o.m || o.m.wall) return;
       var g = R ? groundOf(R, o.it, o.m) : 0;
       o.g = g;
-      setZ(o.it, o.lv === 0 ? g : g + (o.it.lift || 0));
+      var lift = o.m.kind === 'hang' && o.it.lift == null ? hangLift(R) : (o.it.lift || 0);
+      setZ(o.it, o.lv === 0 ? g : g + lift);
     });
     info.forEach(function (o) {
       if (!o.m || o.m.wall || o.lv !== 2) return;
-      var a = footprint(o.it, o.m), top = o.g || 0;
+      // 받침: 바닥에 놓인 가구 위. 그런 가구가 없을 때만 벽걸이(선반 등) 위 (조리대 위 물건이 윗장 꼭대기로 올라가지 않게)
+      var a = footprint(o.it, o.m), top = o.g || 0, topHang = null;
       info.forEach(function (p) {
         if (p === o || !p.m || p.m.wall || p.lv !== 1 || (p.it.f || 0) !== (o.it.f || 0)) return;
         var b = footprint(p.it, p.m);
-        if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.d && b.y < a.y + a.d) top = Math.max(top, b.z + b.h);
+        if (!(a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.d && b.y < a.y + a.d)) return;
+        if (p.m.kind === 'hang') topHang = Math.max(topHang || 0, b.z + b.h);
+        else top = Math.max(top, b.z + b.h);
       });
+      if (top === (o.g || 0) && topHang != null) top = topHang;
       setZ(o.it, top + (o.it.lift || 0));
     });
     return info;
@@ -683,7 +712,7 @@
       loadPack(e, function () { self.render(); });
       return;
     }
-    var vv = e._vars[(it.v || 0) % e._vars.length];
+    var vv = e._vars[varIndex(it, m)];
     if (!vv || !vv.f.length) return;
     var hov = idx >= 0 && this.hover === idx && vv.h;
     if (hov && this._hv !== idx) { this._hv = idx; this.hoverT = this.t; }   // 마우스를 올린 순간부터 재생
@@ -934,7 +963,7 @@
   function swatch(key, palKind, tokens) { var p = palette(palKind, tokens || {}); var c = p[key] || p.f_n; return 'rgb(' + c.join(',') + ')'; }
 
   window.OrRoom = {
-    Room: Room, modelOf: modelOf, footprint: footprint, levelOf: levelOf, layout: layout, thumb: thumb, norm: norm,
+    Room: Room, modelOf: modelOf, footprint: footprint, dims: dims, varIndex: varIndex, hangLift: hangLift, levelOf: levelOf, layout: layout, thumb: thumb, norm: norm,
     tileAt: tileAt, setTile: setTile, fullTiles: fullTiles, emptyTiles: emptyTiles, wallList: wallList, setWall: setWall, hasWall: hasWall,
     levelZ: levelZ, groundAt: groundAt, wallGround: wallGround, packCode: packCode, registerPacks: registerPacks, PACK: PACK, loadPack: loadPack, loadImg: loadImg, FLOORS: FLOORS, WALLS: WALLS, STEP: STEP, swatch: swatch, wallTop: wallTop, T: T
   };

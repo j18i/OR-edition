@@ -168,18 +168,19 @@ function room_normalize($in): array
             $o['v'] = clamp((int)($it['v'] ?? 0), 0, 64);
             $o['p'] = clamp((int)($it['p'] ?? 0), 0, ROOM_SIZE_MAX - 1); // 어느 줄의 벽인지
             $o['f'] = clamp((int)($it['f'] ?? 0), 0, ROOM_LEVELS - 1);
+            if (!empty($it['k'])) $o['k'] = clamp((int)$it['k'], 0, 30); // 팩 가구의 모양 번호 (벽 가구는 v 가 높이라서 k)
         } else {
-            $o['x'] = clamp((int)($it['x'] ?? 0), 0, ROOM_SIZE_MAX - 1);
-            $o['y'] = clamp((int)($it['y'] ?? 0), 0, ROOM_SIZE_MAX - 1);
+            // 소품은 칸에 맞추지 않고 1/8칸 단위로 놓임
+            $o['x'] = clamp((int)round((float)($it['x'] ?? 0) * 8), 0, (ROOM_SIZE_MAX - 1) * 8) / 8;
+            $o['y'] = clamp((int)round((float)($it['y'] ?? 0) * 8), 0, (ROOM_SIZE_MAX - 1) * 8) / 8;
             $o['lift'] = clamp((int)($it['lift'] ?? 0), 0, 40);
             // 층: 0 바닥재 / 1 가구 / 2 가구 위 (없으면 화면에서 가구 종류로 정함)
             if (isset($it['lv']) && is_numeric($it['lv'])) $o['lv'] = clamp((int)$it['lv'], 0, 2);
             elseif ($o['lift'] > 0) $o['lv'] = 1; // 예전 데이터: 높이만 있던 것은 층 1
             $o['f'] = clamp((int)($it['f'] ?? 0), 0, ROOM_LEVELS - 1); // 몇 층에 놓였는지
-            $o['lift'] = min($o['lift'], 16);
+            if (!empty($it['v'])) $o['v'] = clamp((int)$it['v'], 0, 30); // 팩 가구의 모양·방향 번호
         }
         if (!empty($it['flip'])) $o['flip'] = true;
-        if (!empty($it['v'])) $o['v'] = clamp((int)$it['v'], 0, 30); // 팩 가구의 모양 번호 (R 로 바꿈)
         $layer = (int)($it['layer'] ?? 0);
         if ($layer) $o['layer'] = clamp($layer, -5, 5);
         $tint = design_hex((string)($it['tint'] ?? ''));
@@ -303,12 +304,15 @@ function room_packs(?array $used = null): array
                     if (!empty($v['h'])) $e['h'] = $fr($v['h']);
                     if (isset($v['side'])) $e['side'] = $v['side'] === 'r' ? 'r' : 'l';
                     foreach (['hh', 'span'] as $k) if (isset($v[$k])) $e[$k] = clamp((int)$v[$k], 1, 200); // 높이·벽 폭 (단위)
+                    foreach (['w', 'd'] as $k) if (isset($v[$k])) $e[$k] = clamp((int)$v[$k], 1, 4);       // 이 모양(방향)의 칸 수
+                    foreach (['wu', 'du'] as $k) if (isset($v[$k])) $e[$k] = clamp((int)$v[$k], 1, 32);   // 소품의 실제 크기 (1/8칸)
                     if ($e['f']) $vars[] = $e;
                 }
                 if (!$vars) continue;
                 $all['items'][] = ['id' => $it['id'], 'name' => str_opt($it['name'] ?? '', 30), 'cat' => preg_replace('/[^a-z]/', '', (string)($it['cat'] ?? 'deco')),
                     'w' => clamp((int)($it['w'] ?? 1), 1, 4), 'd' => clamp((int)($it['d'] ?? 1), 1, 4), 'wall' => !empty($it['wall']),
-                    'kind' => in_array($it['kind'] ?? '', ['floor', 'small'], true) ? $it['kind'] : null, 'fps' => clamp((int)($it['fps'] ?? 0), 0, 24),
+                    'kind' => in_array($it['kind'] ?? '', ['floor', 'small', 'hang'], true) ? $it['kind'] : null, 'fps' => clamp((int)($it['fps'] ?? 0), 0, 24),
+                    'rot' => !empty($it['rot']), 'door' => !empty($it['door']),
                     'base' => (int)($p['base'] ?? 32) === 64 ? 64 : 32, 'pack' => $pid, 'vars' => $vars];
             }
             foreach ((array)($p['mats'] ?? []) as $m) {
