@@ -25,7 +25,7 @@
 .mp.muted .mp-face::after{content:"TAP ♪";position:absolute;left:50%;top:-6px;transform:translate(-50%,-100%);padding:1px var(--s2);white-space:nowrap;
   font:700 var(--fs-xs)/1.2 var(--f-mono);letter-spacing:.06em;color:var(--on-point);background:var(--point);border-radius:var(--r1);animation:ui-blink calc(var(--ani) * 6) steps(2) infinite}
 .mp-panel{display:none;flex-direction:column;gap:var(--s2);width:224px;max-width:calc(100vw - 120px);padding:var(--s3) var(--s4);
-  background:var(--base-op);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--text);border-radius:var(--r2)}
+  background:var(--pn-bg);backdrop-filter:var(--pn-blur);-webkit-backdrop-filter:var(--pn-blur);border:1px solid var(--text);border-radius:var(--r2)}
 .mp.open .mp-panel{display:flex;animation:ui-in var(--ani) var(--ease) both}
 .mp-head{display:flex;justify-content:space-between;gap:var(--s2)}
 .mp-name{overflow:hidden;white-space:nowrap}

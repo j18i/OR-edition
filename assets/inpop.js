@@ -21,9 +21,18 @@
   }, true);
   // 창 안에서 무언가 저장하면(폼 전송) 창을 닫을 때 홈을 새로 고침 → 디자인·메뉴 등이 바로 반영
   function changed() { P.ORSheet && P.ORSheet.changed && P.ORSheet.changed(); }
-  document.addEventListener('submit', changed, true);
+  document.addEventListener('submit', function (e) {
+    changed();
+    // 로그인·가입·로그아웃: 다음 화면이 뜨는 즉시 홈을 새로 고침 (프사·권한·편집 단추가 바로 바뀌게)
+    var a = (e.target && e.target.getAttribute('action')) || '';
+    if (/[?&]r=(login|logout|register)\b/.test(a)) { try { sessionStorage.setItem('or-relog', '1'); } catch (x) {} }
+  }, true);
   document.addEventListener('sent', changed, true);   // fetch 로 보내는 폼(data-send) 성공
   document.addEventListener('DOMContentLoaded', function () {
+    var relog = false;
+    try { relog = !!sessionStorage.getItem('or-relog'); sessionStorage.removeItem('or-relog'); } catch (x) {}
+    // 로그인 실패로 같은 화면이 다시 뜬 경우(로그인 폼이 또 있음)는 그대로
+    if (relog && !document.querySelector('form[action*="r=login"] input[type=password]')) { P.location.reload(); return; }
     var b = document.body.classList;
     // 저장·로그인 뒤 홈으로 돌아옴 → 창을 닫고 홈을 새로 (바뀐 것이 보이게)
     if (b.contains('home-room') || b.contains('home-grid')) P.ORSheet && P.ORSheet.close(true);

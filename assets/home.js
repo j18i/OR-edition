@@ -7,18 +7,39 @@
 
   /* ---------- 좁은 화면에서 넘치는 블록은 아래로 ----------
      한 칸이 너무 좁아지면(90px 미만) 들어가는 열 수로 다시 배치: 블록 폭은 그 열 수까지, 위→아래·왼→오른 순서로 채움 */
+  // 보기: 0 = 설정한 배치, 1 = 가로로 펼침(화면 폭 전체, 아래 블록이 옆으로), -1 = 좁게(모바일처럼 2열)
+  var GZ = 0;
+  try { GZ = +(sessionStorage.getItem('or-gz') || 0) || 0; } catch (e) {}
+  function setGz(z) {
+    GZ = Math.max(-1, Math.min(1, z));
+    try { sessionStorage.setItem('or-gz', String(GZ)); } catch (e) {}
+    document.body.classList.toggle('gz-wide', GZ > 0);
+    document.body.classList.toggle('gz-narrow', GZ < 0);
+    flow();
+  }
   function flow() {
     document.querySelectorAll('.bento-wrap').forEach(function (w) {
       var g = w.querySelector('.bento'); if (!g) return;
       var cs = getComputedStyle(g), cols = parseInt(cs.getPropertyValue('--cols'), 10) || 4, gap = parseFloat(cs.getPropertyValue('--gap')) || 0;
       var fit = Math.max(2, Math.floor((w.clientWidth + gap) / (90 + gap)));
       var on = fit < cols && window.innerWidth > 640;   // 640 이하는 CSS 가 2열로 따로 처리
+      if (GZ > 0) { fit = Math.max(cols, Math.floor((w.clientWidth + gap) / (120 + gap))); on = fit > cols || on; }
+      if (GZ < 0) { fit = 2; on = true; }
       w.classList.toggle('bento-flow', on);
       g.style.setProperty('--fc', fit);
       g.querySelectorAll('.blk').forEach(function (b) { b.style.setProperty('--wf', Math.min(parseInt(b.style.getPropertyValue('--w'), 10) || 1, fit)); });
     });
   }
-  flow();
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-gz]');
+    if (!b) return;
+    var z = b.dataset.gz;
+    if (z === 'in') setGz(GZ + 1);
+    else if (z === 'out') setGz(GZ - 1);
+    else if (z === 'home') setGz(0);
+    else if (z === 'admin') { if (window.ORSheet) ORSheet.open(b.dataset.href, '관리', true); else location.href = b.dataset.href; }
+  });
+  setGz(GZ);
   window.addEventListener('resize', flow);
 
   /* ---------- 시계: 눈금자 / 아날로그 / 디지털 ---------- */

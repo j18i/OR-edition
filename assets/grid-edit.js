@@ -9,8 +9,10 @@
   var env = { boards: [{ value: '', label: '전체 게시판' }].concat(D.boards || []), upload: GF.uploader(D.action, D.csrf) };
   var on = false, panel = null;
 
-  var tog = h('button', { type: 'button', class: 'ge-tog', 'aria-pressed': 'false', title: '블록 내용 바로 고치기' }, [h('i', { class: 'ph ph-pencil-simple-line' }), h('span', { text: '블록 편집' })]);
-  document.body.appendChild(tog);
+  // 블록 편집 켜기: 왼쪽 아래 단추 줄의 연필 (없으면 예전처럼 오른쪽 아래)
+  var tog = document.querySelector('[data-gz=edit]');
+  if (!tog) { tog = h('button', { type: 'button', class: 'ge-tog', 'aria-pressed': 'false', title: '블록 내용 바로 고치기' }, [h('i', { class: 'ph ph-pencil-simple-line' }), h('span', { text: '블록 편집' })]); document.body.appendChild(tog); }
+  tog.setAttribute('aria-pressed', 'false');
   tog.addEventListener('click', function () {
     on = !on;
     tog.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -78,6 +80,57 @@
         .catch(function (m) { save.disabled = false; window.UI && UI.toast(String(m || '저장하지 못했습니다.'), false); });
     });
   }
+  /* ---------- 할 일 · 캘린더: 편집을 켜지 않아도 바로 (+ 로 추가, 할 일은 눌러서 끝남·안 끝남) ---------- */
+  function saveOpt(bi, opt, done) {
+    var fd = new FormData();
+    fd.append('csrf', D.csrf); fd.append('do', 'block_save'); fd.append('bi', String(bi)); fd.append('opt', JSON.stringify(opt));
+    return fetch(D.action, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (!j.ok) throw j.msg; if (done) done(); location.reload(); })
+      .catch(function (m) { window.UI && UI.toast(String(m || '저장하지 못했습니다.'), false); });
+  }
+  function lines(v) { return String(v || '').split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean); }
+  function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  wrap.querySelectorAll('.blk[data-bi]').forEach(function (b) {
+    var bi = +b.dataset.bi, info = D.blocks[bi];
+    if (!info || (info.type !== 'todo' && info.type !== 'calendar')) return;
+    var opt = info.opt || {}, todo = info.type === 'todo';
+    b.classList.add('ge-live');
+    var add = h('button', { type: 'button', class: 'ge-add sq pt', title: todo ? '할 일 추가' : '일정 추가' }, [h('i', { class: 'ph ph-plus' }), h('span', { class: 'sr', text: todo ? '할 일 추가' : '일정 추가' })]);
+    b.appendChild(add);
+    add.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      var old = b.querySelector('.ge-qf'); if (old) { old.remove(); return; }
+      var txt = h('input', { placeholder: todo ? '할 일' : '일정', maxlength: 60, 'aria-label': todo ? '할 일' : '일정' });
+      var day = todo ? null : h('input', { type: 'date', value: today(), 'aria-label': '날짜' });
+      var ok = h('button', { type: 'submit', class: 'pt sq', title: '추가' }, [h('i', { class: 'ph ph-check' }), h('span', { class: 'sr', text: '추가' })]);
+      var f = h('form', { class: 'ge-qf' }, [day, txt, ok]);
+      f.addEventListener('click', function (ev) { ev.stopPropagation(); });
+      f.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var t = txt.value.trim(); if (!t) { txt.focus(); return; }
+        ok.disabled = true;
+        var o = JSON.parse(JSON.stringify(opt));
+        if (todo) o.items = lines(o.items).concat(['[ ] ' + t]).join('\n');
+        else o.events = lines(o.events).concat([(day.value || today()) + ' | ' + t]).join('\n');
+        saveOpt(bi, o);
+      });
+      b.appendChild(f);
+      (day && !todo ? txt : txt).focus();
+    });
+    if (todo) b.querySelectorAll('.td-l li').forEach(function (li, i) {
+      li.addEventListener('click', function (e) {
+        if (on) return;
+        e.preventDefault();
+        var L = lines(opt.items); if (!L[i]) return;
+        L[i] = /^\[[xXvV✓]\]/.test(L[i]) ? L[i].replace(/^\[[^\]]?\]\s*/, '[ ] ') : (/^\[[^\]]?\]/.test(L[i]) ? L[i].replace(/^\[[^\]]?\]\s*/, '[x] ') : '[x] ' + L[i]);
+        li.classList.toggle('done');
+        var o = JSON.parse(JSON.stringify(opt)); o.items = L.join('\n');
+        saveOpt(bi, o);
+      });
+    });
+  });
+
   function trySet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { /* 저장소를 못 써도 괜찮음 */ } }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
   document.addEventListener('pointerdown', function (e) {

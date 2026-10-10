@@ -14,6 +14,7 @@
     <a href="#d-theme-main" class="il sub"><i class="ph ph-house-line"></i><span class="t">메인 화면</span></a>
     <a href="#d-theme-motion" class="il sub"><i class="ph ph-sparkle"></i><span class="t">애니메이션</span></a>
     <a href="#d-theme-look" class="il sub"><i class="ph ph-film-strip"></i><span class="t">화면 효과</span></a>
+    <a href="#d-theme-panel" class="il sub"><i class="ph ph-app-window"></i><span class="t">창 · 패널</span></a>
     <a href="#d-theme-logo" class="il sub"><i class="ph ph-signature"></i><span class="t">로고</span></a>
     <a href="#d-theme-music" class="il sub"><i class="ph ph-music-notes"></i><span class="t">뮤직 플레이어</span></a>
   </nav>
@@ -246,6 +247,21 @@
         </label>
         {{/each}}
         <p class="sub small set-note"><i class="ph ph-info"></i> 화면 효과는 사이트에서만 보이고, 글 읽기를 방해하지 않게 옅게 깔립니다. 방문자가 '움직임 줄이기'를 켜 두었으면 멈춘 채로 보입니다.</p>
+      </div>
+    </section>
+
+    <section class="panel set-sec" id="d-theme-panel">
+      <div class="panel-head"><span class="no">D7</span> 창 · 패널 <span class="lbl">FLOATING SURFACES</span></div>
+      <div class="panel-body mo-grid">
+        {{#each panels}}
+        <label class="mo-card pn-card">
+          <input type="radio" name="theme[panel]" value="{{key}}"{{#if checked}} checked{{/if}}>
+          <span class="mo-top"><b>{{name}}</b><span class="mo-check"><i class="ph ph-check"></i></span></span>
+          <span class="sub small">{{desc}}</span>
+          <span class="pn-demo pn-{{key}}" aria-hidden="true"><i class="pn-win"><b></b><b></b><b></b></i></span>
+        </label>
+        {{/each}}
+        <p class="sub small set-note"><i class="ph ph-info"></i> 홈 위에 뜨는 창(게시판·관리), 방 편집 줄과 옆 창, 가구 이름 말풍선, 알림, 내 정보 상자, 확대 단추 줄, 뮤직 플레이어 패널에 같이 적용됩니다.</p>
       </div>
     </section>
 

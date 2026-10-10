@@ -33,6 +33,8 @@
   --lift:-1px;           /* hover 때 떠오르는 거리 */
   --press:.97;           /* 누를 때 크기 */
   --hover-shadow:0 2px 0 var(--text);
+  /* 떠 있는 창·패널 바탕 (관리자 > 디자인 > 창 · 패널): 불투명 유리 / 솔리드 / 배경 없음 */
+  --pn-bg:var(--base-op);--pn-blur:blur(10px);
   --rise:8px;            /* 나타날 때 올라오는 거리 */
   --grow:1;              /* 나타날 때 시작 크기 */
 
@@ -239,7 +241,7 @@ details.fold>.fold-body{padding:var(--s4);border-top:var(--bw) solid var(--line)
   background:var(--base);border-radius:var(--r2);font-weight:500;animation:ui-in var(--ani-slow) var(--ease) both}
 .toasts{position:fixed;right:8px;bottom:8px;z-index:100;display:flex;flex-direction:column;gap:var(--s2);pointer-events:none;max-width:calc(100vw - 16px)}
 .toast{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);color:var(--text);border:1px solid var(--text);border-radius:var(--r2);
-  background:var(--base-op);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:var(--fs-m);animation:ui-in var(--ani) var(--ease) both}
+  background:var(--pn-bg);backdrop-filter:var(--pn-blur);-webkit-backdrop-filter:var(--pn-blur);font-size:var(--fs-m);animation:ui-in var(--ani) var(--ease) both}
 .toast.out{animation:ui-out var(--ani) var(--ease) both}
 .toast.fail{color:#D7261E;border-color:#D7261E}
 

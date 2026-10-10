@@ -17,13 +17,13 @@
 @keyframes room-in{from{opacity:0}}
 /* 확대·축소 단추 */
 .room-zoom{position:absolute;left:max(var(--s4),calc(50% - var(--appw-c,100vw) / 2 + var(--s4)));bottom:var(--s4);z-index:2;display:flex;gap:var(--s1);padding:var(--s1);
-  background:var(--base-op);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--text);border-radius:var(--r2)}
+  background:var(--pn-bg);backdrop-filter:var(--pn-blur);-webkit-backdrop-filter:var(--pn-blur);border:1px solid var(--text);border-radius:var(--r2)}
 .room-zoom .sq,.room-zoom .sq:hover,.room-zoom .sq:active{--bg:transparent;--bd:transparent;border-radius:50%;box-shadow:none;transform:none;color:var(--text-sub)}
 .room-zoom .sq:hover,.room-zoom .sq:focus-visible{--bg:var(--text-op);color:var(--text)}
 .room-zoom .sq:active{transform:scale(var(--press))}
 .room-zoom-sep{width:1px;margin:var(--s2) var(--s1);background:var(--line)}
 /* 이름표: 말풍선 */
-.room-tip{position:absolute;z-index:3;transform:translate(-50%,calc(-100% - 14px));padding:var(--s2) var(--s4);background:var(--base-op);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--text);
+.room-tip{position:absolute;z-index:3;transform:translate(-50%,calc(-100% - 14px));padding:var(--s2) var(--s4);background:var(--pn-bg);backdrop-filter:var(--pn-blur);-webkit-backdrop-filter:var(--pn-blur);color:var(--text);
   font:700 var(--fs-m)/1.2 var(--f-sans);border:1px solid var(--text);border-radius:var(--r2);pointer-events:none;white-space:nowrap;animation:ui-in var(--ani) var(--ease-back) both}
 .room-tip::after{content:"";position:absolute;left:50%;bottom:-5px;width:8px;height:8px;background:var(--base);border-right:1px solid var(--text);border-bottom:1px solid var(--text);transform:translateX(-50%) rotate(45deg)}
 .room-list{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--s1) var(--s3);width:100%}
@@ -408,7 +408,7 @@
 .sheet{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--text) 22%,transparent);animation:ui-in var(--ani) var(--ease) both}
 .sheet[hidden]{display:none}
 .sheet-card{display:flex;flex-direction:column;width:calc(var(--appw-c,100vw) - var(--s4) * 2);max-width:calc(100vw - var(--s4) * 2);height:calc(100% - var(--s4) * 2);
-  background:var(--base-op);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--text);border-radius:var(--r2);overflow:hidden;animation:room-pop calc(var(--ani) * 1.4) var(--ease-back) both}
+  background:var(--pn-bg);backdrop-filter:var(--pn-blur);-webkit-backdrop-filter:var(--pn-blur);border:1px solid var(--text);border-radius:var(--r2);overflow:hidden;animation:room-pop calc(var(--ani) * 1.4) var(--ease-back) both}
 .sheet.wide .sheet-card{width:calc(100vw - var(--s4) * 2)}
 .sheet-bar{display:flex;align-items:center;gap:var(--s2);height:36px;padding:0 var(--s2) 0 var(--s3);border-bottom:1px solid var(--line);flex:none}
 .sheet-dot{width:8px;height:8px;background:var(--point);border-radius:50%;flex:none}
@@ -437,7 +437,7 @@ html.or-loading body{overflow:hidden}
 .home-room .top .userbox{display:none}
 .room-me{position:absolute;z-index:2;left:max(var(--s4),calc(50% - var(--appw-c,100vw) / 2 + var(--s4)));bottom:calc(var(--s4) + 38px + var(--s2));
   display:flex;align-items:center;gap:var(--s2);max-width:calc(100% - 16px);padding:var(--s1) var(--s1) var(--s1) var(--s1);color:var(--text);
-  background:var(--base-op);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--text);border-radius:var(--r2);animation:ui-in var(--ani) var(--ease) both}
+  background:var(--pn-bg);backdrop-filter:var(--pn-blur);-webkit-backdrop-filter:var(--pn-blur);border:1px solid var(--text);border-radius:var(--r2);animation:ui-in var(--ani) var(--ease) both}
 .room-me-a{display:flex;align-items:center;gap:var(--s2);min-width:0;padding-right:var(--s2);color:inherit;text-decoration:none}
 .room-me-av{display:grid;place-items:center;width:32px;height:32px;flex:none;overflow:hidden;border-radius:var(--r1);background:var(--text);color:var(--base);font-weight:700;font-size:var(--fs-m)}
 .room-me-av img{width:100%;height:100%;object-fit:cover}
@@ -451,3 +451,30 @@ section.room{position:relative}
 /* 홈 위 창 안에서 열린 페이지: 화면 효과·배경 그림 없이 깔끔한 단색 바탕 (효과는 바탕 화면 하나에만) */
 html.in-sheet body{background:var(--base)}
 .in-sheet .look-grain::after,.in-sheet .look-tree::before,.in-sheet .look-aura::before{display:none}
+/* 그리드 홈: 왼쪽 아래 내 정보 상자 + 단추 줄 (원룸과 같은 자리·모양) */
+.gz-dock{position:fixed;z-index:25;left:max(var(--s4),calc(50% - var(--appw-c,100vw) / 2 + var(--s4)));bottom:var(--s4);display:flex;flex-direction:column;align-items:flex-start;gap:var(--s2)}
+.gz-dock .room-me,.gz-dock .room-zoom{position:static;left:auto;bottom:auto}
+.home-grid main.wrap{padding-bottom:120px}
+.home-grid .ge-tog{display:none}
+.gz-bar [data-gz][aria-pressed=true]{--bg:var(--text);color:var(--base)}
+/* 가로로 펼침: 기둥 폭 대신 화면 폭 전체 / 좁게: 모바일처럼 */
+body.home-grid.gz-wide main.wrap{max-width:none}
+body.home-grid.gz-narrow main.wrap{max-width:400px}
+/* 블록 바로 조작 (관리자): 할 일·캘린더 오른쪽 아래 + */
+.ge-add{position:absolute;right:var(--s2);bottom:var(--s2);z-index:3;width:26px;min-width:26px;height:26px;border-radius:50%}
+.ge-qf{position:absolute;left:var(--s2);right:var(--s2);bottom:var(--s2);z-index:4;display:flex;gap:var(--s1);padding:var(--s1);
+  background:var(--pn-bg);backdrop-filter:var(--pn-blur);-webkit-backdrop-filter:var(--pn-blur);border:1px solid var(--text);border-radius:var(--r2);animation:ui-in var(--ani) var(--ease) both}
+.ge-qf input{min-width:0;flex:1;height:26px}
+.ge-qf input[type=date]{flex:0 0 120px}
+.ge-qf button{height:26px}
+.ge-live .td-l li{cursor:pointer}
+.ge-live .td-l li:hover span{text-decoration:underline}
+/* 아래에 메뉴가 있으면(아래 메뉴 · 좁은 화면의 왼쪽·오른쪽 메뉴) 왼쪽 아래 단추 줄·내 정보 상자를 그 위로 */
+.menu-bottom .gz-dock{bottom:64px}
+.menu-bottom .room-zoom{bottom:64px}
+.menu-bottom .room-me{bottom:calc(64px + 38px + var(--s2))}
+@media (max-width:760px){
+  .menu-left .gz-dock,.menu-right .gz-dock{bottom:64px}
+  .menu-left section.room .room-zoom,.menu-right section.room .room-zoom{bottom:64px}
+  .menu-left section.room .room-me,.menu-right section.room .room-me{bottom:calc(64px + 38px + var(--s2))}
+}

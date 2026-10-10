@@ -12,8 +12,8 @@
 .menu{flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
 .menu::-webkit-scrollbar{display:none}
 /* 위·아래 막대 메뉴는 가운데 정렬 (넘치면 옆으로 밀어 봄 — justify-content:center 는 넘칠 때 앞이 잘려서 여백으로) */
-.menu-top .menu>a:first-of-type,.menu-bottom .menu>a:first-of-type,.app-col.menu-left .menu>a:first-of-type,.app-col.menu-right .menu>a:first-of-type{margin-left:auto}
-.menu-top .menu>a:last-of-type,.menu-bottom .menu>a:last-of-type,.app-col.menu-left .menu>a:last-of-type,.app-col.menu-right .menu>a:last-of-type{margin-right:auto}
+.menu-top .menu>a:first-of-type,.menu-bottom .menu>a:first-of-type{margin-left:auto}
+.menu-top .menu>a:last-of-type,.menu-bottom .menu>a:last-of-type{margin-right:auto}
 .userbox{display:flex;gap:var(--s2);align-items:center;font-size:var(--fs-m);flex:none;white-space:nowrap}
 .userbox small{color:var(--text-sub)}
 .userbox a{text-decoration:none}
@@ -82,10 +82,6 @@ main.wrap{padding-top:var(--s4);padding-bottom:var(--s4);margin-bottom:32px;min-
 /* 붙인 메뉴 막대는 화면 양쪽 끝까지 (기둥에 갇히지 않음). 바닥글만 기둥 안 */
 .app-col .foot{max-width:var(--appw);margin-left:auto;margin-right:auto}
 .app-col main.wrap{max-width:var(--appw)}
-.app-col.menu-left .top,.app-col.menu-right .top{position:sticky;top:0;bottom:auto;left:auto;right:auto;width:auto;border:0;border-bottom:1px solid var(--line);overflow:visible}
-.app-col.menu-left .top-in,.app-col.menu-right .top-in{flex-direction:row;align-items:center;padding:0 var(--s4);gap:var(--s4)}
-.app-col.menu-left .menu,.app-col.menu-right .menu{flex:1;flex-direction:row;align-items:center}
-.app-col.menu-left main.wrap,.app-col.menu-left .foot,.app-col.menu-right main.wrap,.app-col.menu-right .foot{margin-left:auto;margin-right:auto}
 .app-col.menu-none .top{right:max(var(--s3),calc(50% - var(--appw-c) / 2 + var(--s3)))}
 
 /* ---------- 홈 = 원룸 화면이 꽉 참 (모든 것이 방 위에서 진행) ---------- */
@@ -151,3 +147,15 @@ main.wrap{padding-top:var(--s4);padding-bottom:var(--s4);margin-bottom:32px;min-
 .menu-attach.menu-top .top-in>.userbox,.menu-attach.menu-bottom .top-in>.userbox{grid-column:3;justify-self:end}
 /* 띄운 막대 메뉴: 현재 메뉴 밑줄이 알약 밖으로 튀어나오지 않게 안쪽에 */
 .menu-float .nav-bar .nav-ind{bottom:6px;height:2px;border-radius:2px;transform:scaleX(.6)}
+/* 왼쪽·오른쪽 메뉴: 화면 옆에 세로로 (앱 화면 폭과 상관없이). 기둥 안 내용은 그대로 가운데 */
+.app-col.menu-left main.wrap,.app-col.menu-right main.wrap{margin-left:auto;margin-right:auto}
+@media (min-width:761px){.menu-float.menu-left .menu,.menu-float.menu-right .menu{flex-direction:column;margin:0}}
+@media (min-width:761px){.menu-left .nav-dock .nav-i .t,.menu-left .nav-dock .nav-i:hover .t,.menu-left .nav-dock .nav-i:focus-visible .t{bottom:auto;top:50%;left:calc(100% + 8px);transform:translateY(-50%)}}
+@media (min-width:761px){.menu-right .nav-dock .nav-i .t,.menu-right .nav-dock .nav-i:hover .t,.menu-right .nav-dock .nav-i:focus-visible .t{bottom:auto;top:50%;left:auto;right:calc(100% + 8px);transform:translateY(-50%)}}
+@media (min-width:761px){.menu-left .nav-dock .nav-i.on::after{left:1px;top:50%;bottom:auto;margin:-2px 0 0}}
+@media (min-width:761px){.menu-right .nav-dock .nav-i.on::after{left:auto;right:1px;top:50%;bottom:auto;margin:-2px 0 0}}
+/* 홈 화면은 메뉴 위치와 상관없이 화면 전체 (메뉴는 그 위에 떠 있음) */
+body.home-room main.wrap,body.home-grid.menu-float main.wrap{padding-left:0;padding-right:0}
+body.home-room main.wrap{margin-left:0;margin-right:0;max-width:none}
+/* 홈 위 창 안의 페이지: 메뉴 자리만큼 밀지 않음 */
+html.in-sheet body main.wrap{margin-left:auto;margin-right:auto;padding-left:var(--s4);padding-right:var(--s4);margin-bottom:0}

@@ -114,6 +114,13 @@ const DESIGN_LOOKS = [
     'aura'  => ['GRADIENT', '마우스를 따라 사이트 색 빛 그라데이션이 배경 위에서 일렁임'],
 ];
 
+/** 창 · 패널: 홈 위 창, 편집 줄, 옆 창, 말풍선, 알림, 플레이어 패널 같은 떠 있는 것들의 바탕 */
+const DESIGN_PANELS = [
+    'glass' => ['GLASS', '불투명 유리 — 뒤가 흐리게 비침 (기본)', ':root{}'],
+    'solid' => ['SOLID', '솔리드 — 메인 베이스 색 그대로', ':root{--pn-bg:var(--base);--pn-blur:none}'],
+    'none'  => ['CLEAR', '배경 없음 — 선과 글자만', ':root{--pn-bg:transparent;--pn-blur:none}'],
+];
+
 /** 뮤직 플레이어 모양 (assets/music.css .mp-<키>) */
 const DESIGN_MUSIC = [
     'cd'     => ['CD', '재생하는 동안 빙글빙글 도는 CD (가운데 구멍 + 곡 그림)'],
@@ -173,6 +180,7 @@ function design_default(): array
             'main' => ['type' => 'oneroom', 'room_menu' => '1'],
             'motion' => 'smooth',
             'look' => 'none',
+            'panel' => 'glass',
             // 로고: 이미지가 있으면 이미지, 없으면 글자 로고 (글자·줄나눔·글꼴·크기·회전·자간·줄 간격)
             'logo' => ['img' => '', 'img_h' => 32, 'text' => '', 'font' => '', 'size' => 18, 'rot' => 0, 'ls' => 0, 'lh' => 1],
             // 뮤직 플레이어: 유튜브 재생목록을 사이트 바깥 틀에서 재생 (페이지를 옮겨도 끊기지 않음)
@@ -277,6 +285,8 @@ function design_normalize($in, bool $strict = false): array
     if (isset(DESIGN_MOTIONS[$m])) $d['theme']['motion'] = $m;
     $l = (string)($in['theme']['look'] ?? '');
     if (isset(DESIGN_LOOKS[$l])) $d['theme']['look'] = $l;
+    $pn = (string)($in['theme']['panel'] ?? '');
+    if (isset(DESIGN_PANELS[$pn])) $d['theme']['panel'] = $pn;
     $lg = is_array($in['theme']['logo'] ?? null) ? $in['theme']['logo'] : [];
     $L = &$d['theme']['logo'];
     if (isset($lg['img']) && ($lg['img'] === '' || design_logo_ok((string)$lg['img']))) $L['img'] = (string)$lg['img'];
@@ -415,12 +425,13 @@ function design_css(array $d): string
         $blend[] = 'normal';
         $css .= 'body{background:' . implode(',', $layers) . ',var(--base-sub);background-blend-mode:' . implode(',', $blend) . "}\n";
     }
+    $css .= DESIGN_PANELS[$d['theme']['panel'] ?? 'glass'][2] . "\n";
     // 버튼 마우스오버 (애니메이션 설정): 모든 버튼이 같은 변수를 씀. 떠오름은 ui.css 기본 그대로
     if ($b['hover'] === 'scale') $css .= ':root{--bh-tf:scale(1.05);--bh-sh:none}' . "\n";
     if ($b['hover'] === 'ring') $css .= ':root{--bh-tf:none;--bh-sh:0 0 0 3px color-mix(in srgb,var(--point) 30%,transparent)}.btn:hover,button:hover{--bd:var(--point)}' . "\n";
     if ($b['hover'] === 'fill') $css .= ':root{--bh-tf:none;--bh-sh:none}'
         // 채움: 왼쪽부터 색이 차오르고 글자색도 함께 바뀜 (보통 버튼 = 포인트 면 + 포인트 위 글자, 포인트 버튼 = 글자색 면 + 바탕색 글자)
-        . '.btn,button{background-image:linear-gradient(var(--bh-fill,var(--point)),var(--bh-fill,var(--point)));background-repeat:no-repeat;background-position:0 0;background-size:0 100%;'
+        . '.btn:not(.no-fill),button:not(.no-fill){background-image:linear-gradient(var(--bh-fill,var(--point)),var(--bh-fill,var(--point)));background-repeat:no-repeat;background-position:0 0;background-size:0 100%;'
         . 'transition:background-size var(--ani) var(--ease),color var(--ani-fast),border-color var(--ani-fast),transform var(--ani-fast) var(--ease)}'
         . '.btn.pt,button.pt{--bh-fill:var(--text);--bh-on:var(--base)}.btn.danger,button.danger{--bh-fill:#D7261E;--bh-on:#fff}'
         // 화면마다 따로 정한 마우스오버 색(아이콘 단추 등)보다 앞서야 글자·아이콘이 채운 색에 묻히지 않음 → !important. 그림이 들어간 단추는 .no-fill

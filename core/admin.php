@@ -351,6 +351,8 @@ function admin_ctx_design(): array
     }
 
     $looks = [];
+    $panels = [];
+    foreach (DESIGN_PANELS as $k => [$name, $desc]) $panels[] = ['key' => $k, 'name' => $name, 'desc' => $desc, 'checked' => $k === $d['theme']['panel']];
     $lookBg = $d['base']['bg_img'] !== '' ? 'assets/uploads/bg/' . $d['base']['bg_img'] : '';
     foreach (DESIGN_LOOKS as $k => [$name, $desc]) $looks[] = ['key' => $k, 'name' => $name, 'desc' => $desc, 'checked' => $k === $d['theme']['look'], 'look_bg' => $lookBg];
     $mu = $d['theme']['music'];
@@ -392,7 +394,7 @@ function admin_ctx_design(): array
         'order_opts' => choice_opts(['en-ja-ko' => '영문 → 일문 → 한글', 'en-ko-ja' => '영문 → 한글 → 일문'], $d['fonts']['order']),
         'roles' => $roles, 'font_all' => $all, 'library' => $library, 'library_count' => count($library),
         'font_cats' => choice_opts(FONT_CATS, 'etc'),
-        'themes' => $themes, 'menu' => $menu, 'main' => $main, 'motions' => $motions, 'looks' => $looks, 'music' => $music, 'logo' => $logo,
+        'themes' => $themes, 'menu' => $menu, 'main' => $main, 'motions' => $motions, 'looks' => $looks, 'panels' => $panels, 'music' => $music, 'logo' => $logo,
         'js_current' => json_encode($d), 'js_fonts' => json_encode($fam), 'js_motions' => json_encode($mv),
         'extra_head' => new Html($extra),
         'preset_max' => DESIGN_PRESET_MAX,

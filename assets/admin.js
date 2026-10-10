@@ -533,7 +533,7 @@ document.addEventListener('sent', function () { try { localStorage.setItem('or-s
   var st = document.createElement('style');
   st.id = 'bh-live';
   document.head.appendChild(st);
-  var B = '.btn:not(.no-fill):not(.dz-preset),button:not(.no-fill):not(.dz-preset)', H = B.split(',').map(function (x) { return x + ':hover'; }).join(',');
+  var B = '.btn:not(.no-fill):not(.dz-preset):not(.dz-sw),button:not(.no-fill):not(.dz-preset):not(.dz-sw)', H = B.split(',').map(function (x) { return x + ':hover'; }).join(',');
   function css(mode) {
     if (mode === 'scale') return ':root{--bh-tf:scale(1.05);--bh-sh:none}';
     if (mode === 'ring') return ':root{--bh-tf:none;--bh-sh:0 0 0 3px color-mix(in srgb,var(--point) 30%,transparent)}' + H + '{--bd:var(--point)}';

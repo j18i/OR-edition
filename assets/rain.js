@@ -92,7 +92,7 @@
 
   /* ---------- 물방울 움직임 ---------- */
   function rnd(a, b) { return a + Math.random() * (b - a); }
-  function drop(x, y, r) { return { x: x, y: y, r: r, vy: 0, vx: 0, sliding: false, trail: 0, spread: 0, ph: Math.random() * 6.3, wob: rnd(.25, .6) }; }
+  function drop(x, y, r) { return { x: x, y: y, r: r, vy: 0, vx: 0, sliding: false, trail: 0, spread: 0, bend: 0, bx: 0, wob: rnd(.5, 1) }; }
   var later = [];   // 지나간 자리에 남길 방울: 물줄기가 다 지나간 뒤에 맺힘
 
   function sprinkle(n) {                          // 유리에 작은 물안개 방울을 뿌림
@@ -131,9 +131,16 @@
         var top = .6 + d.r / big * 6;
         d.vy = Math.min(top, d.vy + .08 * dt * (d.r / big));
         if (Math.random() < .006 * dt) d.vy *= .35;          // 유리 위 마찰로 멈칫
-        // 구불구불: 천천히 좌우로 흔들리며 내려감 (너무 많이 굽지 않게)
-        d.ph += rnd(.03, .07) * dt;
-        d.vx = Math.sin(d.ph) * d.wob * Math.min(1, d.vy);
+        // 대부분 곧게 내려가다(약 80%) 가끔 불규칙하게 살짝 꺾였다가(약 20%) 다시 곧게
+        if (d.bend > 0) {
+          d.bend -= dt;
+          if (Math.random() < .12 * dt) d.bx = rnd(-1, 1) * d.wob;          // 꺾이는 방향이 고르지 않게 흔들림
+          d.vx += (d.bx - d.vx) * .2;
+        } else {
+          d.vx *= .82;                                                       // 곧게
+          if (Math.random() < .012 * dt) { d.bend = rnd(6, 20); d.bx = (Math.random() < .5 ? -1 : 1) * rnd(.3, 1) * d.wob; }
+        }
+        d.vx = Math.max(-1.1, Math.min(1.1, d.vx)) * Math.min(1, d.vy + .2);
         d.x += d.vx * dt; d.y += d.vy * dt;
         d.spread = Math.max(d.spread, Math.min(.9, d.vy * .18));
         // 지나간 자리: 물안개를 닦아 냄

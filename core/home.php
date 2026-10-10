@@ -543,7 +543,17 @@ function grid_html(Tpl $T, array $grid, array $ctx): Html
         $h .= '<article class="blk blk-' . $b['type'] . $cls . ' reveal"' . ($grid['hover'] === 'lift' ? ' data-tilt="2"' : '') . ' data-bi="' . $b['_i'] . '" style="--x:' . $b['x'] . ';--y:' . $b['y'] . ';--w:' . $b['w'] . ';--h:' . $b['h']
             . ';--mw:' . min($b['w'], 2) . ';--i:' . $i . '">' . $inner . '</article>';
     }
-    $h .= '</section></div><script src="' . h(asset_url('assets/home.js')) . '" defer></script><script src="' . h(asset_url('assets/sheet.js')) . '" defer></script>';
+    $h .= '</section></div>';
+    // 왼쪽 아래: 내 정보 상자 + 단추 줄 (확대 = 가로로 펼침 · 축소 = 모바일처럼 좁게 · 처음 / 관리자: 블록 편집 · 관리)
+    if (!isset($GLOBALS['home_preview'])) {
+        $b = fn($z, $ic, $t) => '<button type="button" class="sq" data-gz="' . $z . '" title="' . $t . '"><i class="ph ph-' . $ic . '"></i><span class="sr">' . $t . '</span></button>';
+        $h .= '<div class="gz-dock">' . room_me_html() . '<div class="room-zoom gz-bar" role="toolbar" aria-label="그리드 보기">'
+            . $b('in', 'arrows-out-line-horizontal', '가로로 펼치기') . $b('out', 'device-mobile', '좁게 (모바일처럼)') . $b('home', 'arrows-in-simple', '처음 크기')
+            . ($edit ? '<span class="room-zoom-sep" aria-hidden="true"></span>' . $b('edit', 'pencil-simple', '블록 편집')
+                . '<button type="button" class="sq" data-gz="admin" data-href="' . h(url('admin', ['a' => 'main'])) . '" title="관리"><i class="ph ph-gear-six"></i><span class="sr">관리</span></button>' : '')
+            . '</div></div>';
+    }
+    $h .= '<script src="' . h(asset_url('assets/home.js')) . '" defer></script><script src="' . h(asset_url('assets/sheet.js')) . '" defer></script>';
     if ($edit) $h .= '<script src="' . h(asset_url('assets/grid-fields.js')) . '" defer></script><script src="' . h(asset_url('assets/grid-edit.js')) . '" defer></script>';
     return new Html($h);
 }
