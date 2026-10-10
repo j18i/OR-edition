@@ -14,13 +14,14 @@ require __DIR__ . '/core/home.php';
 require __DIR__ . '/core/comments.php';
 require __DIR__ . '/core/account.php';
 require __DIR__ . '/core/music.php';
+require __DIR__ . '/core/app.php';
 
 db_migrate();
 require __DIR__ . '/core/admin.php';
 
 send_security_headers();
 
-const ROUTES = ['home', 'board', 'post', 'write', 'edit', 'delete', 'comment', 'preview', 'login', 'register', 'logout', 'me', 'admin', 'css'];
+const ROUTES = ['home', 'board', 'post', 'write', 'edit', 'delete', 'comment', 'preview', 'login', 'register', 'logout', 'me', 'admin', 'css', 'api'];
 
 try {
     $r = input_get('r', 'home');

@@ -1,0 +1,161 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Boot, Screen } from './types';
+import { Sheet } from './Sheet';
+import { sheetTarget, linkTitle } from './links';
+
+/**
+ * 홈 앱 뼈대 (1단계): 홈 화면 위에 창을 쌓아 보여 주는 화면 쌓기.
+ * - 메뉴·가구·블록·내 정보 링크 → 창. 뒤로 가기·Esc·닫기·막대 끌어내리기로 닫힘
+ * - 손가락(마우스)이 닿는 순간 그 페이지를 미리 받기 시작 → 놓으면 이미 받는 중이라 빨리 뜸
+ * - 관리 화면에서 저장하면 디자인 CSS 는 바로 새로 받고, 나머지는 창을 닫을 때 홈을 새로 그림
+ * 예전 스크립트(room.js · home.js · inpop.js)는 window.ORSheet 로 이 쌓기를 씀
+ */
+export function App({ boot }: { boot: Boot }) {
+  const [stack, setStack] = useState<Screen[]>([]);
+  const seq = useRef(1);
+  const pushed = useRef(0);          // 우리가 넣은 history 항목 수
+  const dirty = useRef(false);       // 창 안에서 무언가 저장됨 → 닫을 때 홈 새로 고침
+  const firstTitle = useRef<Record<number, { url: string; title: string }>>({});
+  const live = stack.filter((s) => s.phase !== 'pre');
+
+  const ms = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ani')) || 240;
+
+  /** 창 열기 (미리 받던 것이 있으면 그것을 그대로 보여 줌) */
+  const open = useCallback((url: string, title = '', wide = false) => {
+    const abs = new URL(url, location.href).href;
+    setStack((st) => {
+      const pre = st.find((s) => s.phase === 'pre' && s.url === abs);
+      if (pre) {
+        firstTitle.current[pre.id] = { url: abs, title };
+        return st.map((s) => (s === pre ? { ...s, title: title || s.title, wide, phase: 'in' as const } : s)).filter((s) => s.phase !== 'pre' || s === pre);
+      }
+      const id = seq.current++;
+      firstTitle.current[id] = { url: abs, title };
+      return [...st.filter((s) => s.phase !== 'pre'), { id, url: abs, title, wide, phase: 'in', loaded: false }];
+    });
+    try { history.pushState({ orSheet: 1 }, ''); pushed.current++; } catch { /* 무시 */ }
+  }, []);
+
+  /** 맨 위 창 닫기 (history 와 맞춤) */
+  const closeTop = useCallback((reload = false) => {
+    if (reload) dirty.current = true;
+    if (pushed.current > 0) { history.back(); return; }   // popstate 에서 실제로 닫음
+    setStack((st) => pop(st));
+  }, []);
+
+  const pop = (st: Screen[]): Screen[] => {
+    const top = [...st].reverse().find((s) => s.phase === 'in' || s.phase === 'open');
+    if (!top) return st;
+    window.setTimeout(() => setStack((x) => x.filter((s) => s.id !== top.id)), ms() * 1.6);
+    return st.map((s) => (s.id === top.id ? { ...s, phase: 'out' } : s));
+  };
+
+  // 들어오는 창: 다음 그림에서 open 으로 (아래에서 올라오는 움직임)
+  useEffect(() => {
+    if (!stack.some((s) => s.phase === 'in')) return;
+    // 처음 자리(아래)가 한 번 그려진 뒤에 바꿔야 올라오는 움직임이 보임. 화면이 가려져 그림이 멈춰도 열리게 시간으로
+    const t = window.setTimeout(() => setStack((st) => st.map((s) => (s.phase === 'in' ? { ...s, phase: 'open' } : s))), 34);
+    return () => clearTimeout(t);
+  }, [stack]);
+
+  // 뒤로 가기 = 맨 위 창 닫기. 창이 다 닫혔는데 저장한 것이 있으면 홈을 새로 고침
+  useEffect(() => {
+    const onPop = () => {
+      if (pushed.current > 0) pushed.current--;
+      setStack((st) => {
+        const next = pop(st);
+        const left = next.filter((s) => s.phase === 'in' || s.phase === 'open').length;
+        if (!left && dirty.current) { dirty.current = false; window.setTimeout(() => location.reload(), ms()); }
+        return next;
+      });
+    };
+    addEventListener('popstate', onPop);
+    return () => removeEventListener('popstate', onPop);
+  }, []);
+
+  // Esc
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && live.length) closeTop(); };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, [live.length, closeTop]);
+
+  // 열린 창이 있는 동안: 뒤 화면 스크롤 막기 · 뮤직 플레이어는 창 뒤로
+  const anyOpen = live.some((s) => s.phase !== 'out');
+  useEffect(() => {
+    document.documentElement.classList.toggle('sheet-open', anyOpen);
+    try { window.parent !== window && window.parent.ORMusic?.cover?.(anyOpen); } catch { /* 무시 */ }
+  }, [anyOpen]);
+
+  // 홈 화면의 링크: 누르는 순간 미리 받기, 클릭에 열기
+  useEffect(() => {
+    const onDown = (e: PointerEvent) => {
+      const u = sheetTarget((e.target as Element).closest?.('a[href]') as HTMLAnchorElement | null, e);
+      if (!u) return;
+      setStack((st) => (st.some((s) => s.url === u.href) ? st : [...st.filter((s) => s.phase !== 'pre'), { id: seq.current++, url: u.href, title: '', wide: false, phase: 'pre', loaded: false }]));
+    };
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented) return;
+      const a = (e.target as Element).closest?.('a[href]') as HTMLAnchorElement | null;
+      const u = sheetTarget(a, e);
+      if (!u || !a) return;
+      e.preventDefault();
+      open(u.href, linkTitle(a), u.searchParams.get('r') === 'admin');
+    };
+    document.addEventListener('pointerdown', onDown, true);
+    document.addEventListener('click', onClick);
+    return () => { document.removeEventListener('pointerdown', onDown, true); document.removeEventListener('click', onClick); };
+  }, [open]);
+
+  // 관리 화면(다른 탭 포함)에서 저장 → 디자인 CSS 즉시 새로 받기, 창이 없으면 바로 새로 고침
+  const restyle = () => {
+    document.querySelectorAll<HTMLLinkElement>('link[rel=stylesheet][href*="r=css"]').forEach((l) => {
+      const u = new URL(l.href, location.href); u.searchParams.set('v', Date.now().toString(36));
+      const n = l.cloneNode() as HTMLLinkElement; n.href = u.href; n.onload = () => l.remove(); l.after(n);
+    });
+  };
+  const openRef = useRef(anyOpen); openRef.current = anyOpen;
+  useEffect(() => {
+    const onStore = (e: StorageEvent) => {
+      if (e.key !== 'or-site-ver') return;
+      if (openRef.current) { dirty.current = true; restyle(); } else location.reload();
+    };
+    addEventListener('storage', onStore);
+    return () => removeEventListener('storage', onStore);
+  }, []);
+
+  // 예전 스크립트용 창 API
+  useEffect(() => {
+    window.ORSheet = {
+      open,
+      close: (reload?: boolean) => closeTop(!!reload),
+      changed: () => { dirty.current = true; restyle(); },
+      title: () => { /* 제목은 페이지가 뜰 때(onLoaded) 정함 */ },
+    };
+    window.ORApp = { boot };
+  }, [open, closeTop, boot]);
+
+  // 처음 연 페이지는 누른 메뉴 이름 그대로, 창 안에서 다른 페이지로 가면 그 페이지 제목
+  const onLoaded = useCallback((id: number, t: string, href: string) => {
+    setStack((st) => st.map((s) => {
+      if (s.id !== id) return s;
+      const f = firstTitle.current[id];
+      const title = f && f.title && (!href || href === f.url) ? f.title : (String(t).split(' · ')[0] || s.title);
+      return { ...s, loaded: true, title };
+    }));
+  }, []);
+
+  // 미리 받던 창을 3초 안에 열지 않으면 버림
+  useEffect(() => {
+    if (!stack.some((s) => s.phase === 'pre')) return;
+    const t = window.setTimeout(() => setStack((st) => st.filter((s) => s.phase !== 'pre')), 3000);
+    return () => clearTimeout(t);
+  }, [stack]);
+
+  return (
+    <div className="as-stack">
+      <div className="as-scrim" data-on={anyOpen ? '1' : '0'} onClick={() => closeTop()} />
+      {stack.map((s, i) => <Sheet key={s.id} s={s} depth={i} onClose={() => closeTop()} onLoaded={onLoaded} />)}
+    </div>
+  );
+}

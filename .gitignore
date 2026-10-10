@@ -23,3 +23,6 @@ assets/uploads/
 
 # 구매한 원룸 에셋 팩 (TinyHouse 등) — 재배포 금지. 내 사이트 서버에만 올림
 assets/packs/
+
+# 홈 앱 개발 도구 (빌드 결과 assets/app 은 커밋함)
+client/node_modules/

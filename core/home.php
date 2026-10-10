@@ -367,7 +367,7 @@ function room_html(array $room, bool $menu): Html
         . ($list !== '' ? '<nav class="room-list il-wrap" aria-label="방 메뉴">' . $list . '</nav>' : '')
         . '</section>'
         . '<script src="' . h(asset_url('assets/room-models.js')) . '" defer></script>'
-        . '<script src="' . h(asset_url('assets/sheet.js')) . '" defer></script>'
+        . app_shell()   // 홈 앱 (React: 창 쌓기·전환). 빌드가 없으면 예전 sheet.js
         . '<script src="' . h(asset_url('assets/room.js')) . '" defer></script>'
         // 관리자: 메인 화면에서 바로 편집 (가구 고르기 → 옮기기 · 돌리기 · 설정)
         . (can(LV_ADMIN) ? '<link rel="stylesheet" href="' . h(asset_url('assets/room-edit.css')) . '"><script src="' . h(asset_url('assets/room-edit.js')) . '" defer></script>' : '');
@@ -553,7 +553,7 @@ function grid_html(Tpl $T, array $grid, array $ctx): Html
                 . '<button type="button" class="sq" data-gz="admin" data-href="' . h(url('admin', ['a' => 'main'])) . '" title="관리"><i class="ph ph-gear-six"></i><span class="sr">관리</span></button>' : '')
             . '</div></div>';
     }
-    $h .= '<script src="' . h(asset_url('assets/home.js')) . '" defer></script><script src="' . h(asset_url('assets/sheet.js')) . '" defer></script>';
+    $h .= '<script src="' . h(asset_url('assets/home.js')) . '" defer></script>' . app_shell();
     if ($edit) $h .= '<script src="' . h(asset_url('assets/grid-fields.js')) . '" defer></script><script src="' . h(asset_url('assets/grid-edit.js')) . '" defer></script>';
     return new Html($h);
 }
