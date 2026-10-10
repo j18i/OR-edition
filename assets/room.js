@@ -239,7 +239,8 @@
   }
   /** 팩 가구 불러오기: 모든 모양·프레임을 합쳐 둠. 다 되면 cb */
   function loadPack(e, cb) {
-    if (e._st) { if (e._st === 2) cb && cb(); else if (cb) e._wait.push(cb); return; }
+    // 불러오는 중에 같은 요청이 여러 번 와도 한 번만 기다림 (다시 그릴 때마다 쌓여 연달아 수십 번 다시 그리던 문제)
+    if (e._st) { if (e._st === 2) cb && cb(); else if (cb && e._wait.indexOf(cb) < 0) e._wait.push(cb); return; }
     e._st = 1; e._wait = cb ? [cb] : [];
     var all = {};
     e.vars.forEach(function (v) { v.f.concat(v.h || []).forEach(function (look) { look.forEach(function (s) { all[srcOf(s)] = s; }); }); });
@@ -466,6 +467,15 @@
       im.src = a.src;
     });
   };
+  /** 그림을 다 받은 뒤 다시 그리기: 이 방마다 같은 함수 하나 → 여러 가구가 연달아 도착해도 잠깐 모았다가 한 번만 그림 */
+  Room.prototype.later = function () {
+    var self = this;
+    if (!this._later) this._later = function () {
+      if (self._lt) return;
+      self._lt = setTimeout(function () { self._lt = 0; self.render(); }, 30);
+    };
+    return this._later;
+  };
   Room.prototype.P = function (x, y, z) { var k = this.k; return [this.ox + (x - y) * 2 * k, this.oy + (x + y) * k - z * 2 * k]; };
   Room.prototype.unproject = function (px, py, z) {
     var k = this.k, a = (px - this.ox) / (2 * k), b = (py - this.oy) / k + 2 * (z || 0);
@@ -588,7 +598,7 @@
               var mat = 'f_' + t.m;
               // 팩 바닥: 32px 타일의 윗면 마름모(꼭짓점 16,4)를 칸마다 그대로 이어 붙임, 옆면은 타일 두께 색
               var pm = isPackCode(t.m) ? PACK.mats[R.mats[t.m.charCodeAt(0) - 65]] : null;
-              if (pm && loadMat(pm, function () { self.render(); }) && pm._img[0]) {
+              if (pm && loadMat(pm, self.later()) && pm._img[0]) {
                 // 섞을 타일이 있으면 칸 위치로 정해지는 난수로 골라 씀 (다시 그려도 같은 칸)
                 var im = pm.alt && pm._img[1] && hash(x * 7 + L, y * 13 + 5) < (pm.altRate || .3) ? pm._img[1] : pm._img[0], G = TILE[pm.tile] || TILE[32];
                 var dd = R.palette === 'token' ? recolor(im, im.ti, tokenTint(im.ti, tk, ['base', 'base-sub', 'text-sub'])) : im.d;
@@ -649,7 +659,7 @@
             var wm = mat;
             // 팩 벽지: Wall_L/R 32px 타일의 면(한 칸 폭 16px, 높이 20px = 10 단위)을 위에서부터 반복
             var pw = isPackCode(wl.m) ? PACK.walls[R.wmats[wl.m.charCodeAt(0) - 65]] : null;
-            if (pw && loadMat(pw, function () { self.render(); })) {
+            if (pw && loadMat(pw, self.later())) {
               var im = pw._img[wl.s === 'l' ? 0 : 1], top = gz + hh, G = TILE[pw.tile] || TILE[32];
               if (im) {
                 var wd = R.palette === 'token' ? recolor(im, im.ti, tokenTint(im.ti, tk, ['base', 'base-sub'])) : im.d;
@@ -769,9 +779,9 @@
 
   /** 팩 가구: 모양(it.v) · 프레임(시간) · 마우스 올림 상태 · 색 바꾸기(it.tint) · 좌우 뒤집기 · 정수 배율 */
   Room.prototype.blitPack = function (it, m, fp, id, dy, pid, idx, dark) {
-    var e = m.pack, self = this;
+    var e = m.pack;
     if (e._st !== 2) {
-      loadPack(e, function () { self.render(); });
+      loadPack(e, this.later());
       return;
     }
     var vv = e._vars[varIndex(it, m)];
