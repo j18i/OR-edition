@@ -54,3 +54,15 @@ function level_options(int $selected, int $min = 0, int $max = 10): array
     }
     return $out;
 }
+
+/**
+ * 회원가입 방식: open = 바로 가입 · approve = 가입 신청 후 관리자 승인 · closed = 받지 않음
+ * (예전 설정 registration_open 1/0 도 읽음). 승인 대기 회원은 users.is_banned = 2
+ */
+const REG_PENDING = 2;
+function registration_mode(): string
+{
+    $m = (string)setting('registration', '');
+    if (in_array($m, ['open', 'approve', 'closed'], true)) return $m;
+    return setting('registration_open', '1') === '1' ? 'open' : 'closed';
+}

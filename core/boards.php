@@ -3,7 +3,8 @@ defined('APP') || exit;
 
 /**
  * 게시판 유형 — BBS · 갤러리 · 로드비(타임라인) · 아티클 · 카드스티커 · 캐릭터.
- * 화면은 스킨의 board_<유형>.html / post_<유형>.html 이 있으면 그것을, 없으면 board.html / post.html 을 씀.
+ * 화면은 유형마다 폴더로 나뉨: skins/<스킨>/boards/<유형>/ list.html · post.html · style.css · script.js
+ * (없는 파일은 boards/bbs/ 것을 씀. 유형 CSS·JS 는 그 유형 화면에서만 불러옴)
  * 글 이미지: posts.images = [{src, w, h}] (올린 파일 또는 https 주소), 추가 정보: posts.meta = {…}
  */
 const BOARD_TYPES = [

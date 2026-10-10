@@ -19,8 +19,8 @@
     <section class="panel set-sec" id="s-join">
       <div class="panel-head"><span class="no">B</span> 회원가입 <span class="lbl">SIGN UP</span></div>
       <div class="panel-body set-rows">
-        <div class="set-row"><div class="set-k"><b>가입 받기</b><span class="sub small">끄면 가입 링크가 사라짐</span></div>
-          <div class="set-v"><label class="check"><input type="checkbox" name="registration_open"{{#if registration_open}} checked{{/if}}> 회원가입을 받습니다</label></div></div>
+        <div class="set-row"><div class="set-k"><b>가입 받기</b><span class="sub small">승인제면 가입한 사람은 관리자 > 회원에서 승인해야 로그인할 수 있음 · 받지 않으면 가입 링크가 사라짐</span></div>
+          <div class="set-v seg" role="radiogroup" aria-label="가입 받기">{{#each reg_opts}}<label><input type="radio" name="registration" value="{{value}}"{{#if checked}} checked{{/if}}><span>{{label}}</span></label>{{/each}}</div></div>
         <div class="set-row"><div class="set-k"><b>가입 시 등급</b><span class="sub small">새 회원이 처음 받는 등급</span></div>
           <div class="set-v"><select name="default_level" aria-label="가입 시 등급">{{#each default_levels}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></div></div>
       </div>

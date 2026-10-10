@@ -46,7 +46,8 @@ final class Tpl
 
     private function renderFile(string $name, array $scopes): string
     {
-        if (!preg_match('/^[a-z0-9_-]{1,40}$/', $name)) throw new TplError("잘못된 템플릿 이름: $name");
+        // 하위 폴더는 두 단계까지 (예: boards/gallery/list). '..' 같은 이름은 정규식에서 걸러짐
+        if (!preg_match('~^[a-z0-9_-]{1,40}(/[a-z0-9_-]{1,40}){0,2}$~', $name)) throw new TplError("잘못된 템플릿 이름: $name");
         if (!isset($this->memo[$name])) {
             $src = null;
             foreach ($this->dirs as $d) {

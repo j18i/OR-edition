@@ -74,12 +74,39 @@ function skin_has(string $tpl): bool
     return false;
 }
 
+/**
+ * 게시판 유형별 화면: 스킨의 boards/<유형>/list.html · post.html.
+ * 그 유형에 파일이 없으면 boards/bbs/ 것을 씀 (스킨에 없으면 기본 스킨 것)
+ */
+function board_tpl(string $type, string $kind): string
+{
+    foreach ([$type, 'bbs'] as $t) if (skin_has("boards/$t/$kind")) return "boards/$t/$kind";
+    return "boards/bbs/$kind";
+}
+
+/** 유형별 style.css·script.js 를 붙이는 태그. 스크립트는 assets/board.js 가 [data-board-js] 를 보고 한 번만 불러옴 */
+function board_assets(string $type): Html
+{
+    $h = '';
+    foreach (['style.css', 'script.js'] as $f) {
+        foreach (skin_dirs() as $d) {
+            if (!is_file("$d/boards/$type/$f")) continue;
+            $rel = substr($d, strlen(ROOT) + 1) . "/boards/$type/$f";
+            $u = h(asset_url($rel));
+            $h .= $f === 'style.css' ? '<link rel="stylesheet" href="' . $u . '">' : '<i hidden data-board-js="' . $u . '"></i>';
+            break;
+        }
+    }
+    return new Html($h);
+}
+
 /** 목록·화면에 공통으로 넘기는 게시판 정보 */
 function board_ctx(array $b, int $total = 0): array
 {
     $type = board_type($b);
     $opt = board_opt($b);
     return [
+        'assets' => board_assets($type),
         'name' => $b['name'], 'slug' => $b['slug'], 'url' => url('board', ['b' => $b['slug']]), 'total' => $total,
         'type' => $type, 'type_name' => BOARD_TYPES[$type][0], 'mode' => $opt['mode'], 'cols' => $opt['cols'],
         'is_slide' => $opt['mode'] === 'slide',
@@ -129,8 +156,7 @@ function page_board(): void
     $start = $total - ($page - 1) * $per;
     $posts = [];
     foreach ($rows as $i => $r) $posts[] = post_list_ctx($r, $type, $opt) + ['no' => $start - $i];
-    $tpl = skin_has("board_$type") ? "board_$type" : 'board';
-    render_page($tpl, [
+    render_page(board_tpl($type, 'list'), [
         'board' => board_ctx($b, $total),
         'posts' => $posts,
         'featured' => $type === 'article' && $page === 1 && $posts ? $posts[0] : null,
@@ -164,8 +190,7 @@ function page_post(): void
     $imgs = post_images($p);
     $refs = body_image_refs($text);
     $all = images_ctx($imgs);
-    $tpl = skin_has("post_$type") ? "post_$type" : 'post';
-    render_page($tpl, [
+    render_page(board_tpl($type, 'post'), [
         'post' => post_row_ctx($p) + [
             'id' => (int)$p['id'],
             'body' => render_body($text, $imgs),
@@ -207,8 +232,7 @@ function page_character(array $b, ?array $p): void
                  'fields' => $c['fields'], 'stand' => $c['stand'], 'face' => $c['face'], 'color' => $c['color'], 'url' => $c['url'], 'excerpt' => $c['excerpt'],
                  'no' => sprintf('%02d', $n + 1), 'edit' => can_edit_post($r + ['user_id' => $r['user_id']]) ? url('edit', ['id' => $r['id']]) : ''];
     }
-    $tpl = skin_has('board_character') ? 'board_character' : 'board';
-    render_page($tpl, [
+    render_page(board_tpl('character', 'list'), [
         'board' => board_ctx($b, count($rows)),
         'cur' => $cur,
         'chars' => $chars,
@@ -384,6 +408,10 @@ function page_register(): void
             $error = auth_register($f['username'], $f['nickname'], (string)($_POST['password'] ?? ''), (string)($_POST['password2'] ?? '')) ?? '';
         }
         if (!$error) {
+            if (registration_mode() === 'approve') {
+                flash_set('가입 신청을 받았습니다. 관리자가 승인하면 로그인할 수 있어요.');
+                redirect(url('login'));
+            }
             auth_login($f['username'], (string)$_POST['password']);
             flash_set('가입을 환영합니다!');
             redirect('./');

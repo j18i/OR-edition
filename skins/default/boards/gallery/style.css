@@ -1,0 +1,36 @@
+/* 게시판 유형: gallery — 이미지 중심. 틈 없이 쌓기(메이슨리) 또는 슬라이드
+   이 유형 화면에서만 불러옴 (core/pages.php board_assets). 색은 토큰만 */
+
+/* ---------- 갤러리: 틈 없이 쌓기 ---------- */
+.gl-masonry{column-count:var(--cols,3);column-gap:var(--s4)}
+.gl-m{position:relative;display:block;margin:0 0 var(--s4);break-inside:avoid;border-radius:var(--r3);overflow:hidden;background:var(--base);border:var(--bw) solid var(--line);
+  text-decoration:none;transition:transform var(--ani) var(--ease),box-shadow var(--ani) var(--ease)}
+.gl-m img{width:100%;height:auto;display:block;transition:transform calc(var(--ani) * 2) var(--ease),filter var(--ani)}
+.gl-m:hover{transform:translateY(var(--lift));box-shadow:var(--hover-shadow)}
+.gl-m:hover img{transform:scale(1.04)}
+.gl-cap{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;gap:var(--s2);align-items:end;padding:var(--s3) var(--s4);
+  background:linear-gradient(transparent,color-mix(in srgb,var(--text) 70%,transparent));color:var(--base);font-size:var(--fs-m);
+  opacity:0;transform:translateY(6px);transition:opacity var(--ani),transform var(--ani) var(--ease)}
+.gl-cap b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gl-cap time{flex:none;font-size:var(--fs-xs)}
+.gl-m:hover .gl-cap,.gl-m:focus-visible .gl-cap,.gl-s .gl-cap{opacity:1;transform:none}
+.gl-n{position:absolute;top:var(--s2);right:var(--s2);gap:var(--s1)}
+.gl-noimg{display:grid;place-items:center;min-height:140px;padding:var(--s4);font:800 var(--fs-h3) var(--f-display);text-align:center}
+@media (max-width:760px){.gl-masonry{column-count:2}}
+
+/* ---------- 갤러리: 슬라이드 ---------- */
+.gl-slide{position:relative;outline:0}
+.gl-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:var(--r3);border:var(--bw) solid var(--line);background:var(--base)}
+.gl-track::-webkit-scrollbar{display:none}
+.gl-s{position:relative;flex:0 0 100%;scroll-snap-align:start;aspect-ratio:16/10;display:grid;place-items:center;text-decoration:none;overflow:hidden}
+.gl-s img{width:100%;height:100%;object-fit:contain;background:var(--base-sub)}
+.gl-btn{position:absolute;top:50%;margin-top:-14px;--bg:var(--base-op);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.gl-prev{left:var(--s4)}
+.gl-next{right:var(--s4)}
+.gl-dots{display:flex;justify-content:center;gap:var(--s2);margin-top:var(--s3)}
+.gl-dots i{width:6px;height:6px;border-radius:50%;background:var(--line);transition:width var(--ani) var(--ease),background var(--ani-fast)}
+.gl-dots i.on{width:18px;border-radius:3px;background:var(--text)}
+
+/* 갤러리 글 보기: 이미지 먼저 */
+.gl-view{display:flex;flex-direction:column;gap:var(--s4);margin-bottom:var(--s4)}
+.gl-view .pimg{margin:0}

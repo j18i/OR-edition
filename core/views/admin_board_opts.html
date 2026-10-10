@@ -11,7 +11,7 @@
   <div class="fold-body fields" style="--col:150px">
     <div class="field"><span>이미지</span><label class="check"><input type="checkbox" name="bo[img]"{{#if opt.img}} checked{{/if}}> 글에 이미지 넣기 허용</label></div>
     <label class="field"><span>글당 최대 장수</span><input type="number" name="bo[img_max]" min="1" max="30" value="{{opt.img_max}}"></label>
-    <label class="field"><span>한 장 최대 (KB)</span><input type="number" name="bo[img_kb]" min="100" max="20480" step="100" value="{{opt.img_kb}}"></label>
+    <label class="field"><span>한 장 최대 (KB)</span><input type="number" name="bo[img_kb]" min="100" max="20480" step="1" value="{{opt.img_kb}}"></label>
     <label class="field" data-for="gallery"><span>갤러리 보기</span><select name="bo[mode]"><option value="masonry"{{#if opt.is_masonry}} selected{{/if}}>틈 없이 쌓기</option><option value="slide"{{#if !opt.is_masonry}} selected{{/if}}>슬라이드</option></select></label>
     <label class="field" data-for="gallery"><span>갤러리 열 수</span><input type="number" name="bo[cols]" min="2" max="6" value="{{opt.cols}}"></label>
     <label class="field bt-fields" data-for="character"><span>캐릭터 항목 (한 줄에 하나)</span><textarea name="bo[fields]" rows="4" placeholder="나이&#10;키&#10;생일">{{opt.fields_text}}</textarea></label>

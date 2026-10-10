@@ -1,0 +1,29 @@
+/* 게시판 유형: article — 잡지처럼 큰 대표 글과 칼럼
+   이 유형 화면에서만 불러옴 (core/pages.php board_assets). 색은 토큰만 */
+
+/* ---------- 아티클 ---------- */
+.ar-feat{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);border:var(--bw) solid var(--text);border-radius:var(--r3);overflow:hidden;background:var(--base);text-decoration:none;
+  transition:box-shadow var(--ani) var(--ease)}
+.ar-feat:hover{box-shadow:var(--hover-shadow)}
+.ar-feat-img{overflow:hidden;min-height:240px}
+.ar-feat-img img{width:100%;height:110%;object-fit:cover}
+.ar-feat-t{display:flex;flex-direction:column;gap:var(--s3);justify-content:flex-end;padding:var(--s4)}
+.ar-feat-t h2{font-size:calc(var(--u) * 2.4);line-height:1;text-transform:none}
+.ar-feat-t p{margin:0;color:var(--text-sub)}
+.ar-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:var(--s4) var(--s4);margin-top:var(--s4)}
+.ar-card{display:flex;flex-direction:column;gap:var(--s2);padding-top:var(--s3);border-top:2px solid var(--text);text-decoration:none}
+.ar-img{overflow:hidden;border-radius:var(--r2);aspect-ratio:4/3}
+.ar-img img{width:100%;height:100%;object-fit:cover;transition:transform calc(var(--ani) * 2) var(--ease)}
+.ar-card:hover .ar-img img{transform:scale(1.05)}
+.ar-card h3{font-size:var(--fs-h3);line-height:1.25;transition:color var(--ani-fast)}
+.ar-card:hover h3{color:var(--point)}
+.ar-card p{margin:0;font-size:var(--fs-m);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+@media (max-width:760px){.ar-feat{grid-template-columns:1fr}}
+/* 아티클 글 보기 */
+.ar-post{max-width:720px;margin:0 auto;width:100%}
+.ar-h{font:800 calc(var(--u) * 3)/1.05 var(--f-display);font-synthesis:none;text-transform:none;margin:var(--s4) 0}
+.ar-meta{border-top:2px solid var(--text);border-bottom:1px solid var(--line);padding:var(--s2) 0}
+.ar-hero{margin:var(--s4) 0;overflow:hidden;border-radius:var(--r3);max-height:520px}
+.ar-hero img{width:100%;height:auto;cursor:zoom-in}
+.ar-body{font-size:calc(var(--u) * 1.08);line-height:1.9}
+.ar-body::first-letter{float:left;font:800 calc(var(--u) * 3.6)/.8 var(--f-display);font-synthesis:none;margin:6px var(--s3) 0 0;color:var(--point)}

@@ -74,6 +74,7 @@ function auth_login(string $username, string $password): ?string
         rate_record($uKey);
         return '아이디 또는 비밀번호가 올바르지 않습니다.';
     }
+    if ((int)$row['is_banned'] === REG_PENDING) return '가입 승인을 기다리는 중입니다. 관리자가 승인하면 로그인할 수 있어요.';
     if ((int)$row['is_banned']) return '이용이 제한된 계정입니다.';
     if (password_needs_rehash($row['password_hash'], PASSWORD_DEFAULT)) {
         q('UPDATE {users} SET password_hash = ? WHERE id = ?', [password_hash($password, PASSWORD_DEFAULT), $row['id']]);
@@ -117,7 +118,7 @@ function create_user(string $username, string $nickname, string $password, int $
 
 function auth_register(string $username, string $nickname, string $password, string $password2): ?string
 {
-    if (setting('registration_open', '1') !== '1') return '현재 회원가입을 받지 않습니다.';
+    if (registration_mode() === 'closed') return '현재 회원가입을 받지 않습니다.';
     $username = normalize_username($username);
     $nickname = trim($nickname);
     if ($e = validate_account($username, $nickname, $password)) return $e;
@@ -126,6 +127,7 @@ function auth_register(string $username, string $nickname, string $password, str
     if (q1('SELECT id FROM {users} WHERE nickname = ?', [$nickname])) return '이미 사용 중인 닉네임입니다.';
     if (!rate_allow('reg:ip:' . client_ip(), 3, 3600)) return '가입 시도가 너무 많습니다. 잠시 후 다시 시도하세요.';
     $level = clamp((int)setting('default_level', '1'), 1, 9);
-    create_user($username, $nickname, $password, $level);
+    $id = create_user($username, $nickname, $password, $level);
+    if (registration_mode() === 'approve') q('UPDATE {users} SET is_banned = ? WHERE id = ?', [REG_PENDING, $id]);
     return null;
 }

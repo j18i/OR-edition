@@ -36,7 +36,7 @@
       <span class="cluster adm-row-btns"><button name="do" value="save" class="btn-send pt"><i class="ph ph-plus"></i>추가</button></span>
     </form>
     <hr>
-    <p class="lbl">BOARD LINKS — 눌러서 복사</p>
-    <div class="cluster">{{#each board_links}}<button type="button" class="ghost adm-copy" data-copy="{{url}}" title="{{url}}"><i class="ph ph-copy"></i>{{name}}</button>{{/each}}</div>
+    <p class="lbl">BOARD LINKS — 누르면 위 칸에 아이콘·이름·링크가 채워짐</p>
+    <div class="cluster">{{#each board_links}}<button type="button" class="ghost" data-fill-name="{{name}}" data-fill-url="{{url}}" data-fill-icon="{{icon}}" title="{{url}}"><i class="ph ph-{{icon}}"></i>{{name}}</button>{{/each}}</div>
   </div>
 </details>

@@ -1,0 +1,53 @@
+/* 게시판 유형: card — 글마다 다른 모양의 스티커 카드
+   이 유형 화면에서만 불러옴 (core/pages.php board_assets). 색은 토큰만 */
+
+/* ---------- 카드스티커 ---------- */
+.cd-board{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:24px var(--s4);padding:var(--s4) var(--s2);align-items:start}
+.cd{--cbg:var(--base);--cfg:var(--text);position:relative;display:flex;flex-direction:column;gap:var(--s2);padding:var(--s4);background:var(--cbg);color:var(--cfg);text-decoration:none;
+  transform:rotate(var(--rot));box-shadow:0 1px 0 var(--text-op),3px 4px 0 var(--text-op);border-radius:var(--r2);
+  transition:transform var(--ani) var(--ease-back),box-shadow var(--ani) var(--ease);
+  animation:cd-in calc(var(--ani) * 2) var(--ease-back) both;animation-delay:calc(var(--i,0) * 50ms)}
+/* 스티커를 붙이듯: 살짝 위에서 떨어지며 제 각도로 */
+@keyframes cd-in{from{opacity:0;transform:translateY(calc(var(--rise) * -2)) rotate(calc(var(--rot) * -2)) scale(1.06)}}
+.cd:hover{transform:rotate(0) translateY(calc(var(--lift) * 3)) scale(1.03);box-shadow:0 1px 0 var(--text-op),6px 10px 0 var(--text-op);z-index:2;color:var(--cfg)}
+.cd.tone-point{--cbg:var(--point);--cfg:var(--on-point)}
+.cd.tone-sub{--cbg:var(--point-sub);--cfg:var(--text)}
+.cd.tone-paper{--cbg:var(--base);--cfg:var(--text)}
+.cd.tone-ink{--cbg:var(--text);--cfg:var(--base)}
+.cd-code{color:inherit;opacity:.7}
+.cd-t{font:800 var(--fs-h3)/1.15 var(--f-display);font-synthesis:none;overflow-wrap:anywhere}
+.cd-x{font-size:var(--fs-s);opacity:.85;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.cd-f{display:flex;justify-content:space-between;gap:var(--s2);font:var(--fs-xs) var(--f-mono);opacity:.8}
+.cd-img{display:block;overflow:hidden;border-radius:var(--r1);background:var(--base-sub)}
+.cd-img img{width:100%;height:auto;display:block}
+.cd-bar{display:none;height:14px;background:repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 3px,currentColor 3px 5px,transparent 5px 6px,currentColor 6px 7px,transparent 7px 10px);opacity:.8}
+/* 모양 */
+.cd-ticket{border-radius:var(--r2);-webkit-mask:radial-gradient(circle 8px at 0 50%,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 8px at 100% 50%,transparent 98%,#000) right/51% 100% no-repeat;
+  mask:radial-gradient(circle 8px at 0 50%,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 8px at 100% 50%,transparent 98%,#000) right/51% 100% no-repeat}
+.cd-ticket .cd-bar{display:block}
+.cd-label{border:2px solid currentColor;border-radius:calc(var(--r-max) * 1.5);outline:3px solid var(--cbg)}
+.cd-round{aspect-ratio:1;border-radius:50%;justify-content:center;align-items:center;text-align:center;padding:24px}
+.cd-round .cd-img,.cd-round .cd-x{display:none}
+.cd-receipt{border-radius:0;font-family:var(--f-mono);
+  -webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 8px) no-repeat,conic-gradient(from 135deg at top,#000 90deg,transparent 0) bottom/12px 8px repeat-x;
+  mask:linear-gradient(#000 0 0) top/100% calc(100% - 8px) no-repeat,conic-gradient(from 135deg at top,#000 90deg,transparent 0) bottom/12px 8px repeat-x}
+.cd-receipt .cd-t{font:700 var(--fs) var(--f-mono)}
+.cd-receipt .cd-bar{display:block}
+.cd-polaroid{--cbg:var(--base)!important;--cfg:var(--text)!important;padding:var(--s3) var(--s3) 20px;border-radius:var(--r1)}
+.cd-polaroid .cd-img{aspect-ratio:1}
+.cd-polaroid .cd-img img{height:100%;object-fit:cover}
+.cd-polaroid .cd-t{font:500 var(--fs) var(--f-sans);text-align:center}
+.cd-polaroid .cd-x,.cd-polaroid .cd-code{display:none}
+.cd-note{border-radius:0 0 var(--r2) var(--r2);padding-top:22px;background:repeating-linear-gradient(transparent 0 19px,color-mix(in srgb,var(--cfg) 18%,transparent) 19px 20px),var(--cbg)}
+.cd-note::before{content:"";position:absolute;top:-8px;left:50%;width:56px;height:18px;margin-left:-28px;background:color-mix(in srgb,var(--base) 70%,transparent);
+  box-shadow:0 1px 0 var(--text-op);transform:rotate(-3deg)}
+.cd-tag{border-radius:var(--r2) var(--r2) var(--r2) 40px;padding-left:28px}
+.cd-tag::before{content:"";position:absolute;left:10px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--base-sub);box-shadow:inset 0 0 0 2px var(--cfg)}
+.cd-stamp{border-radius:0;outline:2px dashed var(--cbg);outline-offset:4px;box-shadow:0 0 0 6px var(--cbg),3px 4px 0 6px var(--text-op)}
+.cd-stamp .cd-code{align-self:flex-end;font-size:var(--fs-s)}
+/* 카드 글 보기 */
+.cd-post{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:24px;align-items:start}
+.cd-big{position:sticky;top:64px}
+/* 좁은 화면: 한 줄 가득 놓으면 기울어진 카드가 화면 밖으로 나가므로 두 줄로 */
+@media (max-width:480px){.cd-board{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px var(--s4);padding:var(--s4)}.cd-round{padding:var(--s4)}}
+@media (max-width:760px){.cd-post{grid-template-columns:1fr}.cd-big{position:static;max-width:320px;margin:0 auto}}

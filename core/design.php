@@ -69,7 +69,7 @@ const DESIGN_BASE = [
 // ---------- 테마 ----------
 
 const DESIGN_MENU = [
-    'pos'   => ['위치', ['top' => '위', 'bottom' => '아래', 'left' => '왼쪽', 'right' => '오른쪽'], 'top'],
+    'pos'   => ['위치', ['none' => '없음 (원룸·가구가 메뉴)', 'top' => '위', 'bottom' => '아래', 'left' => '왼쪽', 'right' => '오른쪽'], 'top'],
     'mode'  => ['붙임', ['attach' => '가장자리에 붙임', 'float' => '띄워서'], 'attach'],
     'style' => ['모양', ['bar' => '바', 'tab' => '탭', 'dock' => '도크 (아이콘)', 'index' => '목차'], 'bar'],
 ];
@@ -378,6 +378,10 @@ function head_assets(bool $site): Html
     }
     $h .= '<script src="' . h(asset_url('assets/ui.js')) . '" defer></script>' . "\n";
     if ($site) $h .= '<script src="' . h(asset_url('assets/board.js')) . '" defer></script>' . "\n";
+    if ($site && design_get()['theme']['look'] === 'rain') {
+        $bgi = design_get()['base']['bg_img'];
+        $h .= '<script src="' . h(asset_url('assets/rain.js')) . '" defer data-bg="' . h($bgi !== '' ? 'assets/uploads/bg/' . $bgi : '') . '"></script>' . "\n";
+    }
     return new Html($h);
 }
 

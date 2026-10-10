@@ -90,12 +90,13 @@ function admin_ctx_users(): array
         $users[] = [
             'id' => $r['id'], 'username' => $r['username'], 'nickname' => $r['nickname'],
             'levels' => level_options((int)$r['level']),
-            'banned' => (bool)$r['is_banned'], 'is_me' => (int)$r['id'] === $me,
+            'banned' => (int)$r['is_banned'] === 1, 'pending' => (int)$r['is_banned'] === REG_PENDING, 'is_me' => (int)$r['id'] === $me,
             'joined' => fmt_time($r['created_at']), 'last_login' => fmt_time($r['last_login_at']),
         ];
     }
     return [
         'users' => $users, 'total' => $total, 'q' => $search,
+        'pending_n' => (int)qval('SELECT COUNT(*) FROM {users} WHERE is_banned = ?', [REG_PENDING]),
         'pager' => pagination($page, $total, $per, ['admin', ['a' => 'users'] + ($search !== '' ? ['q' => $search] : [])]),
     ];
 }
@@ -106,6 +107,13 @@ function admin_post_users(): string
     $u = q1('SELECT id FROM {users} WHERE id = ?', [$id]);
     if (!$u) throw new FormError('회원을 찾을 수 없습니다.');
     if ($id === (int)current_user()['id']) throw new FormError('자기 자신의 등급·차단은 바꿀 수 없습니다.');
+    $do = input('do', 'save');
+    if ($do === 'approve') { q('UPDATE {users} SET is_banned = 0 WHERE id = ? AND is_banned = ?', [$id, REG_PENDING]); return '가입을 승인했습니다.'; }
+    if ($do === 'reject') {
+        if (!q1('SELECT id FROM {users} WHERE id = ? AND is_banned = ?', [$id, REG_PENDING])) throw new FormError('승인 대기 회원만 거절할 수 있습니다.');
+        q('DELETE FROM {users} WHERE id = ?', [$id]);
+        return '가입 신청을 거절했습니다.';
+    }
     $level = post_int('level', 1, 10, 1);
     $banned = isset($_POST['banned']) ? 1 : 0;
     q('UPDATE {users} SET level = ?, is_banned = ? WHERE id = ?', [$level, $banned, $id]);
@@ -179,7 +187,7 @@ function admin_ctx_menus(): array
         $menus[] = ['id' => $m['id'], 'label' => $m['label'], 'url' => $m['url'], 'sort' => $m['sort'], 'icon' => (string)($m['icon'] ?? ''), 'levels' => level_options((int)$m['min_level'])];
     }
     $boards = [];
-    foreach (qall('SELECT slug, name FROM {boards} ORDER BY sort, id') as $b) $boards[] = ['name' => $b['name'], 'url' => url('board', ['b' => $b['slug']])];
+    foreach (qall('SELECT slug, name, type FROM {boards} ORDER BY sort, id') as $b) $boards[] = ['name' => $b['name'], 'url' => url('board', ['b' => $b['slug']]), 'icon' => BOARD_TYPES[board_type($b)][1]];
     return ['menus' => $menus, 'new_levels' => level_options(0), 'board_links' => $boards];
 }
 
@@ -215,7 +223,7 @@ function admin_ctx_settings(): array
     }
     return [
         'site_title' => setting('site_title', ''),
-        'registration_open' => setting('registration_open', '1') === '1',
+        'reg_opts' => choice_opts(['open' => '무조건 가입', 'approve' => '가입 신청 후 승인', 'closed' => '받지 않음'], registration_mode()),
         'default_levels' => level_options(clamp((int)setting('default_level', '1'), 1, 9), 1, 9),
         'level_names' => $names,
         'skins' => $skins,
@@ -235,7 +243,8 @@ function admin_post_settings(): string
     $skin = input('skin');
     if (!preg_match('/^[a-z0-9_-]{1,40}$/', $skin) || !is_dir(ROOT . "/skins/$skin")) $skin = 'default';
     setting_set('site_title', $title);
-    setting_set('registration_open', isset($_POST['registration_open']) ? '1' : '0');
+    $reg = input('registration');
+    if (in_array($reg, ['open', 'approve', 'closed'], true)) setting_set('registration', $reg);
     setting_set('default_level', (string)post_int('default_level', 1, 9, 1));
     setting_set('level_names', json_encode($clean, JSON_UNESCAPED_UNICODE));
     setting_set('skin', $skin);

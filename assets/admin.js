@@ -4,6 +4,18 @@
 
   /* ---------- 링크 복사 ---------- */
   document.addEventListener('click', function (e) {
+    // 새 메뉴: 게시판을 누르면 그 게시판의 아이콘·이름·링크로 채움
+    var fb = e.target.closest('[data-fill-url]');
+    if (fb) {
+      var form = fb.closest('.fold-body').querySelector('form');
+      form.elements.label.value = fb.dataset.fillName;
+      form.elements.url.value = fb.dataset.fillUrl;
+      form.elements.icon.value = fb.dataset.fillIcon;
+      var ic = form.querySelector('[data-icon-pick] .ph'); if (ic) ic.className = 'ph ph-' + fb.dataset.fillIcon;
+      form.elements.label.focus();
+      window.UI && UI.toast('"' + fb.dataset.fillName + '" 게시판으로 채웠습니다. 추가를 누르면 메뉴가 생깁니다.');
+      return;
+    }
     var b = e.target.closest('[data-copy]');
     if (!b || !navigator.clipboard) return;
     navigator.clipboard.writeText(b.dataset.copy).then(function () { window.UI && UI.toast('복사했습니다: ' + b.dataset.copy); });
