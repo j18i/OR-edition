@@ -1162,14 +1162,10 @@
     }
     fillHeight();
     window.addEventListener('resize', fillHeight);
-    // 처음 크기는 가운데 기둥(앱 화면 폭)에 맞춤. 확대하면 화면 전체로
-    function colW() {
-      var v = getComputedStyle(document.documentElement).getPropertyValue('--appw-c').trim();
-      return /px$/.test(v) ? Math.min(view.clientWidth, parseFloat(v)) : view.clientWidth;
-    }
+    // 처음 크기: 관리자가 정한 화면 칸(예: 원본 64 → 화면 64 = 1배) 그대로. 화면 전체(기둥 폭이 아님)에 다 들어가지 않으면 잘리지 않는 가장 큰 배율
     function home() {
-      var s = size(), fit = Math.min(colW() / room.W, s[1] / room.H) * .94;
-      var want = Math.max(1, Math.round((R.cell || 64) / (R.base === 64 ? 64 : 32)));   // 관리자가 정한 화면 칸
+      var s = size(), fit = Math.min(s[0] / room.W, s[1] / room.H) * .94;
+      var want = Math.max(1, Math.round((R.cell || 64) / (R.base === 64 ? 64 : 32)));
       var b = fit >= 1 ? Math.min(want, Math.floor(fit)) : Math.max(MIN, Math.floor(fit * 2) / 2);
       return Math.max(MIN, b);
     }

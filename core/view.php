@@ -48,6 +48,8 @@ function common_ctx(): array
         'site' => [
             'title' => (string)setting('site_title', '내 홈페이지'),
             'skin_url' => 'skins/' . skin_name() . '/',
+            // 스킨 style.css: 고칠 때마다 주소가 바뀌어 브라우저가 옛 파일을 쓰지 않게
+            'skin_css' => asset_url('skins/' . skin_name() . '/style.css'),
             'logo' => design_logo_ctx(),   // 관리자 > 디자인 > 로고 (이미지 또는 꾸민 글자)
         ],
         'user' => $u ? [

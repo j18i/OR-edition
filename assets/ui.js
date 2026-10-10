@@ -372,6 +372,8 @@
       if (style !== 'dock' || reduce) return;
       st.hover = true;
       var nr = nav.getBoundingClientRect();
+      // 화면 위쪽 끝에 붙은 독이면 이름표를 아래로 (위로 뜨면 화면 밖으로 잘림)
+      nav.classList.toggle('tip-below', nr.top < 40);
       nav.style.setProperty('--hx', (e.clientX - nr.left).toFixed(1) + 'px');
       nav.style.setProperty('--hy', (e.clientY - nr.top).toFixed(1) + 'px');
       nav.style.setProperty('--heat', '1');
