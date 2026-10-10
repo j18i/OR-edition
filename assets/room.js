@@ -497,6 +497,28 @@
     return h >= 19 || h < 6;
   };
 
+  /* ---------- 물: 여러 방향 물결이 겹치고, 커서가 지나가면 물이 밀려 물결이 퍼짐 (WATER.rip = 퍼지는 고리) ---------- */
+  var WATER = { now: 0, rip: [] };
+  function water(u, v) {
+    var t = WATER.now;
+    var w = Math.sin(u * 0.55 + t * 1.1) + Math.sin(v * 0.7 - t * 0.8) + 0.7 * Math.sin((u - v) * 0.9 + t * 1.6) + 0.35 * Math.sin((u + v) * 2.1 - t * 2.3), ring = 0;
+    for (var i = 0; i < WATER.rip.length; i++) {
+      var r = WATER.rip[i], age = t - r.t, dx = u - r.u, dy = v - r.v, d = Math.sqrt(dx * dx + dy * dy), dd = d - age * r.sp;
+      if (dd > -5 && dd < 5) ring += r.a * Math.max(0, 1 - age / r.life) * Math.cos(dd * 1.5) * Math.exp(-dd * dd / 5);
+      if (d < 6 && age < 0.5) w += r.a * 0.6 * (1 - age * 2) * Math.sin(dx * 2.3 + dy * 1.7 + t * 9);   // 밀린 자리: 잘게 흐트러짐
+    }
+    // 퍼지는 고리: 밝은 물마루 줄 + 바로 안쪽 어두운 골 (도트로 또렷하게)
+    if (ring > 0.7) return 1.38;
+    if (ring < -0.6) return 0.82;
+    w += ring;
+    if (w > 2.1) return 1.3;          // 반짝이는 물마루
+    if (w > 1.25) return 1.13;
+    if (w < -1.7) return 0.86;        // 깊게 패인 골
+    if (w < -0.9) return 0.94;
+    var h = hash(Math.floor(u * 2), Math.floor(v * 2));
+    return h > 0.988 && Math.sin(t * 3 + h * 40) > 0.7 ? 1.32 : 1;   // 가끔 반짝임
+  }
+
   /* ---------- 질감 (바닥·벽만, 가구는 깨끗하게) ---------- */
   function texture(mat, face, u, v, t) {
     var m4 = function (a, n) { return ((a % n) + n) % n; };
@@ -517,7 +539,7 @@
       }
       case 'f_c': return m4(u, 8) < 0.5 || m4(v, 8) < 0.5 ? 0.92 : 1;
       case 'f_g': { var n = hash(Math.floor(u * 2), Math.floor(v * 2)); return n < 0.1 ? 0.86 : n > 0.92 ? 1.1 : 1; }
-      case 'f_w': { var w = Math.sin(u * 0.9 + t * 0.6) + Math.sin(v * 1.3 - t * 0.4); return w > 1.6 ? 1.22 : w < -1.4 ? 0.93 : 1; }
+      case 'f_w': return water(u, v);
       case 'f_o': return hash(Math.floor(u * 2), Math.floor(v * 2)) < 0.06 ? 0.92 : 1;
       case 'wb': return m4(u, 4) < 2 ? 0.96 : 1;                                             // 줄무늬 벽지
       case 'wc': { var r = Math.floor(v / 3); return (m4(v, 3) < 0.5 || m4(u + (r % 2) * 3, 6) < 0.5) ? 0.82 : 1; } // 벽돌
@@ -580,6 +602,9 @@
   Room.prototype.render = function () {
     var R = this.room, self = this, MU = musicApi();
     this.musicOn = !!(MU && MU.playing && !this.opt.edit);
+    WATER.now = performance.now() / 1000;
+    this.ripples = (this.ripples || []).filter(function (r) { return WATER.now - r.t < r.life; });
+    WATER.rip = this.ripples;
     var tk = this.opt.tokens ? this.opt.tokens() : {};
     var pal = palette(R.palette, tk), night = this.isNight();
     // 밤: 그릴 때는 낮 색 그대로 → 마지막에 어둠을 씌우고 조명 둘레만 걷어 냄 (nightPass)
@@ -785,6 +810,51 @@
     if (this.opt.silhouette) this.silhouette(pal);
     this.effects(list, pal, night);
     this.ctx.putImageData(this.img, 0, 0);
+    this.drawSplash(pal, night);
+  };
+  /** 물결 고리 하나 (u, v = 바닥 단위 좌표). a 세기, sp 퍼지는 빠르기, life 초 */
+  Room.prototype.ripple = function (u, v, a, sp, life) {
+    (this.ripples = this.ripples || []).push({ u: u, v: v, a: a, sp: sp || 14, life: life || 1.6, t: performance.now() / 1000 });
+    if (this.ripples.length > 24) this.ripples.shift();
+    this.wake();
+  };
+  /** 물방울 튀기기: 캔버스 픽셀 (x, y) 에서 작은 방울들이 솟았다 떨어짐 → 떨어진 자리에 작은 물결 */
+  Room.prototype.splash = function (x, y, n) {
+    var k = this.k;
+    this.drops = this.drops || [];
+    for (var i = 0; i < n; i++) {
+      var a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, s = (1.4 + Math.random() * 2.2) * k;
+      this.drops.push({ x: x, y: y, y0: y, vx: Math.cos(a) * s * 0.8, vy: Math.sin(a) * s, z: 0, size: Math.random() < 0.3 ? 2 : 1 });
+    }
+    this.wake();
+  };
+  Room.prototype.drawSplash = function (pal, night) {
+    if (!this.drops || !this.drops.length) return;
+    var g = this.ctx, k = this.k, c = mul(pal.f_w || [120, 185, 214], night ? 0.9 : 1.45), self = this, keep = [];
+    g.fillStyle = 'rgb(' + c.join(',') + ')';
+    this.drops.forEach(function (d) {
+      d.x += d.vx; d.y += d.vy; d.vy += 0.32 * k;
+      if (d.vy > 0 && d.y >= d.y0) {                       // 수면에 다시 닿음 → 작은 물결
+        var r = self.cv.getBoundingClientRect(), c2 = self.cellAt({ clientX: r.left + d.x / self.W * r.width, clientY: r.top + d.y / self.H * r.height }, 0);
+        self.ripple((c2.x + c2.fx) * T, (c2.y + c2.fy) * T, 0.9, 10, 0.9);
+        return;
+      }
+      var s = d.size * k;
+      g.fillRect(Math.round(d.x), Math.round(d.y), s, s);
+      keep.push(d);
+    });
+    this.drops = keep;
+  };
+  /** 물결·물방울이 있는 동안만 부드럽게 다시 그림 (평소에는 animate 의 느린 박자) */
+  Room.prototype.wake = function () {
+    if (this._wk) return;
+    var self = this, last = 0;
+    this._wk = requestAnimationFrame(function loop(ts) {
+      var busy = (self.ripples && self.ripples.length) || (self.drops && self.drops.length);
+      if (!busy) { self._wk = 0; return; }
+      if (ts - last > 40) { last = ts; self.render(); }
+      self._wk = requestAnimationFrame(loop);
+    });
   };
 
   /** 팩 가구: 모양(it.v) · 프레임(시간) · 마우스 올림 상태 · 색 바꾸기(it.tint) · 좌우 뒤집기 · 정수 배율 */
@@ -1344,10 +1414,33 @@
     sec.addEventListener('room:edit', function () {
       if (window.OrRoomEdit) window.OrRoomEdit(sec, room, V, data); else if (sec.dataset.edit) location.href = sec.dataset.edit;
     });
+    // 마우스를 올린 가구는 그 가구가 차지한 사각형 안에 있는 동안 그대로 (움직이는 가구·들어 올린 가구에서 깜빡이지 않게)
+    var hbox = null;
+    function boxOf(i) {
+      var id = room.id, W = room.W, x0 = W, y0 = room.H, x1 = -1, y1 = -1, n = i + 1;
+      for (var p = 0; p < id.length; p++) if (id[p] === n) { var x = p % W, y = (p / W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      return x1 < 0 ? null : [x0 - 2, y0 - 8 * room.k, x1 + 2, y1 + 2];
+    }
+    // 물: 커서가 지나가면 물이 밀려 물결 (너무 잦지 않게)
+    var lastRip = 0, lastU = 1e9, lastV = 1e9;
+    function overWater(e) {
+      var c = room.cellAt(e, 0), t = OrRoomTileAt(c);
+      return t && t.m === 'w' ? { u: (c.x + c.fx) * T, v: (c.y + c.fy) * T } : null;
+    }
+    function OrRoomTileAt(c) { return c.x >= 0 && c.y >= 0 && c.x < data.room.w && c.y < data.room.d ? tileAt(data.room, c.x, c.y, 0) : null; }
+    cv.addEventListener('pointermove', function (e) {
+      if (!editing() && room.id) {
+        var now = Date.now(), wv = now - lastRip > 70 && overWater(e);
+        if (wv && Math.abs(wv.u - lastU) + Math.abs(wv.v - lastV) > 1.5) { room.ripple(wv.u, wv.v, 1.1, 9, 1.1); lastRip = now; lastU = wv.u; lastV = wv.v; }
+      }
+    });
     cv.addEventListener('pointermove', function (e) {
       if (editing()) { tip.hidden = true; return; }
       var i = room.hit(e);
       if (i >= 0 && !items[i].link && !musical(i)) i = -1;
+      if (i < 0 && room.hover >= 0 && hbox) { var p = room.toPx(e); if (p[0] >= hbox[0] && p[0] <= hbox[2] && p[1] >= hbox[1] && p[1] <= hbox[3]) i = room.hover; }
+      if (i >= 0 && i !== room.hover) hbox = boxOf(i);
+      if (i < 0) hbox = null;
       if (i !== room.hover) { var old = room.hover; room.hover = i; if (old >= 0) room.bump(old); if (i >= 0) room.bump(i); else room.render(); }
       cv.style.cursor = i >= 0 ? 'pointer' : '';
       if (i >= 0) {
@@ -1362,6 +1455,9 @@
     cv.addEventListener('click', function (e) {
       if (V.dragged() || editing()) return;   // 끌어서 옮긴 직후·편집 중의 클릭은 메뉴를 열지 않음
       var i = room.hit(e);
+      if (i < 0 && room.hover >= 0 && hbox) { var hp = room.toPx(e); if (hp[0] >= hbox[0] && hp[0] <= hbox[2] && hp[1] >= hbox[1] && hp[1] <= hbox[3]) i = room.hover; }
+      // 물을 누르면 물방울이 튀고 큰 물결
+      if (i < 0) { var wv = overWater(e); if (wv) { var px = room.toPx(e); room.ripple(wv.u, wv.v, 2.4, 14, 1.9); room.splash(px[0], px[1], 10); return; } }
       if (musical(i)) { MU.toggle(); return; }
       if (i >= 0 && items[i].link) open(items[i].link, label(i));
     });

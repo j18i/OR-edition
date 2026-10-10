@@ -30,7 +30,7 @@
     return layer;
   }
   window.ORSnow = make;
-  if (me && me.hasAttribute('data-auto')) {
+  if (me && me.hasAttribute('data-auto') && !document.documentElement.classList.contains('in-sheet')) {   // 홈 위 창 안의 페이지에는 효과 없음
     var go = function () { make(null, innerWidth < 640 ? 90 : 160); };
     if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
   }

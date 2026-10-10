@@ -304,5 +304,5 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
   }
   window.ORRain = function (host, bg) { make(host || null, bg || ''); };
-  if (me && me.hasAttribute('data-bg')) make(null, me.dataset.bg || '');
+  if (me && me.hasAttribute('data-bg') && !document.documentElement.classList.contains('in-sheet')) make(null, me.dataset.bg || '');   // 홈 위 창 안의 페이지에는 효과 없음
 })();

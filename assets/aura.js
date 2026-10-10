@@ -4,6 +4,7 @@
 (function () {
   'use strict';
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (document.documentElement.classList.contains('in-sheet')) return;   // 홈 위 창 안의 페이지에는 효과 없음
   var raf = 0, ev = null;
   function set(el, r, x, y) {
     el.style.setProperty('--posX', Math.round(x - r.left - r.width / 2));

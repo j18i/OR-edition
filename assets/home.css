@@ -448,3 +448,6 @@ html.or-loading body{overflow:hidden}
 .room-me.guest{gap:2px}
 .room-editing .room-me{display:none}
 section.room{position:relative}
+/* 홈 위 창 안에서 열린 페이지: 화면 효과·배경 그림 없이 깔끔한 단색 바탕 (효과는 바탕 화면 하나에만) */
+html.in-sheet body{background:var(--base)}
+.in-sheet .look-grain::after,.in-sheet .look-tree::before,.in-sheet .look-aura::before{display:none}
