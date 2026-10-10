@@ -277,7 +277,7 @@
         if (!best) return false;
         it.x = best.x; it.y = best.y;
       }
-      items.push(it); sel = items.length - 1; closePanel(); changed();
+      items.push(it); sel = items.length - 1; changed();   // 목록은 열어 둠 (여러 개를 이어서 추가)
       say('가장 앞쪽 빈자리에 놓았어요. 끌어서 옮기세요');
       return true;
     }

@@ -456,6 +456,9 @@
     this.wid = new Int32Array(this.W * this.H);    // (층×4096 + 벽 번호) + 1 — 벽 고르기
     this.under = new Uint32Array(this.W * this.H); // 벽에 덮이기 전 픽셀 (열린 문 뒤로 벽 너머를 보여 줌)
     this.uset = new Uint8Array(this.W * this.H);
+    // 물 픽셀만 따로 다시 칠하기: 칸 좌표(u, v) · 그릴 때 쓴 밝기 배율
+    this.wF = new Uint8Array(this.W * this.H); this.wU = new Float32Array(this.W * this.H); this.wV = new Float32Array(this.W * this.H); this.wS = new Float32Array(this.W * this.H);
+    this.wList = null;
     this.loadImages();
   };
   Room.prototype.loadImages = function () {
@@ -565,7 +568,7 @@
           if (cr > 0) pos++; else if (cr < 0) neg++;
         }
         if (pos && neg) continue;
-        var c = rgb;
+        var c = rgb, isW = false;
         if (tex) {
           // 면 위 단위 좌표. 떠오른 가구(dy)는 원래 자리 기준으로 계산 → 질감이 가구와 같이 움직임
           var A = (cx - this.ox) / (2 * k), B = (cy - this.oy) / k - (tex.dy || 0), u, v;
@@ -578,9 +581,11 @@
             // 바닥 무늬는 윗면에만 (옆면에 칸마다 줄이 찍혀 계단처럼 보이지 않게)
             var s = /^f_/.test(tex.mat) && face !== 1 ? 1 : texture(tex.mat, face, u, v, this.t);
             if (s !== 1) c = mul(rgb, s);
+            if (tex.mat === 'f_w' && face === 1) { var kw = y * this.W + x; this.wF[kw] = 1; this.wU[kw] = u; this.wV[kw] = v; this.wS[kw] = s; isW = true; }
           }
         }
         var kk = y * this.W + x;
+        if (!isW) this.wF[kk] = 0;
         if (ids.wall && !this.uset[kk]) { this.uset[kk] = 1; this.under[kk] = this.px[kk]; }
         this.px[kk] = (255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0];
         this.id[kk] = ids.item; this.pid[kk] = ids.part; this.grp[kk] = ids.grp || ids.part; this.face[kk] = face; this.tid[kk] = ids.tile || 0; this.wid[kk] = ids.wall || 0;
@@ -609,7 +614,7 @@
     var pal = palette(R.palette, tk), night = this.isNight();
     // 밤: 그릴 때는 낮 색 그대로 → 마지막에 어둠을 씌우고 조명 둘레만 걷어 냄 (nightPass)
     var dark = function (c) { return c; };
-    this.px.fill(0); this.id.fill(0); this.pid.fill(0); this.grp.fill(0); this.face.fill(0); this.tid.fill(0); this.wid.fill(0); this.uset.fill(0);
+    this.px.fill(0); this.id.fill(0); this.pid.fill(0); this.grp.fill(0); this.face.fill(0); this.tid.fill(0); this.wid.fill(0); this.uset.fill(0); this.wF.fill(0);
     var pidN = 1, WHt = R.wh || 32, maxL = Math.min(R.floors, this.showTo + 1);
     var queue = []; // [칸 합(앞뒤), 층, 순서, 그리기]
 
@@ -617,15 +622,17 @@
       for (var L = 0; L < maxL; L++) (function (L) {
         var base = levelZ(R, L), lvRec = R.levels[L];
         // 바닥 타일
-        var under = L > 0 ? wallList(R, L - 1) : [];
+        var under = L > 0 ? wallList(R, L - 1) : [], here = L > 0 ? wallList(R, L) : [];
+        var upWall = function (s, x, y) { return here.some(function (w) { return w.m !== 'f' && w.s === s && w.x === x && w.y === y; }); };
         for (var y = 0; y < R.d; y++) for (var x = 0; x < R.w; x++) {
           var t = tileAt(R, x, y, L);
           if (!t) continue;
           (function (x, y, t) {
             var H = tileLift(t, L);
             // 위층 바닥판은 아래층 벽 두께만큼 넓혀서 벽 윗면을 덮음 (벽이 뚫고 올라와 보이지 않게)
-            var exL = under.some(function (w) { return w.m !== 'f' && w.s === 'l' && w.x === x && w.y === y; }) ? 2 : 0;
-            var exR = under.some(function (w) { return w.m !== 'f' && w.s === 'r' && w.x === x && w.y === y; }) ? 2 : 0;
+            // 그 자리에 위층 벽이 서 있으면 넓히지 않음 (넓힌 바닥이 벽 밑동을 톱니처럼 덮어 틈처럼 보임)
+            var exL = !upWall('l', x, y) && under.some(function (w) { return w.m !== 'f' && w.s === 'l' && w.x === x && w.y === y; }) ? 2 : 0;
+            var exR = !upWall('r', x, y) && under.some(function (w) { return w.m !== 'f' && w.s === 'r' && w.x === x && w.y === y; }) ? 2 : 0;
             // 단차 없는 1층 바닥은 무엇보다 먼저 (겹침 순서를 어떻게 바꿔도 가구를 가리지 않게). 바닥끼리는 앞뒤 순서대로
             queue.push([L === 0 && t.h === 0 ? x + y - 1000 : x + y, L, 0, function () {
               var c = dark(pal['f_' + t.m] || pal.f_n), ids = { item: 0, part: pidN++, grp: 800000 + L * 100 + H, tile: L * 4096 + y * R.w + x + 1 };
@@ -800,7 +807,8 @@
         });
       };
     }
-    queue.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1] || a[2] - b[2]; });
+    // 층마다 따로: 아래층을 다 그린 뒤 위층 (위층 바닥판은 아래층 무엇보다 위 → 아래층 벽 가구가 위층 바닥을 침범하지 않음)
+    queue.sort(function (a, b) { return a[1] - b[1] || a[0] - b[0] || a[2] - b[2]; });
     queue.forEach(function (q) { q[3](); });
 
     // 편집기에서도 칸 테두리를 그리지 않음 (바닥이 틈 없이 붙어 보이게)
@@ -809,8 +817,43 @@
     if (night) this.nightPass(list);
     if (this.opt.silhouette) this.silhouette(pal);
     this.effects(list, pal, night);
+    this.waterIndex();
     this.ctx.putImageData(this.img, 0, 0);
+    this._pal = pal; this._night = night;
     this.drawSplash(pal, night);
+  };
+  /** 다 그린 뒤: 아직 물로 보이는 픽셀(가구·외곽선에 덮이지 않은 바닥 윗면)과 그 최종 색을 기억 */
+  Room.prototype.waterIndex = function () {
+    var n = this.W * this.H, wF = this.wF, face = this.face, id = this.id, list = [], x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1, W = this.W;
+    for (var k = 0; k < n; k++) if (wF[k] && face[k] === 1 && id[k] === 0) {
+      list.push(k);
+      var x = k % W, y = (k / W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    if (!list.length) { this.wList = null; return; }
+    this.wList = new Int32Array(list);
+    this.wC = new Uint32Array(list.length);
+    for (var i = 0; i < list.length; i++) this.wC[i] = this.px[list[i]];
+    // 물방울이 위로 튀어도 지워지게 위쪽으로 넉넉히
+    var up = 48 * this.k;
+    this.wBox = [Math.max(0, x0), Math.max(0, y0 - up), x1, y1];
+  };
+  /** 물만 다시 칠함 (전체를 다시 그리지 않음): 그릴 때의 밝기 대비 지금 물결 밝기만큼 최종 색을 바꿈 */
+  Room.prototype.waterTick = function () {
+    if (!this.wList) return false;
+    WATER.now = performance.now() / 1000;
+    this.ripples = (this.ripples || []).filter(function (r) { return WATER.now - r.t < r.life; });
+    WATER.rip = this.ripples;
+    var L = this.wList, C = this.wC, px = this.px, wU = this.wU, wV = this.wV, wS = this.wS;
+    for (var i = 0; i < L.length; i++) {
+      var k = L[i], f = water(wU[k], wV[k]) / (wS[k] || 1), o = C[i];
+      if (f === 1) { px[k] = o; continue; }
+      var r = Math.min(255, (o & 255) * f) | 0, g = Math.min(255, (o >> 8 & 255) * f) | 0, b = Math.min(255, (o >> 16 & 255) * f) | 0;
+      px[k] = (255 << 24) | (b << 16) | (g << 8) | r;
+    }
+    var B = this.wBox;
+    this.ctx.putImageData(this.img, 0, 0, B[0], B[1], B[2] - B[0] + 1, B[3] - B[1] + 1);
+    if (this._pal) this.drawSplash(this._pal, this._night);
+    return true;
   };
   /** 물결 고리 하나 (u, v = 바닥 단위 좌표). a 세기, sp 퍼지는 빠르기, life 초 */
   Room.prototype.ripple = function (u, v, a, sp, life) {
@@ -852,7 +895,7 @@
     this._wk = requestAnimationFrame(function loop(ts) {
       var busy = (self.ripples && self.ripples.length) || (self.drops && self.drops.length);
       if (!busy) { self._wk = 0; return; }
-      if (ts - last > 40) { last = ts; self.render(); }
+      if (ts - last > 40) { last = ts; if (!self.waterTick()) self.render(); }
       self._wk = requestAnimationFrame(loop);
     });
   };
@@ -1175,6 +1218,8 @@
     var self = this, motion = this.data.motion || 'smooth';
     if (motion === 'none' || this.timer) return;
     this.timer = setInterval(function () { self.t++; self.render(); }, motion === 'retro' ? 260 : 170);
+    // 물: 사이사이에 물 픽셀만 다시 칠해 부드럽게 (가벼움)
+    this.wtimer = setInterval(function () { if (!document.hidden && !self._wk) self.waterTick(); }, 60);
   };
   /** 화면 칸 ÷ 원본 칸 = 정수 배율로만 확대 */
   Room.prototype.fit = function (box) {
