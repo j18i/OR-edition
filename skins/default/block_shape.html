@@ -1,1 +1,1 @@
-<div class="blk-b"><span class="shp shp-{{opt.kind}}" style="--tone:var(--{{opt.tone}})" aria-hidden="true"></span></div>
+<div class="blk-b">{{#if is_heat}}<div class="heat" data-heat="{{pal}}" data-form="{{opt.kind}}" role="button" tabindex="0" aria-label="도형 히트맵 — 누르면 다음 모양"><canvas class="heat-canvas" aria-hidden="true"></canvas></div>{{else}}<span class="shp shp-{{opt.kind}}" style="--tone:var(--{{opt.tone}})" aria-hidden="true"></span>{{/if}}</div>

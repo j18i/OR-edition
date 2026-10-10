@@ -145,7 +145,39 @@
     if (img && !e.target.closest('a')) { e.preventDefault(); zoom(img.currentSrc || img.src); }
   });
 
+  /* ---------- 덧글: 답글 버튼 → 입력 칸을 그 덧글 밑으로 옮김, Ctrl+Enter 로 보내기 ---------- */
+  function comments(sec) {
+    if (sec._ok) return; sec._ok = 1;
+    var form = sec.querySelector('.cmt-f');
+    if (!form) return;
+    var home = document.createComment('cmt-form'), re = form.querySelector('.cmt-re'), ta = form.querySelector('textarea');
+    form.parentNode.insertBefore(home, form);
+    function reset() {
+      form.elements.parent.value = '';
+      re.hidden = true;
+      home.parentNode.insertBefore(form, home.nextSibling);
+    }
+    sec.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-reply]');
+      if (b) {
+        var li = b.closest('.cmt-i');
+        if (form.elements.parent.value === b.dataset.reply) { reset(); return; }
+        form.elements.parent.value = b.dataset.reply;
+        re.querySelector('span').textContent = b.dataset.replyName || '';
+        re.hidden = false;
+        li.appendChild(form);
+        ta.focus();
+        return;
+      }
+      if (e.target.closest('[data-reply-cancel]')) { reset(); ta.focus(); }
+    });
+    ta.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); if (form.reportValidity()) form.requestSubmit ? form.requestSubmit() : form.submit(); }
+    });
+  }
+
   function init(root) {
+    root.querySelectorAll('.cmt').forEach(comments);
     root.querySelectorAll('[data-slider]').forEach(slider);
     root.querySelectorAll('[data-more]').forEach(timeline);
     root.querySelectorAll('[data-vn]').forEach(vn);

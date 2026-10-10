@@ -1,0 +1,149 @@
+<?php
+defined('APP') || exit;
+
+/**
+ * 덧글 · 답글.
+ * - 누가 쓰나: 게시판 설정의 '댓글' 등급 (Guest 를 허용하면 손님은 이름 + 비밀번호)
+ * - 답글은 끝없이 달 수 있음. 화면에서는 COMMENT_INDENT 단계까지만 들여 쓰고, 그보다 깊으면 '@이름' 으로 표시
+ * - 지우기: 쓴 회원 · 관리자 · (손님 덧글은) 비밀번호를 아는 사람. 답글이 달린 덧글은 자리만 남김
+ */
+
+const COMMENT_INDENT = 5;
+const COMMENT_MAX = 2000;   // 글자
+const COMMENT_PER_POST = 1000;
+
+/** 경로 조각: id 를 8자리로 (문자열 정렬 = 트리 순서) */
+function comment_seg(int $id): string
+{
+    return str_pad((string)$id, 8, '0', STR_PAD_LEFT);
+}
+
+function can_delete_comment(array $c): bool
+{
+    $u = current_user();
+    if ($u && ($u['level'] >= LV_ADMIN || ($c['user_id'] && (int)$c['user_id'] === (int)$u['id']))) return true;
+    return false;
+}
+
+/** 글 화면에 넘길 덧글 목록과 입력 칸 정보 */
+function comments_ctx(array $post, array $board): array
+{
+    $rows = qall('SELECT * FROM {comments} WHERE post_id = ? ORDER BY path LIMIT ' . COMMENT_PER_POST, [$post['id']]);
+    $names = [];
+    foreach ($rows as $r) $names[(int)$r['id']] = $r['author_name'];
+    $list = [];
+    foreach ($rows as $r) {
+        $d = (int)$r['depth'];
+        $del = (bool)$r['deleted'];
+        $list[] = [
+            'id' => (int)$r['id'],
+            'author' => $del ? '' : $r['author_name'],
+            'initial' => $del ? '·' : mb_strtoupper(mb_substr((string)$r['author_name'], 0, 1)),
+            'is_guest' => !$r['user_id'],
+            'date' => fmt_time($r['created_at']),
+            'lines' => $del ? [] : array_map(fn($l) => ['l' => $l], explode("\n", (string)$r['body'])),
+            'deleted' => $del,
+            'indent' => min($d, COMMENT_INDENT),
+            'deep' => $d > COMMENT_INDENT,
+            'to' => $d > COMMENT_INDENT && isset($names[(int)$r['parent_id']]) ? $names[(int)$r['parent_id']] : '',
+            'parent' => (int)$r['parent_id'],
+            'can_del' => !$del && can_delete_comment($r),
+            'need_pw' => !$del && !$r['user_id'] && !can_delete_comment($r),
+        ];
+    }
+    $level = (int)($board['comment_level'] ?? 1);
+    $u = current_user();
+    return [
+        'list' => $list,
+        'count' => count(array_filter($rows, fn($r) => !$r['deleted'])),
+        'can_write' => can($level),
+        'need_name' => !$u,
+        'login_url' => url('login', ['next' => '?r=post&id=' . $post['id']]),
+        'action' => url('comment', ['id' => $post['id']]),
+        'csrf' => csrf_token(),
+        'max' => COMMENT_MAX,
+    ];
+}
+
+/** ./?r=comment&id=글 — 덧글 쓰기(do=add) · 지우기(do=del) */
+function page_comment(): void
+{
+    if (!is_post()) throw new HttpError('잘못된 요청입니다.', 405);
+    csrf_check();
+    $p = post_by_id(int_get('id'));
+    if (!can((int)$p['read_level'])) deny();
+    $board = q1('SELECT comment_level FROM {boards} WHERE id = ?', [$p['board_id']]);
+    $back = url('post', ['id' => $p['id']]);
+    $do = input('do', 'add');
+
+    if ($do === 'del') {
+        $c = q1('SELECT * FROM {comments} WHERE id = ? AND post_id = ?', [post_int('cid', 0, PHP_INT_MAX), $p['id']]);
+        if (!$c || $c['deleted']) { flash_set('이미 지워진 덧글입니다.'); redirect($back); }
+        $ok = can_delete_comment($c);
+        if (!$ok && !$c['user_id'] && $c['pw_hash']) {
+            if (!rate_allow('cpw:' . client_ip(), 10, 600)) { flash_set('비밀번호를 너무 많이 틀렸습니다. 잠시 후 다시 시도하세요.'); redirect($back); }
+            $ok = password_verify((string)($_POST['pw'] ?? ''), $c['pw_hash']);
+            if (!$ok) { flash_set('비밀번호가 맞지 않습니다.'); redirect($back . '#c' . $c['id']); }
+        }
+        if (!$ok) deny();
+        db_tx(function () use ($c) {
+            $kids = (int)qval('SELECT COUNT(*) FROM {comments} WHERE parent_id = ?', [$c['id']]);
+            if ($kids) q("UPDATE {comments} SET deleted = 1, body = '', pw_hash = NULL WHERE id = ?", [$c['id']]);
+            else {
+                q('DELETE FROM {comments} WHERE id = ?', [$c['id']]);
+                // 자리만 남아 있던 부모도 이제 답글이 없으면 지움
+                $pid = (int)$c['parent_id'];
+                while ($pid) {
+                    $pr = q1('SELECT id, parent_id, deleted FROM {comments} WHERE id = ?', [$pid]);
+                    if (!$pr || !$pr['deleted'] || qval('SELECT COUNT(*) FROM {comments} WHERE parent_id = ?', [$pid])) break;
+                    q('DELETE FROM {comments} WHERE id = ?', [$pid]);
+                    $pid = (int)$pr['parent_id'];
+                }
+            }
+        });
+        flash_set('덧글을 지웠습니다.');
+        redirect($back . '#comments');
+    }
+
+    if (!can((int)($board['comment_level'] ?? 1))) deny();
+    $u = current_user();
+    $body = trim(str_replace("\r\n", "\n", input_raw('body')));
+    $name = $u ? (string)$u['nickname'] : input('author_name');
+    $pw = (string)($_POST['pw'] ?? '');
+    $err = '';
+    if ($body === '') $err = '덧글 내용을 입력하세요.';
+    elseif (mb_strlen($body) > COMMENT_MAX) $err = '덧글은 ' . COMMENT_MAX . '자까지입니다.';
+    elseif (!$u) {
+        $nl = mb_strlen($name);
+        if ($nl < 1 || $nl > 20) $err = '이름은 1~20자입니다.';
+        elseif (q1('SELECT id FROM {users} WHERE nickname = ?', [$name])) $err = '회원 닉네임과 같은 이름은 쓸 수 없습니다.';
+        elseif (strlen($pw) < 4 || strlen($pw) > 100) $err = '비밀번호는 4자 이상입니다. (덧글을 지울 때 씀)';
+    }
+    if (!$err && (int)qval('SELECT COUNT(*) FROM {comments} WHERE post_id = ?', [$p['id']]) >= COMMENT_PER_POST) $err = '이 글에는 덧글을 더 달 수 없습니다.';
+    if (!$err && !can(LV_ADMIN) && !rate_allow('comment:' . rate_actor(), 6, 60)) $err = '덧글을 너무 빠르게 쓰고 있습니다. 잠시 후 다시 시도하세요.';
+    $parent = null;
+    $pid = post_int('parent', 0, PHP_INT_MAX);
+    if (!$err && $pid) {
+        $parent = q1('SELECT id, depth, path FROM {comments} WHERE id = ? AND post_id = ?', [$pid, $p['id']]);
+        if (!$parent) $err = '답글을 달 덧글이 없습니다.';
+    }
+    if ($err) { flash_set($err); redirect($back . ($pid ? '#c' . $pid : '#comments')); }
+
+    $id = db_tx(function () use ($p, $u, $name, $pw, $body, $parent) {
+        q('INSERT INTO {comments} (post_id, parent_id, depth, path, user_id, author_name, pw_hash, body, ip, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)', [
+            $p['id'], $parent['id'] ?? null, $parent ? (int)$parent['depth'] + 1 : 0, '', $u['id'] ?? null, $name,
+            $u ? null : password_hash($pw, PASSWORD_DEFAULT), $body, client_ip(), time(),
+        ]);
+        $id = (int)db()->lastInsertId();
+        $path = ($parent ? $parent['path'] . '.' : '') . comment_seg($id);
+        q('UPDATE {comments} SET path = ? WHERE id = ?', [$path, $id]);
+        return $id;
+    });
+    redirect($back . '#c' . $id);
+}
+
+/** 글을 지울 때 덧글도 */
+function comments_delete_post(int $postId): void
+{
+    q('DELETE FROM {comments} WHERE post_id = ?', [$postId]);
+}

@@ -11,7 +11,9 @@
   var T = 8;                  // 한 칸 = 8 단위
   var STEP = [0, 2, 5];       // 단차: 0 / 1(낮음) / 2(높음)
   var SLAB = 4;               // 위층 바닥판 두께
-  var FLAT = { g: 1, w: 1, o: 1 }; // 1층에서 받침 없이 땅에 붙는 바닥 (잔디·물·콘크리트)
+  var RAISE = 2;              // 1층 방바닥(마루·타일 등)은 땅보다 한 단 위 — 잔디·물·콘크리트(땅)는 0
+  var FLAT = { g: 1, w: 1, o: 1 }; // 땅: 받침 없이 높이 0 에 붙는 바닥 (잔디·물·콘크리트)
+  var FENCE = 7;              // 울타리 높이
 
   /* ---------- 색 ---------- */
   function hex(s) {
@@ -29,17 +31,17 @@
     wood: '#D2A679', woodD: '#9C7350', straw: '#E3CF8E', fabric: '#E8957A', fabric2: '#F6EBD3', metal: '#A7AFB3', leaf: '#86B46A',
     pot: '#D98B62', glass: '#BFE3EC', light: '#FFE8A3', paper: '#FFFBEF', white: '#F4F0E4', black: '#4C4848', screen: '#8ED6C8',
     stone: '#B9B4AA', trim: '#9C7350', outline: '#4A3B2E',
-    wa: '#EFE6D2', wb: '#EADCC0', wc: '#C98B6B', wd: '#C49A6C', we: '#B8B2A6',
+    wa: '#EFE6D2', wb: '#EADCC0', wc: '#C98B6B', wd: '#C49A6C', we: '#B8B2A6', wf: '#D2A679',
     f_p: '#D9B48A', f_d: '#A27650', f_t: '#ECE7DC', f_k: '#E2D8C6', f_s: '#B3AEA4', f_c: '#D98B7E', f_g: '#8DBE6C', f_w: '#78B9D6', f_n: '#E3D7C1', f_o: '#C4C1BA'
   };
   var TOKEN = {
     wood: 'text-sub', woodD: 'text', straw: 'base-sub', fabric: 'point', fabric2: 'point-sub', metal: 'text-sub', leaf: 'point', pot: 'text-sub',
     glass: 'base-sub', light: 'point-sub', paper: 'base', white: 'base', black: 'text', screen: 'point', stone: 'text-sub', trim: 'text', outline: 'text',
-    wa: 'base', wb: 'base-sub', wc: 'text-sub', wd: 'text-sub', we: 'base-sub',
+    wa: 'base', wb: 'base-sub', wc: 'text-sub', wd: 'text-sub', we: 'base-sub', wf: 'text-sub',
     f_p: 'base', f_d: 'text-sub', f_t: 'base', f_k: 'base-sub', f_s: 'text-sub', f_c: 'point', f_g: 'point', f_w: 'point-sub', f_n: 'base', f_o: 'base-sub'
   };
   var FLOORS = { p: '마루', d: '짙은 마루', t: '타일', k: '체크', s: '돌', c: '카펫', g: '잔디', w: '물', o: '콘크리트', n: '단색' };
-  var WALLS = { a: '단색', b: '줄무늬 벽지', c: '벽돌', d: '나무 판넬', e: '돌' };
+  var WALLS = { a: '단색', b: '줄무늬 벽지', c: '벽돌', d: '나무 판넬', e: '돌', f: '울타리' };
   function palette(kind, tk) {
     var p = {};
     if (kind === 'token') Object.keys(TOKEN).forEach(function (k) { p[k] = hex(tk[TOKEN[k]]); });
@@ -48,6 +50,8 @@
     return p;
   }
   var GLOW = { light: 1, screen: 1 };
+  /** 부품 효과는 여러 개를 띄어 써서 붙일 수 있음: 'soft sway' */
+  function fxHas(fx, k) { return !!fx && (' ' + fx + ' ').indexOf(' ' + k + ' ') >= 0; }
 
   /* ---------- 공간 데이터 ----------
      room.levels[L] = { tiles: ["p0p1..", …], walls: ["x,y,l,a", …] }  · 타일: 재질글자 + 단차(0~2), ".." 빈 칸
@@ -101,7 +105,14 @@
     if (m) lv.walls.push(x + ',' + y + ',' + s + ',' + m);
   }
   function levelZ(R, L) { return (L || 0) * (R.wh || 32); }
-  function groundAt(R, L, x, y) { var t = tileAt(R, x, y, L); return levelZ(R, L) + (t ? STEP[t.h] : 0); }
+  /** 타일 윗면이 층 바닥에서 얼마나 높은지: 1층 방바닥은 RAISE 만큼 위, 땅은 0, 그 위에 단차 */
+  function tileLift(t, L) { return ((L || 0) === 0 && !FLAT[t.m] ? RAISE : 0) + STEP[t.h]; }
+  function groundAt(R, L, x, y) { var t = tileAt(R, x, y, L); return levelZ(R, L) + (t ? tileLift(t, L) : 0); }
+  /** 벽(울타리)이 서는 높이: 벽을 사이에 둔 두 칸 중 높은 쪽 (앞쪽 가장자리 울타리도 바닥에 맞게) */
+  function wallGround(R, L, w) {
+    var a = tileAt(R, w.x, w.y, L), b = w.s === 'l' ? tileAt(R, w.x - 1, w.y, L) : tileAt(R, w.x, w.y - 1, L), z = levelZ(R, L);
+    return z + Math.max(a ? tileLift(a, L) : 0, b ? tileLift(b, L) : 0);
+  }
 
   /* ---------- 상자 정렬 (뒤 → 앞) ---------- */
   function before(a, b) {
@@ -144,7 +155,7 @@
   function setZ(it, z) { Object.defineProperty(it, '_z', { value: z, writable: true, configurable: true, enumerable: false }); }
   function wallBase(R, it) {
     var c = Math.floor((it.u || 0) / T), p = it.p || 0, L = it.f || 0;
-    return it.wall === 'l' ? groundAt(R, L, p, c) : groundAt(R, L, c, p);
+    return wallGround(R, L, it.wall === 'l' ? { x: p, y: c, s: 'l' } : { x: c, y: p, s: 'r' });
   }
   function itemBoxes(it, mdl, R) {
     var out = [];
@@ -352,44 +363,54 @@
       for (var L = 0; L < maxL; L++) (function (L) {
         var base = levelZ(R, L), lvRec = R.levels[L];
         // 바닥 타일
+        var under = L > 0 ? wallList(R, L - 1) : [];
         for (var y = 0; y < R.d; y++) for (var x = 0; x < R.w; x++) {
           var t = tileAt(R, x, y, L);
           if (!t) continue;
           (function (x, y, t) {
-            var H = STEP[t.h], flat = L === 0 && FLAT[t.m] && t.h === 0;
+            var H = tileLift(t, L), flat = L === 0 && FLAT[t.m] && t.h === 0;
+            // 위층 바닥판은 아래층 벽 두께만큼 넓혀서 벽 윗면을 덮음 (벽이 뚫고 올라와 보이지 않게)
+            var exL = under.some(function (w) { return w.m !== 'f' && w.s === 'l' && w.x === x && w.y === y; }) ? 2 : 0;
+            var exR = under.some(function (w) { return w.m !== 'f' && w.s === 'r' && w.x === x && w.y === y; }) ? 2 : 0;
             queue.push([x + y, L, 0, function () {
-              var c = dark(pal['f_' + t.m] || pal.f_n), ids = { item: 0, part: pidN++, grp: 800000 + L * 10 + t.h, tile: L * 4096 + y * R.w + x + 1 };
+              var c = dark(pal['f_' + t.m] || pal.f_n), ids = { item: 0, part: pidN++, grp: 800000 + L * 100 + H, tile: L * 4096 + y * R.w + x + 1 };
               if (flat) self.box({ x: x * T, y: y * T, z: base, w: T, d: T, h: 0 }, c, ids, 0, 'f_' + t.m);
-              else self.box({ x: x * T, y: y * T, z: L === 0 ? -3 : base - SLAB, w: T, d: T, h: (L === 0 ? 3 : SLAB) + H }, c, ids, 0, 'f_' + t.m);
+              else if (L === 0) self.box({ x: x * T, y: y * T, z: -3, w: T, d: T, h: 3 + H }, c, ids, 0, 'f_' + t.m);
+              else self.box({ x: x * T - exL, y: y * T - exR, z: base - SLAB, w: T + exL, d: T + exR, h: SLAB + H }, c, ids, 0, 'f_' + t.m);
             }]);
-            // 위층 난간: 옆에 칸이 없는 가장자리 (뒤쪽은 벽이 없을 때만)
-            if (L > 0) {
-              var z0 = base + H;
-              var rail = function (bx, by, bw, bd, front) {
-                queue.push([x + y, L, front ? 8 : -1, function () {
-                  var c = dark(pal.wood), ids = { item: 0, part: pidN++, grp: 700000 + L };
-                  var len = Math.max(bw, bd), along = bw > bd;
-                  for (var i = 0; i <= len; i += 4) self.box({ x: along ? bx + Math.min(i, len - 1) : bx, y: along ? by : by + Math.min(i, len - 1), z: z0, w: 1, d: 1, h: 6 }, mul(c, .92), ids, 0, null);
-                  self.box({ x: bx, y: by, z: z0 + 6, w: bw, d: bd, h: 1 }, c, ids, 0, 'wood');
-                }]);
-              };
-              if (!tileAt(R, x + 1, y, L)) rail(x * T + T - 1, y * T, 1, T, true);
-              if (!tileAt(R, x, y + 1, L)) rail(x * T, y * T + T - 1, T, 1, true);
-              if (!tileAt(R, x - 1, y, L) && !hasWall(R, L, x, y, 'l')) rail(x * T, y * T, 1, T, false);
-              if (!tileAt(R, x, y - 1, L) && !hasWall(R, L, x, y, 'r')) rail(x * T, y * T, T, 1, false);
-            }
           })(x, y, t);
         }
-        // 벽: 같은 재질·높이가 이어지면 이음 면을 그리지 않음
-        var walls = wallList(R, L);
+        // 벽: 같은 재질·높이가 이어지면 이음 면을 그리지 않음. 울타리는 기둥 + 가로대
+        var walls = wallList(R, L), ceil = levelZ(R, L) + WHt;
         walls.forEach(function (wl, i) {
-          if (wl.x >= R.w || wl.y >= R.d) return;
-          var gz = groundAt(R, L, wl.x, wl.y), mat = 'w' + (WALLS[wl.m] ? wl.m : 'a');
-          var nb = function (dx, dy) { return walls.some(function (o) { return o.s === wl.s && o.x === wl.x + dx && o.y === wl.y + dy && o.m === wl.m && groundAt(R, L, o.x, o.y) === gz; }); };
+          if (wl.x > R.w || wl.y > R.d) return;
+          var gz = wallGround(R, L, wl), mat = 'w' + (WALLS[wl.m] ? wl.m : 'a');
+          if (wl.m === 'f') {
+            queue.push([wl.x + wl.y - 0.5, L, -2, function () {
+              var c = dark(pal.wood), ids = { item: 0, part: pidN++, grp: 700000 + L, wall: L * 4096 + i + 1 };
+              var bx = wl.s === 'l' ? wl.x * T - 1 : wl.x * T, by = wl.s === 'l' ? wl.y * T : wl.y * T - 1;
+              for (var p = 0; p <= T; p += 4) {
+                var q = Math.min(p, T - 1);
+                self.box({ x: wl.s === 'l' ? bx : bx + q, y: wl.s === 'l' ? by + q : by, z: gz, w: 1, d: 1, h: FENCE }, mul(c, .92), ids, 0, null);
+              }
+              self.box({ x: bx, y: by, z: gz + 3, w: wl.s === 'l' ? 1 : T, d: wl.s === 'l' ? T : 1, h: 1 }, mul(c, .96), ids, 0, null);
+              self.box({ x: bx, y: by, z: gz + FENCE, w: wl.s === 'l' ? 1 : T, d: wl.s === 'l' ? T : 1, h: 1 }, c, ids, 0, 'wood');
+            }]);
+            return;
+          }
+          // 벽 꼭대기 = 이 층 천장. 위층 바닥이 덮는 칸이면 바닥판 아래까지만 (바닥판이 벽 윗면을 덮음)
+          var covered = L + 1 < R.floors && !!tileAt(R, wl.x, wl.y, L + 1);
+          var hh = Math.max(2, (covered ? ceil - SLAB : ceil) - gz);
+          var nb = function (dx, dy) {
+            return walls.some(function (o) {
+              return o.s === wl.s && o.x === wl.x + dx && o.y === wl.y + dy && o.m === wl.m && wallGround(R, L, o) === gz
+                && (L + 1 < R.floors && !!tileAt(R, o.x, o.y, L + 1)) === covered;
+            });
+          };
           queue.push([wl.x + wl.y - 0.5, L, -2, function () {
             var c = dark(pal[mat] || pal.wa), ids = { item: 0, part: pidN++, grp: 900000 + L * 10 + (wl.s === 'l' ? 1 : 2) + wl.m.charCodeAt(0) * 100, wall: L * 4096 + i + 1 };
-            if (wl.s === 'l') self.box({ x: wl.x * T - 2, y: wl.y * T, z: gz, w: 2, d: T, h: WHt }, mul(c, 1.08), ids, 0, mat, { l: nb(0, 1) });
-            else self.box({ x: wl.x * T, y: wl.y * T - 2, z: gz, w: T, d: 2, h: WHt }, c, ids, 0, mat, { r: nb(1, 0) });
+            if (wl.s === 'l') self.box({ x: wl.x * T - 2, y: wl.y * T, z: gz, w: 2, d: T, h: hh }, mul(c, 1.08), ids, 0, mat, { l: nb(0, 1) });
+            else self.box({ x: wl.x * T, y: wl.y * T - 2, z: gz, w: T, d: 2, h: hh }, c, ids, 0, mat, { r: nb(1, 0) });
             // 걸레받이
             var tr = dark(pal.trim), tid = { item: 0, part: pidN++, grp: 950000 + L * 10 };
             if (wl.s === 'l') self.box({ x: wl.x * T, y: wl.y * T, z: gz, w: 1, d: T, h: 2 }, tr, tid, 0, null, { l: nb(0, 1) });
@@ -427,13 +448,18 @@
         depthSort(itemBoxes(it, m, R)).forEach(function (b) {
           var key = b.mat === m.tint && it.tint ? null : b.mat;
           var c = key ? (pal[key] || pal.point) : hex(it.tint);
-          if (b.fx === 'blink' && Math.floor(self.t / 4) % 3 === 2) c = mix(c, [255, 255, 255], .35);
+          if (fxHas(b.fx, 'blink') && Math.floor(self.t / 4) % 3 === 2) c = mix(c, [255, 255, 255], .35);
           var bb = b;
-          if (b.fx === 'sway') { var s = Math.round(Math.sin(self.t / 3 + b.z) * .6); bb = { x: b.x + (it.flip ? 0 : s), y: b.y + (it.flip ? s : 0), z: b.z, w: b.w, d: b.d, h: b.h }; }
+          if (fxHas(b.fx, 'sway')) { var s = Math.round(Math.sin(self.t / 3 + b.z) * .6); bb = { x: b.x + (it.flip ? 0 : s), y: b.y + (it.flip ? s : 0), z: b.z, w: b.w, d: b.d, h: b.h }; }
           if (!GLOW[b.mat]) c = dark(c);
           else if (night) c = mix(c, [255, 250, 220], .25);
           if (b.mat === 'glass' && night) c = [64, 76, 124];
-          self.box(bb, c, { item: id, part: pidN++ }, dy, (b.mat === 'wood' || b.mat === 'woodD' || b.mat === 'glass' || b.mat === 'straw') ? b.mat : null);
+          var tex = (b.mat === 'wood' || b.mat === 'woodD' || b.mat === 'glass' || b.mat === 'straw') ? b.mat : null, pp = pidN++;
+          if (fxHas(b.fx, 'soft') && bb.w >= 3 && bb.d >= 3 && bb.h >= 2) {
+            // 말랑한 부품: 몸통 + 한 칸 안쪽의 윗단 → 위 모서리가 둥글게. 같은 묶음이라 사이에 선이 없음
+            self.box({ x: bb.x, y: bb.y, z: bb.z, w: bb.w, d: bb.d, h: bb.h - 1 }, c, { item: id, part: pp, grp: pp }, dy, tex);
+            self.box({ x: bb.x + 1, y: bb.y + 1, z: bb.z + bb.h - 1, w: bb.w - 2, d: bb.d - 2, h: 1 }, mix(c, [255, 255, 255], .08), { item: id, part: pidN++, grp: pp }, dy, tex);
+          } else self.box(bb, c, { item: id, part: pp }, dy, tex);
         });
       };
     }
@@ -555,7 +581,7 @@
         }
       }
       if (!night) return;
-      itemBoxes(fp.it, m, self.room).filter(function (x) { return x.fx === 'glow'; }).forEach(function (b) {
+      itemBoxes(fp.it, m, self.room).filter(function (x) { return fxHas(x.fx, 'glow'); }).forEach(function (b) {
         var c = self.P(b.x + b.w / 2, b.y + b.d / 2, fp.z), r0 = 14 * k;
         for (var yy = -r0; yy <= r0; yy++) for (var xx = -r0 * 2; xx <= r0 * 2; xx++) {
           var r = Math.sqrt(xx * xx / 4 + yy * yy);
@@ -594,7 +620,7 @@
       var kk = p[1] * this.W + p[0], t = this.tid[kk];
       if (t && this.face[kk] === 1 && Math.floor((t - 1) / 4096) === (L || 0)) {
         var c = (t - 1) % 4096, x = c % R.w, y = Math.floor(c / R.w), tt = tileAt(R, x, y, L);
-        var q0 = this.unproject(p[0], p[1], z + (tt ? STEP[tt.h] : 0));
+        var q0 = this.unproject(p[0], p[1], z + (tt ? tileLift(tt, L || 0) : 0));
         return { x: x, y: y, has: true, fx: q0.x / T - x, fy: q0.y / T - y };
       }
     }
@@ -664,7 +690,7 @@
   window.OrRoom = {
     Room: Room, modelOf: modelOf, footprint: footprint, levelOf: levelOf, layout: layout, thumb: thumb, norm: norm,
     tileAt: tileAt, setTile: setTile, fullTiles: fullTiles, emptyTiles: emptyTiles, wallList: wallList, setWall: setWall, hasWall: hasWall,
-    levelZ: levelZ, groundAt: groundAt, FLOORS: FLOORS, WALLS: WALLS, STEP: STEP, swatch: swatch, wallTop: wallTop, T: T
+    levelZ: levelZ, groundAt: groundAt, wallGround: wallGround, FLOORS: FLOORS, WALLS: WALLS, STEP: STEP, swatch: swatch, wallTop: wallTop, T: T
   };
 
   /* ======================================================================

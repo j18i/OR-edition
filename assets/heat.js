@@ -34,7 +34,9 @@
      are where strokes meet or nearly touch: bars crossing at a
      centre, dots close enough to run together. Each takes a seed,
      so a press deals a new arrangement of the same kind. */
-  var SHAPES = ['Dots', 'Asterisk', 'Word'];
+  var SHAPES = ['Blob', 'Star', 'Asterisk', 'Dots', 'Ring', 'Cross', 'Flower'];
+  /* 도형 블록의 모양 이름 → 히트맵 모양 */
+  var FROM_KIND = { blob: 'Blob', rstar: 'Star', asterisk: 'Asterisk', halftone: 'Dots', ring: 'Ring', cross: 'Cross', flower: 'Flower' };
 
   function rng(seed) {
     var t = seed * 9301 + 49297;
@@ -58,8 +60,8 @@
     var cx = w / 2, cy = h / 2;
     g.lineCap = 'round';
     g.lineJoin = 'round';
-    // 블록 크기에 맞게: 원본은 360×170 기준
-    var fit = Math.min(w / (360 * r), h / (170 * r)) * r;
+    // 블록 크기에 맞게: 원본은 360×170 기준. 한 덩어리 모양은 정사각 160 기준
+    var fit = (shape === 'Dots' ? Math.min(w / (360 * r), h / (170 * r)) : Math.min(w, h) / (160 * r)) * r;
     if (shape === 'Dots') {
       /* a loose grid, near enough that neighbours run together. The
          dots under the hand swell, on a gaussian, so the ones nearest
@@ -82,6 +84,30 @@
           g.fill();
         }
       }
+    } else if (shape === 'Blob' || shape === 'Star' || shape === 'Flower') {
+      /* 이 엔진에서 더한 모양들: 둥근 덩어리 · 둥근 별 · 꽃. 굵은 둥근 선으로 테두리를 같이 그려서
+         모서리가 동글게 녹아 보이게 함 */
+      var R0 = 62 * fit, pts = [];
+      var n2 = shape === 'Star' ? 5 : shape === 'Flower' ? 6 : 1, turn2 = rand() * Math.PI * 2;
+      for (var a2 = 0; a2 < 96; a2++) {
+        var th = a2 / 96 * Math.PI * 2, rr = R0;
+        if (shape === 'Star') rr = R0 * (0.62 + 0.38 * Math.pow(Math.abs(Math.cos((th + turn2) * n2 / 2)), 3));
+        else if (shape === 'Flower') rr = R0 * (0.72 + 0.28 * Math.abs(Math.cos((th + turn2) * n2 / 2)));
+        else rr = R0 * (0.86 + 0.08 * Math.sin(th * 3 + turn2) + 0.06 * Math.cos(th * 2 - turn2));
+        pts.push([cx + Math.cos(th) * rr, cy + Math.sin(th) * rr]);
+      }
+      g.lineWidth = 10 * fit;
+      g.beginPath();
+      pts.forEach(function (p, i) { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); });
+      g.closePath();
+      g.fill(); g.stroke();
+    } else if (shape === 'Ring') {
+      g.lineWidth = 18 * fit;
+      g.beginPath(); g.arc(cx, cy, 48 * fit, 0, Math.PI * 2); g.stroke();
+    } else if (shape === 'Cross') {
+      g.lineWidth = 26 * fit;
+      line(g, [[cx - 56 * fit, cy], [cx + 56 * fit, cy]]);
+      line(g, [[cx, cy - 56 * fit], [cx, cy + 56 * fit]]);
     } else if (shape === 'Asterisk') {
       /* fat bars crossing, every one of them through the centre */
       g.lineWidth = 16 * fit;
@@ -165,7 +191,7 @@
        big the patch under the hand is — the original's knobs, fixed */
     var heat = 60, soft = 50, area = 50;
     var colors = el.dataset.heat || 'Neon', word = el.dataset.word || 'OR';
-    var shape = SHAPES.indexOf(el.dataset.form) >= 0 ? el.dataset.form : 'Word';
+    var shape = FROM_KIND[el.dataset.form] || (SHAPES.indexOf(el.dataset.form) >= 0 ? el.dataset.form : 'Blob');
     var seed = Math.floor(Math.random() * 1000);
     var shown = el.querySelector('canvas');
     var GREY = greyOf(el);

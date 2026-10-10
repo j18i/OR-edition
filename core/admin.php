@@ -38,7 +38,8 @@ function page_admin(): void
         }
         if (wants_json()) {
             header('Content-Type: application/json; charset=utf-8');
-            echo json_encode(['ok' => $ok, 'msg' => $msg], JSON_UNESCAPED_UNICODE);
+            // 처리 함수가 더 돌려줄 값이 있으면 $GLOBALS['admin_json'] 에 담음 (예: 올린 그림 주소)
+            echo json_encode(['ok' => $ok, 'msg' => $msg] + ($ok ? ($GLOBALS['admin_json'] ?? []) : []), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             return;
         }
         flash_set($msg);
@@ -523,6 +524,7 @@ function admin_ctx_main(): array
     $extra = '<link rel="stylesheet" href="' . h(asset_url('assets/home.css')) . '">' . "\n"
         . '<script src="' . h(asset_url('assets/room-models.js')) . '" defer></script>' . "\n"
         . '<script src="' . h(asset_url('assets/room.js')) . '" defer></script>' . "\n"
+        . '<script src="' . h(asset_url('assets/grid-fields.js')) . '" defer></script>' . "\n"
         . '<script src="' . h(asset_url('assets/admin-main.js')) . '" defer></script>' . "\n";
 
     return [
@@ -545,6 +547,25 @@ function admin_ctx_main(): array
 function admin_post_main(): string
 {
     $do = input('do', 'save');
+
+    // 그리드 블록 그림 올리기 (관리자 편집기 · 메인 화면 바로 편집 둘 다) → 주소를 돌려줌
+    if ($do === 'grid_upload') {
+        $name = admin_upload_image('gfile', 'grid', 3072, 4000, [IMAGETYPE_PNG => 'png', IMAGETYPE_JPEG => 'jpg', IMAGETYPE_GIF => 'gif', IMAGETYPE_WEBP => 'webp']);
+        $GLOBALS['admin_json'] = ['url' => 'assets/uploads/grid/' . $name];
+        return '그림을 올렸습니다.';
+    }
+
+    // 메인 화면에서 블록 하나만 고치기: bi = 저장된 순서의 번호, opt = 그 블록 옵션 전체
+    if ($do === 'block_save') {
+        $grid = grid_get();
+        $bi = post_int('bi', 0, GRID_BLOCK_MAX, -1);
+        if (!isset($grid['blocks'][$bi])) throw new FormError('블록을 찾을 수 없습니다. 새로 고친 뒤 다시 해 주세요.');
+        $opt = json_decode((string)($_POST['opt'] ?? ''), true);
+        if (!is_array($opt)) throw new FormError('내용이 올바르지 않습니다.');
+        $grid['blocks'][$bi]['opt'] = $opt;
+        setting_set('home_grid', json_encode(grid_normalize($grid), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        return '블록을 저장했습니다.';
+    }
 
     // 미리보기: 저장하지 않고 지금 편집 중인 그리드로 메인 화면을 그려서 iframe 에 보냄
     if ($do === 'preview') {

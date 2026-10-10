@@ -199,3 +199,50 @@
 .wr-thumb{position:relative;display:flex;flex-direction:column;gap:var(--s1);width:96px;text-transform:none;letter-spacing:0}
 .wr-thumb img{width:96px;height:96px;object-fit:cover;border-radius:var(--r2);border:1px solid var(--line)}
 .wr-thumb .tag{position:absolute;top:var(--s1);left:var(--s1)}
+
+/* =====================================================================
+   덧글 · 답글 (skins/default/comments.html)
+   ===================================================================== */
+.cmt{display:flex;flex-direction:column;gap:var(--s3);margin-top:var(--s4);padding-top:var(--s4);border-top:var(--bw) solid var(--text)}
+.cmt-h{display:flex;align-items:center;gap:var(--s2)}
+.cmt-n{margin-left:auto;padding:0 var(--s2);border:var(--bw) solid var(--line);border-radius:var(--r1)}
+.cmt-l{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+/* 들여쓰기: 단계마다 12px, 왼쪽 세로줄로 이어짐 */
+.cmt-i{--step:12px;display:grid;grid-template-columns:24px minmax(0,1fr);gap:var(--s3);padding:var(--s3) 0 var(--s3) calc(var(--in) * var(--step));
+  border-bottom:1px dashed var(--line);position:relative;scroll-margin-top:64px;animation:cmt-in calc(var(--ani) * 2) var(--ease) both}
+.cmt-i[style*="--in:0"]{border-top:0}
+.cmt-i:not([style*="--in:0"])::before{content:"";position:absolute;left:calc(var(--in) * var(--step) - 7px);top:0;bottom:50%;width:5px;border-left:1px solid var(--line);border-bottom:1px solid var(--line);border-bottom-left-radius:var(--r1)}
+.cmt-i:target{background:linear-gradient(90deg,color-mix(in srgb,var(--point) 14%,transparent),transparent 70%)}
+@keyframes cmt-in{from{opacity:0;transform:translateY(4px)}}
+.cmt-av{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--text);color:var(--base);font:700 var(--fs-xs)/1 var(--f-sans)}
+.cmt-i:nth-child(3n+2) .cmt-av{background:var(--point);color:var(--on-point)}
+.cmt-i:nth-child(3n) .cmt-av{background:var(--point-sub);color:var(--text)}
+.cmt-i.del .cmt-av{background:var(--line);color:var(--text-sub)}
+.cmt-b{min-width:0;display:flex;flex-direction:column;gap:var(--s1)}
+.cmt-m{display:flex;align-items:baseline;gap:var(--s2);flex-wrap:wrap}
+.cmt-m time{font-size:var(--fs-xs);color:var(--text-sub)}
+.cmt-t{overflow-wrap:anywhere}
+.cmt-t p{margin:0}
+.cmt-to{font-weight:600;color:var(--point);text-decoration:none;margin-right:var(--s2)}
+.cmt-a{display:flex;align-items:center;gap:var(--s1);flex-wrap:wrap;opacity:.55;transition:opacity var(--ani-fast)}
+.cmt-i:hover .cmt-a,.cmt-a:focus-within{opacity:1}
+.cmt-a button{height:22px;padding:0 var(--s2);font-size:var(--fs-s)}
+.cmt-pw summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:var(--s1);height:22px;padding:0 var(--s2)}
+.cmt-pw summary::-webkit-details-marker{display:none}
+.cmt-pw[open] form{display:inline-flex;gap:var(--s1);margin-left:var(--s1)}
+.cmt-pw input{height:22px;width:110px}
+/* 입력 칸 */
+.cmt-f{display:flex;flex-direction:column;gap:var(--s2);padding:var(--s3);border:var(--bw) solid var(--line);border-radius:var(--r2);background:var(--base);
+  transition:border-color var(--ani-fast),box-shadow var(--ani) var(--ease)}
+.cmt-f:focus-within{border-color:var(--text);box-shadow:var(--hover-shadow)}
+.cmt-f textarea{min-height:60px;resize:vertical}
+.cmt-who{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}
+.cmt-re{display:flex;align-items:center;gap:var(--s1);color:var(--point)}
+.cmt-re button{margin-left:auto;height:20px;width:20px}
+/* 답글로 옮겨 간 입력 칸 */
+.cmt-i .cmt-f{grid-column:1 / -1;margin-top:var(--s2);animation:cmt-in var(--ani) var(--ease) both}
+@media (max-width:640px){
+  .cmt-i{--step:8px}
+  .cmt-who{grid-template-columns:1fr}
+  .cmt-a{opacity:1}
+}

@@ -12,7 +12,7 @@ function board_by_slug(string $slug): array
 
 function post_by_id(int $id): array
 {
-    $p = $id ? q1('SELECT p.*, b.slug AS board_slug, b.name AS board_name, b.read_level, b.write_level, b.type AS board_type, b.opt AS board_opt
+    $p = $id ? q1('SELECT p.*, b.slug AS board_slug, b.name AS board_name, b.read_level, b.write_level, b.comment_level, b.type AS board_type, b.opt AS board_opt
                    FROM {posts} p JOIN {boards} b ON b.id = p.board_id WHERE p.id = ?', [$id]) : null;
     if (!$p) throw new HttpError('글을 찾을 수 없습니다.', 404);
     return $p;
@@ -177,6 +177,7 @@ function page_post(): void
         'edit_url' => url('edit', ['id' => $p['id']]),
         'delete_url' => url('delete', ['id' => $p['id']]),
         'csrf' => can_edit_post($p) ? csrf_token() : '',
+        'comments' => comments_ctx($p, ['comment_level' => $p['comment_level']]),
     ], $p['title']);
 }
 
@@ -336,6 +337,7 @@ function page_delete(): void
     if (!can_edit_post($p)) deny();
     db_tx(function () use ($p) {
         content_delete((int)$p['id']);
+        comments_delete_post((int)$p['id']);
         q('DELETE FROM {posts} WHERE id = ?', [$p['id']]);
     });
     post_images_cleanup(post_images($p), []);

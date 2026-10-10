@@ -11,7 +11,7 @@ const ROOM_SIZE_MIN = 1;
 const ROOM_SIZE_MAX = 16;
 const ROOM_ITEM_MAX = 120;
 const ROOM_FLOORS = 'pdtkscgwon'; // 마루 짙은마루 타일 체크 돌 카펫 잔디 물 콘크리트 단색
-const ROOM_WALLS = 'abcde';       // 단색 줄무늬 벽돌 나무판넬 돌
+const ROOM_WALLS = 'abcdef';      // 단색 줄무늬 벽돌 나무판넬 돌 울타리
 const ROOM_LEVELS = 3;
 const ROOM_OPTS = [
     'palette' => ['색', ['token' => '사이트 색 따라감', 'natural' => '내추럴 (나무·패브릭)'], 'natural'],
@@ -36,13 +36,16 @@ const GRID_BLOCKS = [
     'slider' => ['이미지 슬라이더', 'slideshow'],
     'todo'   => ['체크리스트', 'list-checks'],
     'links'  => ['링크 모음', 'squares-four'],
-    'heat'   => ['히트맵', 'thermometer-hot'],
 ];
 const GRID_BLOCK_MAX = 40;
 /** 위젯 테마: 블록 모양만 바꿈 (색은 사이트 토큰을 그대로 씀) */
-const GRID_THEMES = ['hud' => 'HUD (선·눈금)', 'ios' => 'iOS 위젯', 'glass' => '유리', 'mono' => '모노 유리', 'pop' => '팝 컬러 카드'];
-/** 블록 옵션 중 여러 줄 글 (한 줄 = 항목 하나) */
-const GRID_LINES = ['events' => 1200, 'items' => 1200, 'srcs' => 2000];
+const GRID_THEMES = ['hud' => 'HUD (선·눈금)', 'ios' => 'iOS 위젯 (뭉근한 그라데이션)', 'glass' => '유리', 'mono' => '모노 (입자·망점)', 'pop' => '팝 컬러 카드'];
+/** 테마마다 블록 제목(머리글)을 기본으로 보일지 */
+const GRID_THEME_TITLES = ['hud' => true, 'ios' => false, 'glass' => false, 'mono' => true, 'pop' => true];
+/** 마우스를 올렸을 때 반응 */
+const GRID_HOVERS = ['lift' => '떠오르기', 'push' => '눌려 밀리기 (블록)', 'tilt' => '판 전체가 기울기', 'none' => '없음'];
+/** 블록 옵션 중 여러 줄 글 (한 줄 = 항목 하나, 칸은 " | " 로 나눔) */
+const GRID_LINES = ['events' => 2000, 'items' => 3000, 'srcs' => 3000];
 
 function room_default(): array
 {
@@ -67,7 +70,7 @@ function room_default(): array
 function grid_default(): array
 {
     return [
-        'cols' => 4, 'row' => 120, 'gap' => 8, 'theme' => 'hud', 'square' => false,
+        'cols' => 4, 'row' => 120, 'gap' => 8, 'theme' => 'hud', 'square' => false, 'titles' => 'auto', 'pad' => 8, 'hover' => 'lift',
         'blocks' => [
             ['type' => 'text', 'x' => 1, 'y' => 1, 'w' => 2, 'h' => 2, 'opt' => ['title' => 'WELCOME', 'body' => "어서 오세요.\n관리자 > 메인 화면에서 블록을 바꿀 수 있어요.", 'size' => 'l']],
             ['type' => 'clock', 'x' => 3, 'y' => 1, 'w' => 1, 'h' => 1, 'opt' => ['title' => 'LOCAL TIME']],
@@ -145,7 +148,8 @@ function room_normalize($in): array
         $walls = [];
         if (isset($lv['walls']) && is_array($lv['walls'])) {
             foreach (array_slice($lv['walls'], 0, 600) as $w) {
-                if (is_string($w) && preg_match('/^(\d{1,2}),(\d{1,2}),([lr]),([' . ROOM_WALLS . '])$/', $w, $m) && $m[1] < $out['w'] && $m[2] < $out['d']) $walls[] = $w;
+                // 앞쪽 가장자리(x = w, y = d)에도 설 수 있음 (울타리 등)
+                if (is_string($w) && preg_match('/^(\d{1,2}),(\d{1,2}),([lr]),([' . ROOM_WALLS . '])$/', $w, $m) && $m[1] <= $out['w'] && $m[2] <= $out['d']) $walls[] = $w;
             }
         } elseif ($L === 0) {
             $mode = $lv['auto'] ?? 'both';
@@ -155,7 +159,8 @@ function room_normalize($in): array
             }
         }
         $out['levels'][] = ['tiles' => $rows, 'walls' => array_values(array_unique($walls))];
-    }    if (!isset($in['items']) || !is_array($in['items'])) return ['items' => $d['items']] + $out;
+    }
+    if (!isset($in['items']) || !is_array($in['items'])) return ['items' => $d['items']] + $out;
     foreach (array_slice($in['items'], 0, ROOM_ITEM_MAX) as $it) {
         if (!is_array($it) || !preg_match('/^(u:)?[a-z0-9\-]{1,30}$/', (string)($it['m'] ?? ''))) continue;
         $o = ['m' => (string)$it['m'], 'label' => str_opt($it['label'] ?? '', 30), 'link' => home_link($it['link'] ?? '')];
@@ -195,10 +200,18 @@ function grid_normalize($in): array
         'gap' => isset($in['gap']) && is_numeric($in['gap']) ? clamp((int)$in['gap'], 0, 16) : $d['gap'],
         'theme' => isset(GRID_THEMES[$in['theme'] ?? '']) ? $in['theme'] : $d['theme'],
         'square' => !empty($in['square']),
+        'titles' => in_array($in['titles'] ?? '', ['auto', 'show', 'hide'], true) ? $in['titles'] : 'auto',
+        'pad' => isset($in['pad']) && is_numeric($in['pad']) ? clamp((int)$in['pad'], 0, 16) : $d['pad'],
+        'hover' => isset(GRID_HOVERS[$in['hover'] ?? '']) ? $in['hover'] : $d['hover'],
         'blocks' => [],
     ];
     if (!isset($in['blocks']) || !is_array($in['blocks'])) return ['blocks' => $d['blocks']] + $out;
     foreach (array_slice($in['blocks'], 0, GRID_BLOCK_MAX) as $b) {
+        // 예전 '히트맵' 블록 → 도형 블록의 히트맵 효과로
+        if (is_array($b) && ($b['type'] ?? '') === 'heat') {
+            $b['type'] = 'shape';
+            $b['opt'] = ['kind' => 'asterisk', 'anim' => 'heat', 'heat' => $b['opt']['heat'] ?? 'Neon'];
+        }
         if (!is_array($b) || !isset(GRID_BLOCKS[$b['type'] ?? ''])) continue;
         $w = clamp((int)($b['w'] ?? 1), 1, $out['cols']);
         $o = [
@@ -215,16 +228,20 @@ function grid_normalize($in): array
             $lines = preg_split('/\r?\n/', str_opt($op[$k], $max));
             $o['opt'][$k] = implode("\n", array_slice(array_filter(array_map('trim', $lines), 'strlen'), 0, 40));
         }
-        if (isset($op['word'])) $o['opt']['word'] = str_opt($op['word'], 12);
-        foreach (['url', 'link', 'src'] as $k) if (isset($op[$k])) $o['opt'][$k] = home_link($op[$k]);
+        foreach (['url', 'link', 'src', 'img'] as $k) if (isset($op[$k])) $o['opt'][$k] = home_link($op[$k]);
+        // 최근 글: 빼고 볼 게시판 (여러 개)
+        if (isset($op['skip']) && is_array($op['skip'])) {
+            $o['opt']['skip'] = array_values(array_slice(array_filter($op['skip'], fn($v) => is_string($v) && preg_match('/^[a-z0-9_-]{1,30}$/', $v)), 0, 30));
+        }
         if (isset($op['icon']) && preg_match('/^[a-z0-9\-]{1,40}$/', (string)$op['icon'])) $o['opt']['icon'] = $op['icon'];
         if (isset($op['board']) && preg_match('/^[a-z0-9_-]{0,30}$/', (string)$op['board'])) $o['opt']['board'] = $op['board'];
         foreach (['count' => [1, 12], 'goal' => [1, 100000], 'value' => [0, 100], 'sec' => [2, 20]] as $k => [$mn, $mx]) {
             if (isset($op[$k]) && is_numeric($op[$k])) $o['opt'][$k] = clamp((int)$op[$k], $mn, $mx);
         }
         $enums = ['size' => ['s', 'm', 'l'], 'mode' => ['value', 'posts', 'members', 'days'], 'fx' => ['none', 'strips', 'halftone', 'dither', 'duotone'],
-                  'kind' => ['blob', 'asterisk', 'halftone', 'ring', 'cross'], 'tone' => ['text', 'text-sub', 'point', 'point-sub'], 'align' => ['left', 'center'],
-                  'face' => ['ruler', 'analog', 'digital'], 'heat' => ['Neon', 'Fire', 'Sea', 'Pop'], 'form' => ['Dots', 'Asterisk', 'Word']];
+                  'kind' => ['blob', 'asterisk', 'halftone', 'ring', 'cross', 'rstar', 'flower'], 'tone' => ['text', 'text-sub', 'point', 'point-sub'], 'align' => ['left', 'center'],
+                  'face' => ['ruler', 'analog', 'digital'], 'heat' => ['Neon', 'Fire', 'Sea', 'Pop'],
+                  'anim' => ['none', 'spin', 'bounce', 'squish', 'wobble', 'pulse', 'heat'], 'fit' => ['cover', 'contain']];
         foreach ($enums as $k => $allowed) if (isset($op[$k]) && in_array($op[$k], $allowed, true)) $o['opt'][$k] = $op[$k];
         $out['blocks'][] = $o;
     }
@@ -285,14 +302,15 @@ function room_html(array $room, bool $menu): Html
 function grid_block_ctx(array $b): array
 {
     $o = $b['opt'] + ['title' => '', 'body' => '', 'text' => '', 'caption' => '', 'label' => '', 'sub' => '', 'url' => '', 'link' => '', 'src' => '',
-        'icon' => 'arrow-up-right', 'kind' => 'blob', 'tone' => 'text', 'fx' => 'none', 'size' => 'm', 'align' => 'left'];
-    $c = ['type' => $b['type'], 'opt' => $o, 'is_strips' => $o['fx'] === 'strips'];
+        'icon' => 'arrow-up-right', 'kind' => 'blob', 'tone' => 'text', 'fx' => 'none', 'size' => 'm', 'align' => 'left', 'img' => '', 'fit' => 'cover'];
+    $c = ['type' => $b['type'], 'opt' => $o, 'is_strips' => $o['fx'] === 'strips', 'anim' => $o['anim'] ?? 'none'];
     switch ($b['type']) {
         case 'posts':
             $lv = user_level();
             $params = [$lv];
             $where = 'b.read_level <= ?';
             if (($o['board'] ?? '') !== '') { $where .= ' AND b.slug = ?'; $params[] = $o['board']; }
+            if (!empty($o['skip'])) { $where .= ' AND b.slug NOT IN (' . implode(',', array_fill(0, count($o['skip']), '?')) . ')'; array_push($params, ...$o['skip']); }
             $rows = qall("SELECT p.id, p.title, p.author_name, p.user_id, p.created_at, p.views, p.excerpt, p.content_bytes, b.name AS board_name
                           FROM {posts} p JOIN {boards} b ON b.id = p.board_id WHERE $where ORDER BY p.id DESC LIMIT " . (int)($o['count'] ?? 6), $params);
             $c['posts'] = array_map(fn($r) => post_row_ctx($r) + ['board' => $r['board_name']], $rows);
@@ -328,19 +346,30 @@ function grid_block_ctx(array $b): array
             $c['marks'] = array_map(fn($i) => ['deg' => $i * 6, 'major' => $i % 5 === 0], range(0, 59));
             break;
         case 'calendar':
-            // 한 줄 = "2026-10-12 내용" (그날 한 번) 또는 "10-12 내용" (매년)
+            // 한 줄 = "2026-10-12 | 내용" (그날 한 번) 또는 "10-12 | 내용" (매년). 예전 "2026-10-12 내용" 도 읽음
             $ev = [];
             foreach (grid_lines($o['events'] ?? '') as $l) {
-                if (preg_match('/^((?:\d{4}-)?\d{1,2}-\d{1,2})\s+(.+)$/u', $l, $m)) $ev[] = ['d' => $m[1], 't' => mb_substr($m[2], 0, 40)];
+                if (preg_match('/^((?:\d{4}-)?\d{1,2}-\d{1,2})\s*(?:\|\s*)?(.+)$/u', $l, $m)) $ev[] = ['d' => $m[1], 't' => mb_substr(trim($m[2]), 0, 40)];
             }
             $c['events_json'] = json_encode($ev, JSON_UNESCAPED_UNICODE);
             $c['month'] = date('Y. m');
             $c['weekdays'] = array_map(fn($d) => ['d' => $d], ['S', 'M', 'T', 'W', 'T', 'F', 'S']);
             break;
         case 'dday':
-            $t = strtotime((string)($o['date'] ?? '')) ?: strtotime('today');
-            $diff = (int)round(($t - strtotime('today')) / 86400);
-            $c += ['dd' => $diff === 0 ? 'D-DAY' : ($diff > 0 ? 'D-' . $diff : 'D+' . -$diff), 'ymd' => date('Y.m.d', $t), 'iso' => date('Y-m-d', $t), 'past' => $diff < 0];
+            // 한 줄 = "2026-12-24 | 이름 | 이미지" — 첫 줄은 크게, 나머지는 목록. 예전 데이터(이름·날짜 하나)도 읽음
+            $rows = grid_lines($o['items'] ?? '');
+            if (!$rows && ($o['date'] ?? '') !== '') $rows = [$o['date'] . ' | ' . $o['title']];
+            $list = [];
+            foreach ($rows as $l) {
+                $p = array_map('trim', explode('|', $l));
+                $t = preg_match('/^\d{4}-\d{2}-\d{2}$/', $p[0] ?? '') ? strtotime($p[0]) : false;
+                if (!$t) continue;
+                $diff = (int)round(($t - strtotime('today')) / 86400);
+                $list[] = ['dd' => $diff === 0 ? 'D-DAY' : ($diff > 0 ? 'D-' . $diff : 'D+' . -$diff), 'ymd' => date('Y.m.d', $t), 'iso' => date('Y-m-d', $t),
+                           'past' => $diff < 0, 'name' => mb_substr($p[1] ?? '', 0, 30), 'img' => home_link($p[2] ?? '')];
+            }
+            $c['first'] = $list[0] ?? null;
+            $c['rest'] = array_slice($list, 1);
             break;
         case 'profile':
             $u = current_user();
@@ -378,8 +407,8 @@ function grid_block_ctx(array $b): array
                 $c['links'][] = ['label' => mb_substr($p[0], 0, 20), 'url' => $u2, 'icon' => $ic];
             }
             break;
-        case 'heat':
-            $c += ['word' => ($o['word'] ?? '') !== '' ? $o['word'] : 'OR', 'pal' => $o['heat'] ?? 'Neon', 'form' => $o['form'] ?? 'Word'];
+        case 'shape':
+            $c += ['is_heat' => ($o['anim'] ?? '') === 'heat', 'pal' => $o['heat'] ?? 'Neon'];
             break;
     }
     return $c;
@@ -394,17 +423,34 @@ function grid_lines(string $s): array
 function grid_html(Tpl $T, array $grid, array $ctx): Html
 {
     $blocks = $grid['blocks'];
+    foreach ($blocks as $k => &$b) $b['_i'] = $k; // 저장된 순서 (메인 화면 바로 편집용)
+    unset($b);
     usort($blocks, fn($a, $b) => [$a['y'], $a['x']] <=> [$b['y'], $b['x']]); // 모바일 순서 = 위→아래, 왼→오른
-    $h = '<div class="bento-wrap th-' . $grid['theme'] . ($grid['square'] ? ' sq-cells' : '') . '">'
-        . '<section class="bento" style="--cols:' . $grid['cols'] . ';--row:' . $grid['row'] . 'px;--gap:' . $grid['gap'] . 'px">';
+    $titles = $grid['titles'] === 'auto' ? GRID_THEME_TITLES[$grid['theme']] : $grid['titles'] === 'show';
+    $edit = can(LV_ADMIN) && !isset($GLOBALS['home_preview']);
+    $data = '';
+    if ($edit) {
+        $data = json_encode([
+            'action' => url('admin', ['a' => 'main']), 'csrf' => csrf_token(),
+            'blocks' => array_map(fn($b) => ['type' => $b['type'], 'opt' => (object)$b['opt']], $grid['blocks']),
+            'labels' => GRID_BLOCKS,
+            'boards' => array_map(fn($r) => ['value' => $r['slug'], 'label' => $r['name']], qall('SELECT slug, name FROM {boards} ORDER BY sort, id')),
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+    $h = '<div class="bento-wrap th-' . $grid['theme'] . ($grid['square'] ? ' sq-cells' : '') . ($titles ? '' : ' no-h') . ' hv-' . $grid['hover'] . '"'
+        . ($edit ? ' data-grid-edit="' . h($data) . '"' : '')
+        . '><section class="bento" style="--cols:' . $grid['cols'] . ';--row:' . $grid['row'] . 'px;--gap:' . $grid['gap'] . 'px;--bpad:' . $grid['pad'] . 'px">';
+    $heat = false;
     foreach ($blocks as $i => $b) {
         $inner = $T->render('block_' . $b['type'], grid_block_ctx($b) + $ctx);
         $cls = $b['type'] === 'text' ? ' sz-' . ($b['opt']['size'] ?? 'm') . ' al-' . ($b['opt']['align'] ?? 'left') : '';
-        $h .= '<article class="blk blk-' . $b['type'] . $cls . ' reveal" data-tilt="2" style="--x:' . $b['x'] . ';--y:' . $b['y'] . ';--w:' . $b['w'] . ';--h:' . $b['h']
+        if ($b['type'] === 'shape') { $cls .= ' an-' . ($b['opt']['anim'] ?? 'none'); $heat = $heat || ($b['opt']['anim'] ?? '') === 'heat'; }
+        $h .= '<article class="blk blk-' . $b['type'] . $cls . ' reveal"' . ($grid['hover'] === 'lift' ? ' data-tilt="2"' : '') . ' data-bi="' . $b['_i'] . '" style="--x:' . $b['x'] . ';--y:' . $b['y'] . ';--w:' . $b['w'] . ';--h:' . $b['h']
             . ';--mw:' . min($b['w'], 2) . ';--i:' . $i . '">' . $inner . '</article>';
     }
     $h .= '</section></div><script src="' . h(asset_url('assets/home.js')) . '" defer></script>';
-    if (in_array('heat', array_column($blocks, 'type'), true)) $h .= '<script src="' . h(asset_url('assets/heat.js')) . '" defer></script>';
+    if ($heat) $h .= '<script src="' . h(asset_url('assets/heat.js')) . '" defer></script>';
+    if ($edit) $h .= '<script src="' . h(asset_url('assets/grid-fields.js')) . '" defer></script><script src="' . h(asset_url('assets/grid-edit.js')) . '" defer></script>';
     return new Html($h);
 }
 

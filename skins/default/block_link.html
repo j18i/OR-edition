@@ -1,1 +1,1 @@
-<a href="{{opt.url}}"><i class="ph ph-{{opt.icon}}"></i><span class="stack tight"><b>{{opt.label}}</b><span class="sub small">{{opt.sub}}</span></span></a>
+<a href="{{opt.url}}" class="lk1{{#if opt.img}} has-img{{/if}}">{{#if opt.img}}<img class="lk1-img fit-{{opt.fit}}" src="{{opt.img}}" alt="" loading="lazy">{{else}}<i class="ph ph-{{opt.icon}} lk1-ic"></i>{{/if}}<span class="lk1-t"><b>{{opt.label}}</b>{{#if opt.sub}}<span class="sub small">{{opt.sub}}</span>{{/if}}</span><i class="ph ph-arrow-up-right lk1-go" aria-hidden="true"></i></a>

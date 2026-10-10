@@ -48,10 +48,10 @@
   transition:transform var(--ani) var(--ease),box-shadow var(--ani) var(--ease),border-color var(--ani-fast)}
 .blk:hover{border-color:var(--text);box-shadow:var(--hover-shadow);z-index:2}
 .blk:active{transform:scale(var(--press))}
-.blk-h{display:flex;align-items:center;gap:var(--s2);height:22px;padding:0 var(--s3);border-bottom:var(--bw) solid var(--line);flex:none}
+.blk-h{display:flex;align-items:center;gap:var(--s2);height:22px;padding:0 var(--bpad,8px);border-bottom:var(--bw) solid var(--line);flex:none}
 .blk-h .lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .blk-h .lbl+.lbl{flex:none}
-.blk-b{flex:1;min-height:0;padding:var(--s3) var(--s4);overflow:auto;scrollbar-width:none}
+.blk-b{flex:1;min-height:0;padding:calc(var(--bpad,8px) * .75) var(--bpad,8px);overflow:auto;scrollbar-width:none}
 .blk-b::-webkit-scrollbar{display:none}
 .blk a{text-decoration:none}
 @media (max-width:640px){
@@ -114,16 +114,32 @@
 .blk-text.al-center .blk-b{align-items:center;text-align:center;justify-content:center}
 
 /* 바로가기 */
-.blk-link a{display:flex;flex-direction:column;justify-content:space-between;height:100%;padding:var(--s3) var(--s4)}
-.blk-link .ph{font-size:28px;transition:transform var(--ani) var(--ease-back)}
-.blk-link:hover .ph{transform:rotate(-12deg) scale(1.15)}
-.blk-link b{font-size:var(--fs-h3)}
-.blk-link:hover{background:var(--text);color:var(--base)}
+.blk-link{container-type:size}
+.lk1{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:var(--s2);height:100%;padding:var(--bpad,8px);color:inherit}
+.lk1-ic{font-size:28px;margin-bottom:auto;transition:transform var(--ani) var(--ease-back)}
+.lk1-t{display:flex;flex-direction:column;gap:1px;min-width:0;position:relative}
+.lk1-t b{font-size:var(--fs-h3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lk1-go{position:absolute;right:var(--bpad,8px);top:var(--bpad,8px);font-size:14px;opacity:.5;transition:transform var(--ani) var(--ease-back),opacity var(--ani-fast)}
+.blk-link:hover .lk1-ic{transform:rotate(-12deg) scale(1.15)}
+.blk-link:hover .lk1-go{transform:translate(2px,-2px);opacity:1}
+.blk-link:hover .lk1:not(.has-img){background:var(--text);color:var(--base)}
 .blk-link:hover .sub{color:inherit;opacity:.7}
+/* 이미지 + 글: 이미지가 위를 채우고 글은 아래. 블록이 낮으면 왼쪽 그림 + 오른쪽 글 */
+.lk1.has-img{padding:0}
+.lk1-img{flex:1;min-height:0;width:100%;object-fit:cover;transition:transform calc(var(--ani) * 2) var(--ease)}
+.lk1-img.fit-contain{object-fit:contain;padding:var(--bpad,8px)}
+.lk1.has-img .lk1-t{padding:calc(var(--bpad,8px) * .75) var(--bpad,8px)}
+.lk1.has-img .lk1-go{background:var(--base-op);border-radius:50%;padding:3px;opacity:.9}
+.blk-link:hover .lk1-img{transform:scale(1.05)}
+@container (max-height:110px){
+  .lk1.has-img{flex-direction:row;align-items:stretch}
+  .lk1.has-img .lk1-img{flex:0 0 42%;height:100%}
+  .lk1.has-img .lk1-t{justify-content:center}
+}
 
 /* 도형 */
 .blk-shape{container-type:size}
-.blk-shape .blk-b{display:grid;place-items:center;padding:var(--s4)}
+.blk-shape .blk-b{display:grid;place-items:center;padding:var(--bpad,8px)}
 .shp{width:min(68cqw,68cqh,160px);aspect-ratio:1;color:var(--tone)}
 .shp-blob{background:currentColor;border-radius:42% 58% 63% 37% / 41% 44% 56% 59%;animation:shp-blob calc(var(--ani) * 30) ease-in-out infinite}
 @keyframes shp-blob{50%{border-radius:58% 42% 37% 63% / 56% 59% 41% 44%;transform:rotate(30deg)}}
@@ -136,6 +152,25 @@
 @keyframes shp-spin{to{transform:rotate(360deg)}}
 @keyframes shp-pulse{50%{transform:scale(.86)}}
 .blk-shape:hover .shp{animation-duration:calc(var(--ani) * 6)}
+/* 둥근 별 · 꽃: SVG 모양으로 잘라 냄 (둥근 모서리) */
+.shp-rstar,.shp-flower{background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+.shp-rstar{--m:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Cpolygon points=%2750,12 61.8,35.8 88,39.6 69,58.2 73.5,84.4 50,72 26.5,84.4 31,58.2 12,39.6 38.2,35.8%27 fill=%27%23000%27 stroke=%27%23000%27 stroke-width=%2714%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E");
+  animation:shp-spin calc(var(--ani) * 80) linear infinite}
+.shp-flower{--m:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Cg fill=%27%23000%27%3E%3Ccircle cx=%2774%27 cy=%2750%27 r=%2717%27/%3E%3Ccircle cx=%2762%27 cy=%2770.8%27 r=%2717%27/%3E%3Ccircle cx=%2738%27 cy=%2770.8%27 r=%2717%27/%3E%3Ccircle cx=%2726%27 cy=%2750%27 r=%2717%27/%3E%3Ccircle cx=%2738%27 cy=%2729.2%27 r=%2717%27/%3E%3Ccircle cx=%2762%27 cy=%2729.2%27 r=%2717%27/%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%2722%27/%3E%3C/g%3E%3C/svg%3E");
+  animation:shp-spin calc(var(--ani) * 100) linear infinite reverse}
+/* 마우스를 올렸을 때 움직임 (도형 블록 '효과') */
+.an-spin:hover .shp{animation:an-spin calc(var(--ani) * 3) var(--ease-back) both}
+.an-bounce:hover .shp{animation:an-bounce calc(var(--ani) * 3.5) var(--ease) both}
+.an-squish:hover .shp{animation:an-squish calc(var(--ani) * 3) var(--ease) both}
+.an-wobble:hover .shp{animation:an-wobble calc(var(--ani) * 4) var(--ease) both}
+.an-pulse:hover .shp{animation:an-pulse calc(var(--ani) * 4) ease-in-out infinite}
+@keyframes an-spin{to{transform:rotate(360deg)}}
+@keyframes an-bounce{30%{transform:translateY(-16%) scale(.94,1.06)}55%{transform:translateY(0) scale(1.12,.88)}75%{transform:translateY(-5%)}}
+@keyframes an-squish{30%{transform:scale(1.25,.75)}60%{transform:scale(.86,1.14)}80%{transform:scale(1.05,.95)}}
+@keyframes an-wobble{20%{transform:rotate(-14deg)}40%{transform:rotate(11deg)}60%{transform:rotate(-6deg)}80%{transform:rotate(3deg)}}
+@keyframes an-pulse{25%{transform:scale(1.14)}50%{transform:scale(.96)}75%{transform:scale(1.07)}}
+/* 히트맵 효과: 도형이 히트맵으로 그려짐 (assets/heat.js) */
+.blk-shape.an-heat .blk-b{padding:0}
 
 /* 메뉴 */
 .blk-menu ol{list-style:none;margin:0;padding:0;counter-reset:m}
@@ -172,7 +207,7 @@
 /* 캘린더 */
 .blk-calendar .blk-h .lbl{flex:1}
 .cal-nav{width:18px;height:18px;min-height:0;padding:0;font-size:11px}
-.blk-calendar .blk-b{display:flex;flex-direction:column;gap:var(--s1);padding:var(--s2) var(--s3)}
+.blk-calendar .blk-b{display:flex;flex-direction:column;gap:var(--s1);padding:calc(var(--bpad,8px) * .5) calc(var(--bpad,8px) * .75)}
 .cal-w,.cal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;font:var(--fs-xs)/1 var(--f-mono)}
 .cal-w span{color:var(--text-sub);padding:var(--s1) 0}
 .cal-g span{position:relative;display:grid;place-items:center;aspect-ratio:1;max-height:24px;margin:auto;width:100%;border-radius:var(--r1);font-variant-numeric:tabular-nums;transition:background var(--ani-fast)}
@@ -186,10 +221,20 @@
 
 /* 디데이 */
 .blk-dday{container-type:size}
-.blk-dday .blk-b{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:var(--s2)}
-.dd-n{font:800 clamp(var(--fs-h2),24cqmin,calc(var(--u) * 4))/1 var(--f-display);font-synthesis:none;letter-spacing:-.01em;color:var(--point)}
+.blk-dday .blk-b{display:flex;flex-direction:column;gap:var(--s3)}
+.dd-main{display:flex;flex-direction:column;justify-content:center;gap:var(--s2);flex:1;min-height:0;position:relative}
+.dd-main.has-img{flex-direction:row;align-items:center;gap:var(--s4)}
+.dd-img{width:min(40cqw,64px);aspect-ratio:1;object-fit:cover;border-radius:var(--r3);flex:none;box-shadow:0 0 0 var(--bw) var(--line)}
+.dd-txt{display:flex;flex-direction:column;gap:var(--s1);min-width:0}
+.dd-n{font:800 clamp(var(--fs-h2),22cqmin,calc(var(--u) * 4))/1 var(--f-display);font-synthesis:none;letter-spacing:-.01em;color:var(--point)}
 .dd-n.past{color:var(--text)}
 .dd-d{font-size:var(--fs-xs);color:var(--text-sub)}
+.dd-l{list-style:none;margin:0;padding:var(--s2) 0 0;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:var(--s1)}
+.dd-l li{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:var(--s2)}
+.dd-l img{width:18px;height:18px;border-radius:var(--r1);object-fit:cover}
+.dd-l .ph{color:var(--text-sub)}
+.dd-ln{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dd-l .dd-n{font:700 var(--fs-m)/1 var(--f-mono)}
 
 /* 로그인 · 프로필 */
 .blk-profile .blk-b{display:flex;flex-direction:column;justify-content:space-between;gap:var(--s3)}
@@ -234,7 +279,6 @@
 .lk-g span{font-size:var(--fs-xs);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* 히트맵 (assets/heat.js) */
-.blk-heat{padding:0}
 .heat{position:relative;width:100%;height:100%;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 .heat-canvas{display:block;width:100%;height:100%}
 
@@ -245,19 +289,44 @@
 /* 정사각 칸: 줄 높이 = 열 너비 */
 .sq-cells .bento{grid-auto-rows:calc((100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols))}
 @media (max-width:640px){ .sq-cells .bento{grid-auto-rows:calc((100cqw - var(--gap)) / 2)} }
+/* 블록 제목 숨김 (테마 기본값 또는 그리드 설정). 캘린더처럼 머리글에 조작이 있는 블록은 남김 */
+.no-h .blk-h:not(.keep){display:none}
+
+/* ---------- 마우스 반응 (그리드 설정) ----------
+   lift  떠오르기(기본) · push 블록이 커서 쪽으로 눌려 뒤로 밀림 · tilt 판 전체가 커서를 따라 기울기 · none 없음 */
+.hv-none.bento-wrap .blk:hover{transform:none;box-shadow:none}
+.hv-push.bento-wrap .blk{transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateZ(var(--tz,0px));
+  transition:transform calc(var(--ani) * 1.2) var(--ease),box-shadow var(--ani) var(--ease)}
+.hv-push.bento-wrap .blk:hover{transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateZ(var(--tz,-10px))}
+.hv-push.bento-wrap .blk:active{--tz:-22px}
+.hv-tilt.bento-wrap{perspective:1400px}
+.hv-tilt .bento{transform:rotateX(var(--grx,0deg)) rotateY(var(--gry,0deg));transform-style:preserve-3d;transition:transform calc(var(--ani) * 2) var(--ease)}
+.hv-tilt.bento-wrap .blk:hover{transform:translateZ(14px)}
+@media (prefers-reduced-motion:reduce){ .hv-push.bento-wrap .blk,.hv-tilt .bento{transform:none} }
 
 /* iOS 위젯: 선 없이 크게 둥근 면 + 부드러운 그림자, 머리글은 포인트 색 작은 글자 */
-.th-ios .blk,.th-glass .blk,.th-mono .blk{--wr:calc(var(--r3) + 14px);border:0;border-radius:var(--wr)}
-.th-ios .blk{background:var(--base);box-shadow:0 1px 2px color-mix(in srgb,var(--text) 8%,transparent),0 12px 28px -14px color-mix(in srgb,var(--text) 35%,transparent)}
+.th-ios .blk,.th-glass .blk{--wr:calc(var(--r3) + 14px);border:0;border-radius:var(--wr)}
+.th-ios .blk{--g1:var(--point);--g2:var(--point-sub);--ga:22% 18%;--gb:84% 92%;
+  background:radial-gradient(90% 80% at var(--ga),color-mix(in srgb,var(--g1) 46%,transparent),transparent 72%),
+    radial-gradient(80% 90% at var(--gb),color-mix(in srgb,var(--g2) 52%,transparent),transparent 70%),var(--base);
+  box-shadow:0 1px 2px color-mix(in srgb,var(--text) 8%,transparent),0 12px 28px -14px color-mix(in srgb,var(--text) 35%,transparent)}
+/* 블록마다 번짐 위치·색을 바꿔서 단조롭지 않게 */
+.th-ios .blk:nth-child(4n+2){--g1:var(--point-sub);--g2:var(--point);--ga:88% 12%;--gb:10% 96%}
+.th-ios .blk:nth-child(4n+3){--g1:var(--point);--g2:var(--text-sub);--ga:50% 110%;--gb:110% 0%}
+.th-ios .blk:nth-child(4n){--g1:var(--text-sub);--g2:var(--point-sub);--ga:0% 60%;--gb:100% 40%}
+/* 뭉근한 입자: 분무기로 뿌린 듯한 노이즈를 겹침 */
+.th-ios .blk::after,.th-mono .blk::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27140%27 height=%27140%27%3E%3Cfilter id=%27g%27%3E%3CfeTurbulence type=%27fractalNoise%27 baseFrequency=%27.9%27 numOctaves=%273%27 stitchTiles=%27stitch%27/%3E%3CfeColorMatrix values=%270 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.3 -.4%27/%3E%3C/filter%3E%3Crect width=%27140%27 height=%27140%27 filter=%27url(%23g)%27/%3E%3C/svg%3E") 0 0/140px 140px;
+  mix-blend-mode:overlay;opacity:.55}
 .th-ios .blk:hover{transform:translateY(-2px) scale(1.01);box-shadow:0 2px 4px color-mix(in srgb,var(--text) 10%,transparent),0 18px 36px -14px color-mix(in srgb,var(--text) 40%,transparent)}
-.th-ios .blk-h,.th-glass .blk-h,.th-mono .blk-h{border-bottom:0;height:26px;padding:var(--s3) var(--s4) 0}
+.th-ios .blk-h,.th-glass .blk-h{border-bottom:0;height:26px;padding:calc(var(--bpad,8px) * .75) var(--bpad,8px) 0}
 .th-ios .blk-h .lbl:first-of-type{color:var(--point);font-weight:700}
-.th-ios .blk-b,.th-glass .blk-b,.th-mono .blk-b{padding:var(--s3) var(--s4) var(--s4)}
+.th-ios .blk-b,.th-glass .blk-b{padding:calc(var(--bpad,8px) * .75) var(--bpad,8px) var(--bpad,8px)}
 .th-ios .blk-link:hover{background:var(--point);color:var(--on-point)}
 
 /* 유리: 뒤에 포인트 색 덩어리를 흐리게 깔고, 블록은 반투명 + 배경 흐림 */
-.th-glass,.th-mono{isolation:isolate}
-.th-glass::before,.th-mono::before{content:"";position:absolute;inset:-24px 0;z-index:-1;pointer-events:none;filter:blur(36px);
+.th-glass{isolation:isolate}
+.th-glass::before{content:"";position:absolute;inset:-24px 0;z-index:-1;pointer-events:none;filter:blur(36px);
   background:radial-gradient(38% 46% at 18% 22%,var(--point),transparent 70%),radial-gradient(34% 40% at 82% 30%,var(--point-sub),transparent 70%),
     radial-gradient(40% 44% at 55% 85%,var(--text-sub),transparent 70%);opacity:.7;animation:gl-drift calc(var(--ani) * 80) ease-in-out infinite alternate}
 @keyframes gl-drift{to{transform:translate(2%,-3%) rotate(4deg) scale(1.05)}}
@@ -265,13 +334,19 @@
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--base) 55%,transparent),inset 0 1px 0 color-mix(in srgb,#fff 60%,transparent),0 10px 30px -16px color-mix(in srgb,var(--text) 45%,transparent)}
 .th-glass .blk:hover{background:color-mix(in srgb,var(--base) 58%,transparent);transform:translateY(-2px)}
 
-/* 모노 유리: 같은 유리, 색을 빼고 회색 덩어리 + 고정폭 머리글 */
-.th-mono::before{background:radial-gradient(36% 44% at 22% 30%,var(--text),transparent 70%),radial-gradient(40% 40% at 78% 70%,var(--text-sub),transparent 70%);opacity:.45}
-.th-mono .blk{background:color-mix(in srgb,var(--base) 30%,transparent);backdrop-filter:blur(22px) grayscale(1);-webkit-backdrop-filter:blur(22px) grayscale(1);
-  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 14%,transparent),inset 0 1px 0 color-mix(in srgb,#fff 40%,transparent)}
-.th-mono .blk-h .lbl{font-family:var(--f-mono);letter-spacing:.08em}
+/* 모노: 색을 빼고 입자 + 망점, 딱딱한 선과 고정폭 머리글 (인쇄물 느낌) */
+.th-mono .blk{border:var(--bw) solid var(--text);border-radius:var(--r1);background:var(--base);box-shadow:none}
+/* 망점: 오른쪽 아래 구석에서 점점 옅어지는 점 무늬 */
+.th-mono .blk::before{content:"";position:absolute;right:0;bottom:0;width:70%;height:70%;pointer-events:none;
+  background:radial-gradient(var(--text) 1px,transparent 1.5px) 0 0/6px 6px;
+  -webkit-mask:radial-gradient(100% 100% at 100% 100%,#000,transparent 75%);mask:radial-gradient(100% 100% at 100% 100%,#000,transparent 75%);opacity:.18}
+.th-mono .blk::after{mix-blend-mode:multiply;opacity:.35}
+.th-mono .blk-h{border-bottom:var(--bw) dashed var(--text)}
+.th-mono .blk-h .lbl{font-family:var(--f-mono);letter-spacing:.08em;text-transform:uppercase}
+.th-mono .blk:hover{background-color:var(--base-sub)}
+.th-mono .dd-n,.th-mono .td-bar i,.th-mono .clk-a .ss,.th-mono .cal-g .ev::after{color:var(--text);background-color:var(--text)}
+.th-mono .dd-n{background:none}
 .th-mono img,.th-mono .heat-canvas{filter:grayscale(1)}
-.th-mono .blk:hover{background:color-mix(in srgb,var(--base) 50%,transparent)}
 
 /* 팝 컬러 카드: 두꺼운 선 + 딱딱한 그림자, 블록마다 다른 면 색 */
 .th-pop .blk{--wr:calc(var(--r3) + 8px);border:2px solid var(--text);border-radius:var(--wr);box-shadow:3px 3px 0 var(--text)}
@@ -287,3 +362,29 @@
 .th-pop .blk .sub,.th-pop .blk .dd-d,.th-pop .blk .cal-w span{color:inherit;opacity:.7}
 .th-pop .blk:nth-child(5n+1) .td-bar i,.th-pop .blk:nth-child(5n+3) .td-bar i,.th-pop .blk:nth-child(5n+1) .clk-a .ss{background:currentColor}
 .th-pop .dd-n{color:inherit}
+
+/* =====================================================================
+   메인 화면 바로 편집 (assets/grid-edit.js, 관리자에게만)
+   ===================================================================== */
+.ge-tog{position:fixed;right:12px;bottom:12px;z-index:80;height:30px;padding:0 var(--s4);border-radius:15px;background:var(--base);box-shadow:var(--hover-shadow),0 4px 14px rgba(0,0,0,.15)}
+.ge-tog[aria-pressed=true]{background:var(--point);color:var(--on-point);--bd:var(--point)}
+@media (max-width:720px){ .ge-tog span{display:none} .ge-tog{width:36px;height:36px;padding:0;border-radius:50%} }
+.ge-pen{position:absolute;top:var(--s2);right:var(--s2);z-index:6;width:24px;height:24px;min-height:0;padding:0;border-radius:50%;
+  background:var(--point);color:var(--on-point);--bd:var(--point);opacity:0;transform:scale(.6);pointer-events:none;transition:opacity var(--ani-fast),transform var(--ani) var(--ease-back)}
+.ge-on .ge-pen{opacity:1;transform:none;pointer-events:auto}
+.ge-on .blk{outline:1px dashed color-mix(in srgb,var(--point) 70%,transparent);outline-offset:2px;cursor:pointer}
+.ge-on .blk.ge-cur{outline:2px solid var(--point)}
+.ge-panel{position:absolute;z-index:120;width:320px;max-height:min(80vh,620px);display:flex;flex-direction:column;background:var(--base);color:var(--text);
+  border:var(--bw) solid var(--text);border-radius:var(--r3);box-shadow:6px 6px 0 var(--text-op);animation:ge-in calc(var(--ani) * 1.3) var(--ease-back) both}
+.ge-panel.out{animation:ge-out var(--ani) var(--ease) both}
+@keyframes ge-in{from{opacity:0;transform:translateY(6px) scale(.97)}}
+@keyframes ge-out{to{opacity:0;transform:translateY(4px) scale(.98)}}
+.ge-head{display:flex;align-items:center;gap:var(--s2);height:32px;padding:0 var(--s2) 0 var(--s4);border-bottom:var(--bw) solid var(--text);flex:none}
+.ge-head button{margin-left:auto}
+.ge-body{flex:1;min-height:0;overflow:auto;padding:var(--s4);display:grid;grid-template-columns:1fr;gap:var(--s3);overscroll-behavior:contain}
+.ge-foot{display:flex;align-items:center;gap:var(--s2);padding:var(--s3) var(--s4);border-top:1px dashed var(--line);flex:none}
+@media (max-width:720px){
+  .ge-panel{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;max-height:78vh;border-radius:var(--r3) var(--r3) 0 0;border-width:var(--bw) 0 0;
+    animation-name:ge-up}
+  @keyframes ge-up{from{transform:translateY(100%)}}
+}

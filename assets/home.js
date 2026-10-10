@@ -109,6 +109,32 @@
     go(0); play();
   });
 
+  /* ---------- 마우스 반응: 눌려 밀리기 / 판 전체 기울기 ---------- */
+  if (!reduce && window.matchMedia('(pointer: fine)').matches) {
+    // 블록: 커서가 있는 쪽이 뒤로 눌림 (커서에서 먼 쪽이 앞으로 들림)
+    document.querySelectorAll('.hv-push .blk').forEach(function (b) {
+      b.addEventListener('pointermove', function (e) {
+        var r = b.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+        var k = 10 / Math.max(1, Math.sqrt(r.width * r.height) / 140); // 큰 블록은 덜 기울게
+        // rotateY(+) = 오른쪽이 뒤로, rotateX(+) = 위쪽이 뒤로
+        b.style.setProperty('--ry', (x * k).toFixed(2) + 'deg');
+        b.style.setProperty('--rx', (-y * k).toFixed(2) + 'deg');
+      });
+      b.addEventListener('pointerleave', function () { b.style.removeProperty('--rx'); b.style.removeProperty('--ry'); });
+    });
+    // 판 전체: 커서 쪽 모서리가 눌려 들어가듯 기울기
+    document.querySelectorAll('.hv-tilt').forEach(function (w) {
+      var g = w.querySelector('.bento'), raf = 0, px = 0, py = 0;
+      function put() { raf = 0; g.style.setProperty('--gry', (px * 5).toFixed(2) + 'deg'); g.style.setProperty('--grx', (-py * 4).toFixed(2) + 'deg'); }
+      w.addEventListener('pointermove', function (e) {
+        var r = w.getBoundingClientRect();
+        px = (e.clientX - r.left) / r.width - 0.5; py = (e.clientY - r.top) / r.height - 0.5;
+        if (!raf) raf = requestAnimationFrame(put);
+      });
+      w.addEventListener('pointerleave', function () { px = py = 0; put(); });
+    });
+  }
+
   // 띠 효과: 그림 하나를 5조각으로
   document.querySelectorAll('.fx-strips[data-src]').forEach(function (s) {
     var src = s.dataset.src;

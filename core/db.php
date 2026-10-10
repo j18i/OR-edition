@@ -107,6 +107,7 @@ function db_schema(string $driver): array
                 PRIMARY KEY (post_id, seq))",
             "CREATE TABLE {rate_events} (rkey TEXT NOT NULL, at INTEGER NOT NULL)",
             "CREATE INDEX {rate_events}_key ON {rate_events} (rkey, at)",
+            ...comments_schema('sqlite'),
         ];
     }
     $t = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
@@ -129,15 +130,39 @@ function db_schema(string $driver): array
         "CREATE TABLE {post_chunks} (post_id INT UNSIGNED NOT NULL, seq INT NOT NULL, body LONGTEXT NOT NULL,
             PRIMARY KEY (post_id, seq)) $t",
         "CREATE TABLE {rate_events} (rkey VARCHAR(100) NOT NULL, at INT NOT NULL, KEY {rate_events}_key (rkey, at)) $t",
+        ...comments_schema('mysql'),
     ];
 }
 
-const SCHEMA_VERSION = 3;
+/**
+ * 덧글. 답글은 끝없이 달 수 있고, 순서는 path(조상 id 를 8자리로 이어 붙인 것)로 정렬.
+ * deleted = 1 이면 답글이 남아 있어서 자리만 남긴 덧글
+ */
+function comments_schema(string $driver): array
+{
+    if ($driver === 'sqlite') {
+        return [
+            "CREATE TABLE {comments} (id INTEGER PRIMARY KEY AUTOINCREMENT, post_id INTEGER NOT NULL, parent_id INTEGER NULL,
+                depth INTEGER NOT NULL DEFAULT 0, path TEXT NOT NULL DEFAULT '', user_id INTEGER NULL, author_name TEXT NOT NULL,
+                pw_hash TEXT NULL, body TEXT NOT NULL, ip TEXT, created_at INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0)",
+            "CREATE INDEX {comments}_post ON {comments} (post_id, path)",
+        ];
+    }
+    return [
+        "CREATE TABLE {comments} (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, post_id INT UNSIGNED NOT NULL, parent_id INT UNSIGNED NULL,
+            depth INT NOT NULL DEFAULT 0, path VARCHAR(2000) NOT NULL DEFAULT '', user_id INT UNSIGNED NULL, author_name VARCHAR(20) NOT NULL,
+            pw_hash VARCHAR(255) NULL, body TEXT NOT NULL, ip VARCHAR(45) NULL, created_at INT NOT NULL, deleted TINYINT NOT NULL DEFAULT 0,
+            KEY {comments}_post (post_id, path(191))) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+    ];
+}
+
+const SCHEMA_VERSION = 4;
 
 /**
  * 설치된 DB를 새 버전에 맞게 고침. 한 번 끝나면 settings.schema 로 기록되어 다시 하지 않음.
  * 2: 메뉴 아이콘 칸
  * 3: 게시판 유형·옵션, 글 이미지·추가 정보
+ * 4: 덧글
  */
 function db_migrate(): void
 {
@@ -159,6 +184,9 @@ function db_migrate(): void
             "ALTER TABLE {posts} ADD COLUMN meta " . ($sqlite ? "TEXT NULL" : "MEDIUMTEXT NULL"),
         ];
         foreach ($adds as $s) { try { db()->exec(sql($s)); } catch (Throwable $e) { /* 이미 있음 */ } }
+    }
+    if ($v < 4) {
+        foreach (comments_schema(db_driver()) as $s) { try { db()->exec(sql($s)); } catch (Throwable $e) { /* 이미 있음 */ } }
     }
     setting_set('schema', (string)SCHEMA_VERSION);
 }

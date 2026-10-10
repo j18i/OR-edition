@@ -299,3 +299,41 @@ details.fold>.fold-body{padding:var(--s4);border-top:var(--bw) solid var(--line)
 .nav-index .nav-ind{width:6px!important;height:6px!important;background:var(--point);transform:rotate(45deg)}
 .nav-index:not(.v) .nav-ind{top:50%;margin:-3px 0 0 2px}
 .nav-index.v .nav-ind{left:3px;margin-top:12px}
+
+/* =====================================================================
+   그리드 블록 편집 칸 (assets/grid-fields.js) — 관리자 편집기 · 메인 화면 바로 편집 공용
+   ===================================================================== */
+.gf-wide{grid-column:1 / -1}
+.gf-checks{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s3)}
+.gf-img{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:var(--s2);align-items:center;min-width:0}
+.gf-pv{width:28px;height:28px;border-radius:var(--r1);overflow:hidden;display:grid;place-items:center;background:var(--text-op);color:var(--text-sub)}
+.gf-pv img{width:100%;height:100%;object-fit:cover}
+.gf-url{min-width:0}
+.gf-spin{animation:gf-spin .8s linear infinite}
+@keyframes gf-spin{to{transform:rotate(360deg)}}
+.gf-list{display:flex;flex-direction:column;gap:var(--s1)}
+.gf-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);padding:var(--s1);border:var(--bw) solid var(--line);border-radius:var(--r2);background:var(--base);min-width:0;
+  animation:gf-in var(--ani) var(--ease) both}
+.gf-row>input:not([type=checkbox]){flex:1 1 90px;min-width:0}
+.gf-row>.gf-img{flex:1 1 100%;min-width:0;order:9}
+.gf-row>input[type=date]{flex:0 1 128px}
+.gf-row .gf-img{grid-template-columns:24px minmax(0,1fr) auto}
+.gf-row .gf-pv{width:24px;height:24px}
+.gf-c{flex:none;font-size:var(--fs-s);white-space:nowrap}
+.gf-ops{display:flex;gap:1px;flex:none;margin-left:auto}
+.gf-ops button{width:22px;height:22px;min-height:0}
+.gf-add{align-self:flex-start;height:24px}
+@keyframes gf-in{from{opacity:0;transform:translateY(-3px)}}
+@media (max-width:520px){
+  .gf-row{flex-wrap:wrap}
+  .gf-row>input:not([type=checkbox]),.gf-row>.gf-img{flex-basis:100%}
+}
+/* 아이콘 고르기 */
+.gf-ipk{position:absolute;z-index:200;width:288px;max-width:calc(100vw - 16px);padding:var(--s2);background:var(--base);border:var(--bw) solid var(--text);
+  border-radius:var(--r2);box-shadow:4px 4px 0 var(--text-op);display:flex;flex-direction:column;gap:var(--s2)}
+.gf-ipk[hidden]{display:none}
+.gf-ipk-h{display:flex;align-items:center;gap:var(--s2)}
+.gf-ipk-h input{flex:1;min-width:0}
+.gf-ipk-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(28px,1fr));gap:2px;max-height:220px;overflow:auto}
+.gf-ipk-g button{width:auto;height:28px}
+.gf-ipk-g button.on{background:var(--text);color:var(--base)}
