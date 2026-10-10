@@ -648,7 +648,7 @@
           list.innerHTML = '';
           var ids = all.filter(function (e) { return query ? e.name.toLowerCase().indexOf(query) >= 0 : e.cat === openCat; }).slice(0, 160);
           ids.forEach(function (e) {
-            list.appendChild(h('button', { type: 'button', class: 're-item', title: e.name, onclick: function () { addItem(e.id); } },
+            list.appendChild(h('button', { type: 'button', class: 're-item no-fill', title: e.name, onclick: function () { addItem(e.id); } },
               [h('span', { class: 're-img' }, [thumb(e)]), h('span', { class: 're-n', text: e.name })]));
           });
           if (!ids.length) list.appendChild(h('p', { class: 'sub small', text: '없어요.' }));

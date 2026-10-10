@@ -98,7 +98,7 @@
   var mix = (SONG ? row('music', 'music-notes', '음악', st.vol) : '') +
     (AMB ? ORAmbient.list.map(function (s) { return row(s.id, s.icon, s.name, ORAmbient.get(s.id)); }).join('') : '');
   box.innerHTML =
-    '<button type="button" class="mp-face" data-act="open" title="뮤직 플레이어" aria-expanded="false">' + FACE[SKIN] + '<span class="sr">뮤직 플레이어 열기</span></button>' +
+    '<button type="button" class="mp-face no-fill" data-act="open" title="뮤직 플레이어" aria-expanded="false">' + FACE[SKIN] + '<span class="sr">뮤직 플레이어 열기</span></button>' +
     '<div class="mp-panel" role="group" aria-label="뮤직 플레이어">' +
       '<div class="mp-head"><span class="lbl mp-no">-- / --</span><span class="lbl mp-time">0:00</span></div>' +
       '<div class="mp-name"><b class="mp-title">재생 목록을 불러오는 중…</b></div>' +

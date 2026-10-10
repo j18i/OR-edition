@@ -422,8 +422,10 @@ function design_css(array $d): string
         . '.btn,button{background-image:linear-gradient(var(--bh-fill,var(--point)),var(--bh-fill,var(--point)));background-repeat:no-repeat;background-position:0 0;background-size:0 100%;'
         . 'transition:background-size var(--ani) var(--ease),color var(--ani-fast),border-color var(--ani-fast),transform var(--ani-fast) var(--ease)}'
         . '.btn.pt,button.pt{--bh-fill:var(--text);--bh-on:var(--base)}.btn.danger,button.danger{--bh-fill:#D7261E;--bh-on:#fff}'
-        . '.btn:hover,button:hover{background-size:100% 100%;--fg:var(--bh-on,var(--on-point));--bd:var(--bh-fill,var(--point));color:var(--bh-on,var(--on-point))}'
-        . '.btn:hover .ph,button:hover .ph{color:inherit}' . "\n";
+        // 화면마다 따로 정한 마우스오버 색(아이콘 단추 등)보다 앞서야 글자·아이콘이 채운 색에 묻히지 않음 → !important. 그림이 들어간 단추는 .no-fill
+        . '.btn:not(.no-fill):hover,button:not(.no-fill):hover{background-image:linear-gradient(var(--bh-fill,var(--point)),var(--bh-fill,var(--point)))!important;background-repeat:no-repeat!important;'
+        . 'background-size:100% 100%!important;--fg:var(--bh-on,var(--on-point));--bd:var(--bh-fill,var(--point));color:var(--bh-on,var(--on-point))!important}'
+        . '.btn:not(.no-fill):hover *,button:not(.no-fill):hover *{color:inherit!important}' . "\n";
     if ($b['scroll'] === 'thin') $css .= 'html{scrollbar-width:thin;scrollbar-color:var(--text-sub) transparent}' . "\n";
     if ($b['scroll'] === 'hidden') $css .= 'html{scrollbar-width:none}html::-webkit-scrollbar{display:none}' . "\n";
     if ($b['icon'] !== 'regular') {
