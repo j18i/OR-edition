@@ -10,10 +10,12 @@
 /* ---------- 구석 플레이어 ---------- */
 .mp{--mp-spin:calc(var(--ani) * 10);position:fixed;z-index:60;display:flex;gap:var(--s4);align-items:flex-end;font:var(--fw) var(--fs-m)/1.3 var(--f-sans);color:var(--text)}
 .mp[hidden]{display:none}
-.mp-br{right:var(--s4);bottom:var(--s4);flex-direction:row-reverse}
-.mp-bl{left:var(--s4);bottom:var(--s4)}
-.mp-tr{right:var(--s4);top:var(--s4);flex-direction:row-reverse;align-items:flex-start}
-.mp-tl{left:var(--s4);top:var(--s4);align-items:flex-start}
+/* 구석 = 앱 화면 폭(--appw-c) 기둥의 구석 (끄면 화면 구석) */
+.mp{--mp-side:max(var(--s4),calc(50% - var(--appw-c,100vw) / 2 + var(--s4)))}
+.mp-br{right:var(--mp-side);bottom:var(--s4);flex-direction:row-reverse}
+.mp-bl{left:var(--mp-side);bottom:var(--s4)}
+.mp-tr{right:var(--mp-side);top:var(--s4);flex-direction:row-reverse;align-items:flex-start}
+.mp-tl{left:var(--mp-side);top:var(--s4);align-items:flex-start}
 .mp-face{position:relative;flex:none;height:auto;padding:0;border:0;background:none;box-shadow:none;cursor:pointer;
   transition:transform var(--ani) var(--ease)}
 .mp-face:hover{transform:translateY(var(--lift))}

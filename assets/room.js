@@ -1151,6 +1151,16 @@
     var R = room.room, z = 1, tx = 0, ty = 0, z0 = 1, pts = {}, g = null, moved = 0, lastUp = 0;
     var MIN = .5, MAX = 8;
     function size() { return [view.clientWidth, view.clientHeight]; }
+    // 홈에서는 무대가 머리글 아래 남은 화면을 꽉 채움 (아래 고정 메뉴가 있으면 그만큼 뺌)
+    function fillHeight() {
+      if (!document.body.classList.contains('home-room')) return;
+      var top = view.getBoundingClientRect().top + window.scrollY, bot = 0;
+      var bar = document.querySelector('.menu-bottom .top');
+      if (bar && getComputedStyle(bar).position === 'fixed') bot = bar.offsetHeight;
+      view.style.height = Math.max(320, (window.visualViewport ? visualViewport.height : innerHeight) - top - bot) + 'px';
+    }
+    fillHeight();
+    window.addEventListener('resize', fillHeight);
     function home() {
       var s = size(), fit = Math.min(s[0] / room.W, s[1] / room.H) * .94;
       var want = Math.max(1, Math.round((R.cell || 64) / (R.base === 64 ? 64 : 32)));   // 관리자가 정한 화면 칸

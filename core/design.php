@@ -52,6 +52,7 @@ const DESIGN_BASE = [
     'lh'       => ['줄 간격', '본문 줄 높이 (글자 크기의 배수)', 'range', [1.2, 2.0, 0.05], 1.55, '×'],
     'ls'       => ['자간', '글자 사이 간격', 'range', [-0.05, 0.1, 0.005], 0, 'em'],
     'width'    => ['내용 최대 폭', '넓은 화면에서 본문이 퍼지는 최대 너비', 'range', [720, 1600, 20], 1080, 'px'],
+    'appw'     => ['앱 화면 폭', '모바일 앱처럼 모든 화면을 가운데 좁은 기둥에 담음 (PC 에서도). 0 = 끔 (화면 폭 전체)', 'range', [0, 960, 10], 480, 'px'],
     'radius'   => ['둥글기', '모서리 둥글기 최대값. 작은 요소는 비례해서 덜 둥글어짐 (0 = 직각)', 'range', [0, 20, 1], 8, 'px'],
     'line'     => ['선 두께', '패널·입력칸 테두리', 'choice', ['1' => '1px 가늘게', '2' => '2px 두껍게'], '1', ''],
     'button'   => ['전송 버튼', '저장·전송 버튼이 반응하는 방식', 'choice', ['basic' => '기본 (줄었다 늘어남)', 'morph' => 'MORPH (스프링 · 블러 전환)'], 'basic', ''],
@@ -343,7 +344,7 @@ function design_css(array $d): string
     $ani = $d['theme']['motion'] === 'none' ? 0 : (int)round($d['ani'] * (float)$mo['ani-k']);
     $css .= '--ani:' . $ani . 'ms;';
     $css .= '--fs-base:' . (int)$b['size'] . 'px;--lh:' . design_num((float)$b['lh']) . ';--ls:' . design_num((float)$b['ls']) . 'em;'
-        . '--wrap:' . (int)$b['width'] . 'px;--r-max:' . (int)$b['radius'] . 'px;--bw:' . $b['line'] . 'px;'
+        . '--wrap:' . ((int)$b['appw'] > 0 ? min((int)$b['width'], (int)$b['appw']) : (int)$b['width']) . 'px;--appw:' . ((int)$b['appw'] > 0 ? (int)$b['appw'] . 'px' : 'none') . ';--appw-c:' . ((int)$b['appw'] > 0 ? (int)$b['appw'] . 'px' : '100vw') . ';--r-max:' . (int)$b['radius'] . 'px;--bw:' . $b['line'] . 'px;'
         . '--select:var(--' . $b['select'] . ');--btn-style:' . $b['button'] . ';';
     foreach (['ease', 'ease-back', 'lift', 'press', 'hover-shadow', 'rise', 'grow'] as $k) $css .= "--$k:{$mo[$k]};";
 

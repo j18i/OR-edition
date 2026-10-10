@@ -6,12 +6,9 @@
 /* 미니 코지룸: 방 하나가 그림처럼 놓인 무대. 가구 하나하나가 메뉴.
    확대·축소·이동은 room.js viewer (두 손가락 · 휠 · 끌기 · 두 번 누르기) */
 .room{display:flex;flex-direction:column;gap:var(--s4);align-items:center}
-.room-stage{position:relative;width:100%;border-radius:var(--r3);overflow:hidden;
-  background:
-    radial-gradient(closest-side,color-mix(in srgb,var(--point-sub) 55%,transparent),transparent) 50% 55%/min(90%,720px) min(80%,560px) no-repeat,
-    radial-gradient(color-mix(in srgb,var(--text) 9%,transparent) 1.2px,transparent 1.6px) 0 0/18px 18px,
-    color-mix(in srgb,var(--base-sub) 70%,var(--point-sub));
-  box-shadow:inset 0 0 0 var(--bw) var(--line)}
+/* 무대 배경은 따로 칠하지 않음 → 관리자 > 디자인의 배경(색·이미지·무늬)이 그대로 비침 */
+.room-stage{position:relative;width:100%;border-radius:var(--r3);overflow:hidden}
+/* 높이: 홈에서는 room.js 가 머리글 아래 남은 화면 높이로 맞춤 */
 .room-view{position:relative;width:100%;height:clamp(360px,calc(100dvh - 150px),900px);overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .room-panning .room-view{cursor:grabbing}
 .room-cv{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;image-rendering:pixelated;image-rendering:crisp-edges;
