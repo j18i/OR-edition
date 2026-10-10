@@ -16,21 +16,36 @@
     box.innerHTML = '<div class="sheet-card"><div class="sheet-bar"><span class="sheet-dot" aria-hidden="true"></span><b class="sheet-t"></b>' +
       '<button type="button" class="sq sheet-b" data-sh="back" title="뒤로"><i class="ph ph-arrow-left"></i><span class="sr">뒤로</span></button>' +
       '<button type="button" class="sq sheet-b" data-sh="x" title="닫기 (Esc)"><i class="ph ph-x"></i><span class="sr">닫기</span></button></div>' +
-      '<iframe class="sheet-f" data-sheet title="창"></iframe></div>';
+      '<p class="sheet-load lbl" aria-hidden="true">LOADING<span class="blink">_</span></p></div>';
     document.body.appendChild(box);
-    frame = box.querySelector('iframe'); ttl = box.querySelector('.sheet-t');
+    ttl = box.querySelector('.sheet-t');
     box.addEventListener('click', function (e) {
       if (e.target === box) { close(false); return; }
       var b = e.target.closest('[data-sh]'); if (!b) return;
       if (b.dataset.sh === 'x') close(false);
-      if (b.dataset.sh === 'back') { try { frame.contentWindow.history.back(); } catch (x) {} }
+      if (b.dataset.sh === 'back') { try { frame && frame.contentWindow.history.back(); } catch (x) {} }
     });
-    frame.addEventListener('load', function () { try { setTitle(frame.contentDocument.title); } catch (x) {} });
   }
+  // 창 화면은 열 때마다 새로 만듦 → 전에 보던 페이지가 잠깐 비치지 않음. 다 뜨면 그때 보여 줌
+  function newFrame(url) {
+    if (frame) frame.remove();
+    var f = frame = document.createElement('iframe');
+    f.className = 'sheet-f'; f.setAttribute('data-sheet', ''); f.title = '창';
+    box.classList.add('loading');
+    f.addEventListener('load', function () {
+      if (f !== frame) return;
+      try { if (f.contentWindow.location.href === 'about:blank') return; } catch (x) {}
+      box.classList.remove('loading');
+      try { setTitle(f.contentDocument.title); } catch (x) {}
+    });
+    f.src = url;
+    box.querySelector('.sheet-card').appendChild(f);
+  }
+  function dropFrame() { if (frame) { frame.remove(); frame = null; } }
   // 처음 연 페이지는 누른 메뉴 이름 그대로, 창 안에서 다른 페이지로 가면 그 페이지 제목
   var first = '', firstT = '';
   function setTitle(t) {
-    var here = ''; try { here = frame.contentWindow.location.href; } catch (x) {}
+    var here = ''; try { here = frame ? frame.contentWindow.location.href : ''; } catch (x) {}
     ttl.textContent = here === first && firstT ? firstT : String(t || '').split(' · ')[0];
   }
   // 뮤직 플레이어(바깥 틀)는 창이 떠 있는 동안 창 뒤로
@@ -40,7 +55,7 @@
     first = new URL(url, location.href).href; firstT = title || '';
     box.classList.toggle('wide', !!wide);
     ttl.textContent = title || '';
-    frame.src = url;
+    newFrame(url);
     box.hidden = false;
     document.documentElement.classList.add('sheet-open');
     cover(true);
@@ -53,12 +68,12 @@
     box.hidden = true;
     document.documentElement.classList.remove('sheet-open');
     cover(false);
-    frame.src = 'about:blank';
+    dropFrame();
     if (pushed) { pushed = false; reloadOnClose = !!reload; try { history.back(); } catch (x) {} return; }
     if (reload) location.reload();
   }
   window.addEventListener('popstate', function () {
-    if (pushed && box && !box.hidden) { pushed = false; box.hidden = true; document.documentElement.classList.remove('sheet-open'); cover(false); frame.src = 'about:blank'; if (dirty) { dirty = false; reloadOnClose = true; } }
+    if (pushed && box && !box.hidden) { pushed = false; box.hidden = true; document.documentElement.classList.remove('sheet-open'); cover(false); dropFrame(); if (dirty) { dirty = false; reloadOnClose = true; } }
     if (reloadOnClose) { reloadOnClose = false; location.reload(); }
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && box && !box.hidden) close(false); });

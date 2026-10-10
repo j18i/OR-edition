@@ -1,7 +1,7 @@
 /* 기본 스킨 — 색·글자·버튼 등은 assets/ui.css 토큰을 그대로 씀.
    여기에는 이 스킨만의 배치만 둠. 색은 반드시 var(--base) 등 8개 토큰으로. */
 .wrap{max-width:1080px;margin:0 auto;padding:0 var(--s4)}
-.top{position:sticky;top:0;z-index:20;background:var(--base-op);border-bottom:1px solid var(--line);
+.top{position:sticky;top:0;z-index:30;background:var(--base-op);border-bottom:1px solid var(--line);
   backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .top-in{display:flex;align-items:center;gap:var(--s4);min-height:44px}
 .logo{font:400 18px/1 var(--f-display);text-transform:uppercase;text-decoration:none;flex:none;display:flex;align-items:center}
@@ -67,7 +67,6 @@ main.wrap{padding-top:var(--s4);padding-bottom:var(--s4);margin-bottom:32px;min-
 .menu-left .top-in,.menu-right .top-in{flex-direction:column;align-items:stretch;padding:var(--s4);gap:var(--s4)}
 .menu-left .menu,.menu-right .menu{flex:none;flex-direction:column;align-items:stretch}
 .menu-left .menu .nav-i,.menu-right .menu .nav-i{justify-content:flex-start}
-.menu-left main.wrap,.menu-left .foot{margin-left:200px}
 .menu-right main.wrap,.menu-right .foot{margin-right:200px}
 /* 없음: 메뉴 없이 원룸·가구가 메뉴 역할 — 로그인 칸만 오른쪽 위에 작게 */
 .menu-none .top{position:fixed;top:var(--s3);right:var(--s3);left:auto;bottom:auto;width:auto;background:none;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;z-index:50;pointer-events:none}
@@ -110,10 +109,8 @@ main.wrap{padding-top:var(--s4);padding-bottom:var(--s4);margin-bottom:32px;min-
 .menu-float.menu-left .top{left:var(--s4)}
 .menu-float.menu-right .top{right:var(--s4)}
 .menu-float.menu-left .top-in>:not(.menu),.menu-float.menu-right .top-in>:not(.menu){display:none}
-.menu-float.menu-left main.wrap,.menu-float.menu-left .foot{margin-left:auto;padding-left:80px}
-.menu-float.menu-right main.wrap,.menu-float.menu-right .foot{margin-right:auto;padding-right:80px}
 .menu-float.menu-left .menu .t,.menu-float.menu-right .menu .t{display:none}
-.menu-float.menu-left .menu .nav-i,.menu-float.menu-right .menu .nav-i{width:34px;padding:0;justify-content:center}
+.menu-float.menu-left .menu .nav-i,.menu-float.menu-right .menu .nav-i{width:34px;min-width:0;padding:0;justify-content:center}
 
 @media (max-width:760px){
   /* 좁은 화면에서 옆 메뉴는 아래쪽 바로 */
@@ -159,3 +156,18 @@ body.home-room main.wrap,body.home-grid.menu-float main.wrap{padding-left:0;padd
 body.home-room main.wrap{margin-left:0;margin-right:0;max-width:none}
 /* 홈 위 창 안의 페이지: 메뉴 자리만큼 밀지 않음 */
 html.in-sheet body main.wrap{margin-left:auto;margin-right:auto;padding-left:var(--s4);padding-right:var(--s4);margin-bottom:0}
+/* 왼쪽·오른쪽 메뉴 (PC): 앱 화면 폭(최대 출력 가로) 기둥 바로 옆에 붙음. 기둥 옆 자리가 모자랄 때만 그만큼 안쪽을 비움 */
+@media (min-width:761px){
+  .menu-float{--rail:46px}
+  .menu-float.menu-left .top{left:max(var(--s4),calc(50% - var(--appw-c,100vw) / 2 - var(--s4) - var(--rail)))}
+  .menu-float.menu-right .top{right:max(var(--s4),calc(50% - var(--appw-c,100vw) / 2 - var(--s4) - var(--rail)));left:auto}
+  .menu-attach.menu-left .top{left:max(0px,calc(50% - var(--appw-c,100vw) / 2 - 184px))}
+  .menu-attach.menu-right .top{right:max(0px,calc(50% - var(--appw-c,100vw) / 2 - 184px))}
+  .menu-float.menu-left main.wrap{padding-left:max(var(--s4),calc(var(--s4) * 2 + var(--rail) - (100vw - var(--appw-c,100vw)) / 2))}
+  .menu-float.menu-right main.wrap{padding-right:max(var(--s4),calc(var(--s4) * 2 + var(--rail) - (100vw - var(--appw-c,100vw)) / 2))}
+  .menu-attach.menu-left main.wrap{padding-left:max(var(--s4),calc(200px - (100vw - var(--appw-c,100vw)) / 2))}
+  .menu-attach.menu-right main.wrap{padding-right:max(var(--s4),calc(200px - (100vw - var(--appw-c,100vw)) / 2))}
+}
+/* 홈(원룸·그리드)은 메뉴 위치와 상관없이 화면 전체 — 메뉴는 그 위에 떠 있음 */
+body.home-room main.wrap{padding-left:0!important;padding-right:0!important}
+body.home-grid main.wrap{padding-left:var(--s4)!important;padding-right:var(--s4)!important}

@@ -478,3 +478,8 @@ body.home-grid.gz-narrow main.wrap{max-width:400px}
   .menu-left section.room .room-zoom,.menu-right section.room .room-zoom{bottom:64px}
   .menu-left section.room .room-me,.menu-right section.room .room-me{bottom:calc(64px + 38px + var(--s2))}
 }
+/* 창이 새 페이지를 받는 동안: 화면은 숨기고 LOADING 만 (전 페이지가 깜빡이지 않게) */
+.sheet-card{position:relative}
+.sheet-load{position:absolute;left:0;right:0;top:50%;margin:0;text-align:center;opacity:0;pointer-events:none;transition:opacity var(--ani)}
+.sheet.loading .sheet-load{opacity:1}
+.sheet.loading .sheet-f{visibility:hidden}
