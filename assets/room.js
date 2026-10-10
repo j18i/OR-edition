@@ -724,7 +724,8 @@
           });
         }
         key = Math.max(key, last); last = key; fp.key = key; keyed.push(fp);
-        queue.push([key, L2, (fp.lv === 2 ? 6 : 4) + n * 0.001, drawItem(fp)]);
+        // 겹침 순서(편집기 '앞으로 / 뒤로'): 한 단계마다 칸 하나만큼 확실히 앞뒤로 (자동 순서보다 우선)
+        queue.push([key + (fp.layer || 0) * 1.01, L2, (fp.lv === 2 ? 6 : 4) + n * 0.001, drawItem(fp)]);
       });
     }
     function drawItem(fp) {
