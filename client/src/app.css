@@ -49,3 +49,9 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
   .as-card,.as-sheet.wide .as-card{width:100%;max-width:none;height:calc(100% - 24px);margin:0;border-width:1px 0 0;border-radius:var(--r3) var(--r3) 0 0}
 }
 @media (prefers-reduced-motion:reduce){ .as-skel i{animation:none} }
+
+/* 앱 화면(게시판·글): 창 안에서 스크롤, 아래는 글쓰기 단추 자리만큼 비움 */
+.as-scroll{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--base)}
+.as-page{display:flex;flex-direction:column;gap:var(--s4);padding:var(--s4) var(--s4) 96px;animation:as-in calc(var(--ani) * 1.2) var(--ease) both}
+@keyframes as-in{from{opacity:0;transform:translateY(6px)}}
+.as-page .bd-write{position:sticky;bottom:var(--s4);left:auto;align-self:center;margin-top:auto;translate:none}

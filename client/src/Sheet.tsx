@@ -6,16 +6,20 @@ interface Props {
   depth: number;
   onClose: () => void;
   onLoaded: (id: number, title: string, href: string) => void;
+  /** 앱 화면(게시판·글): 이 창 안에 그릴 것. 없으면 페이지(iframe) */
+  children?: React.ReactNode;
 }
 
 /**
- * 창 한 장: 위 막대(제목 · 뒤로 · 닫기) + 페이지.
- * - 아래에서 스프링처럼 올라오고, 막대를 아래로 끌면 따라 내려가다 놓으면 닫힘(충분히 끌었거나 빠르게 내렸을 때) / 아니면 제자리로
- * - 페이지가 다 뜰 때까지는 뼈대 모양만 (전 페이지가 비치지 않음)
+ * 창 한 장: 위 막대(제목 · 뒤로 · 닫기) + 내용.
+ * - 내용: 앱 화면(게시판·글 — React) 또는 아직 옮기지 않은 페이지(글쓰기·관리 등 — iframe)
+ * - 아래에서 부드럽게 올라오고, 막대를 아래로 끌면 따라 내려가다 놓으면 닫힘(충분히 끌었거나 빠르게 내렸을 때) / 아니면 제자리로
+ * - 내용이 뜰 때까지는 뼈대 모양만
  */
-export function Sheet({ s, depth, onClose, onLoaded }: Props) {
+export function Sheet({ s, depth, onClose, onLoaded, children }: Props) {
   const card = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
+  const body = useRef<HTMLDivElement>(null);
 
   // 막대 끌어 닫기
   useEffect(() => {
@@ -54,7 +58,13 @@ export function Sheet({ s, depth, onClose, onLoaded }: Props) {
     };
   }, [onClose]);
 
-  const back = () => { try { frame.current?.contentWindow?.history.back(); } catch { /* 다른 사이트 */ } };
+  // 앱 화면은 새 내용으로 바뀌면 맨 위로
+  useEffect(() => { if (s.kind === 'app' && body.current) body.current.scrollTop = 0; }, [s.url, s.kind]);
+
+  const back = () => {
+    if (s.kind === 'app') { onClose(); return; }
+    try { frame.current?.contentWindow?.history.back(); } catch { /* 다른 사이트 */ }
+  };
   const loaded = () => {
     const f = frame.current;
     let t = '', href = '';
@@ -77,9 +87,10 @@ export function Sheet({ s, depth, onClose, onLoaded }: Props) {
           <button type="button" className="sq as-b" title="뒤로" onClick={back}><i className="ph ph-arrow-left" /><span className="sr">뒤로</span></button>
           <button type="button" className="sq as-b" title="닫기 (Esc)" onClick={onClose}><i className="ph ph-x" /><span className="sr">닫기</span></button>
         </div>
-        <div className="as-body" data-loaded={s.loaded ? '1' : '0'}>
+        <div className={'as-body' + (s.kind === 'app' ? ' as-scroll' : '')} data-loaded={s.loaded ? '1' : '0'} ref={body}>
           <div className="as-skel" aria-hidden="true"><i /><i /><i /><i /><i /></div>
-          <iframe ref={frame} className="as-f" data-sheet="" title={s.title || '창'} src={s.url} onLoad={loaded} />
+          {s.kind === 'app' ? children
+            : <iframe ref={frame} className="as-f" data-sheet="" title={s.title || '창'} src={s.url} onLoad={loaded} />}
         </div>
       </div>
     </div>

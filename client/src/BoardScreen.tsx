@@ -1,0 +1,75 @@
+import { useCallback, useEffect, useState } from 'react';
+import type { Api } from './api';
+import { cached, forget } from './api';
+import { BOARDS } from './boards/views';
+import { useCss, type Any, type Nav } from './boards/common';
+
+/** 주소 → 게시판 화면 종류 (board / post) 와 API 요청값 */
+export function boardRoute(url: string): null | { kind: 'board' | 'post'; params: Record<string, string> } {
+  try {
+    const u = new URL(url, location.href);
+    if (u.origin !== location.origin) return null;
+    const r = u.searchParams.get('r');
+    if (r === 'board' && u.searchParams.get('b')) return { kind: 'board', params: { b: u.searchParams.get('b')!, p: u.searchParams.get('p') || '1' } };
+    if (r === 'post' && u.searchParams.get('id')) return { kind: 'post', params: { id: u.searchParams.get('id')! } };
+  } catch { /* 무시 */ }
+  return null;
+}
+
+/** 게시판·글 데이터 받기 (같은 주소는 잠깐 기억 — 누르는 순간 미리 받기와 함께 씀) */
+export function loadBoard(api: Api, url: string, fresh = false) {
+  const r = boardRoute(url);
+  if (!r) return Promise.reject(new Error('게시판 주소가 아닙니다.'));
+  const key = 'b:' + r.kind + ':' + JSON.stringify(r.params);
+  if (fresh) forget(key);
+  return cached(key, () => api<Any>(r.kind, null, r.params));
+}
+
+interface Props {
+  url: string;
+  rev: number;                 // 바뀌면 다시 받음 (아래에서 글을 지웠을 때 등)
+  api: Api;
+  nav: Omit<Nav, 'goto' | 'reload' | 'api'> & { setUrl(url: string): void; setTitle(t: string): void };
+}
+
+/** 앱 안의 게시판 화면 한 장: 데이터를 받아 유형별 화면(기본 board 팩)으로 그림. 안의 링크는 앱이 받아 처리 */
+export function BoardScreen({ url, rev, api, nav }: Props) {
+  const [d, setD] = useState<Any>(null);
+  const [err, setErr] = useState('');
+  const [r, setR] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    setErr('');
+    loadBoard(api, url, r > 0 || rev > 0)
+      .then((x) => { if (alive) { setD(x); nav.setTitle(String(x.title || '').split(' · ')[0]); } })
+      .catch((e) => { if (alive) setErr(String(e.message || e)); });
+    return () => { alive = false; };
+  }, [url, rev, r]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useCss(d?.ctx?.board?.css);
+
+  const full: Nav = {
+    ...nav,
+    api,
+    goto: (u: string) => nav.setUrl(u),
+    reload: () => setR((x) => x + 1),
+  };
+  // 화면 안의 링크: 같은 게시판의 쪽 넘기기는 이 화면에서, 나머지는 위에 새 화면으로
+  const onClick = useCallback((e: React.MouseEvent) => {
+    const a = (e.target as Element).closest('a[href]') as HTMLAnchorElement | null;
+    if (!a || e.defaultPrevented || a.target || a.hasAttribute('download') || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    let u: URL;
+    try { u = new URL(a.href, location.href); } catch { return; }
+    if (u.origin !== location.origin) { a.target = '_blank'; a.rel = 'noopener'; return; }
+    if (u.hash && u.pathname + u.search === location.pathname + location.search) return;
+    e.preventDefault();
+    const here = boardRoute(url), there = boardRoute(u.href);
+    if (here && there && here.kind === 'board' && there.kind === 'board' && here.params.b === there.params.b) { nav.setUrl(u.href); return; }
+    nav.open(u.href, a.getAttribute('title') || (a.textContent || '').trim());
+  }, [url, nav]);
+
+  if (err) return <div className="as-page"><p className="flash">{err}</p></div>;
+  if (!d) return null;
+  const view = BOARDS[d.type] || BOARDS.bbs;
+  const C = d.kind === 'board' ? view.List : view.Post;
+  return <div className={'as-page bt-' + d.type} onClick={onClick}><C c={d.ctx} nav={full} /></div>;
+}

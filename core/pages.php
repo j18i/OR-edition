@@ -372,18 +372,24 @@ function page_edit(): void
     write_form($b, $p);
 }
 
-function page_delete(): void
+/** 글 지우기 (내용 조각 · 덧글 · 그림 파일까지) */
+function post_delete(array $p): void
 {
-    if (!is_post()) throw new HttpError('잘못된 요청입니다.', 405);
-    csrf_check();
-    $p = post_by_id(int_get('id'));
-    if (!can_edit_post($p)) deny();
     db_tx(function () use ($p) {
         content_delete((int)$p['id']);
         comments_delete_post((int)$p['id']);
         q('DELETE FROM {posts} WHERE id = ?', [$p['id']]);
     });
     post_images_cleanup(post_images($p), []);
+}
+
+function page_delete(): void
+{
+    if (!is_post()) throw new HttpError('잘못된 요청입니다.', 405);
+    csrf_check();
+    $p = post_by_id(int_get('id'));
+    if (!can_edit_post($p)) deny();
+    post_delete($p);
     flash_set('글을 삭제했습니다.');
     redirect(url('board', ['b' => $p['board_slug']]));
 }

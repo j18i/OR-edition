@@ -69,29 +69,24 @@ function comments_ctx(array $post, array $board, string $back = ''): array
     ];
 }
 
-/** ./?r=comment&id=글 — 덧글 쓰기(do=add) · 지우기(do=del) */
-function page_comment(): void
+/**
+ * 덧글 쓰기(do=add) · 지우기(do=del). 화면(page_comment)과 홈 앱 API 가 같이 씀.
+ * 돌려줌: ['ok' => bool, 'msg' => 알림, 'id' => 새 덧글 / 관련 덧글, 'denied' => 권한 없음]
+ */
+function comment_do(array $p, array $in): array
 {
-    if (!is_post()) throw new HttpError('잘못된 요청입니다.', 405);
-    csrf_check();
-    $p = post_by_id(int_get('id'));
-    if (!can((int)$p['read_level'])) deny();
     $board = q1('SELECT comment_level FROM {boards} WHERE id = ?', [$p['board_id']]);
-    $back = url('post', ['id' => $p['id']]);
-    $ret = (string)($_POST['back'] ?? '');
-    if (preg_match('~^\./\?r=board&b=[a-z0-9_-]{1,30}(&p=\d{1,5})?#tl-\d{1,10}$~', $ret)) $back = $ret; // 로드비 목록에서 단 덧글
-    $do = input('do', 'add');
-
+    $do = (string)($in['do'] ?? 'add');
     if ($do === 'del') {
-        $c = q1('SELECT * FROM {comments} WHERE id = ? AND post_id = ?', [post_int('cid', 0, PHP_INT_MAX), $p['id']]);
-        if (!$c || $c['deleted']) { flash_set('이미 지워진 덧글입니다.'); redirect($back); }
+        $c = q1('SELECT * FROM {comments} WHERE id = ? AND post_id = ?', [(int)($in['cid'] ?? 0), $p['id']]);
+        if (!$c || $c['deleted']) return ['ok' => false, 'msg' => '이미 지워진 덧글입니다.', 'id' => null];
         $ok = can_delete_comment($c);
         if (!$ok && !$c['user_id'] && $c['pw_hash']) {
-            if (!rate_allow('cpw:' . client_ip(), 10, 600)) { flash_set('비밀번호를 너무 많이 틀렸습니다. 잠시 후 다시 시도하세요.'); redirect($back); }
-            $ok = password_verify((string)($_POST['pw'] ?? ''), $c['pw_hash']);
-            if (!$ok) { flash_set('비밀번호가 맞지 않습니다.'); redirect($back . '#c' . $c['id']); }
+            if (!rate_allow('cpw:' . client_ip(), 10, 600)) return ['ok' => false, 'msg' => '비밀번호를 너무 많이 틀렸습니다. 잠시 후 다시 시도하세요.', 'id' => (int)$c['id']];
+            $ok = password_verify((string)($in['pw'] ?? ''), $c['pw_hash']);
+            if (!$ok) return ['ok' => false, 'msg' => '비밀번호가 맞지 않습니다.', 'id' => (int)$c['id']];
         }
-        if (!$ok) deny();
+        if (!$ok) return ['ok' => false, 'msg' => '지울 권한이 없습니다.', 'id' => null, 'denied' => true];
         db_tx(function () use ($c) {
             $kids = (int)qval('SELECT COUNT(*) FROM {comments} WHERE parent_id = ?', [$c['id']]);
             if ($kids) q("UPDATE {comments} SET deleted = 1, body = '', pw_hash = NULL WHERE id = ?", [$c['id']]);
@@ -107,15 +102,14 @@ function page_comment(): void
                 }
             }
         });
-        flash_set('덧글을 지웠습니다.');
-        redirect(strpos($back, '#') !== false ? $back : $back . '#comments');
+        return ['ok' => true, 'msg' => '덧글을 지웠습니다.', 'id' => null];
     }
 
-    if (!can((int)($board['comment_level'] ?? 1))) deny();
+    if (!can((int)($board['comment_level'] ?? 1))) return ['ok' => false, 'msg' => '덧글을 쓸 수 없는 등급입니다.', 'id' => null, 'denied' => true];
     $u = current_user();
-    $body = trim(str_replace("\r\n", "\n", input_raw('body')));
-    $name = $u ? (string)$u['nickname'] : input('author_name');
-    $pw = (string)($_POST['pw'] ?? '');
+    $body = trim(str_replace("\r\n", "\n", (string)($in['body'] ?? '')));
+    $name = $u ? (string)$u['nickname'] : trim((string)($in['author_name'] ?? ''));
+    $pw = (string)($in['pw'] ?? '');
     $err = '';
     if ($body === '') $err = '덧글 내용을 입력하세요.';
     elseif (mb_strlen($body) > COMMENT_MAX) $err = '덧글은 ' . COMMENT_MAX . '자까지입니다.';
@@ -128,12 +122,12 @@ function page_comment(): void
     if (!$err && (int)qval('SELECT COUNT(*) FROM {comments} WHERE post_id = ?', [$p['id']]) >= COMMENT_PER_POST) $err = '이 글에는 덧글을 더 달 수 없습니다.';
     if (!$err && !can(LV_ADMIN) && !rate_allow('comment:' . rate_actor(), 6, 60)) $err = '덧글을 너무 빠르게 쓰고 있습니다. 잠시 후 다시 시도하세요.';
     $parent = null;
-    $pid = post_int('parent', 0, PHP_INT_MAX);
+    $pid = max(0, (int)($in['parent'] ?? 0));
     if (!$err && $pid) {
         $parent = q1('SELECT id, depth, path FROM {comments} WHERE id = ? AND post_id = ?', [$pid, $p['id']]);
         if (!$parent) $err = '답글을 달 덧글이 없습니다.';
     }
-    if ($err) { flash_set($err); redirect(strpos($back, '#') !== false ? $back : $back . ($pid ? '#c' . $pid : '#comments')); }
+    if ($err) return ['ok' => false, 'msg' => $err, 'id' => $pid ?: null];
 
     $id = db_tx(function () use ($p, $u, $name, $pw, $body, $parent) {
         q('INSERT INTO {comments} (post_id, parent_id, depth, path, user_id, author_name, pw_hash, body, ip, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)', [
@@ -145,7 +139,26 @@ function page_comment(): void
         q('UPDATE {comments} SET path = ? WHERE id = ?', [$path, $id]);
         return $id;
     });
-    redirect(strpos($back, '#') !== false ? $back : $back . '#c' . $id);
+    return ['ok' => true, 'msg' => '', 'id' => $id];
+}
+
+/** ./?r=comment&id=글 — 화면에서 보낸 덧글 (끝나면 글로 돌아감) */
+function page_comment(): void
+{
+    if (!is_post()) throw new HttpError('잘못된 요청입니다.', 405);
+    csrf_check();
+    $p = post_by_id(int_get('id'));
+    if (!can((int)$p['read_level'])) deny();
+    $back = url('post', ['id' => $p['id']]);
+    $ret = (string)($_POST['back'] ?? '');
+    if (preg_match('~^\./\?r=board&b=[a-z0-9_-]{1,30}(&p=\d{1,5})?#tl-\d{1,10}$~', $ret)) $back = $ret; // 로드비 목록에서 단 덧글
+    $in = ['do' => input('do', 'add'), 'cid' => post_int('cid', 0, PHP_INT_MAX), 'pw' => (string)($_POST['pw'] ?? ''),
+        'body' => input_raw('body'), 'author_name' => input('author_name'), 'parent' => post_int('parent', 0, PHP_INT_MAX)];
+    $r = comment_do($p, $in);
+    if (!empty($r['denied'])) deny();
+    if ($r['msg'] !== '') flash_set($r['msg']);
+    $hash = strpos($back, '#') !== false ? '' : ($r['id'] ? '#c' . $r['id'] : '#comments');
+    redirect($back . $hash);
 }
 
 /** 글을 지울 때 덧글도 */

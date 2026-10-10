@@ -82,6 +82,8 @@ function common_ctx(): array
  */
 function render_page(string $tpl, array $ctx, string $title, ?callable $extra = null): void
 {
+    // 홈 앱 API: 같은 페이지 함수를 돌려 화면에 넘길 데이터만 받아 감 (core/app.php api_capture)
+    if (isset($GLOBALS['ctx_capture'])) { $GLOBALS['ctx_capture'] = ['tpl' => $tpl, 'ctx' => $ctx, 'title' => $title]; return; }
     $T = new Tpl(skin_dirs());
     $ctx = $ctx + common_ctx();
     $ctx['page_title'] = $title;

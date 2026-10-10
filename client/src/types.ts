@@ -39,6 +39,10 @@ export interface Screen {
   /** pre = 누르기 전에 미리 받는 중(안 보임) · in = 들어오는 중 · open · out = 나가는 중 */
   phase: 'pre' | 'in' | 'open' | 'out';
   loaded: boolean;
+  /** app = 앱 화면(게시판·글, React) · frame = 아직 옮기지 않은 페이지(글쓰기·관리·내 정보 등, iframe) */
+  kind: 'app' | 'frame';
+  /** 늘면 앱 화면이 데이터를 다시 받음 (위에서 글을 쓰거나 지웠을 때) */
+  rev: number;
 }
 
 /** 예전 스크립트(room.js · home.js · inpop.js)가 부르는 창 API — window.ORSheet */
@@ -58,6 +62,6 @@ declare global {
     ORHome?: { init(root: ParentNode): void };
     ORGridEdit?: { init(root: ParentNode): void };
     ORMusicBlocks?(root: ParentNode): void;
-    UI?: { nav?(el: Element): void };
+    UI?: { nav?(el: Element): void; toast?(m: string, ok?: boolean): void };
   }
 }

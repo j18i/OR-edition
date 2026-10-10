@@ -86,6 +86,23 @@ function app_shell(array $extra = []): string
         . '<script type="module" src="' . h($b['js']) . '"></script>';
 }
 
+/** 화면 데이터 → JSON 으로 보낼 수 있게 (Html 은 문자열로) */
+function api_plain($v)
+{
+    if ($v instanceof Html) return $v->html();
+    if (is_array($v)) { foreach ($v as $k => $x) $v[$k] = api_plain($x); return $v; }
+    return $v;
+}
+
+/** 게시판 유형의 CSS 주소 (스킨에 있으면) */
+function board_css_url(string $type): ?string
+{
+    foreach (skin_dirs() as $d) {
+        if (is_file("$d/boards/$type/style.css")) return asset_url(substr($d, strlen(ROOT) + 1) . "/boards/$type/style.css");
+    }
+    return null;
+}
+
 /** JSON API */
 function page_api(): void
 {
@@ -106,6 +123,39 @@ function page_api(): void
                 $err = auth_login(input('username'), (string)($_POST['password'] ?? ''));
                 if ($err) { http_response_code(400); $out(false, $err); return; }
                 $out(true, '로그인했습니다.', app_boot());
+                return;
+            case 'board':
+            case 'post':
+                // 같은 페이지 함수(page_board · page_post)를 돌려 화면 데이터를 받음 → 앱의 게시판 화면이 그대로 씀
+                $GLOBALS['ctx_capture'] = true;
+                if ($a === 'board') page_board(); else page_post();
+                $cap = $GLOBALS['ctx_capture'];
+                unset($GLOBALS['ctx_capture']);
+                if (!is_array($cap)) throw new HttpError('화면을 만들지 못했습니다.', 500);
+                $ctx = api_plain($cap['ctx']);
+                unset($ctx['assets']);
+                $type = $ctx['board']['type'] ?? 'bbs';
+                $ctx['board']['css'] = board_css_url($type);
+                $out(true, '', ['title' => $cap['title'], 'kind' => $a, 'type' => $type, 'ctx' => $ctx]);
+                return;
+            case 'comment':
+                if (!is_post()) throw new HttpError('잘못된 요청입니다.', 405);
+                csrf_check();
+                $p = post_by_id(int_get('id'));
+                if (!can((int)$p['read_level'])) deny();
+                $r = comment_do($p, $_POST + ['body' => input_raw('body')]);
+                $back = (string)($_POST['back'] ?? '');
+                $data = ['id' => $r['id'], 'comments' => api_plain(comments_ctx($p, ['comment_level' => $p['comment_level']], $back))];
+                if (!$r['ok']) { http_response_code(400); $out(false, $r['msg'], $data); return; }
+                $out(true, $r['msg'], $data);
+                return;
+            case 'delete':
+                if (!is_post()) throw new HttpError('잘못된 요청입니다.', 405);
+                csrf_check();
+                $p = post_by_id(int_get('id'));
+                if (!can_edit_post($p)) deny();
+                post_delete($p);
+                $out(true, '글을 삭제했습니다.', ['board' => url('board', ['b' => $p['board_slug']])]);
                 return;
             case 'logout':
                 if (!is_post()) throw new HttpError('잘못된 요청입니다.', 405);

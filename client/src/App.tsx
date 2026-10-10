@@ -4,6 +4,8 @@ import { Sheet } from './Sheet';
 import { Home } from './Home';
 import { Player } from './Player';
 import { sheetTarget, linkTitle } from './links';
+import { BoardScreen, boardRoute, loadBoard } from './BoardScreen';
+import { makeApi } from './api';
 
 /** 주소창에 그대로 보여 줄 페이지 (새로 고침하면 서버가 홈 앱 + 그 창으로 다시 엶 — core/app.php APP_HOSTED_ROUTES) */
 const HOSTED = ['board', 'post', 'me', 'login', 'register'];
@@ -20,6 +22,8 @@ function shownUrl(url: string): string | null {
  */
 export function App({ boot }: { boot: Boot }) {
   const [stack, setStack] = useState<Screen[]>([]);
+  const api = useRef(makeApi(boot)).current;
+  const homeUrl = useRef(location.pathname).current;   // 홈 주소 (주소로 바로 들어왔으면 PHP 가 boot.open 으로 알려 주고 아래에서 홈으로 바꿈)
   const seq = useRef(1);
   const pushed = useRef(0);          // 우리가 넣은 history 항목 수
   const dirty = useRef(false);       // 창 안에서 무언가 저장됨 → 닫을 때 홈 새로 고침
@@ -39,7 +43,7 @@ export function App({ boot }: { boot: Boot }) {
       }
       const id = seq.current++;
       firstTitle.current[id] = { url: abs, title };
-      return [...st.filter((s) => s.phase !== 'pre'), { id, url: abs, title, wide, phase: 'in', loaded: false }];
+      return [...st.filter((s) => s.phase !== 'pre'), { id, url: abs, title, wide, phase: 'in', loaded: false, kind: boardRoute(abs) ? 'app' : 'frame', rev: 0 }];
     });
     try { history.pushState({ orSheet: 1 }, '', shownUrl(abs) || undefined); pushed.current++; } catch { /* 무시 */ }
   }, []);
@@ -52,10 +56,20 @@ export function App({ boot }: { boot: Boot }) {
   }, [boot.open, open]);
 
   /** 맨 위 창 닫기 (history 와 맞춤) */
+  // 단추·끌기·Esc 로 닫기: 화면은 바로 닫고, 열 때 넣은 history 항목은 뒤로 가기로 소비 (그때 오는 popstate 는 무시).
+  // (창 안 페이지가 스스로 이동하며 남긴 항목 때문에 popstate 가 안 와도 창은 이미 닫혀 있음)
+  const ignorePop = useRef(0);
   const closeTop = useCallback((reload = false) => {
     if (reload) dirty.current = true;
-    if (pushed.current > 0) { history.back(); return; }   // popstate 에서 실제로 닫음
-    setStack((st) => pop(st));
+    setStack((st) => {
+      const next = pop(st);
+      const left = next.filter((s) => s.phase === 'in' || s.phase === 'open').length;
+      if (!left && dirty.current) { dirty.current = false; window.setTimeout(() => location.reload(), ms()); }
+      // 창이 다 닫히면 주소창은 홈 (창 안 페이지가 남긴 history 때문에 뒤로 가기가 덜 돌아가도)
+      if (!left) window.setTimeout(() => { try { history.replaceState(null, '', homeUrl); } catch { /* 무시 */ } }, 650);
+      return next;
+    });
+    if (pushed.current > 0) { pushed.current--; ignorePop.current++; history.back(); window.setTimeout(() => { ignorePop.current = 0; }, 600); }
   }, []);
 
   const pop = (st: Screen[]): Screen[] => {
@@ -76,6 +90,7 @@ export function App({ boot }: { boot: Boot }) {
   // 뒤로 가기 = 맨 위 창 닫기. 창이 다 닫혔는데 저장한 것이 있으면 홈을 새로 고침
   useEffect(() => {
     const onPop = () => {
+      if (ignorePop.current > 0) { ignorePop.current--; return; }
       if (pushed.current > 0) pushed.current--;
       setStack((st) => {
         const next = pop(st);
@@ -105,9 +120,12 @@ export function App({ boot }: { boot: Boot }) {
   // 홈 화면의 링크: 누르는 순간 미리 받기, 클릭에 열기
   useEffect(() => {
     const onDown = (e: PointerEvent) => {
-      const u = sheetTarget((e.target as Element).closest?.('a[href]') as HTMLAnchorElement | null, e);
+      // 앱 화면(게시판·글)은 데이터만 미리 받음 — 창 안의 링크도 포함
+      const a = (e.target as Element).closest?.('a[href]') as HTMLAnchorElement | null;
+      if (a && boardRoute(a.href)) { loadBoard(api, a.href).catch(() => {}); return; }
+      const u = sheetTarget(a, e);
       if (!u) return;
-      setStack((st) => (st.some((s) => s.url === u.href) ? st : [...st.filter((s) => s.phase !== 'pre'), { id: seq.current++, url: u.href, title: '', wide: false, phase: 'pre', loaded: false }]));
+      setStack((st) => (st.some((s) => s.url === u.href) ? st : [...st.filter((s) => s.phase !== 'pre'), { id: seq.current++, url: u.href, title: '', wide: false, phase: 'pre', loaded: false, kind: 'frame', rev: 0 }]));
     };
     const onClick = (e: MouseEvent) => {
       if (e.defaultPrevented) return;
@@ -156,6 +174,11 @@ export function App({ boot }: { boot: Boot }) {
       if (s.id !== id) return s;
       const f = firstTitle.current[id];
       const title = f && f.title && (!href || href === f.url) ? f.title : (String(t).split(' · ')[0] || s.title);
+      // 글쓰기·수정을 마치고 글·게시판 화면으로 오면 → 앱 화면으로 바꾸고, 아래 목록은 다시 받게
+      if (s.kind === 'frame' && href && boardRoute(href)) {
+        window.setTimeout(() => setStack((x) => { const i = x.findIndex((y) => y.id === id); return x.map((y, j) => (j < i && y.kind === 'app' ? { ...y, rev: y.rev + 1 } : y)); }), 0);
+        return { ...s, kind: 'app' as const, url: href, title: '', loaded: false };
+      }
       // 창 안에서 다른 페이지로 가면 주소창도 그 페이지로 (맨 위 창일 때)
       const su = href && shownUrl(href);
       if (su && st[st.length - 1]?.id === id && history.state?.orSheet) { try { history.replaceState(history.state, '', su); } catch { /* 무시 */ } }
@@ -176,7 +199,21 @@ export function App({ boot }: { boot: Boot }) {
     {boot.music && <Player m={boot.music} />}
     <div className="as-stack">
       <div className="as-scrim" data-on={anyOpen ? '1' : '0'} onClick={() => closeTop()} />
-      {stack.map((s, i) => <Sheet key={s.id} s={s} depth={i} onClose={() => closeTop()} onLoaded={onLoaded} />)}
+      {stack.map((s, i) => (
+        <Sheet key={s.id} s={s} depth={i} onClose={() => closeTop()} onLoaded={onLoaded}>
+          {s.kind === 'app' && <BoardScreen url={s.url} rev={s.rev} api={api} nav={{
+            open: (u, t) => open(u, t || ''),
+            close: () => closeTop(),
+            refreshBelow: () => setStack((x) => { const k = x.findIndex((y) => y.id === s.id); return x.map((y, j) => (j < k && y.kind === 'app' ? { ...y, rev: y.rev + 1 } : y)); }),
+            setUrl: (u) => {
+              const abs = new URL(u, location.href).href;
+              setStack((x) => x.map((y) => (y.id === s.id ? { ...y, url: abs } : y)));
+              const su = shownUrl(abs); if (su && history.state?.orSheet) { try { history.replaceState(history.state, '', su); } catch { /* 무시 */ } }
+            },
+            setTitle: (t) => setStack((x) => x.map((y) => (y.id === s.id ? { ...y, loaded: true, title: t || y.title } : y))),   // 앱 화면은 받은 데이터의 제목 (글 제목 · 게시판 이름)
+          }} />}
+        </Sheet>
+      ))}
     </div>
     </>
   );
