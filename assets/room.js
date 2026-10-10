@@ -555,7 +555,8 @@
     var R = this.room, self = this;
     var tk = this.opt.tokens ? this.opt.tokens() : {};
     var pal = palette(R.palette, tk), night = this.isNight();
-    var dark = function (c) { return night ? mix(mul(c, .56), [36, 44, 88], .2) : c; };
+    // 밤: 그릴 때는 낮 색 그대로 → 마지막에 어둠을 씌우고 조명 둘레만 걷어 냄 (nightPass)
+    var dark = function (c) { return c; };
     this.px.fill(0); this.id.fill(0); this.pid.fill(0); this.grp.fill(0); this.face.fill(0); this.tid.fill(0); this.wid.fill(0); this.uset.fill(0);
     var pidN = 1, WHt = R.wh || 32, maxL = Math.min(R.floors, this.showTo + 1);
     var queue = []; // [칸 합(앞뒤), 층, 순서, 그리기]
@@ -738,6 +739,7 @@
     // 편집기에서도 칸 테두리를 그리지 않음 (바닥이 틈 없이 붙어 보이게)
     this.round();
     this.outline(pal);
+    if (night) this.nightPass(list);
     this.effects(list, pal, night);
     this.ctx.putImageData(this.img, 0, 0);
   };
@@ -882,26 +884,42 @@
       px[k2] = (255 << 24) | (rgb[2] << 16) | (rgb[1] << 8) | rgb[0];
     }
   };
+  /** 밤: 낮 색으로 다 그린 뒤 어둠을 씌움. 팩 조명 둘레는 원 모양으로 어둠이 걷혀 원래 색이 살아남
+     - 빛 세기는 4단계로 끊고, 단계 사이는 바둑판으로 섞어 도트 느낌
+     - 불빛 안쪽은 따뜻한 색이 살짝 돎 */
+  Room.prototype.nightPass = function (list) {
+    var self = this, W = this.W, H = this.H, px = this.px, k = this.k, lights = [];
+    list.forEach(function (fp) {
+      var m = fp.m;
+      if (!m || !m.pack || !m.pack.glow || fp.i < 0) return;
+      var c = self.P(fp.x + fp.w / 2, fp.y + fp.d / 2, fp.z + fp.h * (m.wall ? 0.7 : 0.75));
+      lights.push([c[0], c[1] - (self.lift[fp.i] || 0) * k]);
+    });
+    var R0 = 40 * k, R2 = R0 * R0, warm = [255, 196, 120], shade = [36, 44, 88];
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+      var i = y * W + x, o = px[i];
+      if (!(o >>> 24)) continue;
+      var L = 0;
+      for (var j = 0; j < lights.length; j++) {
+        var dx = (x - lights[j][0]) / 1.15, dy = y - lights[j][1], d2 = dx * dx + dy * dy;   // 거의 원 (가로로 아주 조금만 넓게)
+        if (d2 < R2) L = Math.max(L, 1 - Math.sqrt(d2) / R0);
+      }
+      if (L > 0) {
+        var q = Math.min(1, L * 1.6) * 4, lv = Math.floor(q);
+        if (q - lv > 0.5 && (x + y) % 2 === 0) lv++;
+        L = Math.min(4, lv) / 4;
+      }
+      var c = [o & 255, o >> 8 & 255, o >> 16 & 255], n = mix(mul(c, .56), shade, .2);
+      var out = L > 0 ? mix(mix(n, c, L), warm, .12 * L) : n;
+      px[i] = (o & 0xff000000) | (out[2] << 16) | (out[1] << 8) | out[0];
+    }
+  };
+
   /** 아이들 효과: 김, zzz, 밤의 불빛 */
   Room.prototype.effects = function (list, pal, night) {
     var self = this, t = this.t, k = this.k;
     list.forEach(function (fp) {
       var m = fp.m;
-      // 팩 조명: 밤이면 따뜻한 불빛이 주변을 밝힘 (전등갓 높이에서 둥글게, 픽셀을 한 칸씩 걸러 찍어 도트 느낌)
-      if (m && m.pack && m.pack.glow && night && fp.i >= 0) {
-        var gy = -(self.lift[fp.i] || 0) * k;
-        var gc = m.wall ? self.P(fp.x + fp.w / 2, fp.y + fp.d / 2, fp.z + fp.h * 0.7) : self.P(fp.x + fp.w / 2, fp.y + fp.d / 2, fp.z + fp.h * 0.75);
-        var R0 = 34 * k, warm = [255, 200, 120];
-        for (var yy = -R0; yy <= R0; yy++) for (var xx = -R0 * 2; xx <= R0 * 2; xx++) {
-          var rr = Math.sqrt(xx * xx / 4 + yy * yy);
-          // 가운데는 빈틈 없이, 바깥으로 갈수록 한 칸씩 걸러 (도트 느낌의 번짐)
-          if (rr > R0 || (rr > R0 * .45 && (xx + yy + self.t) % 2)) continue;
-          var gx2 = Math.round(gc[0] + xx), gy2 = Math.round(gc[1] + yy + gy);
-          if (gx2 < 0 || gy2 < 0 || gx2 >= self.W || gy2 >= self.H || !(self.px[gy2 * self.W + gx2] >>> 24)) continue;   // 빈 배경에는 찍지 않음
-          self.dot(gx2, gy2, warm, .55 * Math.pow(1 - rr / R0, 1.3));
-        }
-        return;
-      }
       if (!m || m.img || fp.i < 0) return;
       var dy = -(self.lift[fp.i] || 0) * k;
       var top = self.P(fp.x + fp.w / 2, fp.y + fp.d / 2, fp.z + fp.h);
