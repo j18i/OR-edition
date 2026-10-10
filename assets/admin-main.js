@@ -593,6 +593,9 @@
     var custom = h('input', { value: known ? '' : it.link || '', placeholder: './?r=board&b=… 또는 https://', hidden: known });
     sel.addEventListener('change', function () {
       if (sel.value === '__custom') { custom.hidden = false; custom.focus(); return; }
+      // 이름이 비어 있거나 전에 고른 메뉴 이름 그대로면 → 새 메뉴 이름으로 (예: Cat 99 → 캐릭터)
+      var prev = links.filter(function (l) { return l.url === (it.link || ''); })[0], now = links.filter(function (l) { return l.url === sel.value; })[0];
+      if (now && now.url && (!it.label || (prev && it.label === prev.label))) { it.label = now.label; lab.value = now.label; }
       custom.hidden = true; it.link = sel.value; sync();
     });
     custom.addEventListener('input', function () { it.link = custom.value.trim(); sync(); });

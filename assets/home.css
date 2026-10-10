@@ -3,16 +3,31 @@
 /* =====================================================================
    원룸
    ===================================================================== */
+/* 미니 코지룸: 방 하나가 그림처럼 놓인 무대. 가구 하나하나가 메뉴.
+   확대·축소·이동은 room.js viewer (두 손가락 · 휠 · 끌기 · 두 번 누르기) */
 .room{display:flex;flex-direction:column;gap:var(--s4);align-items:center}
-.room-stage{position:relative;width:100%;display:grid;place-items:center}
-/* 공간은 정수 배율로만 확대 (room.js 가 크기를 정함). 넘치면 가로 스크롤 */
-.room-view{width:100%;overflow-x:auto;overflow-y:hidden;display:flex;justify-content:safe center;scrollbar-width:thin;overscroll-behavior-x:contain}
-.room-cv{flex:none;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:pan-x pan-y;
-  animation:room-in calc(var(--ani) * 3) var(--ease) both}
-@keyframes room-in{from{opacity:0;transform:translateY(var(--rise)) scale(.98)}}
-.room-tip{position:absolute;z-index:3;transform:translate(-50%,calc(-100% - 12px));padding:var(--s1) var(--s3);background:var(--text);color:var(--base);
-  font:600 var(--fs-m)/1.3 var(--f-sans);border-radius:var(--r1);pointer-events:none;white-space:nowrap;box-shadow:var(--hover-shadow)}
-.room-tip::after{content:"";position:absolute;left:50%;bottom:-4px;width:6px;height:6px;background:var(--text);transform:translateX(-50%) rotate(45deg)}
+.room-stage{position:relative;width:100%;border-radius:var(--r3);overflow:hidden;
+  background:
+    radial-gradient(closest-side,color-mix(in srgb,var(--point-sub) 55%,transparent),transparent) 50% 55%/min(90%,720px) min(80%,560px) no-repeat,
+    radial-gradient(color-mix(in srgb,var(--text) 9%,transparent) 1.2px,transparent 1.6px) 0 0/18px 18px,
+    color-mix(in srgb,var(--base-sub) 70%,var(--point-sub));
+  box-shadow:inset 0 0 0 var(--bw) var(--line)}
+.room-view{position:relative;width:100%;height:clamp(360px,calc(100dvh - 150px),900px);overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.room-panning .room-view{cursor:grabbing}
+.room-cv{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;image-rendering:pixelated;image-rendering:crisp-edges;
+  filter:drop-shadow(0 calc(var(--u) * .9) 0 color-mix(in srgb,var(--text) 16%,transparent));animation:room-in calc(var(--ani) * 3) var(--ease) both}
+.room-cv.room-snap{transition:transform var(--ani) var(--ease)}
+@keyframes room-in{from{opacity:0}}
+/* 확대·축소 단추 */
+.room-zoom{position:absolute;left:var(--s4);bottom:var(--s4);z-index:2;display:flex;gap:var(--s1);padding:var(--s1);
+  background:var(--base-op);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:var(--bw) solid var(--line);border-radius:calc(var(--r-max) * 2.5)}
+.room-zoom .sq{border-radius:50%;--bg:transparent;--bd:transparent}
+.room-zoom .sq:hover{--bg:var(--base)}
+/* 이름표: 말풍선 */
+.room-tip{position:absolute;z-index:3;transform:translate(-50%,calc(-100% - 14px));padding:var(--s2) var(--s4);background:var(--base);color:var(--text);
+  font:700 var(--fs-m)/1.2 var(--f-sans);border:var(--bw) solid var(--text);border-radius:calc(var(--r-max) * 2.5);pointer-events:none;white-space:nowrap;
+  box-shadow:0 2px 0 var(--text);animation:ui-in var(--ani) var(--ease-back) both}
+.room-tip::after{content:"";position:absolute;left:50%;bottom:-6px;width:8px;height:8px;background:var(--base);border-right:var(--bw) solid var(--text);border-bottom:var(--bw) solid var(--text);transform:translateX(-50%) rotate(45deg)}
 .room-list{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--s1) var(--s3);width:100%}
 .room-link{height:24px;padding:0 var(--s3);border:var(--bw) solid var(--line);border-radius:var(--r2);text-decoration:none;font-size:var(--fs-m);background:var(--base-op);
   transition:background var(--ani-fast),transform var(--ani) var(--ease),border-color var(--ani-fast)}
@@ -20,8 +35,8 @@
 .room-link .ph{font-size:12px;color:var(--text-sub)}
 
 /* 팝업: 방 위를 꽉 채움 */
-.room-pop{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;background:var(--base);border:var(--bw) solid var(--text);border-radius:var(--r2);
-  box-shadow:6px 6px 0 var(--text-op);overflow:hidden;animation:room-pop calc(var(--ani) * 1.4) var(--ease-back) both}
+.room-pop{position:absolute;inset:var(--s4);z-index:5;display:flex;flex-direction:column;background:var(--base);border:var(--bw) solid var(--text);border-radius:var(--r3);
+  box-shadow:0 4px 0 var(--text);overflow:hidden;animation:room-pop calc(var(--ani) * 1.4) var(--ease-back) both}
 @keyframes room-pop{from{opacity:0;transform:scale(.94) translateY(var(--rise))}}
 .room-pop-bar{display:flex;align-items:center;gap:var(--s3);height:32px;padding:0 var(--s2) 0 var(--s4);border-bottom:var(--bw) solid var(--text);background:var(--base);flex:none}
 .room-pop-bar::before{content:"";width:8px;height:8px;background:var(--point);border-radius:50%;flex:none}

@@ -298,7 +298,7 @@
   box-shadow:0 2px 0 var(--line);animation:ui-in var(--ani) var(--ease) both}
 .rp-rot button{width:26px;height:26px;padding:0;justify-content:center}
 /* 화면 칸 크기 그대로 (room.js fit). 넘치면 이 칸이 스크롤 */
-.room-ed-stage .room-cv{display:block;margin:0 auto;max-width:none;image-rendering:pixelated;outline:0;animation:none}
+.room-ed-stage .room-cv{position:static;transform:none;filter:none;display:block;margin:0 auto;max-width:none;image-rendering:pixelated;outline:0;animation:none}
 .room-ed-stage .room-cv:focus-visible{outline:1px dashed var(--point)}
 .ed-hint{text-align:center}
 .ed-prop{position:sticky;top:56px;display:flex;flex-direction:column;gap:var(--s3);padding:var(--s3) var(--s4);border:1px solid var(--line);border-radius:var(--r2);background:var(--base);

@@ -773,6 +773,7 @@
     this.round();
     this.outline(pal);
     if (night) this.nightPass(list);
+    if (this.opt.silhouette) this.silhouette(pal);
     this.effects(list, pal, night);
     this.ctx.putImageData(this.img, 0, 0);
   };
@@ -967,6 +968,25 @@
     }
   };
 
+  /** 방 전체 둘레 외곽선 (미니 디오라마처럼): 빈 곳 중 그림에 맞닿은 픽셀을 진한 선 색으로, 두께는 원본 칸 배율만큼 */
+  Room.prototype.silhouette = function (pal) {
+    var W = this.W, H = this.H, px = this.px, k = this.k, ol = mix(mul(pal.outline, .7), [20, 18, 24], .4);
+    var col = (255 << 24) | (ol[2] << 16) | (ol[1] << 8) | ol[0], mark = [];
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+      var i = y * W + x;
+      if (px[i] >>> 24) continue;
+      var hit = false;
+      for (var dy = -k; dy <= k && !hit; dy++) for (var dx = -k; dx <= k; dx++) {
+        if (Math.abs(dx) + Math.abs(dy) > k) continue;
+        var xx = x + dx, yy = y + dy;
+        if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+        if (px[yy * W + xx] >>> 24 && this.pid[yy * W + xx]) { hit = true; break; }
+      }
+      if (hit) mark.push(i);
+    }
+    for (var m = 0; m < mark.length; m++) px[mark[m]] = col;
+  };
+
   /** 아이들 효과: 김, zzz, 밤의 불빛 */
   Room.prototype.effects = function (list, pal, night) {
     var self = this, t = this.t, k = this.k;
@@ -1123,17 +1143,121 @@
   function internal(href) {
     try { var u = new URL(href, location.href); return u.origin === location.origin ? u : null; } catch (e) { return null; }
   }
+  /** 방문자 화면 뷰어: 방을 무대 가운데에 두고 확대·축소·이동
+     - 모바일: 두 손가락으로 확대·축소, 한 손가락으로 끌어 이동
+     - 컴퓨터: 휠(트랙패드 두 손가락 포함)로 확대·축소, 끌어서 이동, 두 번 누르면 처음 크기
+     - 손을 떼면 도트가 고르게 보이는 배율(1 이상 정수 · 1 미만 0.5 단위)로 맞춤 */
+  function viewer(view, cv, room, sec) {
+    var R = room.room, z = 1, tx = 0, ty = 0, z0 = 1, pts = {}, g = null, moved = 0, lastUp = 0;
+    var MIN = .5, MAX = 8;
+    function size() { return [view.clientWidth, view.clientHeight]; }
+    function home() {
+      var s = size(), fit = Math.min(s[0] / room.W, s[1] / room.H) * .94;
+      var want = Math.max(1, Math.round((R.cell || 64) / (R.base === 64 ? 64 : 32)));   // 관리자가 정한 화면 칸
+      var b = fit >= 1 ? Math.min(want, Math.floor(fit)) : Math.max(MIN, Math.floor(fit * 2) / 2);
+      return Math.max(MIN, b);
+    }
+    function snap(v) { return v >= 1 ? Math.max(1, Math.round(v)) : Math.max(MIN, Math.round(v * 2) / 2); }
+    function clampPan() {
+      var s = size(), w = room.W * z, h = room.H * z, mx = Math.max(0, (w - s[0]) / 2 + s[0] * .35), my = Math.max(0, (h - s[1]) / 2 + s[1] * .35);
+      tx = Math.max(-mx, Math.min(mx, tx)); ty = Math.max(-my, Math.min(my, ty));
+    }
+    function apply(smooth) {
+      clampPan();
+      var s = size();
+      cv.classList.toggle('room-snap', !!smooth);
+      cv.style.width = room.W + 'px'; cv.style.height = room.H + 'px';
+      cv.style.transform = 'translate(' + Math.round(s[0] / 2 - room.W * z / 2 + tx) + 'px,' + Math.round(s[1] / 2 - room.H * z / 2 + ty) + 'px) scale(' + z + ')';
+      sec.dataset.zoom = z;
+    }
+    // (cx, cy) 를 중심으로 배율을 nz 로: 그 점이 손가락·커서 아래에 그대로 남게
+    function zoomAt(nz, cx, cy, smooth) {
+      nz = Math.max(MIN, Math.min(MAX, nz));
+      var s = size(), ox = cx - s[0] / 2, oy = cy - s[1] / 2;
+      tx = ox - (ox - tx) * nz / z; ty = oy - (oy - ty) * nz / z; z = nz;
+      apply(smooth);
+    }
+    function local(e) { var r = view.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+    function reset() { z = home(); tx = 0; ty = 0; apply(true); }
+
+    view.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      pts[e.pointerId] = local(e);
+      var ids = Object.keys(pts);
+      if (ids.length === 1) { g = { mode: 'pan', p: pts[e.pointerId], tx: tx, ty: ty }; moved = 0; }
+      if (ids.length === 2) {
+        var a = pts[ids[0]], b = pts[ids[1]];
+        g = { mode: 'pinch', d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], z: z, tx: tx, ty: ty };
+        moved = 9;
+      }
+    });
+    view.addEventListener('pointermove', function (e) {
+      if (!pts[e.pointerId] || !g) return;
+      pts[e.pointerId] = local(e);
+      var ids = Object.keys(pts);
+      if (g.mode === 'pan' && ids.length === 1) {
+        var p = pts[ids[0]], dx = p[0] - g.p[0], dy = p[1] - g.p[1];
+        if (!moved && Math.hypot(dx, dy) < 5) return;
+        if (!moved) { try { view.setPointerCapture(e.pointerId); } catch (x) {} }
+        moved = 1; tx = g.tx + dx; ty = g.ty + dy; apply(false);
+        sec.classList.add('room-panning');
+      } else if (g.mode === 'pinch' && ids.length >= 2) {
+        var a = pts[ids[0]], b = pts[ids[1]], d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        z = g.z; tx = g.tx + (c[0] - g.c[0]); ty = g.ty + (c[1] - g.c[1]);
+        zoomAt(g.z * d / g.d, c[0], c[1], false);
+      }
+    });
+    function up(e) {
+      if (!pts[e.pointerId]) return;
+      var p = pts[e.pointerId];
+      delete pts[e.pointerId];
+      sec.classList.remove('room-panning');
+      if (g && g.mode === 'pinch') { var s = snap(z); zoomAt(s, g.c[0], g.c[1], true); g = null; return; }
+      g = null;
+      // 두 번 누르기(손가락) → 처음 크기
+      var now = Date.now();
+      if (!moved && e.pointerType !== 'mouse' && now - lastUp < 300) reset();
+      lastUp = moved ? 0 : now;
+      if (moved) setTimeout(function () { moved = 0; }, 0);
+    }
+    view.addEventListener('pointerup', up);
+    view.addEventListener('pointercancel', up);
+    view.addEventListener('dblclick', function (e) { e.preventDefault(); reset(); });
+    var wt = 0;
+    view.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      var p = local(e), k = Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0025));
+      zoomAt(z * k, p[0], p[1], false);
+      clearTimeout(wt);
+      wt = setTimeout(function () { zoomAt(snap(z), p[0], p[1], true); }, 160);
+    }, { passive: false });
+    // 확대·축소 단추
+    var bar = document.createElement('div');
+    bar.className = 'room-zoom';
+    bar.innerHTML = '<button type="button" class="sq" data-z="in" title="확대"><i class="ph ph-plus"></i><span class="sr">확대</span></button>' +
+      '<button type="button" class="sq" data-z="out" title="축소"><i class="ph ph-minus"></i><span class="sr">축소</span></button>' +
+      '<button type="button" class="sq" data-z="home" title="처음 크기 (두 번 누르기)"><i class="ph ph-arrows-in-simple"></i><span class="sr">처음 크기</span></button>';
+    view.parentNode.appendChild(bar);
+    bar.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-z]'); if (!b) return;
+      var s = size();
+      if (b.dataset.z === 'home') reset();
+      else zoomAt(b.dataset.z === 'in' ? snap(z >= 1 ? z + 1 : z + .5) : snap(z > 1 ? z - 1 : z - .5), s[0] / 2, s[1] / 2, true);
+    });
+    new ResizeObserver(function () { apply(false); }).observe(view);
+    z = home(); apply(false);
+    return { dragged: function () { return moved > 0; }, reset: reset };
+  }
+
   function mount(sec) {
     var data;
     try { data = JSON.parse(sec.dataset.room); } catch (e) { return; }
     var cv = sec.querySelector('.room-cv'), tip = sec.querySelector('.room-tip'), stage = sec.querySelector('.room-stage');
     var view = sec.querySelector('.room-view') || stage;
     var pop = sec.querySelector('.room-pop'), body = sec.querySelector('.room-pop-body'), ptitle = sec.querySelector('.room-pop-t');
-    var room = new Room(cv, data, { tokens: function () { return tokensOf(sec); } });
+    var room = new Room(cv, data, { tokens: function () { return tokensOf(sec); }, silhouette: true });
     room.render();
-    room.fit(view);
-    view.scrollLeft = (view.scrollWidth - view.clientWidth) / 2;
-    window.addEventListener('resize', function () { room.fit(view); });
+    var V = viewer(view, cv, room, sec);
     room.animate();
     var items = data.room.items, lastFocus = null;
     function label(i) { var it = items[i]; var m = modelOf(it.m, data.assets); return it.label || (m && m.name) || ''; }
@@ -1193,6 +1317,7 @@
     });
     cv.addEventListener('pointerleave', function () { var old = room.hover; room.hover = -1; tip.hidden = true; if (old >= 0) room.bump(old); else room.render(); });
     cv.addEventListener('click', function (e) {
+      if (V.dragged()) return;   // 끌어서 옮긴 직후의 클릭은 무시
       var i = room.hit(e);
       if (musical(i)) { MU.toggle(); return; }
       if (i >= 0 && items[i].link) open(items[i].link, label(i));
