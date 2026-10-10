@@ -1,7 +1,10 @@
-/* 화면 효과 '비' — 비 오는 날 유리창. 캔버스 2D로 직접 그림 (외부 코드 없음)
-   배경(디자인 배경 이미지, 없으면 사이트 색으로 만든 흐린 불빛)을 뿌옇게 깔고,
-   유리에 맺힌 물방울은 뒤 풍경을 뒤집어 비추며, 큰 방울은 흘러내리면서 자국과 작은 방울을 남김.
-   글 뒤(z-index:-1)에 깔리고 누를 수 없음. 움직임 줄이기 설정이면 한 장면만 그리고 멈춤 */
+/* 화면 효과 '비' — 비 오는 날 유리창 (외부 코드 없이 직접 작성)
+   원리: 물방울을 '물 지도' 캔버스에 그림 (R·G = 굴절 방향, B = 두께, A = 물의 양).
+   WebGL 셰이더가 픽셀마다 물 지도를 읽어, 물이 있는 곳은 또렷한 풍경을 뒤집어 굴절시켜 보여 주고
+   없는 곳은 뿌연 풍경을 보여 줌. 겹친 물방울은 경계가 녹아 하나로 이어짐.
+   배경은 디자인 배경 이미지, 없으면 사이트 색으로 만든 흐린 불빛 풍경.
+   WebGL 이 안 되면 캔버스 2D 로 비슷하게 그림. 글 뒤(z-index:-1)에 깔리고 누를 수 없음.
+   움직임 줄이기 설정이면 한 장면만 그리고 멈춤 */
 (function () {
   'use strict';
   var me = document.currentScript;
@@ -11,27 +14,30 @@
   var cv = document.createElement('canvas');
   cv.className = 'rain-cv';
   cv.setAttribute('aria-hidden', 'true');
-  var ctx = cv.getContext('2d');
-  if (!ctx) return;
 
   var W = 0, H = 0, DPR = 1, K = 1;          // K: 화면 크기에 맞춘 물방울 배율
-  var sharp = document.createElement('canvas'), blur = document.createElement('canvas'), mist = document.createElement('canvas');
-  var sc = sharp.getContext('2d'), bc = blur.getContext('2d'), mc = mist.getContext('2d');
-  var img = null, drops = [], frame = 0;
+  var MIN = 3, MAX = 24;                    // 물방울 반지름 (CSS px, K 곱하기 전)
+  var img = null, drops = [];
+  function mk() { return document.createElement('canvas'); }
+  var sharp = mk(), blur = mk(), water = mk(), mist = mk();
+  var sc = sharp.getContext('2d'), bc = blur.getContext('2d'), wc = water.getContext('2d'), mc = mist.getContext('2d');
 
-  // 물방울 음영 한 장 (가장자리 어둡게 + 위 왼쪽 반짝임 + 아래 빛 모임)을 미리 그려 두고 크기만 바꿔 씀
-  var shade = (function () {
-    var s = 64, c = document.createElement('canvas'); c.width = c.height = s;
-    var g = c.getContext('2d'), m = s / 2, gr;
-    gr = g.createRadialGradient(m - 6, m - 8, 2, m, m, m);
-    gr.addColorStop(0, 'rgba(255,255,255,.10)'); gr.addColorStop(.62, 'rgba(0,0,0,0)'); gr.addColorStop(.9, 'rgba(0,0,0,.22)'); gr.addColorStop(1, 'rgba(0,0,0,.42)');
-    g.fillStyle = gr; g.beginPath(); g.arc(m, m, m, 0, 7); g.fill();
-    gr = g.createRadialGradient(m, m + 20, 1, m, m + 16, 14);
-    gr.addColorStop(0, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = gr; g.beginPath(); g.arc(m, m, m - 1, 0, 7); g.fill();
-    gr = g.createRadialGradient(m - 10, m - 12, 0, m - 10, m - 12, 9);
-    gr.addColorStop(0, 'rgba(255,255,255,.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = gr; g.beginPath(); g.arc(m - 10, m - 12, 9, 0, 7); g.fill();
+  /* ---------- 물방울 한 개의 물 지도 그림 (반구 모양) ---------- */
+  var DROP = (function () {
+    var s = 64, c = mk(); c.width = c.height = s;
+    var g = c.getContext('2d'), d = g.createImageData(s, s), p = d.data, x, y, i;
+    for (y = 0; y < s; y++) for (x = 0; x < s; x++) {
+      var dx = (x + .5) / s * 2 - 1, dy = (y + .5) / s * 2 - 1, r = Math.sqrt(dx * dx + dy * dy);
+      i = (y * s + x) * 4;
+      if (r >= 1) { p[i + 3] = 0; continue; }
+      var h = Math.sqrt(1 - r * r);                 // 반구 높이
+      // 렌즈처럼 반대쪽을 비추도록 바깥으로 갈수록 크게 꺾임 (GL 좌표는 y 가 위쪽이라 y 는 부호 반대)
+      p[i] = 128 + dy * 127;
+      p[i + 1] = 128 - dx * 127;
+      p[i + 2] = h * 255;
+      p[i + 3] = Math.min(255, h * 300);
+    }
+    g.putImageData(d, 0, 0);
     return c;
   })();
 
@@ -40,12 +46,12 @@
   // 배경 이미지가 없을 때: 사이트 색으로 창밖 풍경(흐린 불빛)을 만듦
   function scene(g) {
     var gr = g.createLinearGradient(0, 0, 0, H);
-    gr.addColorStop(0, css('--base-sub')); gr.addColorStop(1, css('--text-sub'));
+    gr.addColorStop(0, css('--base-sub')); gr.addColorStop(.55, css('--text-sub')); gr.addColorStop(1, css('--base-sub'));
     g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    var cols = [css('--point'), css('--point-sub'), css('--base'), css('--text-sub')], n = 18, i, x, y, r;
-    for (i = 0; i < n; i++) {
-      x = (i * 0.618 % 1) * W; y = H * (.35 + ((i * 0.377) % 1) * .6); r = 20 + (i * 37 % 70);
-      g.globalAlpha = .35; g.fillStyle = cols[i % cols.length];
+    var cols = [css('--point'), css('--point-sub'), css('--base'), css('--text'), css('--point')], i, x, y, r;
+    for (i = 0; i < 34; i++) {
+      x = (i * 0.618 % 1) * W; y = H * (.15 + ((i * 0.377) % 1) * .8); r = (10 + (i * 37 % 60)) * Math.max(.6, W / 1400);
+      g.globalAlpha = .55; g.fillStyle = cols[i % cols.length];
       g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
     }
     g.globalAlpha = 1;
@@ -57,118 +63,213 @@
     g.drawImage(img, (w - iw) / 2, (h - ih) / 2, iw, ih);
   }
 
+  // 줄였다 키우기를 몇 번 거쳐 부드럽게 흐림 (ctx.filter 없이 어느 브라우저에서나)
+  function soften(src, dst, f) {
+    var dg = dst.getContext('2d');
+    dg.filter = 'blur(' + (f * 3) + 'px)';
+    if (dg.filter && dg.filter !== 'none') {                // 브라우저가 흐림 필터를 지원하면 그것으로
+      dg.drawImage(src, -f * 6, -f * 6, dst.width + f * 12, dst.height + f * 12);  // 가장자리가 비치지 않게 조금 크게
+      dg.filter = 'none';
+      return;
+    }
+    var a = mk(), b = mk();
+    a.width = Math.max(4, Math.round(src.width / f)); a.height = Math.max(4, Math.round(src.height / f));
+    b.width = Math.max(4, Math.round(src.width / (f * 3))); b.height = Math.max(4, Math.round(src.height / (f * 3)));
+    var ag = a.getContext('2d'), bg = b.getContext('2d');
+    ag.drawImage(src, 0, 0, a.width, a.height);
+    bg.drawImage(a, 0, 0, b.width, b.height);
+    ag.clearRect(0, 0, a.width, a.height); ag.drawImage(b, 0, 0, a.width, a.height);
+    dg.imageSmoothingEnabled = true; dg.drawImage(a, 0, 0, dst.width, dst.height);
+  }
+
   // 뒤 풍경: 또렷한 판(물방울 속에 비침)과 뿌연 판(유리 너머)
   function paintBg() {
-    sharp.width = blur.width = W * DPR; sharp.height = blur.height = H * DPR;
-    sc.setTransform(DPR, 0, 0, DPR, 0, 0); cover(sc, W, H);
-    sc.fillStyle = 'rgba(255,255,255,.06)'; sc.fillRect(0, 0, W, H);
-    // 줄였다 키우면 어느 브라우저에서나 흐려짐 (ctx.filter 없이)
-    var t = document.createElement('canvas'), tw = Math.max(8, Math.round(W / 18)), th = Math.max(8, Math.round(H / 18));
-    t.width = tw; t.height = th;
-    var tg = t.getContext('2d'); tg.imageSmoothingQuality = 'high'; tg.drawImage(sharp, 0, 0, tw, th);
-    bc.imageSmoothingEnabled = true; bc.imageSmoothingQuality = 'high';
-    bc.setTransform(1, 0, 0, 1, 0, 0); bc.drawImage(t, 0, 0, blur.width, blur.height);
-    bc.fillStyle = 'rgba(20,32,48,.22)'; bc.fillRect(0, 0, blur.width, blur.height);
+    var raw = mk(); raw.width = W; raw.height = H;
+    cover(raw.getContext('2d'), W, H);
+    // 물방울 속 풍경은 살짝만 흐리게 (작은 렌즈라 초점이 맞지 않음)
+    sharp.width = Math.round(W / 3); sharp.height = Math.round(H / 3);
+    sc.drawImage(raw, 0, 0, sharp.width, sharp.height);
+    sc.fillStyle = 'rgba(16,24,36,.12)'; sc.fillRect(0, 0, sharp.width, sharp.height);
+    blur.width = W; blur.height = H;
+    soften(raw, blur, 6);
+    bc.fillStyle = 'rgba(16,24,36,.16)'; bc.fillRect(0, 0, W, H);
   }
 
-  function resize() {
-    W = innerWidth; H = innerHeight; DPR = Math.min(window.devicePixelRatio || 1, 1.5);
-    K = Math.max(.7, Math.min(1, W / 1100));
-    cv.width = mist.width = W * DPR; cv.height = mist.height = H * DPR;
-    mc.setTransform(DPR, 0, 0, DPR, 0, 0);
-    paintBg();
-    drops = drops.filter(function (d) { return d.x < W && d.y < H; });
-  }
-
-  var MIN = 4, MAX = 32;
+  /* ---------- 물방울 움직임 ---------- */
   function rnd(a, b) { return a + Math.random() * (b - a); }
-  function drop(x, y, r, still) {
-    return { x: x, y: y, r: r, vy: 0, vx: 0, sliding: !still && r > MAX * K * .6 && Math.random() < .3, trail: 0, life: 1 };
-  }
+  function drop(x, y, r) { return { x: x, y: y, r: r, vy: 0, vx: 0, sliding: false, trail: 0, spread: 0 }; }
 
-  // 작은 물안개 방울을 유리에 뿌림
-  function sprinkle(n) {
+  function sprinkle(n) {                          // 유리에 작은 물안개 방울을 뿌림
     for (var i = 0; i < n; i++) {
-      var r = rnd(.8, 2.4) * K;
-      mc.drawImage(shade, rnd(0, W) - r, rnd(0, H) - r, r * 2, r * 2);
+      var r = rnd(.6, 2.2) * K;
+      mc.drawImage(DROP, rnd(0, W) - r, rnd(0, H) - r, r * 2, r * 2);
     }
   }
 
   function spawn() {
-    var r = MIN * K + Math.pow(Math.random(), 2.4) * (MAX - MIN) * K;
+    var r = MIN * K + Math.pow(Math.random(), 2.2) * (MAX - MIN) * K;
     var d = drop(rnd(0, W), rnd(-H * .1, H * .95), r);
-    for (var i = 0; i < drops.length; i++) {           // 맺히다 겹치면 합쳐짐
+    for (var i = 0; i < drops.length; i++) {      // 맺히다 겹치면 합쳐짐
       var o = drops[i], dx = o.x - d.x, dy = o.y - d.y;
-      if (dx * dx + dy * dy < Math.pow((o.r + d.r) * .8, 2)) { o.r = Math.min(MAX * K * 1.2, Math.sqrt(o.r * o.r + d.r * d.r * .8)); return; }
+      if (dx * dx + dy * dy < Math.pow((o.r + d.r) * .8, 2)) { o.r = Math.min(MAX * K, Math.sqrt(o.r * o.r + d.r * d.r * .8)); return; }
     }
     drops.push(d);
   }
 
   function step(dt) {
-    var i, j, d, o, dx, dy, keep = [];
+    var i, j, d, o, dx, dy, keep = [], big = MAX * K;
     for (i = 0; i < drops.length; i++) {
       d = drops[i];
       if (d.dead) continue;
-      // 큰 방울은 가끔 무게를 못 이기고 흘러내림
-      if (!d.sliding && d.r > MAX * K * .55 && Math.random() < .004 * dt * (d.r / (MAX * K))) d.sliding = true;
+      d.spread *= Math.pow(.92, dt);
+      if (!d.sliding && d.r > big * .4 && Math.random() < .012 * dt * (d.r / big)) d.sliding = true;
       if (d.sliding) {
-        var top = 1 + d.r / (MAX * K) * 5;
-        d.vy = Math.min(top, d.vy + .06 * dt * (d.r / (MAX * K)));
-        if (Math.random() < .015 * dt) d.vy *= .2;          // 유리 위 마찰로 잠깐 멈칫
-        if (Math.random() < .02 * dt) d.vx = rnd(-.3, .3);
+        var top = .6 + d.r / big * 6;
+        d.vy = Math.min(top, d.vy + .08 * dt * (d.r / big));
+        if (Math.random() < .02 * dt) d.vy *= .15;          // 유리 위 마찰로 멈칫
+        if (Math.random() < .03 * dt) d.vx = rnd(-.5, .5);
         d.vx *= .9;
         d.x += d.vx * dt; d.y += d.vy * dt;
-        // 지나간 자리: 물안개를 지우고, 작은 방울을 남김
+        d.spread = Math.max(d.spread, Math.min(.9, d.vy * .18));
+        // 지나간 자리: 물안개를 닦아 냄
         mc.save(); mc.globalCompositeOperation = 'destination-out';
-        mc.beginPath(); mc.ellipse(d.x, d.y - d.r * .3, d.r * .85, d.r * 1.1, 0, 0, 7); mc.fill(); mc.restore();
+        mc.beginPath(); mc.ellipse(d.x, d.y - d.r * .8, d.r * .8, d.r * 1.6, 0, 0, 7); mc.fill(); mc.restore();
+        // 지나간 자리에 작은 방울을 남김
         d.trail += d.vy * dt;
-        if (d.trail > d.r * rnd(1.2, 3) && d.r > MIN * K) {
+        if (d.trail > d.r * rnd(.8, 2.4) && d.r > MIN * K * 1.5) {
           d.trail = 0;
-          var tr = d.r * rnd(.18, .34);
-          o = drop(d.x + rnd(-1, 1), d.y - d.r * 1.1, tr, true);
-          keep.push(o);
-          d.r = Math.sqrt(Math.max(0, d.r * d.r - tr * tr * .5));
+          var tr = d.r * rnd(.15, .32);
+          keep.push(drop(d.x + rnd(-1, 1), d.y - d.r * 1.3, tr));
+          d.r = Math.sqrt(Math.max(0, d.r * d.r - tr * tr * .35));
         }
-        // 길 위의 방울을 삼킴
-        for (j = 0; j < drops.length; j++) {
+        for (j = 0; j < drops.length; j++) {               // 길 위의 방울을 삼킴
           o = drops[j];
           if (o === d || o.dead || o.r > d.r) continue;
           dx = o.x - d.x; dy = o.y - d.y;
-          if (dx * dx + dy * dy < Math.pow((o.r + d.r) * .7, 2)) { d.r = Math.min(MAX * K * 1.4, Math.sqrt(d.r * d.r + o.r * o.r * .8)); o.dead = true; }
+          if (dx * dx + dy * dy < Math.pow((o.r + d.r) * .7, 2)) { d.r = Math.min(big * 1.3, Math.sqrt(d.r * d.r + o.r * o.r * .8)); o.dead = true; }
         }
-        if (d.y - d.r > H) continue;
+        if (d.y - d.r * 3 > H) continue;
       }
       keep.push(d);
     }
     drops = keep.filter(function (d) { return !d.dead; });
-    if (drops.length > 260) drops.splice(0, drops.length - 260);
+    if (drops.length > 400) drops.splice(0, drops.length - 400);
   }
 
-  function render() {
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(blur, 0, 0);
-    ctx.drawImage(mist, 0, 0);
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  // 물 지도: 물안개 + 물방울 (흘러내리는 방울은 위로 길게 늘어짐)
+  function paintWater() {
+    wc.clearRect(0, 0, W, H);
+    wc.drawImage(mist, 0, 0);
     for (var i = 0; i < drops.length; i++) {
-      var d = drops[i], rx = d.r, ry = d.r * (1 + Math.min(d.vy * .05, .35)), s = d.r * 5;
-      // 물방울 = 작은 볼록렌즈: 주변 풍경을 위아래·좌우 뒤집어 작게 비춤
-      ctx.save();
-      ctx.beginPath(); ctx.ellipse(d.x, d.y, rx, ry, 0, 0, 7); ctx.clip();
-      ctx.translate(d.x, d.y); ctx.scale(-1, -1);
-      ctx.drawImage(sharp, (d.x - s / 2) * DPR, (d.y - s / 2) * DPR, s * DPR, s * DPR, -rx, -ry, rx * 2, ry * 2);
-      ctx.restore();
-      ctx.drawImage(shade, d.x - rx, d.y - ry, rx * 2, ry * 2);
+      var d = drops[i], rx = d.r * (1 - d.spread * .25), ry = d.r * (1 + d.spread);
+      wc.drawImage(DROP, d.x - rx, d.y - ry * 1.4 + d.r * .4, rx * 2, ry * 2);
+      if (d.sliding && d.spread > .2) wc.drawImage(DROP, d.x - rx * .7, d.y - ry * 2.2, rx * 1.4, ry * 1.6);   // 꼬리
     }
   }
 
-  var last = 0;
+  /* ---------- WebGL 그리기 ---------- */
+  var gl = null, prog, tex = {}, uRes;
+  var VS = 'attribute vec2 p;varying vec2 uv;void main(){uv=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
+  var FS = [
+    'precision mediump float;',
+    'uniform sampler2D uWater,uFg,uBg;uniform vec2 uRes;varying vec2 uv;',
+    'void main(){',
+    '  vec4 w=texture2D(uWater,uv);',
+    '  float a=clamp(w.a*14.-7.,0.,1.);',                 // 물의 양 → 물방울 모양 (겹치면 녹아 이어짐)
+    '  vec2 n=(vec2(w.g,w.r)-.5)*2.;',
+    '  vec2 pos=uv+n*(24.+w.b*90.)/uRes;',                 // 굴절: 바깥일수록 멀리, 반대쪽을 비춤
+    '  vec3 fg=texture2D(uFg,pos).rgb*1.04;',
+    '  float rim=1.-smoothstep(.5,.85,w.a);',               // 가장자리는 어둡게
+    '  fg*=1.-rim*.5;',
+    '  float sh=smoothstep(.7,.95,dot(n,vec2(.6,.8)))*smoothstep(.3,.7,w.b);',   // 위 왼쪽 반짝임
+    '  fg+=sh*.5+(1.-rim)*.04;',
+    '  vec3 bg=texture2D(uBg,uv).rgb;',
+    '  gl_FragColor=vec4(mix(bg,fg,a),1.);',
+    '}'].join('\n');
+
+  function glSetup() {
+    try { gl = cv.getContext('webgl', { alpha: false, antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: false }); } catch (e) { gl = null; }
+    if (!gl) return false;
+    function sh(type, src) {
+      var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
+    }
+    var v = sh(gl.VERTEX_SHADER, VS), f = sh(gl.FRAGMENT_SHADER, FS);
+    if (!v || !f) { gl = null; return false; }
+    prog = gl.createProgram(); gl.attachShader(prog, v); gl.attachShader(prog, f); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { gl = null; return false; }
+    gl.useProgram(prog);
+    var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+    var loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    ['uWater', 'uFg', 'uBg'].forEach(function (n, i) {
+      var t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.uniform1i(gl.getUniformLocation(prog, n), i);
+      tex[n] = i;
+    });
+    uRes = gl.getUniformLocation(prog, 'uRes');
+    cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); gl = null; });
+    return true;
+  }
+  function upload(n, src) { gl.activeTexture(gl.TEXTURE0 + tex[n]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); }
+
+  /* ---------- 2D 대체 그리기 (WebGL 이 안 될 때) ---------- */
+  var ctx2 = null, shade = null;
+  function shadeSprite() {
+    var s = 64, c = mk(); c.width = c.height = s;
+    var g = c.getContext('2d'), m = s / 2, gr = g.createRadialGradient(m - 6, m - 8, 2, m, m, m);
+    gr.addColorStop(0, 'rgba(255,255,255,.08)'); gr.addColorStop(.7, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.3)');
+    g.fillStyle = gr; g.beginPath(); g.arc(m, m, m, 0, 7); g.fill();
+    return c;
+  }
+  function render2d() {
+    var c = ctx2;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(blur, 0, 0, cv.width, cv.height);
+    c.setTransform(DPR, 0, 0, DPR, 0, 0);
+    c.globalAlpha = .5; c.drawImage(mist, 0, 0, W, H); c.globalAlpha = 1;
+    var fx = sharp.width / W;
+    for (var i = 0; i < drops.length; i++) {
+      var d = drops[i], rx = d.r, ry = d.r * (1 + d.spread * .6), s = d.r * 5;
+      c.save(); c.beginPath(); c.ellipse(d.x, d.y, rx, ry, 0, 0, 7); c.clip();
+      c.translate(d.x, d.y); c.scale(-1, -1);
+      c.drawImage(sharp, (d.x - s / 2) * fx, (d.y - s / 2) * fx, s * fx, s * fx, -rx, -ry, rx * 2, ry * 2);
+      c.restore();
+      c.drawImage(shade, d.x - rx, d.y - ry, rx * 2, ry * 2);
+    }
+  }
+
+  function render() {
+    paintWater();
+    if (gl) {
+      upload('uWater', water);
+      gl.viewport(0, 0, cv.width, cv.height);
+      gl.uniform2f(uRes, W, H);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    } else render2d();
+  }
+
+  function resize() {
+    W = innerWidth; H = innerHeight; DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+    K = Math.max(.7, Math.min(1, W / 1100));
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    water.width = mist.width = W; water.height = mist.height = H;
+    paintBg();
+    if (gl) { upload('uFg', sharp); upload('uBg', blur); }
+    drops = drops.filter(function (d) { return d.x < W && d.y < H; });
+  }
+
+  var last = 0, frame = 0;
   function loop(t) {
     var dt = last ? Math.min(3, (t - last) / 16.7) : 1; last = t;
     frame++;
     if (Math.random() < .35 * dt) spawn();
-    sprinkle(Math.round(W * H / 90000 * dt));
-    if (frame % 90 === 0) {                                 // 오래된 물안개는 조금씩 마름
-      mc.save(); mc.globalCompositeOperation = 'destination-out'; mc.fillStyle = 'rgba(0,0,0,.08)'; mc.fillRect(0, 0, W, H); mc.restore();
+    sprinkle(Math.round(W * H / 40000 * dt));
+    if (frame % 60 === 0) {                                 // 오래된 물안개는 조금씩 마름
+      mc.save(); mc.globalCompositeOperation = 'destination-out'; mc.fillStyle = 'rgba(0,0,0,.06)'; mc.fillRect(0, 0, W, H); mc.restore();
     }
     step(dt);
     render();
@@ -177,11 +278,12 @@
 
   function start() {
     document.body.prepend(cv);
+    if (!glSetup()) { ctx2 = cv.getContext('2d'); shade = shadeSprite(); if (!ctx2) return; }
     resize();
     var rt; addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { resize(); if (still) render(); }, 150); });
     // 처음부터 유리가 젖어 있게 미리 맺혀 둠
-    for (var i = 0; i < 120; i++) spawn();
-    sprinkle(Math.round(W * H / 900));
+    for (var i = 0; i < 260; i++) spawn();
+    sprinkle(Math.round(W * H / 300));
     if (still) { render(); return; }
     requestAnimationFrame(loop);
   }
