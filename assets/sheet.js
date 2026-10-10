@@ -33,6 +33,8 @@
     var here = ''; try { here = frame.contentWindow.location.href; } catch (x) {}
     ttl.textContent = here === first && firstT ? firstT : String(t || '').split(' · ')[0];
   }
+  // 뮤직 플레이어(바깥 틀)는 창이 떠 있는 동안 창 뒤로
+  function cover(on) { try { var M = window.parent !== window && window.parent.ORMusic; if (M && M.cover) M.cover(on); } catch (e) {} }
   function open(url, title, wide) {
     if (!box) build();
     first = new URL(url, location.href).href; firstT = title || '';
@@ -41,6 +43,7 @@
     frame.src = url;
     box.hidden = false;
     document.documentElement.classList.add('sheet-open');
+    cover(true);
     if (!pushed) { try { history.pushState({ sheet: 1 }, ''); pushed = true; } catch (x) {} }
     box.querySelector('[data-sh=x]').focus();
   }
@@ -49,12 +52,13 @@
     if (!box || box.hidden) { if (reload) location.reload(); return; }
     box.hidden = true;
     document.documentElement.classList.remove('sheet-open');
+    cover(false);
     frame.src = 'about:blank';
     if (pushed) { pushed = false; reloadOnClose = !!reload; try { history.back(); } catch (x) {} return; }
     if (reload) location.reload();
   }
   window.addEventListener('popstate', function () {
-    if (pushed && box && !box.hidden) { pushed = false; box.hidden = true; document.documentElement.classList.remove('sheet-open'); frame.src = 'about:blank'; if (dirty) { dirty = false; reloadOnClose = true; } }
+    if (pushed && box && !box.hidden) { pushed = false; box.hidden = true; document.documentElement.classList.remove('sheet-open'); cover(false); frame.src = 'about:blank'; if (dirty) { dirty = false; reloadOnClose = true; } }
     if (reloadOnClose) { reloadOnClose = false; location.reload(); }
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && box && !box.hidden) close(false); });

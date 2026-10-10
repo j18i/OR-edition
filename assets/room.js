@@ -853,7 +853,7 @@
     }
     var rs = [];
     ids.forEach(function (i) {
-      var b = box[i + 1], wide = an[i] === 2 ? 32 * k : 8 * k;   // 2 = 밤의 불빛 반짝임 (둘레가 넓음)
+      var b = box[i + 1], wide = an[i] === 2 ? 34 * k : 8 * k;   // 2 = 밤의 불빛 반짝임 (둘레가 넓음)
       if (b[2] < 0) return;
       rs.push([b[0] - wide, b[1] - Math.max(wide, 34 * k), b[2] + wide, b[3] + Math.max(4 * k, an[i] === 2 ? wide : 0)]);
     });
@@ -1134,7 +1134,7 @@
       var c = self.P(fp.x + fp.w / 2, fp.y + fp.d / 2, fp.z + fp.h * (m.wall ? 0.7 : 0.75));
       lights.push([c[0], c[1] - (self.lift[fp.i] || 0) * k]);
     });
-    var R0 = 40 * k, R2 = R0 * R0, warm = [255, 196, 120], shade = [36, 44, 88], C = this.C;
+    var R0 = 72 * k, R2 = R0 * R0, warm = [255, 196, 120], shade = [36, 44, 88], C = this.C;   // 불빛 원: 넓게
     for (var y = C ? C.y0 : 0; y < (C ? C.y1 + 1 : H); y++) for (var x = C ? C.x0 : 0; x < (C ? C.x1 + 1 : W); x++) {
       var i = y * W + x, o = px[i];
       if (!(o >>> 24)) continue;
@@ -1144,9 +1144,10 @@
         if (d2 < R2) L = Math.max(L, 1 - Math.sqrt(d2) / R0);
       }
       if (L > 0) {
-        var q = Math.min(1, L * 1.6) * 4, lv = Math.floor(q);
-        if (q - lv > 0.5 && (x + y) % 2 === 0) lv++;
-        L = Math.min(4, lv) / 4;
+        // 세 단계로 넓게 끊고, 단계 사이만 바둑판으로 섞음 (도트 느낌은 그대로, 너무 촘촘하지 않게)
+        var q = Math.min(1, L * 1.35) * 3, lv = Math.floor(q);
+        if (q - lv > 0.75 && (x + y) % 2 === 0) lv++;
+        L = Math.min(3, lv) / 3;
       }
       var c = [o & 255, o >> 8 & 255, o >> 16 & 255], n = mix(mul(c, .56), shade, .2);
       var out = L > 0 ? mix(mix(n, c, L), warm, .12 * L) : n;
@@ -1360,12 +1361,8 @@
     fillHeight();
     window.addEventListener('resize', fillHeight);
     // 처음 크기: 관리자가 정한 화면 칸(예: 원본 64 → 화면 64 = 1배) 그대로. 화면 전체(기둥 폭이 아님)에 다 들어가지 않으면 잘리지 않는 가장 큰 배율
-    function home() {
-      var s = size(), fit = Math.min(s[0] / room.W, s[1] / room.H) * .94;
-      var want = Math.max(1, Math.round((R.cell || 64) / (R.base === 64 ? 64 : 32)));
-      var b = fit >= 1 ? Math.min(want, Math.floor(fit)) : Math.max(MIN, Math.floor(fit * 2) / 2);
-      return Math.max(MIN, b);
-    }
+    // 처음 크기 = 관리자가 정한 화면 칸 그대로 (원본 64 → 화면 64 = 1배). 화면보다 크면 끌어서 둘러봄
+    function home() { return Math.max(1, Math.round((R.cell || 64) / (R.base === 64 ? 64 : 32))); }
     function snap(v) { return v >= 1 ? Math.max(1, Math.round(v)) : Math.max(MIN, Math.round(v * 2) / 2); }
     function clampPan() {
       var s = size(), w = room.W * z, h = room.H * z, mx = Math.max(0, (w - s[0]) / 2 + s[0] * .35), my = Math.max(0, (h - s[1]) / 2 + s[1] * .35);
@@ -1423,15 +1420,10 @@
       sec.classList.remove('room-panning');
       if (g && g.mode === 'pinch') { var s = snap(z); zoomAt(s, g.c[0], g.c[1], true); g = null; return; }
       g = null;
-      // 두 번 누르기(손가락) → 처음 크기
-      var now = Date.now();
-      if (!moved && e.pointerType !== 'mouse' && now - lastUp < 300) reset();
-      lastUp = moved ? 0 : now;
       if (moved) setTimeout(function () { moved = 0; }, 0);
     }
     view.addEventListener('pointerup', up);
     view.addEventListener('pointercancel', up);
-    view.addEventListener('dblclick', function (e) { e.preventDefault(); reset(); });
     // 휠: 한 칸마다 다음 배율 단계로 바로 (0.5 → 1 → 2 → 3 …). 트랙패드처럼 잘게 오는 입력은 한 칸 분량이 쌓이면 한 단계
     function stepZoom(dir, cx, cy) {
       var nz = dir > 0 ? (z >= 1 ? Math.floor(z) + 1 : z + .5) : (z > 1 ? Math.ceil(z) - 1 : z - .5);
@@ -1455,7 +1447,7 @@
     bar.className = 'room-zoom';
     bar.innerHTML = '<button type="button" class="sq" data-z="in" title="확대"><i class="ph ph-plus"></i><span class="sr">확대</span></button>' +
       '<button type="button" class="sq" data-z="out" title="축소"><i class="ph ph-minus"></i><span class="sr">축소</span></button>' +
-      '<button type="button" class="sq" data-z="home" title="처음 크기 (두 번 누르기)"><i class="ph ph-arrows-in-simple"></i><span class="sr">처음 크기</span></button>' +
+      '<button type="button" class="sq" data-z="home" title="처음 크기"><i class="ph ph-arrows-in-simple"></i><span class="sr">처음 크기</span></button>' +
       (sec.dataset.admin ? '<span class="room-zoom-sep" aria-hidden="true"></span>' +
         '<button type="button" class="sq" data-z="edit" title="메인 화면 편집"><i class="ph ph-pencil-simple"></i><span class="sr">메인 화면 편집</span></button>' +
         '<button type="button" class="sq" data-z="admin" title="관리"><i class="ph ph-gear-six"></i><span class="sr">관리</span></button>' : '');

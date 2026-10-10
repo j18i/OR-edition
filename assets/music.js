@@ -85,7 +85,9 @@
     prev: function () { if (!yt) return; gesture(); if (LIST) yt.previousVideo(); else yt.seekTo(0, true); },
     seek: function (r) { if (yt && st.d) yt.seekTo(st.d * r, true); },
     vol: function (delta) { setVol(st.vol + delta); },
-    on: function (fn) { subs.push(fn); fn(st); return function () { subs = subs.filter(function (x) { return x !== fn; }); }; }
+    on: function (fn) { subs.push(fn); fn(st); return function () { subs = subs.filter(function (x) { return x !== fn; }); }; },
+    // 안쪽 화면에 창(게시판 등)이 떠 있는 동안: 플레이어는 그 창 뒤로
+    cover: function (on) { box.classList.toggle('covered', !!on); if (on) box.classList.remove('open'); }
   };
   window.ORMusic.skin = SKIN; window.ORMusic.face = FACE[SKIN];
 

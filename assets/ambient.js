@@ -73,9 +73,21 @@
     g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.02);
   }
+  // 톡: 창유리에 맞는 짧고 맑은 소리 (높은 울림이 아주 짧게) — 한두 번
+  function tap(out, t) {
+    var n = Math.random() < 0.3 ? 2 : 1;
+    for (var i = 0; i < n; i++) {
+      var tt = t + i * rnd(0.06, 0.14), f = rnd(2400, 3800), o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(f, tt); o.frequency.exponentialRampToValueAtTime(f * 0.82, tt + 0.03);
+      g.gain.setValueAtTime(0, tt); g.gain.linearRampToValueAtTime(rnd(0.12, 0.22), tt + 0.001); g.gain.exponentialRampToValueAtTime(0.0001, tt + rnd(0.025, 0.045));
+      o.connect(g); g.connect(out); o.start(tt); o.stop(tt + 0.06);
+      burst(out, tt, 0.012, 'highpass', 5000, 0.7, rnd(0.25, 0.45), 0.0005);
+    }
+  }
   var make = {
-    rain: function (c, t) {         // 유리·지붕에 떨어지는 굵은 빗방울
+    rain: function (c, t) {         // 유리·지붕에 떨어지는 굵은 빗방울 + 가끔 가까운 창에 톡톡
       burst(c.out, t, rnd(0.02, 0.06), 'bandpass', rnd(1800, 5200), 3, rnd(0.08, 0.22));
+      if (Math.random() < 0.09) tap(c.out, t + rnd(0, 0.05));
       return t + rnd(0.03, 0.18);
     },
     pencil: function (c, t) {       // 사각사각: 획 하나(거친 결) → 잠깐 쉼

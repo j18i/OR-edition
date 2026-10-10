@@ -2,5 +2,5 @@
 <div class="head-row bd-head">
   <h1>{{board.name}} <small class="muted">{{board.total}}</small></h1>
   <span class="lbl bd-type">{{board.type_name}}</span>
-  {{#if can_write}}<a class="btn pt" href="{{write_url}}"><i class="ph ph-pencil-simple"></i>글쓰기</a>{{/if}}
+  {{#if can_write}}<a class="btn pt bd-write" href="{{write_url}}" title="글쓰기"><i class="ph ph-pencil-simple"></i><span class="sr">글쓰기</span></a>{{/if}}
 </div>

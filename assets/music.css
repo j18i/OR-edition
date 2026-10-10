@@ -10,6 +10,7 @@
 /* ---------- 구석 플레이어 ---------- */
 .mp{--mp-spin:calc(var(--ani) * 10);position:fixed;z-index:60;display:flex;gap:var(--s4);align-items:flex-end;font:var(--fw) var(--fs-m)/1.3 var(--f-sans);color:var(--text)}
 .mp[hidden]{display:none}
+.mp.covered{z-index:-1;pointer-events:none}   /* 안쪽 화면의 창(게시판 등)이 플레이어를 덮음 */
 /* 구석 = 앱 화면 폭(--appw-c) 기둥의 구석 (끄면 화면 구석) */
 .mp{--mp-side:max(var(--s4),calc(50% - var(--appw-c,100vw) / 2 + var(--s4)))}
 .mp-br{right:var(--mp-side);bottom:var(--s4);flex-direction:row-reverse}

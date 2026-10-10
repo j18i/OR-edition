@@ -157,3 +157,11 @@ ol.b-list li::marker{font:600 var(--fs-s) var(--f-mono);color:var(--text-sub)}
 .b-imgs.n5{grid-template-columns:repeat(3,1fr);aspect-ratio:auto;grid-auto-rows:minmax(0,160px)}
 
 /* 로드비: 그 자리에서 덧글 */
+/* 글쓰기: 화면 가운데 아래 동그란 떠 있는 단추 (가운데 맞춤은 translate 로 → 마우스오버 움직임(transform)과 따로) */
+.bd-write{position:fixed;left:50%;bottom:calc(var(--s4) * 2);z-index:30;width:52px;height:52px;padding:0;border-radius:50%;translate:-50% 0;
+  box-shadow:0 4px 12px color-mix(in srgb,var(--text) 24%,transparent)}
+.bd-write .ph{font-size:22px}
+/* 홈 위 창 안: 게시판 제목 줄은 창 머리줄이 대신 (숨김), 글 목록이 단추에 가리지 않게 아래 여백 */
+.in-sheet .bd-head{border:0;padding:0;margin:0;min-height:0}
+.in-sheet .bd-head h1,.in-sheet .bd-head .bd-type{display:none}
+.in-sheet main.wrap{padding-bottom:80px}

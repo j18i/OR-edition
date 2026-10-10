@@ -92,7 +92,8 @@
 
   /* ---------- 물방울 움직임 ---------- */
   function rnd(a, b) { return a + Math.random() * (b - a); }
-  function drop(x, y, r) { return { x: x, y: y, r: r, vy: 0, vx: 0, sliding: false, trail: 0, spread: 0 }; }
+  function drop(x, y, r) { return { x: x, y: y, r: r, vy: 0, vx: 0, sliding: false, trail: 0, spread: 0, ph: Math.random() * 6.3, wob: rnd(.25, .6) }; }
+  var later = [];   // 지나간 자리에 남길 방울: 물줄기가 다 지나간 뒤에 맺힘
 
   function sprinkle(n) {                          // 유리에 작은 물안개 방울을 뿌림
     for (var i = 0; i < n; i++) {
@@ -112,7 +113,15 @@
   }
 
   function step(dt) {
-    var i, j, d, o, dx, dy, keep = [], big = MAX * K;
+    var i, j, d, o, dx, dy, keep = [], big = MAX * K, now = performance.now();
+    // 물줄기가 지나간 뒤: 그 자리의 물줄기를 닦고 작은 방울을 남김 (둘이 겹치지 않게)
+    later = later.filter(function (p) {
+      if (p.at > now) return true;
+      tc.save(); tc.globalCompositeOperation = 'destination-out';
+      tc.beginPath(); tc.ellipse(p.x, p.y, p.r * 2.2, p.r * 2.6, 0, 0, 7); tc.fill(); tc.restore();
+      keep.push(drop(p.x, p.y, p.r));
+      return false;
+    });
     for (i = 0; i < drops.length; i++) {
       d = drops[i];
       if (d.dead) continue;
@@ -122,8 +131,9 @@
         var top = .6 + d.r / big * 6;
         d.vy = Math.min(top, d.vy + .08 * dt * (d.r / big));
         if (Math.random() < .006 * dt) d.vy *= .35;          // 유리 위 마찰로 멈칫
-        if (Math.random() < .03 * dt) d.vx = rnd(-.5, .5);
-        d.vx *= .9;
+        // 구불구불: 천천히 좌우로 흔들리며 내려감 (너무 많이 굽지 않게)
+        d.ph += rnd(.03, .07) * dt;
+        d.vx = Math.sin(d.ph) * d.wob * Math.min(1, d.vy);
         d.x += d.vx * dt; d.y += d.vy * dt;
         d.spread = Math.max(d.spread, Math.min(.9, d.vy * .18));
         // 지나간 자리: 물안개를 닦아 냄
@@ -137,7 +147,7 @@
         if (d.trail > d.r * rnd(.5, 1.5) && d.r > MIN * K * 1.5) {
           d.trail = 0;
           var tr = d.r * rnd(.15, .32);
-          keep.push(drop(d.x + rnd(-1.5, 1.5), d.y - d.r * 2.4, tr));
+          later.push({ x: d.x + rnd(-1.5, 1.5), y: d.y - d.r * 2.4, r: tr, at: now + rnd(900, 1600) });
           d.r = Math.sqrt(Math.max(0, d.r * d.r - tr * tr * .35));
         }
         for (j = 0; j < drops.length; j++) {               // 길 위의 방울을 삼킴
