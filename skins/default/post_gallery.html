@@ -1,0 +1,8 @@
+<article class="post post-gl">
+  <p class="crumb"><a href="{{board.url}}">{{board.name}}</a></p>
+  <div class="gl-view">{{#each post.rest_images}}<figure class="pimg reveal" style="--i:{{@index}}"><img src="{{src}}" alt="" data-zoom></figure>{{/each}}</div>
+  <h1>{{post.title}}</h1>
+  <p class="meta muted">{{post.author}} · {{post.date}} · 조회 {{post.views}}</p>
+  <div class="body">{{post.body}}</div>
+</article>
+{{> post_actions}}

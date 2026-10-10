@@ -7,13 +7,16 @@ defined('APP') || exit;
  * 그리드 블록은 스킨의 block_<종류>.html 템플릿으로 출력.
  */
 
-const ROOM_SIZE_MIN = 4;
-const ROOM_SIZE_MAX = 12;
-const ROOM_ITEM_MAX = 80;
+const ROOM_SIZE_MIN = 1;
+const ROOM_SIZE_MAX = 16;
+const ROOM_ITEM_MAX = 120;
+const ROOM_FLOORS = 'pdtkscgwn'; // 마루 짙은마루 타일 체크 돌 카펫 잔디 물 단색
 const ROOM_OPTS = [
     'palette' => ['색', ['token' => '사이트 색 따라감', 'natural' => '내추럴 (나무·패브릭)'], 'natural'],
-    'floor'   => ['바닥', ['plank' => '마루', 'checker' => '체크', 'plain' => '단색', 'tile' => '타일'], 'plank'],
+    'walls'   => ['벽', ['both' => '양쪽', 'left' => '왼쪽만', 'right' => '오른쪽만', 'none' => '없음 (데크·야외)'], 'both'],
     'time'    => ['시간대', ['auto' => '방문자 시간 따라감', 'day' => '항상 낮', 'night' => '항상 밤'], 'auto'],
+    'base'    => ['원본 칸', ['32' => '32 × 32 (기본)', '64' => '64 × 64'], '32'],
+    'cell'    => ['화면 칸', ['32' => '32px', '64' => '64px', '128' => '128px'], '64'],
 ];
 
 const GRID_BLOCKS = [
@@ -32,7 +35,8 @@ const GRID_BLOCK_MAX = 40;
 function room_default(): array
 {
     return [
-        'w' => 7, 'd' => 7, 'palette' => 'natural', 'floor' => 'plank', 'time' => 'auto',
+        'w' => 7, 'd' => 7, 'wh' => 32, 'palette' => 'natural', 'walls' => 'both', 'time' => 'auto', 'base' => 32, 'cell' => 64,
+        'tiles' => array_fill(0, 7, str_repeat('p0', 7)),
         'items' => [
             ['m' => 'window', 'wall' => 'r', 'u' => 2, 'v' => 6, 'label' => '', 'link' => ''],
             ['m' => 'poster', 'wall' => 'l', 'u' => 2, 'v' => 8, 'label' => '공지', 'link' => url('board', ['b' => 'notice'])],
@@ -83,7 +87,24 @@ function room_normalize($in): array
     $d = room_default();
     $out = ['items' => []];
     foreach (['w', 'd'] as $k) $out[$k] = isset($in[$k]) && is_numeric($in[$k]) ? clamp((int)$in[$k], ROOM_SIZE_MIN, ROOM_SIZE_MAX) : $d[$k];
-    foreach (ROOM_OPTS as $k => [, $opt, $def]) $out[$k] = isset($opt[$in[$k] ?? '']) ? $in[$k] : $def;
+    $out['wh'] = isset($in['wh']) && is_numeric($in['wh']) ? clamp((int)$in['wh'], 8, 64) : $d['wh'];
+    foreach (ROOM_OPTS as $k => [, $opt, $def]) $out[$k] = isset($opt[(string)($in[$k] ?? '')]) ? (string)$in[$k] : $def;
+    $out['base'] = (int)$out['base'];
+    $out['cell'] = max($out['base'], (int)$out['cell']); // 화면 칸은 원본보다 작을 수 없음 (축소하면 픽셀이 깨짐)
+    // 타일: 줄마다 "재질+높이" 2글자씩, 빈 칸 ".."
+    $oldFloor = ['plank' => 'p', 'checker' => 'k', 'plain' => 'n', 'tile' => 't'][$in['floor'] ?? ''] ?? 'p';
+    $rows = [];
+    for ($y = 0; $y < $out['d']; $y++) {
+        $src = isset($in['tiles'][$y]) && is_string($in['tiles'][$y]) ? $in['tiles'][$y] : null;
+        $row = '';
+        for ($x = 0; $x < $out['w']; $x++) {
+            $cell = $src === null ? $oldFloor . '0' : substr($src, $x * 2, 2);
+            if ($src !== null && strlen($cell) < 2) $cell = '..';
+            $row .= preg_match('/^[' . ROOM_FLOORS . '][0-6]$/', $cell) ? $cell : '..';
+        }
+        $rows[] = $row;
+    }
+    $out['tiles'] = $rows;
     if (!isset($in['items']) || !is_array($in['items'])) return ['items' => $d['items']] + $out;
     foreach (array_slice($in['items'], 0, ROOM_ITEM_MAX) as $it) {
         if (!is_array($it) || !preg_match('/^(u:)?[a-z0-9\-]{1,30}$/', (string)($it['m'] ?? ''))) continue;
@@ -91,13 +112,15 @@ function room_normalize($in): array
         if (in_array($it['wall'] ?? '', ['l', 'r'], true)) {
             $o['wall'] = $it['wall'];
             $o['u'] = clamp((int)($it['u'] ?? 0), 0, ROOM_SIZE_MAX * 8);
-            $o['v'] = clamp((int)($it['v'] ?? 0), 0, 40);
+            $o['v'] = clamp((int)($it['v'] ?? 0), 0, 64);
+            $o['p'] = clamp((int)($it['p'] ?? 0), 0, ROOM_SIZE_MAX - 1); // 어느 줄의 벽인지
         } else {
             $o['x'] = clamp((int)($it['x'] ?? 0), 0, ROOM_SIZE_MAX - 1);
             $o['y'] = clamp((int)($it['y'] ?? 0), 0, ROOM_SIZE_MAX - 1);
             $o['lift'] = clamp((int)($it['lift'] ?? 0), 0, 40);
             // 층: 0 바닥재 / 1 가구 / 2 가구 위 (없으면 화면에서 가구 종류로 정함)
             if (isset($it['lv']) && is_numeric($it['lv'])) $o['lv'] = clamp((int)$it['lv'], 0, 2);
+            elseif ($o['lift'] > 0) $o['lv'] = 1; // 예전 데이터: 높이만 있던 것은 층 1
         }
         if (!empty($it['flip'])) $o['flip'] = true;
         $layer = (int)($it['layer'] ?? 0);
@@ -183,7 +206,7 @@ function room_html(array $room, bool $menu): Html
         $list .= '<a class="room-link il" href="' . h($it['link']) . '" data-item="' . $i . '"><i class="ph ph-arrow-elbow-down-right"></i><span class="t">' . h($label) . '</span></a>';
     }
     $h = '<section class="room' . ($menu ? '' : ' no-menu') . '" data-room="' . h($json) . '" aria-label="방">'
-        . '<div class="room-stage"><canvas class="room-cv" role="img" aria-label="도트로 그린 방. 가구를 누르면 메뉴가 열립니다"></canvas>'
+        . '<div class="room-stage"><div class="room-view"><canvas class="room-cv" role="img" aria-label="픽셀아트로 그린 공간. 가구를 누르면 메뉴가 열립니다"></canvas></div>'
         . '<span class="room-tip" hidden></span>'
         . '<div class="room-pop" hidden role="dialog" aria-modal="true"><div class="room-pop-bar"><span class="lbl room-pop-t"></span>'
         . '<button type="button" class="sq room-pop-x" title="닫기 (Esc)"><i class="ph ph-x"></i><span class="sr">닫기</span></button></div>'

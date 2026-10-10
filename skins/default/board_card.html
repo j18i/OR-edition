@@ -1,0 +1,12 @@
+{{> board_head}}
+<div class="cd-board">
+  {{#each posts}}<a class="cd cd-{{card.style}} tone-{{card.tone}}" href="{{url}}" style="--rot:{{card.rot}}deg;--i:{{@index}}">
+    <span class="cd-code lbl">No.{{card.code}}</span>
+    {{#if thumb}}<span class="cd-img"><img src="{{thumb}}" alt="" loading="lazy"></span>{{/if}}
+    <b class="cd-t">{{title}}</b>
+    <span class="cd-x">{{excerpt}}</span>
+    <span class="cd-f"><time>{{date}}</time><span>{{author}}</span></span>
+    <span class="cd-bar" aria-hidden="true"></span>
+  </a>{{else}}<p class="empty">아직 글이 없어요.</p>{{/each}}
+</div>
+{{> pager}}

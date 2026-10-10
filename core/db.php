@@ -94,13 +94,14 @@ function db_schema(string $driver): array
             "CREATE TABLE {settings} (k TEXT PRIMARY KEY, v TEXT)",
             "CREATE TABLE {boards} (id $id, slug TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
                 read_level INTEGER NOT NULL DEFAULT 0, write_level INTEGER NOT NULL DEFAULT 1,
-                comment_level INTEGER NOT NULL DEFAULT 1, per_page INTEGER NOT NULL DEFAULT 20, sort INTEGER NOT NULL DEFAULT 0)",
+                comment_level INTEGER NOT NULL DEFAULT 1, per_page INTEGER NOT NULL DEFAULT 20, sort INTEGER NOT NULL DEFAULT 0,
+                type TEXT NOT NULL DEFAULT 'bbs', opt TEXT NULL)",
             "CREATE TABLE {menus} (id $id, label TEXT NOT NULL, url TEXT NOT NULL,
                 min_level INTEGER NOT NULL DEFAULT 0, sort INTEGER NOT NULL DEFAULT 0, icon TEXT NOT NULL DEFAULT '')",
             "CREATE TABLE {posts} (id $id, board_id INTEGER NOT NULL, user_id INTEGER, author_name TEXT NOT NULL,
                 title TEXT NOT NULL, excerpt TEXT NOT NULL DEFAULT '', content_bytes INTEGER NOT NULL DEFAULT 0,
                 chunk_count INTEGER NOT NULL DEFAULT 0, views INTEGER NOT NULL DEFAULT 0, ip TEXT,
-                created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)",
+                created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, images TEXT NULL, meta TEXT NULL)",
             "CREATE INDEX {posts}_board ON {posts} (board_id, id)",
             "CREATE TABLE {post_chunks} (post_id INTEGER NOT NULL, seq INTEGER NOT NULL, body TEXT NOT NULL,
                 PRIMARY KEY (post_id, seq))",
@@ -117,24 +118,26 @@ function db_schema(string $driver): array
         "CREATE TABLE {settings} (k VARCHAR(64) NOT NULL PRIMARY KEY, v MEDIUMTEXT NULL) $t",
         "CREATE TABLE {boards} (id $id, slug VARCHAR(30) NOT NULL UNIQUE, name VARCHAR(60) NOT NULL,
             read_level TINYINT NOT NULL DEFAULT 0, write_level TINYINT NOT NULL DEFAULT 1,
-            comment_level TINYINT NOT NULL DEFAULT 1, per_page SMALLINT NOT NULL DEFAULT 20, sort INT NOT NULL DEFAULT 0) $t",
+            comment_level TINYINT NOT NULL DEFAULT 1, per_page SMALLINT NOT NULL DEFAULT 20, sort INT NOT NULL DEFAULT 0,
+            type VARCHAR(20) NOT NULL DEFAULT 'bbs', opt TEXT NULL) $t",
         "CREATE TABLE {menus} (id $id, label VARCHAR(60) NOT NULL, url VARCHAR(500) NOT NULL,
             min_level TINYINT NOT NULL DEFAULT 0, sort INT NOT NULL DEFAULT 0, icon VARCHAR(40) NOT NULL DEFAULT '') $t",
         "CREATE TABLE {posts} (id $id, board_id INT UNSIGNED NOT NULL, user_id INT UNSIGNED NULL, author_name VARCHAR(20) NOT NULL,
             title VARCHAR(200) NOT NULL, excerpt VARCHAR(300) NOT NULL DEFAULT '', content_bytes BIGINT NOT NULL DEFAULT 0,
             chunk_count INT NOT NULL DEFAULT 0, views INT UNSIGNED NOT NULL DEFAULT 0, ip VARCHAR(45) NULL,
-            created_at INT NOT NULL, updated_at INT NOT NULL, KEY {posts}_board (board_id, id)) $t",
+            created_at INT NOT NULL, updated_at INT NOT NULL, images TEXT NULL, meta MEDIUMTEXT NULL, KEY {posts}_board (board_id, id)) $t",
         "CREATE TABLE {post_chunks} (post_id INT UNSIGNED NOT NULL, seq INT NOT NULL, body LONGTEXT NOT NULL,
             PRIMARY KEY (post_id, seq)) $t",
         "CREATE TABLE {rate_events} (rkey VARCHAR(100) NOT NULL, at INT NOT NULL, KEY {rate_events}_key (rkey, at)) $t",
     ];
 }
 
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 
 /**
  * 설치된 DB를 새 버전에 맞게 고침. 한 번 끝나면 settings.schema 로 기록되어 다시 하지 않음.
  * 2: 메뉴 아이콘 칸
+ * 3: 게시판 유형·옵션, 글 이미지·추가 정보
  */
 function db_migrate(): void
 {
@@ -146,6 +149,16 @@ function db_migrate(): void
         foreach (['홈' => 'house', '공지' => 'megaphone-simple', '자유게시판' => 'chats-circle'] as $label => $icon) {
             q("UPDATE {menus} SET icon = ? WHERE label = ? AND icon = ''", [$icon, $label]);
         }
+    }
+    if ($v < 3) {
+        $sqlite = db_driver() === 'sqlite';
+        $adds = [
+            "ALTER TABLE {boards} ADD COLUMN type " . ($sqlite ? "TEXT NOT NULL DEFAULT 'bbs'" : "VARCHAR(20) NOT NULL DEFAULT 'bbs'"),
+            "ALTER TABLE {boards} ADD COLUMN opt TEXT NULL",
+            "ALTER TABLE {posts} ADD COLUMN images TEXT NULL",
+            "ALTER TABLE {posts} ADD COLUMN meta " . ($sqlite ? "TEXT NULL" : "MEDIUMTEXT NULL"),
+        ];
+        foreach ($adds as $s) { try { db()->exec(sql($s)); } catch (Throwable $e) { /* 이미 있음 */ } }
     }
     setting_set('schema', (string)SCHEMA_VERSION);
 }

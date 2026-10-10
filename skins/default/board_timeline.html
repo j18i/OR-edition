@@ -1,0 +1,17 @@
+{{> board_head}}
+<div class="tl" data-timeline>
+  {{#each posts}}
+  <article class="tl-item reveal">
+    <div class="tl-av" aria-hidden="true">{{initial}}</div>
+    <div class="tl-main">
+      <header class="tl-h"><b>{{author}}</b><time>{{date}}</time><a href="{{url}}" class="lbl tl-link" title="이 글만 보기">#{{no}}</a></header>
+      <h2 class="tl-title">{{title}}</h2>
+      <div class="tl-body">{{body}}</div>
+      {{#if rest_images}}<div class="tl-imgs">{{#each rest_images}}<img src="{{src}}" alt="" loading="lazy" data-zoom>{{/each}}</div>{{/if}}
+      {{#if is_long}}<a href="{{url}}" class="btn ghost tl-full"><i class="ph ph-article"></i>전체 읽기</a>{{/if}}
+    </div>
+  </article>
+  {{else}}<p class="empty">아직 글이 없어요.</p>
+  {{/each}}
+</div>
+{{#if next_url}}<button type="button" class="tl-more" data-more="{{next_url}}"><i class="ph ph-arrow-down"></i>더 보기</button>{{/if}}

@@ -5,14 +5,6 @@
     {{post.author}}{{#if post.is_guest_post}} (손님){{/if}} · {{post.date}}{{#if post.updated}} (수정 {{post.updated}}){{/if}} · 조회 {{post.views}} · {{post.size}}
   </p>
   <div class="body">{{post.body}}</div>
+  {{#if post.rest_images}}<div class="post-imgs">{{#each post.rest_images}}<figure class="pimg"><img src="{{src}}" alt="" loading="lazy" data-zoom></figure>{{/each}}</div>{{/if}}
 </article>
-<div class="actions">
-  <a class="btn ghost" href="{{board.url}}">목록</a>
-  {{#if can_edit}}
-    <a class="btn ghost" href="{{edit_url}}">수정</a>
-    <form method="post" action="{{delete_url}}" class="inline">
-      <input type="hidden" name="csrf" value="{{csrf}}">
-      <button class="btn danger" type="submit">삭제</button>
-    </form>
-  {{/if}}
-</div>
+{{> post_actions}}

@@ -1,0 +1,37 @@
+{{! 캐릭터: 비주얼노벨 화면. 목록과 글 보기가 같은 화면 }}
+<section class="vn" data-vn="{{js_chars}}" data-cur="{{cur.id}}">
+  <div class="head-row bd-head">
+    <h1>{{board.name}} <small class="muted">{{board.total}}</small></h1>
+    <span class="lbl bd-type">{{board.type_name}}</span>
+    {{#if can_write}}<a class="btn pt" href="{{write_url}}"><i class="ph ph-user-plus"></i>캐릭터 추가</a>{{/if}}
+  </div>
+  {{#if cur}}
+  <div class="vn-stage">
+    <div class="vn-bg" aria-hidden="true"></div>
+    <img class="vn-stand" src="{{cur.stand}}" alt="{{cur.name}}" data-tilt="4">
+    <div class="vn-box" style="--nc:{{cur.color}}" tabindex="0" role="button" aria-label="다음 대사">
+      <div class="vn-name"><b>{{cur.name}}</b><span>{{cur.sub}}</span></div>
+      <p class="vn-q" aria-live="polite">{{#each cur.quotes}}{{#if @first}}{{q}}{{/if}}{{/each}}</p>
+      <span class="vn-next" aria-hidden="true">▼</span>
+    </div>
+    <div class="vn-tools">
+      <button type="button" class="sq ghost" data-vn-prof title="프로필"><i class="ph ph-identification-card"></i><span class="sr">프로필</span></button>
+      <a class="btn sq ghost" href="{{cur.url}}" data-vn-link title="이 캐릭터 주소"><i class="ph ph-link"></i><span class="sr">주소</span></a>
+      {{#if can_edit}}<a class="btn sq ghost" href="{{edit_url}}" title="수정"><i class="ph ph-pencil-simple"></i><span class="sr">수정</span></a>{{/if}}
+    </div>
+    <aside class="vn-prof" hidden>
+      <div class="vn-prof-h"><b class="vn-p-name">{{cur.name}}</b><span class="sub small vn-p-sub">{{cur.sub}}</span>
+        <button type="button" class="sq ghost" data-vn-prof title="닫기"><i class="ph ph-x"></i><span class="sr">닫기</span></button></div>
+      <div class="cluster vn-tags">{{#each cur.tags}}<span class="tag">{{t}}</span>{{/each}}</div>
+      <dl class="vn-fields">{{#each cur.fields}}<dt>{{label}}</dt><dd>{{value}}</dd>{{/each}}</dl>
+      <div class="vn-intro">{{cur.intro}}</div>
+    </aside>
+  </div>
+  {{else}}
+  <p class="empty">아직 캐릭터가 없어요.{{#if can_write}} <a href="{{write_url}}">첫 캐릭터 추가하기</a>{{/if}}</p>
+  {{/if}}
+  <nav class="vn-cast" aria-label="캐릭터 목록">
+    {{#each chars}}<a class="vn-c{{#if on}} on{{/if}}" href="{{url}}" data-id="{{id}}" title="{{name}}" style="--nc:{{color}}">
+      {{#if face}}<img src="{{face}}" alt="" loading="lazy">{{/if}}<span>{{name}}</span></a>{{/each}}
+  </nav>
+</section>

@@ -1,0 +1,14 @@
+<div class="cd-post">
+  <div class="cd cd-big cd-{{post.card.style}} tone-{{post.card.tone}}" style="--rot:{{post.card.rot}}deg">
+    <span class="cd-code lbl">No.{{post.card.code}}</span>
+    {{#if post.hero}}<span class="cd-img"><img src="{{post.hero.src}}" alt="" data-zoom></span>{{/if}}
+    <b class="cd-t">{{post.title}}</b>
+    <span class="cd-f"><time>{{post.date}}</time><span>{{post.author}}</span></span>
+    <span class="cd-bar" aria-hidden="true"></span>
+  </div>
+  <article class="post">
+    <div class="body">{{post.body}}</div>
+    {{#if post.rest_images}}<div class="post-imgs">{{#each post.rest_images}}{{#if !@first}}<figure class="pimg"><img src="{{src}}" alt="" loading="lazy" data-zoom></figure>{{/if}}{{/each}}</div>{{/if}}
+  </article>
+</div>
+{{> post_actions}}

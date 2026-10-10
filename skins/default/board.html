@@ -1,14 +1,11 @@
-<div class="head-row">
-  <h1>{{board.name}} <small class="muted">{{board.total}}</small></h1>
-  {{#if can_write}}<a class="btn" href="{{write_url}}">글쓰기</a>{{/if}}
-</div>
+{{> board_head}}
 <table class="list">
   <thead><tr><th class="c-no">번호</th><th>제목</th><th class="c-au">글쓴이</th><th class="c-dt">날짜</th><th class="c-v">조회</th></tr></thead>
   <tbody>
   {{#each posts}}
     <tr>
       <td class="c-no">{{no}}</td>
-      <td><a href="{{url}}">{{title}}</a></td>
+      <td><a href="{{url}}">{{title}}</a>{{#if img_count}} <i class="ph ph-image sub" title="이미지 {{img_count}}장"></i>{{/if}}</td>
       <td class="c-au">{{author}}{{#if is_guest_post}} <small class="muted">(손님)</small>{{/if}}</td>
       <td class="c-dt">{{date}}</td>
       <td class="c-v">{{views}}</td>

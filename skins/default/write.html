@@ -1,16 +1,64 @@
-<h1>{{board.name}} · {{#if is_edit}}글 수정{{else}}글쓰기{{/if}}</h1>
-{{#if error}}<p class="error">{{error}}</p>{{/if}}
-<form method="post" action="{{action}}" class="form">
+<div class="head-row">
+  <h1><i class="ph ph-{{board.type_icon}}"></i> {{board.name}} · {{#if is_edit}}글 수정{{else}}글쓰기{{/if}}</h1>
+  <span class="lbl">{{board.type_name}}</span>
+</div>
+{{#if error}}<p class="error"><i class="ph ph-warning"></i>{{error}}</p>{{/if}}
+<form method="post" action="{{action}}" class="form wr" enctype="multipart/form-data">
   <input type="hidden" name="csrf" value="{{csrf}}">
   {{#if need_name}}
     <label>이름 <input name="author_name" value="{{form.author_name}}" maxlength="20" required></label>
   {{/if}}
-  <label>제목 <input name="title" value="{{form.title}}" maxlength="200" required></label>
-  <label>내용 <small class="muted">최대 {{max_size}}</small>
-    <textarea name="content" rows="20" required>{{form.content}}</textarea>
+  <label>{{#if is_character}}캐릭터 이름{{else}}제목{{/if}} <input name="title" value="{{form.title}}" maxlength="200" required></label>
+
+  {{#if is_character}}
+  <section class="wr-box">
+    <span class="lbl">CHARACTER</span>
+    <div class="fields" style="--col:160px">
+      <label class="field"><span>부제 (영문명·한 줄 소개)</span><input name="ch_sub" value="{{ch.sub}}" maxlength="60"></label>
+      <label class="field"><span>태그 (쉼표로 구분)</span><input name="ch_tags" value="{{ch.tags}}" placeholder="다정함, 고양이, 비"></label>
+      <label class="field"><span>이름표 색</span><input name="ch_color" value="{{ch.color}}" placeholder="#RRGGBB (비우면 포인트 색)" maxlength="9"></label>
+      <label class="field"><span>스탠딩 = 이미지 번호</span><input type="number" name="ch_stand" min="1" max="30" value="{{ch.stand}}"></label>
+      <label class="field"><span>얼굴(목록용) = 이미지 번호</span><input type="number" name="ch_face" min="1" max="30" value="{{ch.face}}"></label>
+      {{#each ch.fields}}<label class="field"><span>{{l}}</span><input name="ch_f[{{k}}]" value="{{v}}" maxlength="60"></label>{{/each}}
+    </div>
+    <label>대사 (한 줄에 하나 · 화면을 누르면 다음 대사)
+      <textarea name="ch_quotes" rows="4" placeholder="안녕, 여기까지 와 줬구나.&#10;오늘은 비가 오네.">{{ch.quotes}}</textarea>
+    </label>
+  </section>
+  {{/if}}
+
+  {{#if is_card}}
+  <section class="wr-box">
+    <span class="lbl">STICKER</span>
+    <div class="fields" style="--col:160px">
+      <label class="field"><span>스티커 모양</span><select name="card_style">{{#each card_styles}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+      <label class="field"><span>색</span><select name="card_tone">{{#each card_tones}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+    </div>
+  </section>
+  {{/if}}
+
+  <label>{{#if is_character}}소개{{else}}내용{{/if}} <small class="muted">최대 {{max_size}} · 한 줄에 [img:2] 라고 쓰면 그 자리에 2번 이미지</small>
+    <textarea name="content" rows="16" required>{{form.content}}</textarea>
   </label>
+
+  {{#if allow_images}}
+  <section class="wr-box wr-img">
+    <span class="lbl">IMAGES · 최대 {{img_max}}장 · 한 장 {{img_kb}}KB{{#if images_required}} · 한 장 이상 필요{{/if}}</span>
+    {{#if old_images}}
+    <div class="wr-old">
+      {{#each old_images}}<label class="wr-thumb"><img src="{{src}}" alt="" loading="lazy"><span class="tag ink">{{no}}</span>
+        <span class="check"><input type="checkbox" name="img_keep[]" value="{{@index}}" checked> 남기기</span></label>{{/each}}
+    </div>
+    {{/if}}
+    <label>파일 올리기 <input type="file" name="img_files[]" accept="image/png,image/jpeg,image/gif,image/webp" multiple></label>
+    <label>또는 이미지 주소 (한 줄에 하나, https://)
+      <textarea name="img_urls" rows="2" placeholder="https://…"></textarea>
+    </label>
+  </section>
+  {{/if}}
+
   <div class="actions">
     <a class="btn ghost" href="{{board.url}}">취소</a>
-    <button class="btn" type="submit">저장</button>
+    <button class="btn-send pt" type="submit"><i class="ph ph-floppy-disk"></i>저장</button>
   </div>
 </form>

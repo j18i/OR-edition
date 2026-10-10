@@ -64,8 +64,27 @@ function make_excerpt(string $text, int $len = 120): string
     return mb_strlen($t) > $len ? mb_substr($t, 0, $len) . '…' : $t;
 }
 
-/** 지금은 일반 텍스트만. 줄바꿈 유지 + 전부 이스케이프 */
-function render_body(string $text): Html
+/**
+ * 본문: 일반 텍스트 (전부 이스케이프, 줄바꿈 유지).
+ * 한 줄에 [img:2] 만 쓰면 그 자리에 글의 2번째 이미지를 넣음.
+ */
+function render_body(string $text, array $images = []): Html
 {
-    return new Html(nl2br(h($text), false));
+    $out = '';
+    foreach (explode("\n", $text) as $i => $line) {
+        if (preg_match('/^\s*\[img:(\d{1,2})\]\s*$/', $line, $m) && isset($images[$m[1] - 1])) {
+            $im = $images[$m[1] - 1];
+            $out .= '<figure class="pimg"><img src="' . h($im['src']) . '" alt="" loading="lazy"' . ($im['w'] ? ' width="' . (int)$im['w'] . '" height="' . (int)$im['h'] . '"' : '') . ' data-zoom></figure>';
+            continue;
+        }
+        $out .= ($i ? "<br>\n" : '') . h($line);
+    }
+    return new Html($out);
+}
+
+/** 본문에 [img:n] 으로 이미 들어간 이미지 번호들 (나머지만 아래에 모아서 보여 주려고) */
+function body_image_refs(string $text): array
+{
+    preg_match_all('/^\s*\[img:(\d{1,2})\]\s*$/m', $text, $m);
+    return array_map('intval', $m[1]);
 }

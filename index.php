@@ -8,6 +8,7 @@ if (!is_installed()) {
     exit;
 }
 
+require __DIR__ . '/core/boards.php';
 require __DIR__ . '/core/pages.php';
 require __DIR__ . '/core/home.php';
 

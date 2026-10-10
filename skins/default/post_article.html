@@ -1,0 +1,9 @@
+<article class="ar-post">
+  <p class="crumb"><a href="{{board.url}}">{{board.name}}</a> · <span class="lbl">ARTICLE</span></p>
+  <h1 class="ar-h">{{post.title}}</h1>
+  <p class="ar-meta lbl">BY <b>{{post.author}}</b> · {{post.date}}{{#if post.updated}} · 수정 {{post.updated}}{{/if}} · {{post.views}} VIEWS</p>
+  {{#if post.hero}}<figure class="ar-hero"><img src="{{post.hero.src}}" alt="" data-zoom data-parallax="0.04"></figure>{{/if}}
+  <div class="ar-body">{{post.body}}</div>
+  {{#if post.rest_images}}<div class="post-imgs">{{#each post.rest_images}}{{#if !@first}}<figure class="pimg"><img src="{{src}}" alt="" loading="lazy" data-zoom></figure>{{/if}}{{/each}}</div>{{/if}}
+</article>
+{{> post_actions}}

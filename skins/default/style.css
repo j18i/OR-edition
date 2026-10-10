@@ -98,3 +98,5 @@ main.wrap{padding-top:var(--s4);padding-bottom:var(--s4);margin-bottom:32px;min-
   .menu .nav-i{padding:0 var(--s3)}
   .menu-float .nav-i{min-width:40px}
 }@media (max-width:640px){.c-no,.c-v,.c-dt{display:none}.userbox small{display:none}}
+
+.menu.nav-dock{overflow:visible}

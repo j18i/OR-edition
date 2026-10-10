@@ -4,8 +4,10 @@
    원룸
    ===================================================================== */
 .room{display:flex;flex-direction:column;gap:var(--s4);align-items:center}
-.room-stage{position:relative;width:100%;max-width:min(960px,100%);display:grid;place-items:center}
-.room-cv{width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:manipulation;
+.room-stage{position:relative;width:100%;display:grid;place-items:center}
+/* 공간은 정수 배율로만 확대 (room.js 가 크기를 정함). 넘치면 가로 스크롤 */
+.room-view{width:100%;overflow-x:auto;overflow-y:hidden;display:flex;justify-content:safe center;scrollbar-width:thin;overscroll-behavior-x:contain}
+.room-cv{flex:none;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:pan-x pan-y;
   animation:room-in calc(var(--ani) * 3) var(--ease) both}
 @keyframes room-in{from{opacity:0;transform:translateY(var(--rise)) scale(.98)}}
 .room-tip{position:absolute;z-index:3;transform:translate(-50%,calc(-100% - 12px));padding:var(--s1) var(--s3);background:var(--text);color:var(--base);

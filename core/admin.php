@@ -117,8 +117,12 @@ function admin_ctx_boards(): array
 {
     $boards = [];
     foreach (qall('SELECT * FROM {boards} ORDER BY sort, id') as $b) {
+        $type = board_type($b);
+        $opt = board_opt($b);
         $boards[] = [
             'id' => $b['id'], 'slug' => $b['slug'], 'name' => $b['name'], 'per_page' => $b['per_page'], 'sort' => $b['sort'],
+            'types' => board_type_opts($type), 'type_name' => BOARD_TYPES[$type][0], 'type_icon' => BOARD_TYPES[$type][1],
+            'opt' => $opt + ['fields_text' => implode("\n", array_column($opt['fields'], 'l')), 'is_masonry' => $opt['mode'] === 'masonry'],
             'read_levels' => level_options((int)$b['read_level']),
             'write_levels' => level_options((int)$b['write_level']),
             'comment_levels' => level_options((int)$b['comment_level']),
@@ -126,7 +130,7 @@ function admin_ctx_boards(): array
             'url' => url('board', ['b' => $b['slug']]),
         ];
     }
-    return ['boards' => $boards, 'new_read' => level_options(0), 'new_write' => level_options(1), 'new_comment' => level_options(1)];
+    return ['boards' => $boards, 'new_read' => level_options(0), 'new_write' => level_options(1), 'new_comment' => level_options(1), 'new_wrap' => [['types' => board_type_opts('bbs'), 'opt' => board_opt([]) + ['fields_text' => implode("\n", array_column(board_opt([])['fields'], 'l')), 'is_masonry' => true]]], 'new_types' => board_type_opts('bbs'), 'new_opt' => board_opt([]) + ['fields_text' => implode("\n", array_column(board_opt([])['fields'], 'l')), 'is_masonry' => true]];
 }
 
 function admin_post_boards(): string
@@ -135,7 +139,7 @@ function admin_post_boards(): string
     if (input('do') === 'delete') {
         if (!isset($_POST['confirm'])) throw new FormError('삭제 확인에 체크해 주세요.');
         db_tx(function () use ($id) {
-            foreach (qall('SELECT id FROM {posts} WHERE board_id = ?', [$id]) as $p) content_delete((int)$p['id']);
+            foreach (qall('SELECT id, images FROM {posts} WHERE board_id = ?', [$id]) as $p) { content_delete((int)$p['id']); post_images_cleanup(post_images($p), []); }
             q('DELETE FROM {posts} WHERE board_id = ?', [$id]);
             q('DELETE FROM {boards} WHERE id = ?', [$id]);
         });
@@ -147,14 +151,22 @@ function admin_post_boards(): string
     if ($name === '' || mb_strlen($name) > 60) throw new FormError('이름은 1~60자입니다.');
     $dup = q1('SELECT id FROM {boards} WHERE slug = ? AND id <> ?', [$slug, $id]);
     if ($dup) throw new FormError('이미 있는 주소입니다.');
+    $type = isset(BOARD_TYPES[input('type')]) ? input('type') : 'bbs';
     $vals = [$slug, $name, post_int('read_level', 0, 10), post_int('write_level', 0, 10, 1),
-        post_int('comment_level', 0, 10, 1), post_int('per_page', 5, 100, 20), post_int('sort', -9999, 9999)];
+        post_int('comment_level', 0, 10, 1), post_int('per_page', 5, 100, 20), post_int('sort', -9999, 9999), $type, board_opt_from_post()];
     if ($id) {
-        q('UPDATE {boards} SET slug=?, name=?, read_level=?, write_level=?, comment_level=?, per_page=?, sort=? WHERE id=?', [...$vals, $id]);
+        q('UPDATE {boards} SET slug=?, name=?, read_level=?, write_level=?, comment_level=?, per_page=?, sort=?, type=?, opt=? WHERE id=?', [...$vals, $id]);
     } else {
-        q('INSERT INTO {boards} (slug, name, read_level, write_level, comment_level, per_page, sort) VALUES (?,?,?,?,?,?,?)', $vals);
+        q('INSERT INTO {boards} (slug, name, read_level, write_level, comment_level, per_page, sort, type, opt) VALUES (?,?,?,?,?,?,?,?,?)', $vals);
     }
     return '저장했습니다.';
+}
+
+function board_type_opts(string $cur): array
+{
+    $out = [];
+    foreach (BOARD_TYPES as $k => [$name, $icon, $desc]) $out[] = ['value' => $k, 'label' => $name, 'icon' => $icon, 'desc' => $desc, 'checked' => $k === $cur];
+    return $out;
 }
 
 // ---------- 메뉴 ----------

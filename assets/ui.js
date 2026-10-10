@@ -307,14 +307,14 @@
   /* ---------- 메뉴 (data-nav = bar | tab | dock | index) ----------
      bar   : 밑줄이 미끄러지듯 따라감 (두 끝이 같이 움직임)
      tab   : 알약 표시가 늘어나며 따라감 (앞 끝이 먼저, 뒤 끝이 늦게 — 액체처럼)
-     dock  : 마우스 가까운 아이콘이 커지고 이웃도 조금씩 커짐, 이름은 말풍선
+     dock  : 크기는 그대로, 마우스 가까운 아이콘이 살짝 떠오르는 물결 (최대 5px). 이름은 위로 올라오는 말풍선
      index : 번호 목차. 작은 표식이 줄을 따라 내려가고, 항목은 옆으로 밀리며 선이 그려짐 */
   function initNav(nav) {
     if (nav._nav) nav._nav.off();
     var style = nav.dataset.nav, ind = nav.querySelector('.nav-ind');
     var items = Array.prototype.slice.call(nav.querySelectorAll('.nav-i'));
     if (!items.length) return;
-    var st = { a: null, b: null, raf: 0, cur: null, scale: items.map(function () { return new Ch(1); }) };
+    var st = { a: null, b: null, raf: 0, cur: null, scale: items.map(function () { return new Ch(0); }) };
     var vertical = function () { return /column/.test(getComputedStyle(nav).flexDirection); };
     var active = function () { return nav.querySelector('.nav-i.on') || null; };
     function box(el) { return vertical() ? [el.offsetTop, el.offsetTop + el.offsetHeight] : [el.offsetLeft, el.offsetLeft + el.offsetWidth]; }
@@ -363,7 +363,7 @@
       if (style === 'dock') {
         st.hover = false;
         var t = now(), w = omega(nav);
-        items.forEach(function (it, i) { st.scale[i] = new Ch(parseFloat(it.style.getPropertyValue('--ds')) || 1).to(1, t, w); });
+        items.forEach(function (it, i) { st.scale[i] = new Ch(parseFloat(it.style.getPropertyValue('--ds')) || 0).to(0, t, w); });
         loop();
       } else go(active());
     };
@@ -373,8 +373,8 @@
       var v = vertical(), p = v ? e.clientY : e.clientX;
       items.forEach(function (it) {
         var r = it.getBoundingClientRect(), c = v ? r.top + r.height / 2 : r.left + r.width / 2, size = v ? r.height : r.width;
-        var d = Math.abs(p - c) / (size * 2.2);
-        setScale(it, 1 + 0.55 * Math.max(0, 1 - d * d)); // 직접 조작: 커서 위치가 곧 크기
+        var d = Math.abs(p - c) / (size * 1.6);
+        setScale(it, Math.max(0, 1 - d * d)); // 직접 조작: 커서 위치가 곧 떠오르는 정도(0~1)
       });
     };
     items.forEach(function (it) { it.addEventListener('pointerenter', onEnter); it.addEventListener('focus', onEnter); });

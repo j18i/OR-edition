@@ -132,6 +132,17 @@ description: OR-edition 홈페이지 엔진의 디자인 지침. 스킨·관리�
 - **그리드(벤토)**: 블록 바깥 틀은 엔진이, 안쪽은 스킨의 `block_<종류>.html`이 만든다. 블록은 `.blk-h`(코드 라벨 머리줄) + `.blk-b`(본문) 구조. 640px 이하에서는 2열로, 위→아래 순서로 쌓인다.
   - 블록 반응: hover 시 `--hover-shadow`, 누를 때 `--press`, 등장 `.reveal`, 마우스 `data-tilt`. 블록마다 고유한 작은 움직임(막대 올라오기, 도형 회전, 흐르는 글 일시정지)을 하나씩 준다.
 
+## 8-3. 게시판 6유형
+- 유형: `bbs` · `gallery`(메이슨리/슬라이드) · `timeline`(로드비) · `article` · `card`(카드스티커) · `character`(비주얼노벨). 관리자 > 게시판에서 고름.
+- 템플릿: 스킨에 `board_<유형>.html` / `post_<유형>.html` 이 있으면 그것을, 없으면 `board.html` / `post.html`. 공통 조각 `board_head`, `post_actions`.
+- 글 이미지: `post.images[] {src, no, w, h}`, 대표 `thumb`/`hero`. 본문에 `[img:2]` 줄이 있으면 그 자리에 이미지, 나머지는 `rest_images`. 크게 보기는 `<img data-zoom>`.
+- 카드스티커는 글마다 `card.style`(ticket/label/round/receipt/polaroid/note/tag/stamp) · `card.tone` · `card.rot` 이 정해짐(글쓴이가 고르거나 글 번호로 자동). 기울기를 쓰는 요소에는 `.reveal` 대신 자기 등장 애니메이션을 준다 (`.reveal.in` 의 transform 이 기울기를 덮어씀).
+- 캐릭터: 스탠딩·대사·이름표 색·태그·관리자 정의 항목. 목록과 글 보기가 같은 화면이며 새로고침 없이 캐릭터를 바꾼다(`board.js`).
+
+## 8-4. 원룸 칸 크기
+- 원본 칸(32 또는 64px)으로 그리고 화면 칸(32/64/128px)에 맞춰 **정수 배율로만** 확대한다. 화면 칸은 원본보다 작을 수 없다. 자리가 모자라면 더 작은 정수 배율, 1배로도 넘치면 가로 스크롤.
+- 올리는 가구 그림은 원본 칸 크기 기준으로 그린 픽셀아트여야 한다(32 기준이면 바닥 한 칸 = 가로 32px).
+
 ## 9. 파일
 - `assets/ui.css` — 토큰·기본·컴포넌트 (스킨·관리자 공용)
 - `assets/ui.js` — 전송 버튼·접기·나타나기·패럴렉스·토스트

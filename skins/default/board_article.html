@@ -1,0 +1,14 @@
+{{> board_head}}
+{{#if featured}}
+<a class="ar-feat reveal" href="{{featured.url}}">
+  {{#if featured.thumb}}<span class="ar-feat-img"><img src="{{featured.thumb}}" alt="" data-parallax="0.05"></span>{{/if}}
+  <span class="ar-feat-t"><span class="lbl">FEATURED · {{featured.date}}</span><h2>{{featured.title}}</h2><p>{{featured.excerpt}}</p><span class="sub small">by {{featured.author}}</span></span>
+</a>
+{{/if}}
+<div class="ar-grid">
+  {{#each others}}<a class="ar-card reveal" href="{{url}}" style="--i:{{@index}}">
+    {{#if thumb}}<span class="ar-img"><img src="{{thumb}}" alt="" loading="lazy"></span>{{/if}}
+    <span class="lbl">No.{{no}} · {{date}}</span><h3>{{title}}</h3><p class="sub">{{excerpt}}</p>
+  </a>{{else}}{{#if !featured}}<p class="empty">아직 글이 없어요.</p>{{/if}}{{/each}}
+</div>
+{{> pager}}

@@ -3,7 +3,7 @@
 {{#each boards}}
 <details class="fold reveal" style="--i:{{@index}}"{{#if @first}} open{{/if}}>
   <summary>
-    <span class="tag ink">{{@number}}</span> {{name}} <span class="lbl">/{{slug}}</span>
+    <span class="tag ink">{{@number}}</span> <i class="ph ph-{{type_icon}}"></i> {{name}} <span class="lbl">/{{slug}} · {{type_name}}</span>
     <span class="tag">{{posts}} POSTS</span>
   </summary>
   <div class="fold-body">
@@ -19,6 +19,7 @@
         <label class="field"><span>쪽당 글</span><input name="per_page" type="number" min="5" max="100" value="{{per_page}}"></label>
         <label class="field"><span>순서</span><input name="sort" type="number" value="{{sort}}"></label>
       </div>
+      {{> admin_board_opts}}
       <div class="split adm-actions">
         <a href="{{url}}" target="_blank" class="btn ghost"><i class="ph ph-arrow-square-out"></i>보기</a>
         <span class="grow"></span>
@@ -45,6 +46,7 @@
         <label class="field"><span>쪽당 글</span><input name="per_page" type="number" min="5" max="100" value="20"></label>
         <label class="field"><span>순서</span><input name="sort" type="number" value="0"></label>
       </div>
+      <div class="stack" data-new-opts>{{#each new_wrap}}{{> admin_board_opts}}{{/each}}</div>
       <div class="split adm-actions"><span class="grow"></span><button name="do" value="save" class="btn-send pt"><i class="ph ph-plus"></i>추가</button></div>
     </form>
   </div>

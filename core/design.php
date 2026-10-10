@@ -354,7 +354,7 @@ function head_assets(bool $site): Html
 {
     $h = '';
     $css = ['assets/vendor/phosphor/regular/style.css', 'assets/ui.css'];
-    if ($site) $css[] = 'assets/home.css';
+    if ($site) { $css[] = 'assets/home.css'; $css[] = 'assets/board.css'; }
     if (!$site) array_unshift($css, 'assets/vendor/pretendard/pretendard.css', 'assets/vendor/anton/font.css', 'assets/vendor/jetbrains-mono/font.css');
     foreach ($css as $c) $h .= '<link rel="stylesheet" href="' . h(asset_url($c)) . '">' . "\n";
     if ($site) {
@@ -363,6 +363,7 @@ function head_assets(bool $site): Html
         $h .= '<link rel="stylesheet" href="' . h(design_css_url()) . '">' . "\n";
     }
     $h .= '<script src="' . h(asset_url('assets/ui.js')) . '" defer></script>' . "\n";
+    if ($site) $h .= '<script src="' . h(asset_url('assets/board.js')) . '" defer></script>' . "\n";
     return new Html($h);
 }
 

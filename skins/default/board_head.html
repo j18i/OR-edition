@@ -1,0 +1,6 @@
+{{! 게시판 머리줄 (모든 유형 공통) }}
+<div class="head-row bd-head">
+  <h1>{{board.name}} <small class="muted">{{board.total}}</small></h1>
+  <span class="lbl bd-type">{{board.type_name}}</span>
+  {{#if can_write}}<a class="btn pt" href="{{write_url}}"><i class="ph ph-pencil-simple"></i>글쓰기</a>{{/if}}
+</div>
