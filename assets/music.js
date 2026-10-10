@@ -2,15 +2,22 @@
    - 안쪽 화면(iframe)이 이동하면 주소창·제목을 그 페이지로 맞춤 → 주소 복사·새로고침이 그대로 됨
    - 유튜브 재생목록 또는 곡 하나(반복): 소리를 끈 채 자동 재생으로 시작하고, 방문자가 처음 누르거나 키를 누르는 순간 소리를 켬
      (브라우저는 사용자의 동작 없이 소리 나는 자동 재생을 막음 → 허용되는 방식으로 바로 시작)
-   - 새로고침해도 이어지게 곡 번호·위치를 sessionStorage 에 잠깐 기억, 음량·접힘은 localStorage
-   - 모양: MP3 는 기기 전체가 플레이어(화면 + 휠), 나머지(CD·LP·MODERN)는 앞모습 + 펼쳐지는 패널
+   - 환경음(assets/ambient.js): 빗소리·바람·연필·키보드·조약돌. 소리 조절 패널에서 음악과 함께 각각 음량
+   - 새로고침해도 이어지게 곡 번호·위치를 sessionStorage 에 잠깐 기억, 음량은 localStorage
+   - 모양: CD · LP · MODERN — 앞모습 + 펼쳐지는 패널
    - 안쪽 화면은 window.parent.ORMusic 으로 조작·구독 (원룸 가구, 그리드 블록) */
 (function () {
   'use strict';
   var box = document.getElementById('mp'), site = document.getElementById('mf-site');
   if (!box || !site) return;
-  var LIST = box.dataset.list || '', VIDEO = box.dataset.video || '', SKIN = box.dataset.skin || 'mp3', KEY = 'or-music:' + (LIST || VIDEO);
-  var yt = null, ready = false, muted = true, subs = [];
+  var FACE = {
+    cd: '<span class="cd-disc"><span class="cd-art mp-art"></span><i class="cd-hole"></i></span>',
+    lp: '<span class="lp-base"><span class="lp-rec"><span class="lp-lbl mp-art"></span></span><span class="lp-arm"><i></i></span></span>',
+    modern: '<span class="md-art mp-art"></span>'
+  };
+  var LIST = box.dataset.list || '', VIDEO = box.dataset.video || '', SKIN = FACE[box.dataset.skin] ? box.dataset.skin : 'modern', KEY = 'or-music:' + (LIST || VIDEO);
+  var SONG = !!(LIST || VIDEO), AMB = box.dataset.ambient === '1' && !!window.ORAmbient;
+  var yt = null, ready = false, muted = true, heard = false, subs = [];
   var st = { playing: false, title: '', id: '', i: 0, n: 0, t: 0, d: 0, muted: true, vol: 70 };
 
   function store(k, v, local) {
@@ -18,7 +25,8 @@
     try { if (v === undefined) return JSON.parse(S.getItem(k) || 'null'); S.setItem(k, JSON.stringify(v)); } catch (e) { return null; }
   }
   function fmt(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
-  st.vol = store('or-music-vol', undefined, true) || 70;
+  var sv = store('or-music-vol', undefined, true);
+  st.vol = sv == null ? 70 : sv;
 
   /* ---------- 안쪽 화면 ↔ 주소창 ---------- */
   function sync() {
@@ -31,8 +39,9 @@
   }
   site.addEventListener('load', sync);
 
-  /* ---------- 첫 동작에서 소리 켜기 ---------- */
+  /* ---------- 첫 동작에서 소리 켜기 (음악 + 환경음) ---------- */
   function gesture() {
+    if (!heard) { heard = true; if (AMB) ORAmbient.start(); }
     if (!yt || !ready || !muted) return;
     muted = false;
     try { yt.unMute(); yt.setVolume(st.vol); if (yt.getPlayerState() !== 1) yt.playVideo(); } catch (e) {}
@@ -47,20 +56,21 @@
 
   /* ---------- 상태 · 구독 ---------- */
   function update() {
-    if (!yt || !ready) return;
-    try {
-      var d = yt.getVideoData() || {}, pl = yt.getPlaylist() || [];
-      st.playing = yt.getPlayerState() === 1;
-      st.title = d.title || st.title; st.id = d.video_id || st.id;
-      st.i = Math.max(0, yt.getPlaylistIndex()); st.n = LIST ? pl.length : 1;
-      st.t = yt.getCurrentTime() || 0; st.d = yt.getDuration() || 0;
-      st.muted = muted;
-    } catch (e) {}
+    if (yt && ready) {
+      try {
+        var d = yt.getVideoData() || {}, pl = yt.getPlaylist() || [];
+        st.playing = yt.getPlayerState() === 1;
+        st.title = d.title || st.title; st.id = d.video_id || st.id;
+        st.i = Math.max(0, yt.getPlaylistIndex()); st.n = LIST ? pl.length : 1;
+        st.t = yt.getCurrentTime() || 0; st.d = yt.getDuration() || 0;
+        st.muted = muted;
+      } catch (e) {}
+    }
     paint();
     subs.forEach(function (fn) { try { fn(st); } catch (e) {} });
   }
   function setVol(v) {
-    st.vol = Math.max(0, Math.min(100, Math.round(v / 10) * 10));
+    st.vol = Math.max(0, Math.min(100, Math.round(v)));
     store('or-music-vol', st.vol, true);
     if (yt) { gesture(); try { yt.setVolume(st.vol); } catch (e) {} }
     update();
@@ -77,59 +87,35 @@
     vol: function (delta) { setVol(st.vol + delta); },
     on: function (fn) { subs.push(fn); fn(st); return function () { subs = subs.filter(function (x) { return x !== fn; }); }; }
   };
+  window.ORMusic.skin = SKIN; window.ORMusic.face = FACE[SKIN];
 
   /* ---------- 모양 ---------- */
   function btn(act, ic, label) { return '<button type="button" class="sq ghost mp-b" data-act="' + act + '" title="' + label + '"><i class="ph ph-' + ic + '"></i><span class="sr">' + label + '</span></button>'; }
-  // 그리드 블록·작은 모습에 쓰는 앞모습
-  var FACE = {
-    mp3: '<span class="mp3-body"><span class="mp3-scr"><span class="mp3-t"><b class="mp-title"></b></span><i class="mp3-eq"><i></i><i></i><i></i><i></i></i></span><span class="mp3-wheel"><i></i></span></span><span class="mp3-cord"></span>',
-    cd: '<span class="cd-disc"><span class="cd-art mp-art"></span><i class="cd-hole"></i></span>',
-    lp: '<span class="lp-base"><span class="lp-rec"><span class="lp-lbl mp-art"></span></span><span class="lp-arm"><i></i></span></span>',
-    modern: '<span class="md-art mp-art"></span>'
-  };
-  window.ORMusic.skin = SKIN; window.ORMusic.face = FACE[SKIN];
-
-  if (SKIN === 'mp3') {
-    // MP3: 목걸이 줄 + 화면(반사광·상태 줄·곡 이름·진행 막대) + 휠(위 재생, 좌우 소리, 아래 다음, 가운데 끄기)
-    box.innerHTML =
-      '<div class="p3" role="group" aria-label="뮤직 플레이어">' +
-        '<span class="p3-strap" aria-hidden="true"></span>' +
-        '<button type="button" class="p3-hide" data-act="min" title="숨기기">–<span class="sr">숨기기</span></button>' +
-        '<div class="p3-screen" data-act="open" title="펼치기"><i class="p3-glare" aria-hidden="true"></i>' +
-          '<div class="p3-status"><span class="p3-badge">PLAY</span><span class="p3-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="p3-vol">VOL 70</span></div>' +
-          '<div class="p3-meta"><div class="p3-title"><b class="mp-title">LOADING…</b></div><div class="p3-sub">♪ <span class="mp-no">--</span></div></div>' +
-          '<div class="p3-barrow"><div class="p3-bar mp-bar" data-act="seek" role="slider" aria-label="재생 위치" tabindex="0"><i></i></div><span class="p3-clock mp-time">0:00 / 0:00</span></div>' +
-        '</div>' +
-        '<div class="p3-wheel">' +
-          '<button type="button" class="w-play" data-act="toggle" title="재생 / 일시 정지">▶❚❚</button>' +
-          '<button type="button" class="w-vdn" data-act="vdn" title="소리 줄이기">◀</button>' +
-          '<button type="button" class="w-vup" data-act="vup" title="소리 키우기">▶</button>' +
-          '<button type="button" class="w-next" data-act="next" title="다음 곡">NEXT</button>' +
-          '<button type="button" class="p3-center" data-act="off" title="끄기">✕<span class="sr">끄기</span></button>' +
-        '</div>' +
-      '</div>';
-    // 처음엔 좁은 화면이면 접어 둠. 그 뒤로는 방문자가 고른 대로
-    var minPref = store('or-music-min', undefined, true);
-    box.classList.toggle('min', minPref == null ? innerWidth < 640 : !!minPref);
-  } else {
-    box.innerHTML =
-      '<button type="button" class="mp-face" data-act="open" title="뮤직 플레이어" aria-expanded="false">' + FACE[SKIN] + '<span class="sr">뮤직 플레이어 열기</span></button>' +
-      '<div class="mp-panel" role="group" aria-label="뮤직 플레이어">' +
-        '<div class="mp-head"><span class="lbl mp-no">-- / --</span><span class="lbl mp-time">0:00</span></div>' +
-        '<div class="mp-name"><b class="mp-title">재생 목록을 불러오는 중…</b></div>' +
-        '<div class="mp-bar" data-act="seek" role="slider" aria-label="재생 위치" tabindex="0"><i></i></div>' +
-        '<div class="mp-ctl">' + btn('prev', 'skip-back', '이전 곡') + btn('toggle', 'play', '재생') + btn('next', 'skip-forward', '다음 곡') + btn('mute', 'speaker-high', '소리') + '</div>' +
-      '</div>';
+  function row(id, icon, name, v) {
+    return '<label class="mx-row' + (v > 0 ? ' on' : '') + '" data-mx="' + id + '"><i class="ph ph-' + icon + '"></i><span>' + name + '</span>' +
+      '<input type="range" min="0" max="100" step="5" value="' + v + '" aria-label="' + name + ' 음량"><output>' + v + '</output></label>';
   }
+  var mix = (SONG ? row('music', 'music-notes', '음악', st.vol) : '') +
+    (AMB ? ORAmbient.list.map(function (s) { return row(s.id, s.icon, s.name, ORAmbient.get(s.id)); }).join('') : '');
+  box.innerHTML =
+    '<button type="button" class="mp-face" data-act="open" title="뮤직 플레이어" aria-expanded="false">' + FACE[SKIN] + '<span class="sr">뮤직 플레이어 열기</span></button>' +
+    '<div class="mp-panel" role="group" aria-label="뮤직 플레이어">' +
+      '<div class="mp-head"><span class="lbl mp-no">-- / --</span><span class="lbl mp-time">0:00</span></div>' +
+      '<div class="mp-name"><b class="mp-title">재생 목록을 불러오는 중…</b></div>' +
+      '<div class="mp-bar" data-act="seek" role="slider" aria-label="재생 위치" tabindex="0"><i></i></div>' +
+      '<div class="mp-ctl">' + btn('prev', 'skip-back', '이전 곡') + btn('toggle', 'play', '재생') + btn('next', 'skip-forward', '다음 곡') + btn('mute', 'speaker-high', '소리') +
+        (mix && SONG ? btn('mix', 'sliders-horizontal', '소리 조절 (음악 · 환경음)') : '') + '</div>' +
+      (mix ? '<div class="mp-mix" role="group" aria-label="소리 조절">' + (SONG ? '' : '<span class="lbl">AMBIENT · 환경음</span>') + mix + '</div>' : '') +
+    '</div>';
+  box.classList.toggle('no-song', !SONG);
   box.hidden = false;
 
+  function ambOn() { return AMB && ORAmbient.any(); }
   function paint() {
-    box.dataset.state = st.playing ? 'playing' : 'paused';
-    box.classList.toggle('muted', muted);
+    box.dataset.state = st.playing || (!SONG && ambOn()) ? 'playing' : 'paused';
+    box.classList.toggle('muted', SONG && muted);
+    box.classList.toggle('amb', ambOn());
     box.querySelectorAll('.mp-title').forEach(function (el) { if (st.title && el.textContent !== st.title) el.textContent = st.title; });
-    // MP3 화면의 곡 이름은 칸보다 길 때만 흐름
-    var pt = box.querySelector('.p3-title');
-    if (pt) { var tb = pt.querySelector('.mp-title'), tw = tb.scrollWidth - (pt.classList.contains('flow') ? pt.clientWidth : 0); pt.classList.toggle('flow', tw > pt.clientWidth + 2); }
     var art = st.id ? 'url("https://i.ytimg.com/vi/' + st.id + '/mqdefault.jpg")' : '';
     box.querySelectorAll('.mp-art').forEach(function (el) { el.style.backgroundImage = art; });
     var no = st.n > 1 ? ('0' + (st.i + 1)).slice(-2) + ' / ' + ('0' + st.n).slice(-2) : st.n === 1 ? 'REPEAT' : '-- / --';
@@ -143,31 +129,29 @@
     });
     var mu = box.querySelector('[data-act=mute]');
     if (mu) { mu.querySelector('i').className = 'ph ph-' + (muted ? 'speaker-x' : 'speaker-high'); mu.title = muted ? '소리 켜기' : '소리 끄기'; }
-    var bd = box.querySelector('.p3-badge');
-    if (bd) bd.textContent = muted && st.playing ? 'TAP ♪' : st.playing ? 'PLAY' : 'PAUSE';
-    var vl = box.querySelector('.p3-vol');
-    if (vl) vl.textContent = muted ? 'MUTE' : 'VOL ' + st.vol;
   }
-  function setMin(on) { box.classList.toggle('min', on); store('or-music-min', on, true); }
   box.addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]');
     if (!b) return;
     var a = b.dataset.act;
-    if (a === 'open') {
-      if (SKIN === 'mp3') { if (box.classList.contains('min')) setMin(false); return; }
-      var o = !box.classList.contains('open'); box.classList.toggle('open', o); b.setAttribute('aria-expanded', o ? 'true' : 'false'); return;
-    }
-    if (a === 'min') { e.stopPropagation(); setMin(true); return; }
-    if (a === 'off') { ORMusic.pause(); setMin(true); return; }
+    if (a === 'open') { var o = !box.classList.contains('open'); box.classList.toggle('open', o); b.setAttribute('aria-expanded', o ? 'true' : 'false'); return; }
+    if (a === 'mix') { var m = !box.classList.contains('mix'); box.classList.toggle('mix', m); b.classList.toggle('on', m); return; }
     if (a === 'seek') { e.stopPropagation(); var r = b.getBoundingClientRect(); ORMusic.seek(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); return; }
-    if (a === 'vup') { ORMusic.vol(10); return; }
-    if (a === 'vdn') { ORMusic.vol(-10); return; }
     if (a === 'mute') {
       if (!yt) return;
       if (muted) gesture(); else { muted = true; yt.mute(); update(); }
       return;
     }
     if (ORMusic[a]) ORMusic[a]();
+  });
+  // 음량 막대: 음악은 유튜브, 나머지는 환경음
+  box.addEventListener('input', function (e) {
+    var r = e.target.closest('.mx-row'); if (!r) return;
+    var v = +e.target.value, id = r.dataset.mx;
+    r.querySelector('output').textContent = v;
+    r.classList.toggle('on', v > 0);
+    gesture();
+    if (id === 'music') setVol(v); else { ORAmbient.set(id, v); paint(); }
   });
   box.querySelectorAll('.mp-bar').forEach(function (bar) {
     bar.addEventListener('keydown', function (e) {
@@ -176,13 +160,11 @@
       if (e.key === 'ArrowLeft') yt.seekTo(Math.max(0, st.t - 5), true);
     });
   });
-  document.addEventListener('keydown', function (e) {
-    if (e.key !== 'Escape') return;
-    if (SKIN === 'mp3') { if (!box.classList.contains('min')) setMin(true); return; }
-    box.classList.remove('open');
-  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') box.classList.remove('open'); });
+  paint();
 
   /* ---------- 유튜브 ---------- */
+  if (!SONG) return;
   window.onYouTubeIframeAPIReady = function () {
     var saved = store(KEY);
     var vars = { autoplay: 1, mute: 1, playsinline: 1, controls: 0, disablekb: 1, rel: 0 };

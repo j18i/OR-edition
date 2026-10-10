@@ -471,3 +471,49 @@
 
   paint();
 })();
+
+/* 디자인 > 로고: 고치는 대로 미리보기 (첫 접속 로딩 화면과 같은 모습: 포인트 색 + 로고 + 막대) */
+(function () {
+  'use strict';
+  var pv = document.querySelector('.logo-pv');
+  if (!pv) return;
+  var form = pv.closest('form'), mark = pv.querySelector('.logo-pv-mark'), fams = {};
+  try { fams = JSON.parse(form.dataset.fonts || '{}'); } catch (e) {}
+  function val(n) { var e = form.querySelector('[name="' + n + '"]'); return e ? e.value : ''; }
+  function draw() {
+    var pt = val('colors[point]'), on = val('colors[base]');
+    if (pt) pv.style.setProperty('--lp-bg', pt);
+    if (on) pv.style.setProperty('--lp-fg', on);
+    mark.innerHTML = '';
+    if (pv.dataset.img) {
+      var im = document.createElement('img'); im.src = pv.dataset.img; im.alt = ''; im.style.height = (+val('theme[logo][img_h]') || 32) + 'px';
+      mark.appendChild(im); return;
+    }
+    var t = document.createElement('span'), fam = fams[val('theme[logo][font]')];
+    t.className = 'logo-t';
+    t.style.fontSize = (+val('theme[logo][size]') || 18) + 'px';
+    t.style.letterSpacing = (+val('theme[logo][ls]') || 0) + 'em';
+    t.style.lineHeight = +val('theme[logo][lh]') || 1;
+    if (fam) t.style.fontFamily = '"' + fam + '"';
+    var rot = +val('theme[logo][rot]') || 0; if (rot) t.style.transform = 'rotate(' + rot + 'deg)';
+    var text = val('theme[logo][text]').trim() || pv.dataset.title || '';
+    text.split(/\n/).map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (l) { var s = document.createElement('span'); s.textContent = l; t.appendChild(s); });
+    mark.appendChild(t);
+  }
+  form.addEventListener('input', function (e) { if (/^(theme\[logo\]|colors\[(point|base)\])/.test(e.target.name || '')) draw(); });
+  form.addEventListener('change', function (e) { if (/^theme\[logo\]/.test(e.target.name || '')) draw(); });
+  draw();
+})();
+
+/* 디자인 > 화면 효과: 선택지마다 작은 실시간 미리보기 (눈·비는 사이트와 같은 스크립트를 상자 안에서) */
+(function () {
+  'use strict';
+  function go() {
+    document.querySelectorAll('.lk-demo[data-look]').forEach(function (el) {
+      if (el._lk) return; el._lk = 1;
+      if (el.dataset.look === 'snow' && window.ORSnow) window.ORSnow(el, 34);
+      if (el.dataset.look === 'rain' && window.ORRain) window.ORRain(el, el.dataset.bg || '');
+    });
+  }
+  if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
+})();

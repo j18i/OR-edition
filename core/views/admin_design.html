@@ -221,6 +221,17 @@
         </label>
         {{/each}}
       </div>
+      <div class="panel-body set-rows">
+        {{#each btn_rows}}
+        <div class="set-row">
+          <div class="set-k"><b>{{label}}</b><span class="sub small">{{hint}}</span></div>
+          <div class="set-v seg bh-seg" role="radiogroup" aria-label="{{label}}">
+            {{#each options}}<label><input type="radio" name="base[{{key}}]" value="{{value}}"{{#if checked}} checked{{/if}}><span class="bh-{{value}}">{{label}}</span></label>{{/each}}
+          </div>
+        </div>
+        {{/each}}
+        <p class="sub small set-note"><i class="ph ph-info"></i> 마우스오버 선택지에 마우스를 올리면 그 효과가 보입니다. 전송 버튼은 오른쪽 미리보기의 '전송'을 눌러 보세요.</p>
+      </div>
     </section>
 
     <section class="panel set-sec" id="d-theme-look">
@@ -231,7 +242,7 @@
           <input type="radio" name="theme[look]" value="{{key}}"{{#if checked}} checked{{/if}}>
           <span class="mo-top"><b>{{name}}</b><span class="mo-check"><i class="ph ph-check"></i></span></span>
           <span class="sub small">{{desc}}</span>
-          <span class="lk-demo lk-{{key}}" aria-hidden="true"><i></i></span>
+          <span class="lk-demo lk-live lk-{{key}}" data-look="{{key}}" data-bg="{{look_bg}}" aria-hidden="true"><i class="lk-page"><b></b><b></b><b></b><b></b></i></span>
         </label>
         {{/each}}
         <p class="sub small set-note"><i class="ph ph-info"></i> 화면 효과는 사이트에서만 보이고, 글 읽기를 방해하지 않게 옅게 깔립니다. 방문자가 '움직임 줄이기'를 켜 두었으면 멈춘 채로 보입니다.</p>
@@ -265,7 +276,8 @@
           <div class="set-v rng"><input type="range" name="theme[logo][ls]" min="-0.1" max="0.4" step="0.01" value="{{logo.ls}}" data-unit="em" aria-label="로고 자간"><output class="mono">{{logo.ls}}em</output></div></div>
         <div class="set-row"><div class="set-k"><b>줄 간격</b><span class="sub small">여러 줄일 때</span></div>
           <div class="set-v rng"><input type="range" name="theme[logo][lh]" min="0.7" max="1.6" step="0.05" value="{{logo.lh}}" data-unit="×" aria-label="로고 줄 간격"><output class="mono">{{logo.lh}}×</output></div></div>
-        <div class="set-row"><div class="set-k"><b>지금 로고</b><span class="sub small">저장하면 바뀜</span></div><div class="set-v logo-pv">{{logo.preview}}</div></div>
+        <div class="set-row"><div class="set-k"><b>미리보기</b><span class="sub small">고치는 대로 바로 바뀜. 로고는 첫 접속 로딩 화면에 나옵니다</span></div>
+          <div class="set-v"><div class="logo-pv" data-img="{{logo.src}}" data-title="{{site.title}}" aria-label="로고 미리보기"><span class="logo-pv-mark"></span><span class="logo-pv-bar"><i></i></span></div></div></div>
       </div>
     </section>
 
@@ -273,10 +285,12 @@
       <div class="panel-head"><span class="no">D5</span> 뮤직 플레이어 <span class="lbl">YOUTUBE PLAYLIST · ALWAYS ON</span></div>
       <div class="panel-body">
         <input type="hidden" name="theme[music][on]" value="0">
-        <div class="set-row"><div class="set-k"><b>켜기</b><span class="sub small">재생 목록이 있어야 켜짐</span></div>
+        <div class="set-row"><div class="set-k"><b>켜기</b><span class="sub small">재생 목록이나 환경음이 있어야 켜짐</span></div>
           <div class="set-v"><label class="check"><input type="checkbox" name="theme[music][on]" value="1"{{#if music.on}} checked{{/if}}> 사이트에서 음악을 틉니다</label></div></div>
         <div class="set-row"><div class="set-k"><b>유튜브 주소</b><span class="sub small">재생 목록(…list=…) 또는 곡 하나(watch?v=… · youtu.be/…). 곡 하나면 반복 재생</span></div>
           <div class="set-v"><input name="theme[music][src]" value="{{music.list_url}}" placeholder="https://www.youtube.com/playlist?list=… 또는 https://youtu.be/…" class="mono" maxlength="300"></div></div>
+        <div class="set-row"><div class="set-k"><b>환경음</b><span class="sub small">빗소리 · 바람 · 연필 · 키보드 · 조약돌. 방문자가 플레이어의 소리 조절에서 음악과 함께 각각 음량을 정함 (끝없이 반복)</span></div>
+          <div class="set-v"><input type="hidden" name="theme[music][ambient]" value="0"><label class="check"><input type="checkbox" name="theme[music][ambient]" value="1"{{#if music.ambient}} checked{{/if}}> 환경음 쓰기</label></div></div>
         <div class="set-row"><div class="set-k"><b>섞어 재생</b></div>
           <div class="set-v"><input type="hidden" name="theme[music][shuffle]" value="0"><label class="check"><input type="checkbox" name="theme[music][shuffle]" value="1"{{#if music.shuffle}} checked{{/if}}> 처음 들어올 때 순서를 섞음</label></div></div>
         <div class="set-row"><div class="set-k"><b>위치</b><span class="sub small">화면 구석에 떠 있음</span></div>

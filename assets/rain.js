@@ -8,11 +8,12 @@
 (function () {
   'use strict';
   var me = document.currentScript;
-  var BG = me && me.dataset.bg || '';
   var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  // host 가 없으면 화면 전체(사이트), 있으면 그 상자 안(관리자 미리보기)
+  function make(host, BG) {
   var cv = document.createElement('canvas');
-  cv.className = 'rain-cv';
+  cv.className = 'rain-cv' + (host ? ' in' : '');
   cv.setAttribute('aria-hidden', 'true');
 
   var W = 0, H = 0, DPR = 1, K = 1;          // K: 화면 크기에 맞춘 물방울 배율
@@ -133,16 +134,16 @@
         d.spread = Math.max(d.spread, Math.min(.9, d.vy * .18));
         // 지나간 자리: 물안개를 닦아 냄
         mc.save(); mc.globalCompositeOperation = 'destination-out';
-        mc.beginPath(); mc.ellipse(d.x, d.y - d.r * .8, d.r * .8, d.r * 1.6, 0, 0, 7); mc.fill(); mc.restore();
+        mc.beginPath(); mc.ellipse(d.x, d.y - d.r * .5, d.r * .7, d.r * 1.1, 0, 0, 7); mc.fill(); mc.restore();
         // 지나간 자리에 가는 물줄기를 그림 (몇 초에 걸쳐 마르며 가늘어짐)
-        var tw = d.r * .42, tl = d.vy * dt + d.r * 1.2;
-        tc.drawImage(DROP, d.x - tw, d.y - d.r * .6 - tl, tw * 2, tl + d.r * .6);
+        var tw = d.r * .24, tl = d.vy * dt + d.r * .8;
+        tc.drawImage(DROP, d.x - tw, d.y - d.r * .5 - tl, tw * 2, tl + d.r * .5);
         // 지나간 자리에 작은 방울을 남김
         d.trail += d.vy * dt;
         if (d.trail > d.r * rnd(.5, 1.5) && d.r > MIN * K * 1.5) {
           d.trail = 0;
           var tr = d.r * rnd(.15, .32);
-          keep.push(drop(d.x + rnd(-1, 1), d.y - d.r * 1.3, tr));
+          keep.push(drop(d.x + rnd(-1.5, 1.5), d.y - d.r * 2.4, tr));
           d.r = Math.sqrt(Math.max(0, d.r * d.r - tr * tr * .35));
         }
         for (j = 0; j < drops.length; j++) {               // 길 위의 방울을 삼킴
@@ -167,7 +168,7 @@
     for (var i = 0; i < drops.length; i++) {
       var d = drops[i], rx = d.r * (1 - d.spread * .25), ry = d.r * (1 + d.spread);
       wc.drawImage(DROP, d.x - rx, d.y - ry * 1.4 + d.r * .4, rx * 2, ry * 2);
-      if (d.sliding && d.spread > .2) wc.drawImage(DROP, d.x - rx * .7, d.y - ry * 2.2, rx * 1.4, ry * 1.6);   // 꼬리
+      if (d.sliding && d.spread > .35) wc.drawImage(DROP, d.x - rx * .5, d.y - ry * 1.6, rx, ry);   // 꼬리 (짧고 가늘게: 뒤에 남긴 방울을 덮지 않게)
     }
   }
 
@@ -259,8 +260,8 @@
   }
 
   function resize() {
-    W = innerWidth; H = innerHeight; DPR = Math.min(window.devicePixelRatio || 1, 1.5);
-    K = Math.max(.7, Math.min(1, W / 1100));
+    W = host ? Math.max(40, host.clientWidth) : innerWidth; H = host ? Math.max(40, host.clientHeight) : innerHeight; DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+    K = host ? .45 : Math.max(.7, Math.min(1, W / 1100));
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
     water.width = mist.width = trail.width = W; water.height = mist.height = trail.height = H;
     paintBg();
@@ -282,16 +283,18 @@
     }
     step(dt);
     render();
+    if (host && !cv.isConnected) return;
     requestAnimationFrame(loop);
   }
 
   function start() {
-    document.body.prepend(cv);
+    (host || document.body).prepend(cv);
     if (!glSetup()) { ctx2 = cv.getContext('2d'); shade = shadeSprite(); if (!ctx2) return; }
     resize();
-    var rt; addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { resize(); if (still) render(); }, 150); });
+    var rt, re = function () { clearTimeout(rt); rt = setTimeout(function () { resize(); if (still) render(); }, 150); };
+    if (host && window.ResizeObserver) new ResizeObserver(re).observe(host); else addEventListener('resize', re);
     // 처음부터 유리가 젖어 있게 미리 맺혀 둠
-    for (var i = 0; i < 260; i++) spawn();
+    for (var i = 0; i < (host ? 60 : 260); i++) spawn();
     sprinkle(Math.round(W * H / 300));
     if (still) { render(); return; }
     requestAnimationFrame(loop);
@@ -305,4 +308,7 @@
     img.src = BG;
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
+  }
+  window.ORRain = function (host, bg) { make(host || null, bg || ''); };
+  if (me && me.hasAttribute('data-bg')) make(null, me.dataset.bg || '');
 })();

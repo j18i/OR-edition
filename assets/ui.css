@@ -237,10 +237,10 @@ details.fold>.fold-body{padding:var(--s4);border-top:var(--bw) solid var(--line)
 .flash{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);border:var(--bw) solid var(--text);border-left-width:4px;
   background:var(--base);border-radius:var(--r2);font-weight:500;animation:ui-in var(--ani-slow) var(--ease) both}
 .toasts{position:fixed;right:8px;bottom:8px;z-index:100;display:flex;flex-direction:column;gap:var(--s2);pointer-events:none;max-width:calc(100vw - 16px)}
-.toast{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);background:var(--text);color:var(--base);border-radius:var(--r2);
-  font-size:var(--fs-m);box-shadow:0 4px 0 var(--text-op);animation:ui-in var(--ani) var(--ease) both}
+.toast{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);color:var(--text);border:1px solid var(--text);border-radius:var(--r2);
+  background:var(--base-op);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:var(--fs-m);animation:ui-in var(--ani) var(--ease) both}
 .toast.out{animation:ui-out var(--ani) var(--ease) both}
-.toast.fail{background:#D7261E;color:#fff}
+.toast.fail{color:#D7261E;border-color:#D7261E}
 
 /* ---------- 12. 움직임 ---------- */
 @keyframes ui-in{from{opacity:0;transform:translateY(6px)}}

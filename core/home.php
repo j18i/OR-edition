@@ -363,6 +363,7 @@ function room_html(array $room, bool $menu): Html
         . '<div class="room-pop" hidden role="dialog" aria-modal="true"><div class="room-pop-bar"><span class="lbl room-pop-t"></span>'
         . '<button type="button" class="sq room-pop-x" title="닫기 (Esc)"><i class="ph ph-x"></i><span class="sr">닫기</span></button></div>'
         . '<div class="room-pop-body"></div></div></div>'
+        . room_me_html()
         . ($list !== '' ? '<nav class="room-list il-wrap" aria-label="방 메뉴">' . $list . '</nav>' : '')
         . '</section>'
         . '<script src="' . h(asset_url('assets/room-models.js')) . '" defer></script>'
@@ -371,6 +372,23 @@ function room_html(array $room, bool $menu): Html
         // 관리자: 메인 화면에서 바로 편집 (가구 고르기 → 옮기기 · 돌리기 · 설정)
         . (can(LV_ADMIN) ? '<link rel="stylesheet" href="' . h(asset_url('assets/room-edit.css')) . '"><script src="' . h(asset_url('assets/room-edit.js')) . '" defer></script>' : '');
     return new Html($h);
+}
+
+/** 원룸 홈: 확대·축소 단추 위 내 정보 상자 (프사 · 이름 · 권한 · 로그아웃). 손님은 로그인·가입 */
+function room_me_html(): string
+{
+    $u = current_user();
+    if (!$u) {
+        return '<div class="room-me guest"><a class="btn ghost" href="' . h(url('login')) . '"><i class="ph ph-sign-in"></i>로그인</a>'
+            . (registration_mode() !== 'closed' ? '<a class="btn ghost" href="' . h(url('register')) . '">가입</a>' : '') . '</div>';
+    }
+    $lv = user_level();
+    $av = avatar_url($u['avatar'] ?? null);
+    return '<div class="room-me"><a class="room-me-a" href="' . h(url('me')) . '" title="회원정보 수정">'
+        . '<span class="room-me-av" aria-hidden="true">' . ($av ? '<img src="' . h($av) . '" alt="">' : h(mb_strtoupper(mb_substr((string)$u['nickname'], 0, 1)))) . '</span>'
+        . '<span class="room-me-t"><b>' . h($u['nickname']) . '</b><small class="lbl">' . h(level_name($lv)) . '</small></span></a>'
+        . '<form method="post" action="' . h(url('logout')) . '" class="inline"><input type="hidden" name="csrf" value="' . h(csrf_token()) . '">'
+        . '<button type="submit" class="ghost sq" title="로그아웃"><i class="ph ph-sign-out"></i><span class="sr">로그아웃</span></button></form></div>';
 }
 
 /** 그리드 블록 하나의 데이터 (스킨 템플릿 block_<type>.html 에 들어감) */

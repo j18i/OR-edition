@@ -430,18 +430,18 @@
 .ed-wh{display:grid;grid-template-columns:120px 28px;gap:var(--s2);align-items:center}
 .ed-scale{align-self:center}
 /* 화면 효과 고르기: 작은 견본 */
-.lk-demo{display:block;height:40px;border-radius:var(--r2);border:var(--bw) solid var(--line);overflow:hidden;position:relative;background:var(--base-sub)}
-.lk-demo i{position:absolute;inset:0}
-.lk-grain i{background:repeating-conic-gradient(rgba(0,0,0,.14) 0 25%,transparent 0 50%) 0 0/2px 2px}
-.lk-tree i{background:radial-gradient(30% 40% at 78% 22%,rgba(0,0,0,.16),transparent 70%),radial-gradient(22% 30% at 52% 60%,rgba(0,0,0,.12),transparent 70%),
-  linear-gradient(160deg,transparent 46%,rgba(0,0,0,.14) 47% 50%,transparent 51%)}
-.lk-snow{background:#BFC7D2}
-.lk-snow i{background:radial-gradient(circle,#fff 0 1.5px,transparent 2px) 0 0/14px 14px,radial-gradient(circle,#fff 0 1px,transparent 1.5px) 7px 5px/10px 10px;animation:lk-fall 3s linear infinite}
-.lk-rain{background:linear-gradient(#56657A,#7D8BA0)}
-.lk-rain i{background:radial-gradient(circle,rgba(255,255,255,.8) 0 1px,transparent 2.5px) 0 0/18px 22px,repeating-linear-gradient(100deg,transparent 0 9px,rgba(255,255,255,.35) 9px 10px)}
-@keyframes lk-fall{to{background-position:6px 28px,13px 25px}}
-.lk-card:hover .lk-demo i{animation:lk-wob calc(var(--ani) * 3) var(--ease) infinite alternate}
-@keyframes lk-wob{to{transform:translateY(-2px)}}
+/* 화면 효과 미리보기: 작은 페이지 위에 실제 효과 (looks.css · snow.js · rain.js) */
+.lk-demo{display:block;height:120px;margin-top:var(--s2);border-radius:var(--r2);border:1px solid var(--line);overflow:hidden;position:relative;isolation:isolate;
+  background:linear-gradient(160deg,var(--base-sub),color-mix(in srgb,var(--text-sub) 35%,var(--base-sub)))}
+.lk-page{position:absolute;inset:14px 22px;z-index:1;display:flex;flex-direction:column;gap:6px;padding:8px;background:var(--base);border:1px solid var(--line);border-radius:var(--r1)}
+.lk-page b{display:block;height:6px;border-radius:3px;background:var(--line)}
+.lk-page b:first-child{width:45%;height:9px;background:var(--text-sub)}
+.lk-page b:nth-child(3){width:80%}
+.lk-page b:last-child{width:60%}
+.lk-rain .lk-page{background:color-mix(in srgb,var(--base) 70%,transparent)}
+.lk-live .snow-layer{z-index:2}
+.lk-live.lk-grain::after,.lk-live.lk-tree::before{z-index:3}
+.lk-live.lk-tree::before{width:120%;top:-30px;right:-40px;opacity:.12}
 /* 그리드 미리보기 (저장 전 화면을 iframe 으로) */
 .gpv{display:flex;flex-direction:column;gap:var(--s2);border-top:var(--bw) dashed var(--line);padding-top:var(--s4)}
 .gpv .lbl .ph{vertical-align:-1px}
@@ -483,3 +483,17 @@
 .ed-vars{display:flex;flex-wrap:wrap;gap:2px}
 .ed-vars button{width:24px;height:24px;font:600 var(--fs-xs) var(--f-mono)}
 .ed-vars button.on{background:var(--text);color:var(--base)}
+/* 버튼 마우스오버 선택지: 올리면 그 효과를 그대로 보여 줌 */
+.bh-seg span{transition:transform var(--ani-fast) var(--ease),box-shadow var(--ani-fast) var(--ease),background-size var(--ani) var(--ease),color var(--ani-fast)}
+.bh-seg .bh-lift:hover{transform:translateY(-2px);box-shadow:0 2px 0 var(--text)}
+.bh-seg .bh-fill{background-image:linear-gradient(var(--point),var(--point));background-repeat:no-repeat;background-size:0 100%}
+.bh-seg .bh-fill:hover{background-size:100% 100%;color:var(--on-point)}
+.bh-seg .bh-scale:hover{transform:scale(1.06)}
+.bh-seg .bh-ring:hover{box-shadow:0 0 0 3px color-mix(in srgb,var(--point) 28%,transparent)}
+/* 로고 미리보기: 첫 접속 로딩 화면처럼 */
+.logo-pv{position:relative;display:flex;align-items:center;justify-content:center;width:100%;max-width:360px;aspect-ratio:16/10;overflow:hidden;
+  background:var(--lp-bg,var(--point));color:var(--lp-fg,var(--on-point));border:1px solid var(--text);border-radius:var(--r2)}
+.logo-pv .logo-t{display:flex;flex-direction:column;align-items:center;font-family:var(--f-display);font-weight:800;text-align:center}
+.logo-pv img{display:block;max-width:80%;object-fit:contain}
+.logo-pv-bar{position:absolute;left:50%;bottom:16px;width:40%;height:3px;transform:translateX(-50%);border-radius:3px;background:color-mix(in srgb,var(--lp-fg,var(--on-point)) 25%,transparent);overflow:hidden}
+.logo-pv-bar i{display:block;width:60%;height:100%;background:var(--lp-fg,var(--on-point))}

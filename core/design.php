@@ -55,7 +55,8 @@ const DESIGN_BASE = [
     'appw'     => ['앱 화면 폭', '모바일 앱처럼 모든 화면을 가운데 좁은 기둥에 담음 (PC 에서도). 0 = 끔 (화면 폭 전체)', 'range', [0, 960, 10], 480, 'px'],
     'radius'   => ['둥글기', '모서리 둥글기 최대값. 작은 요소는 비례해서 덜 둥글어짐 (0 = 직각)', 'range', [0, 20, 1], 8, 'px'],
     'line'     => ['선 두께', '패널·입력칸 테두리', 'choice', ['1' => '1px 가늘게', '2' => '2px 두껍게'], '1', ''],
-    'button'   => ['전송 버튼', '저장·전송 버튼이 반응하는 방식', 'choice', ['basic' => '기본 (줄었다 늘어남)', 'morph' => 'MORPH (스프링 · 블러 전환)'], 'basic', ''],
+    'button'   => ['전송 버튼', '저장·전송 버튼을 눌렀을 때 움직임', 'choice', ['basic' => '기본 (줄었다 늘어남)', 'morph' => 'MORPH (스프링 · 블러 전환)'], 'basic', ''],
+    'hover'    => ['버튼 마우스오버', '버튼에 마우스를 올렸을 때', 'choice', ['lift' => '떠오름', 'fill' => '채움', 'scale' => '커짐', 'ring' => '테두리 빛'], 'lift', ''],
     'bg_img'   => ['배경 이미지', '색 위에 깔리는 그림. 맨 위에는 무늬가 올라감 (색 → 이미지 → 무늬 순)', 'image', null, '', ''],
     'bg_blend' => ['이미지 합성', '배경 이미지를 아래의 배경색과 섞는 방식', 'choice', ['normal' => '보통', 'multiply' => '곱하기', 'screen' => '스크린', 'overlay' => '오버레이', 'soft-light' => '소프트 라이트',
                     'darken' => '어둡게', 'lighten' => '밝게', 'color-burn' => '번', 'difference' => '차이', 'luminosity' => '광도'], 'normal', ''],
@@ -70,7 +71,7 @@ const DESIGN_BASE = [
 // ---------- 테마 ----------
 
 const DESIGN_MENU = [
-    'pos'   => ['위치', ['none' => '없음 (원룸·가구가 메뉴)', 'top' => '위', 'bottom' => '아래', 'left' => '왼쪽', 'right' => '오른쪽'], 'top'],
+    'pos'   => ['위치', ['top' => '위', 'bottom' => '아래', 'left' => '왼쪽', 'right' => '오른쪽'], 'top'],
     'mode'  => ['붙임', ['attach' => '가장자리에 붙임', 'float' => '띄워서'], 'attach'],
     'style' => ['모양', ['bar' => '바', 'tab' => '탭', 'dock' => '도크 (아이콘)', 'index' => '목차'], 'bar'],
 ];
@@ -114,7 +115,6 @@ const DESIGN_LOOKS = [
 
 /** 뮤직 플레이어 모양 (assets/music.css .mp-<키>) */
 const DESIGN_MUSIC = [
-    'mp3'    => ['MP3', '목에 걸고 다니는 MP3 — 화면(PLAY · 막대 · 음량 · 곡 이름 · 진행)과 휠로 조작, – 로 작게 접힘'],
     'cd'     => ['CD', '재생하는 동안 빙글빙글 도는 CD (가운데 구멍 + 곡 그림)'],
     'lp'     => ['LP', '턴테이블 — 바늘 팔이 내려오고 홈이 파인 레코드가 돎'],
     'modern' => ['MODERN', '반투명 유리 카드 — 곡 그림, 이름, 얇은 진행 막대'],
@@ -138,11 +138,11 @@ function music_source(string $v): array
     return $out;
 }
 
-/** 뮤직 플레이어 설정. active = 켜짐 + 재생목록이나 곡이 있음 */
+/** 뮤직 플레이어 설정. active = 켜짐 + (재생목록이나 곡 또는 환경음) */
 function music_cfg(): array
 {
     $m = design_get()['theme']['music'];
-    return $m + ['active' => $m['on'] === '1' && ($m['list'] !== '' || $m['video'] !== '')];
+    return $m + ['active' => $m['on'] === '1' && ($m['list'] !== '' || $m['video'] !== '' || $m['ambient'] === '1')];
 }
 
 const DESIGN_ANI_DEFAULT = 240; // ms
@@ -175,7 +175,7 @@ function design_default(): array
             // 로고: 이미지가 있으면 이미지, 없으면 글자 로고 (글자·줄나눔·글꼴·크기·회전·자간·줄 간격)
             'logo' => ['img' => '', 'img_h' => 32, 'text' => '', 'font' => '', 'size' => 18, 'rot' => 0, 'ls' => 0, 'lh' => 1],
             // 뮤직 플레이어: 유튜브 재생목록을 사이트 바깥 틀에서 재생 (페이지를 옮겨도 끊기지 않음)
-            'music' => ['on' => '0', 'list' => '', 'video' => '', 'skin' => 'mp3', 'corner' => 'br', 'shuffle' => '0'],
+            'music' => ['on' => '0', 'list' => '', 'video' => '', 'skin' => 'modern', 'corner' => 'br', 'shuffle' => '0', 'ambient' => '1'],
         ],
     ];
 }
@@ -262,6 +262,8 @@ function design_normalize($in, bool $strict = false): array
         }
     }
 
+    // 예전 '위치: 없음' → 위 + 원룸에서 메뉴 출력 안 함 (메뉴 숨김은 메인 화면 설정이 맡음)
+    if (($in['theme']['menu']['pos'] ?? '') === 'none') { $in['theme']['menu']['pos'] = 'top'; $in['theme']['main']['room_menu'] = '0'; }
     foreach (DESIGN_MENU as $k => [, $opt]) {
         $v = (string)($in['theme']['menu'][$k] ?? '');
         if (isset($opt[$v])) $d['theme']['menu'][$k] = $v;
@@ -285,6 +287,8 @@ function design_normalize($in, bool $strict = false): array
     $mu = is_array($in['theme']['music'] ?? null) ? $in['theme']['music'] : [];
     $d['theme']['music']['on'] = !empty($mu['on']) && $mu['on'] !== '0' ? '1' : '0';
     $d['theme']['music']['shuffle'] = !empty($mu['shuffle']) && $mu['shuffle'] !== '0' ? '1' : '0';
+    // 환경음(빗소리·바람·연필·키보드·조약돌): 저장된 적이 없으면 켬
+    $d['theme']['music']['ambient'] = !array_key_exists('ambient', $mu) || ($mu['ambient'] !== '0' && $mu['ambient'] !== 0 && $mu['ambient'] !== false) ? '1' : '0';
     // 관리자 폼은 유튜브 주소 한 칸(src) → 목록·영상 id 로 나눔. 저장된 값(list·video)은 형식만 검사
     if (isset($mu['src'])) $src = music_source((string)$mu['src']);
     else $src = [
@@ -410,6 +414,13 @@ function design_css(array $d): string
         $blend[] = 'normal';
         $css .= 'body{background:' . implode(',', $layers) . ',var(--base-sub);background-blend-mode:' . implode(',', $blend) . "}\n";
     }
+    // 버튼 마우스오버 (애니메이션 설정). 떠오름은 ui.css 기본 그대로
+    $hov = '.btn:hover,button:hover';
+    if ($b['hover'] === 'fill') $css .= '.btn,button{background-image:linear-gradient(var(--point),var(--point));background-repeat:no-repeat;background-position:0 0;background-size:0 100%;'
+        . 'transition:background-size var(--ani) var(--ease),color var(--ani-fast),border-color var(--ani-fast),transform var(--ani-fast) var(--ease)}'
+        . $hov . '{background-size:100% 100%;color:var(--on-point);--bd:var(--point);transform:none;box-shadow:none}' . "\n";
+    if ($b['hover'] === 'scale') $css .= $hov . '{transform:scale(1.05);box-shadow:none}' . "\n";
+    if ($b['hover'] === 'ring') $css .= $hov . '{transform:none;--bd:var(--point);box-shadow:0 0 0 3px color-mix(in srgb,var(--point) 28%,transparent)}' . "\n";
     if ($b['scroll'] === 'thin') $css .= 'html{scrollbar-width:thin;scrollbar-color:var(--text-sub) transparent}' . "\n";
     if ($b['scroll'] === 'hidden') $css .= 'html{scrollbar-width:none}html::-webkit-scrollbar{display:none}' . "\n";
     if ($b['icon'] !== 'regular') {
@@ -456,6 +467,8 @@ function head_assets(bool $site): Html
         foreach ($links as $l) $h .= '<link rel="stylesheet" href="' . h($l) . '">' . "\n";
         $h .= '<link rel="stylesheet" href="' . h(design_css_url()) . '">' . "\n";
     }
+    // 첫 접속 로딩 화면 (사이트만): 내용이 그려지기 전에 가림 → 로고·로딩 막대
+    if ($site) $h .= '<script src="' . h(asset_url('assets/boot.js')) . '" data-logo="' . h(json_encode(design_logo_ctx(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) . '"></script>' . "\n";
     // 홈 위 창 안에서 열렸으면 머리글·바닥글을 숨기고 홈 링크는 창 닫기 (깜빡임 없게 defer 없이)
     $h .= '<script src="' . h(asset_url('assets/inpop.js')) . '"></script>' . "\n";
     $h .= '<script src="' . h(asset_url('assets/ui.js')) . '" defer></script>' . "\n";
@@ -463,6 +476,7 @@ function head_assets(bool $site): Html
     // 뮤직 플레이어가 켜져 있으면 안쪽 화면에서 틀의 플레이어와 이어 주는 스크립트 (그리드 블록·원룸 가구·바깥 링크)
     if ($site && music_cfg()['active']) $h .= '<link rel="stylesheet" href="' . h(asset_url('assets/music.css')) . '">' . "\n"
         . '<script src="' . h(asset_url('assets/music-in.js')) . '" defer></script>' . "\n";
+    if ($site && design_get()['theme']['look'] === 'snow') $h .= '<script src="' . h(asset_url('assets/snow.js')) . '" defer data-auto></script>' . "\n";
     if ($site && design_get()['theme']['look'] === 'rain') {
         $bgi = design_get()['base']['bg_img'];
         $h .= '<script src="' . h(asset_url('assets/rain.js')) . '" defer data-bg="' . h($bgi !== '' ? 'assets/uploads/bg/' . $bgi : '') . '"></script>' . "\n";

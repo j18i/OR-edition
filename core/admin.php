@@ -267,7 +267,10 @@ function admin_ctx_design(): array
     $lib = font_library();
 
     $base = [];
+    $btnRows = [];
     foreach (DESIGN_BASE as $k => [$label, $hint, $type, $opt, , $unit]) {
+        // 버튼 반응(마우스오버·전송)은 애니메이션 칸에서
+        if ($k === 'button' || $k === 'hover') { $btnRows[] = ['key' => $k, 'label' => $label, 'hint' => $hint, 'options' => choice_opts($opt, (string)$d['base'][$k])]; continue; }
         $row = ['key' => $k, 'label' => $label, 'hint' => $hint, 'unit' => $unit, 'value' => (string)$d['base'][$k], 'is_range' => $type === 'range'];
         $row['is_image'] = $type === 'image';
         if ($type === 'range') $row += ['min' => $opt[0], 'max' => $opt[1], 'step' => $opt[2]];
@@ -348,16 +351,20 @@ function admin_ctx_design(): array
     }
 
     $looks = [];
-    foreach (DESIGN_LOOKS as $k => [$name, $desc]) $looks[] = ['key' => $k, 'name' => $name, 'desc' => $desc, 'checked' => $k === $d['theme']['look']];
+    $lookBg = $d['base']['bg_img'] !== '' ? 'assets/uploads/bg/' . $d['base']['bg_img'] : '';
+    foreach (DESIGN_LOOKS as $k => [$name, $desc]) $looks[] = ['key' => $k, 'name' => $name, 'desc' => $desc, 'checked' => $k === $d['theme']['look'], 'look_bg' => $lookBg];
     $mu = $d['theme']['music'];
     $music = [
-        'on' => $mu['on'] === '1', 'shuffle' => $mu['shuffle'] === '1',
+        'on' => $mu['on'] === '1', 'shuffle' => $mu['shuffle'] === '1', 'ambient' => $mu['ambient'] === '1',
         'list_url' => $mu['video'] !== '' ? 'https://www.youtube.com/watch?v=' . $mu['video'] . ($mu['list'] !== '' ? '&list=' . $mu['list'] : '')
             : ($mu['list'] !== '' ? 'https://www.youtube.com/playlist?list=' . $mu['list'] : ''),
         'corners' => choice_opts(DESIGN_MUSIC_CORNERS, $mu['corner']),
         'skins' => array_map(fn($k) => ['key' => $k, 'name' => DESIGN_MUSIC[$k][0], 'desc' => DESIGN_MUSIC[$k][1], 'checked' => $k === $mu['skin'], 'face' => new Html(MUSIC_FACES[$k])], array_keys(DESIGN_MUSIC)),
     ];
-    $extra_music = '<link rel="stylesheet" href="' . h(asset_url('assets/music.css')) . '">';
+    $extra_music = '<link rel="stylesheet" href="' . h(asset_url('assets/music.css')) . '">'
+        // 화면 효과 미리보기: 사이트와 같은 효과를 작은 상자 안에서 실제로 돌림
+        . '<link rel="stylesheet" href="' . h(asset_url('assets/looks.css')) . '">'
+        . '<script src="' . h(asset_url('assets/snow.js')) . '" defer></script><script src="' . h(asset_url('assets/rain.js')) . '" defer></script>';
     // 로고 (이미지 또는 꾸민 글자)
     $lg = $d['theme']['logo'];
     $logo = $lg + [
@@ -380,7 +387,7 @@ function admin_ctx_design(): array
     $extra .= $extra_music . "\n";
 
     return [
-        'base_rows' => $base, 'colors' => $colors, 'palettes' => $palettes, 'ani' => $d['ani'], 'ani_max' => DESIGN_ANI_MAX,
+        'base_rows' => $base, 'btn_rows' => array_reverse($btnRows), 'colors' => $colors, 'palettes' => $palettes, 'ani' => $d['ani'], 'ani_max' => DESIGN_ANI_MAX,
         'order_opts' => choice_opts(['en-ja-ko' => '영문 → 일문 → 한글', 'en-ko-ja' => '영문 → 한글 → 일문'], $d['fonts']['order']),
         'roles' => $roles, 'font_all' => $all, 'library' => $library, 'library_count' => count($library),
         'font_cats' => choice_opts(FONT_CATS, 'etc'),

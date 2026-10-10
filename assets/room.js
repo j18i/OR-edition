@@ -157,9 +157,17 @@
   }
   function srcOf(s) { return encodeURI(s.split('#')[0]); }
   /** 그림 하나 불러오기 (같은 파일은 한 번만) → Promise(Image) */
+  // 받는 중인 그림 수 (첫 접속 로딩 화면 assets/boot.js 가 진행 막대에 씀)
+  var LOAD = { total: 0, done: 0 };
   function loadImg(s) {
     var k = srcOf(s);
-    if (!PIMG[k]) PIMG[k] = new Promise(function (ok) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = function () { ok(null); }; im.src = k; });
+    if (!PIMG[k]) {
+      LOAD.total++;
+      PIMG[k] = new Promise(function (ok) {
+        var im = new Image(), fin = function (v) { LOAD.done++; ok(v); };
+        im.onload = function () { fin(im); }; im.onerror = function () { fin(null); }; im.src = k;
+      });
+    }
     return PIMG[k];
   }
   /** 시트 조각 "#번호@칸" → 그림 안의 자리 (칸은 정사각, 왼→오·위→아래) */
@@ -1130,7 +1138,7 @@
   window.OrRoom = {
     Room: Room, modelOf: modelOf, footprint: footprint, dims: dims, varIndex: varIndex, hangLift: hangLift, isMusic: isMusic, levelOf: levelOf, layout: layout, thumb: thumb, norm: norm,
     tileAt: tileAt, setTile: setTile, fullTiles: fullTiles, emptyTiles: emptyTiles, wallList: wallList, setWall: setWall, hasWall: hasWall,
-    levelZ: levelZ, groundAt: groundAt, wallGround: wallGround, packCode: packCode, registerPacks: registerPacks, PACK: PACK, loadPack: loadPack, loadImg: loadImg, FLOORS: FLOORS, WALLS: WALLS, STEP: STEP, swatch: swatch, wallTop: wallTop, T: T
+    load: LOAD, levelZ: levelZ, groundAt: groundAt, wallGround: wallGround, packCode: packCode, registerPacks: registerPacks, PACK: PACK, loadPack: loadPack, loadImg: loadImg, FLOORS: FLOORS, WALLS: WALLS, STEP: STEP, swatch: swatch, wallTop: wallTop, T: T
   };
 
   /* ======================================================================

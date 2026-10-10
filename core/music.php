@@ -5,12 +5,11 @@ defined('APP') || exit;
  * 뮤직 플레이어 — 페이지를 옮겨도 노래가 끊기지 않게 '바깥 틀 + 안쪽 화면'.
  * 방문자가 주소창으로 들어오면(Sec-Fetch-Dest: document) 틀 페이지를 보내고, 틀 안의 iframe 이 실제 페이지를 띄움.
  * 안쪽 화면이 이동하면 틀이 주소창·제목을 그 페이지로 바꿔 둠 (주소 복사·새로고침이 그대로 됨).
- * 플레이어(유튜브 재생목록)는 틀에 있고, 안쪽 화면(원룸 가구·그리드 블록)은 window.parent.ORMusic 으로 조작함.
+ * 플레이어(유튜브 재생목록 + 환경음)는 틀에 있고, 안쪽 화면(원룸 가구·그리드 블록)은 window.parent.ORMusic 으로 조작함.
  */
 
 /** 플레이어 모양 (assets/music.js FACE 와 같은 구조 — 관리자 미리보기용) */
 const MUSIC_FACES = [
-    'mp3' => '<span class="mp3-body"><span class="mp3-scr"><span class="mp3-t"><b class="mp-title">NOW PLAYING · SONG TITLE</b></span><i class="mp3-eq"><i></i><i></i><i></i><i></i></i></span><span class="mp3-wheel"><i></i></span></span><span class="mp3-cord"></span>',
     'cd' => '<span class="cd-disc"><span class="cd-art mp-art"></span><i class="cd-hole"></i></span>',
     'lp' => '<span class="lp-base"><span class="lp-rec"><span class="lp-lbl mp-art"></span></span><span class="lp-arm"><i></i></span></span>',
     'modern' => '<span class="md-art mp-art"></span>',
@@ -50,10 +49,11 @@ function page_frame(): void
     echo '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
         . '<title>' . h($title) . '</title>' . $h
         . '<link rel="stylesheet" href="' . h(asset_url('assets/music.css')) . '">'
+        . '<script src="' . h(asset_url('assets/ambient.js')) . '" defer></script>'
         . '<script src="' . h(asset_url('assets/music.js')) . '" defer></script></head>'
         . '<body class="mf-body">'
         . '<iframe class="mf-site" id="mf-site" src="' . h($src) . '" title="' . h($title) . '"></iframe>'
-        . '<div class="mp mp-' . h($m['skin']) . ' mp-' . h($m['corner']) . '" id="mp" data-list="' . h($m['list']) . '" data-video="' . h($m['video']) . '" data-shuffle="' . h($m['shuffle']) . '" data-skin="' . h($m['skin']) . '" hidden></div>'
+        . '<div class="mp mp-' . h($m['skin']) . ' mp-' . h($m['corner']) . '" id="mp" data-list="' . h($m['list']) . '" data-video="' . h($m['video']) . '" data-shuffle="' . h($m['shuffle']) . '" data-ambient="' . h($m['ambient']) . '" data-skin="' . h($m['skin']) . '" hidden></div>'
         . '<div class="mp-yt" aria-hidden="true"><div id="mp-yt"></div></div>'
         . '</body></html>';
 }
