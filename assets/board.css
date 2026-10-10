@@ -333,3 +333,75 @@
 /* 머리글의 내 이름 → 회원정보 수정 */
 .userbox .me{display:inline-flex;align-items:center;gap:var(--s2);text-decoration:none;color:inherit}
 .me-av{width:20px;height:20px;border-radius:50%;object-fit:cover}
+
+/* =====================================================================
+   글쓰기 에디터 (assets/editor.js)
+   ===================================================================== */
+.wr-main{display:flex;flex-direction:column-reverse;gap:var(--s3)}
+.wr-ed{display:flex;flex-direction:column;gap:var(--s2);min-width:0}
+.ed-bar{display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:var(--s1);border:var(--bw) solid var(--line);border-bottom:0;border-radius:var(--r2) var(--r2) 0 0;background:var(--base);position:sticky;top:0;z-index:5}
+.ed-b{height:26px;min-width:26px;width:auto;padding:0 var(--s2);gap:var(--s1)}
+.ed-b .ph{font-size:15px}
+.ed-bl{font-size:var(--fs-s)}
+.ed-b.on{background:var(--text);color:var(--base)}
+.ed-pvb{margin-left:auto}
+.ed-sep{width:1px;height:16px;background:var(--line);margin:0 var(--s1)}
+.ed-font{height:26px;max-width:140px;font-size:var(--fs-s)}
+.wr-ed textarea[data-editor]{border-radius:0 0 var(--r2) var(--r2);min-height:280px;font:var(--fs-m)/1.7 var(--f-mono);tab-size:2}
+.ed-pv{min-height:280px;padding:var(--s4);border:var(--bw) solid var(--line);border-radius:0 0 var(--r2) var(--r2);background:var(--base)}
+@media (max-width:640px){ .ed-bl{display:none} }
+/* 이미지 칸 */
+.wr-thumbs{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.wr-thumb{cursor:pointer}
+.wr-new img{width:96px;height:96px;object-fit:cover;border-radius:var(--r2);border:1px solid var(--line);transition:transform var(--ani) var(--ease-back)}
+.wr-new:hover img{transform:translateY(-2px)}
+.wr-new .tag{position:absolute;top:var(--s1);left:var(--s1)}
+.wr-x{position:absolute;top:var(--s1);right:var(--s1);width:20px;height:20px;min-height:0;padding:0;border-radius:50%}
+.wr-drop{display:flex;align-items:center;justify-content:center;gap:var(--s3);height:auto;min-height:64px;padding:var(--s3);border:1px dashed var(--text-sub);border-radius:var(--r2);background:transparent;color:var(--text-sub);text-align:left}
+.wr-drop .ph{font-size:24px}
+.wr-drop span{display:flex;flex-direction:column}
+.wr-drop small{font-size:var(--fs-xs);opacity:.8}
+.wr-img.drag .wr-drop,.wr-drop:hover{border-color:var(--point);color:var(--point);background:color-mix(in srgb,var(--point) 8%,transparent)}
+.wr-urls summary{cursor:pointer}
+/* 로드비 글쓰기: 왼쪽 이미지 3 : 오른쪽 글 7 */
+.wr-tl .wr-main{display:grid;grid-template-columns:3fr 7fr;align-items:start}
+.wr-tl .wr-img{position:sticky;top:var(--s4)}
+.wr-tl .wr-thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr))}
+.wr-tl .wr-new img,.wr-tl .wr-thumb img{width:100%;height:auto;aspect-ratio:1}
+@media (max-width:720px){ .wr-tl .wr-main{grid-template-columns:1fr} .wr-tl .wr-img{position:static} }
+
+/* =====================================================================
+   본문 표기 (core/content.php render_body)
+   ===================================================================== */
+.b-h{font:700 var(--fs-h3)/1.3 var(--f-head);margin:var(--s4) 0 var(--s2)}
+.b-list{margin:var(--s2) 0;padding-left:1.4em}
+.b-list li{margin:2px 0}
+ul.b-list li::marker{color:var(--point)}
+ol.b-list li::marker{font:600 var(--fs-s) var(--f-mono);color:var(--text-sub)}
+.b-quote{margin:var(--s3) 0;padding:var(--s2) var(--s4);border-left:3px solid var(--point);background:var(--text-op);border-radius:0 var(--r2) var(--r2) 0;color:var(--text-sub)}
+.b-fold{margin:var(--s3) 0;border:var(--bw) solid var(--line);border-radius:var(--r2);background:var(--base)}
+.b-fold>summary{cursor:pointer;padding:var(--s2) var(--s3);font-weight:600;list-style:none;display:flex;align-items:center;gap:var(--s2)}
+.b-fold>summary::-webkit-details-marker{display:none}
+.b-fold>summary::before{content:"";width:0;height:0;border:4px solid transparent;border-left:6px solid var(--point);transition:transform var(--ani) var(--ease)}
+.b-fold[open]>summary::before{transform:rotate(90deg) translateX(2px)}
+.b-fold-in{padding:var(--s2) var(--s4) var(--s4);border-top:1px dashed var(--line);animation:cmt-in var(--ani) var(--ease) both}
+.b-html{margin:var(--s2) 0}
+.b-html img{max-width:100%;height:auto}
+.b-html table{border-collapse:collapse}
+.b-html td,.b-html th{border:1px solid var(--line);padding:var(--s1) var(--s2)}
+/* 이미지 묶음: 트위터처럼 (2장 반반 · 3장 큰 것 하나 + 둘 · 4장 2×2 · 그 이상 격자) */
+.b-imgs{display:grid;gap:3px;margin:var(--s3) 0;border-radius:var(--r3);overflow:hidden;grid-template-columns:1fr 1fr;aspect-ratio:16/9;max-width:640px}
+.b-imgs img{width:100%;height:100%;object-fit:cover;cursor:zoom-in;transition:filter var(--ani-fast)}
+.b-imgs img:hover{filter:brightness(1.05)}
+.b-imgs.n3{grid-template-rows:1fr 1fr}
+.b-imgs.n3 img:first-child{grid-row:1 / span 2}
+.b-imgs.n4{grid-template-rows:1fr 1fr}
+.b-imgs.n5{grid-template-columns:repeat(3,1fr);aspect-ratio:auto;grid-auto-rows:minmax(0,160px)}
+
+/* 로드비: 그 자리에서 덧글 */
+.tl-cmt{margin-top:var(--s2)}
+.tl-cmt>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:var(--s1);padding:var(--s1) 0}
+.tl-cmt>summary::-webkit-details-marker{display:none}
+.tl-cmt>summary:hover{color:var(--point)}
+.tl-cmt .cmt{margin-top:var(--s1);padding-top:var(--s2);border-top:1px dashed var(--line)}
+.tl-cmt .cmt-h{display:none}

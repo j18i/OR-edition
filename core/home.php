@@ -40,9 +40,9 @@ const GRID_BLOCKS = [
 ];
 const GRID_BLOCK_MAX = 40;
 /** 위젯 테마: 블록 모양만 바꿈 (색은 사이트 토큰을 그대로 씀) */
-const GRID_THEMES = ['hud' => 'HUD (선·눈금)', 'glass' => '유리'];
+const GRID_THEMES = ['hud' => 'HUD (선·눈금)', 'glass' => '유리', 'win' => '윈도우 창 (레트로)'];
 /** 테마마다 블록 제목(머리글)을 기본으로 보일지 */
-const GRID_THEME_TITLES = ['hud' => true, 'glass' => false];
+const GRID_THEME_TITLES = ['hud' => true, 'glass' => false, 'win' => true];
 /** 마우스를 올렸을 때 반응 */
 const GRID_HOVERS = ['lift' => '떠오르기', 'heat' => '열 지도 (커서 주변이 포인트 색으로)', 'push' => '눌려 밀리기 (블록)', 'tilt' => '판 전체가 기울기', 'none' => '없음'];
 /** 블록 옵션 중 여러 줄 글 (한 줄 = 항목 하나, 칸은 " | " 로 나눔) */
@@ -60,7 +60,7 @@ function room_default(): array
 function grid_default(): array
 {
     return [
-        'cols' => 4, 'row' => 120, 'gap' => 8, 'theme' => 'hud', 'square' => false, 'titles' => 'auto', 'pad' => 8, 'hover' => 'lift',
+        'cols' => 4, 'row' => 120, 'gap' => 8, 'theme' => 'hud', 'square' => false, 'titles' => 'auto', 'pad' => 16, 'hover' => 'lift',
         'blocks' => [
             ['type' => 'text', 'x' => 1, 'y' => 1, 'w' => 2, 'h' => 2, 'opt' => ['title' => 'WELCOME', 'body' => "어서 오세요.\n관리자 > 메인 화면에서 블록을 바꿀 수 있어요.", 'size' => 'l']],
             ['type' => 'clock', 'x' => 3, 'y' => 1, 'w' => 1, 'h' => 1, 'opt' => ['title' => 'LOCAL TIME']],
@@ -200,7 +200,7 @@ function grid_normalize($in): array
         'theme' => isset(GRID_THEMES[$in['theme'] ?? '']) ? $in['theme'] : $d['theme'],
         'square' => !empty($in['square']),
         'titles' => in_array($in['titles'] ?? '', ['auto', 'show', 'hide'], true) ? $in['titles'] : 'auto',
-        'pad' => isset($in['pad']) && is_numeric($in['pad']) ? clamp((int)$in['pad'], 0, 16) : $d['pad'],
+        'pad' => isset($in['pad']) && is_numeric($in['pad']) ? clamp((int)$in['pad'], 0, 40) : $d['pad'],
         'hover' => isset(GRID_HOVERS[$in['hover'] ?? '']) ? $in['hover'] : $d['hover'],
         'blocks' => [],
     ];
@@ -233,6 +233,7 @@ function grid_normalize($in): array
             $o['opt']['skip'] = array_values(array_slice(array_filter($op['skip'], fn($v) => is_string($v) && preg_match('/^[a-z0-9_-]{1,30}$/', $v)), 0, 30));
         }
         if (isset($op['icon']) && preg_match('/^[a-z0-9\-]{1,40}$/', (string)$op['icon'])) $o['opt']['icon'] = $op['icon'];
+        if (!empty($op['clear'])) $o['opt']['clear'] = true; // 투명 블록: 바탕·테두리 없이 내용만
         if (isset($op['board']) && preg_match('/^[a-z0-9_-]{0,30}$/', (string)$op['board'])) $o['opt']['board'] = $op['board'];
         foreach (['count' => [1, 12], 'goal' => [1, 100000], 'value' => [0, 100], 'sec' => [2, 20]] as $k => [$mn, $mx]) {
             if (isset($op[$k]) && is_numeric($op[$k])) $o['opt'][$k] = clamp((int)$op[$k], $mn, $mx);
@@ -497,6 +498,7 @@ function grid_html(Tpl $T, array $grid, array $ctx): Html
         $inner = $T->render('block_' . $b['type'], grid_block_ctx($b) + $ctx);
         $cls = $b['type'] === 'text' ? ' sz-' . ($b['opt']['size'] ?? 'm') . ' al-' . ($b['opt']['align'] ?? 'left') : '';
         if ($b['type'] === 'shape') $cls .= ' an-' . ($b['opt']['anim'] ?? 'none');
+        if (!empty($b['opt']['clear'])) $cls .= ' blk-clear';
         $h .= '<article class="blk blk-' . $b['type'] . $cls . ' reveal"' . ($grid['hover'] === 'lift' ? ' data-tilt="2"' : '') . ' data-bi="' . $b['_i'] . '" style="--x:' . $b['x'] . ';--y:' . $b['y'] . ';--w:' . $b['w'] . ';--h:' . $b['h']
             . ';--mw:' . min($b['w'], 2) . ';--i:' . $i . '">' . $inner . '</article>';
     }

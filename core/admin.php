@@ -484,7 +484,12 @@ function admin_post_design(): string
  */
 function admin_upload_image(string $field, string $sub, int $maxKB, int $maxPx, array $types): string
 {
-    $f = $_FILES[$field] ?? null;
+    return admin_upload_file($_FILES[$field] ?? null, $sub, $maxKB, $maxPx, $types);
+}
+
+/** 파일 하나(['name','tmp_name','error','size']) 저장 → 파일 이름 */
+function admin_upload_file(?array $f, string $sub, int $maxKB, int $maxPx, array $types): string
+{
     if (!$f || !is_array($f) || ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) {
         if (($f['error'] ?? 0) === UPLOAD_ERR_INI_SIZE || ($f['error'] ?? 0) === UPLOAD_ERR_FORM_SIZE) throw new FormError('파일이 너무 큽니다.');
         throw new FormError('그림 파일을 골라 주세요.');
@@ -539,7 +544,7 @@ function admin_ctx_main(): array
         'js_room_opts' => json_encode($roomOpts, JSON_UNESCAPED_UNICODE),
         'js_grid_themes' => json_encode(GRID_THEMES, JSON_UNESCAPED_UNICODE),
         'js_colors' => json_encode($d['colors']),
-        'room_assets' => array_map(fn($a) => $a + ['del' => 'asset_del:' . substr($a['id'], 2)], $assets),
+        'room_assets' => array_map(fn($a) => $a + ['del' => 'asset_del:' . substr($a['id'], 2), 'edit' => 'asset_edit:' . substr($a['id'], 2), 'key' => substr($a['id'], 2)], $assets),
         'extra_head' => new Html($extra),
         'motion' => $d['theme']['motion'],
     ];
@@ -586,24 +591,60 @@ function admin_post_main(): string
         return '메인 화면을 저장했습니다.';
     }
 
+    // 가구 그림 여러 장: 이름 = 파일 이름, 칸·보정은 브라우저가 그림을 보고 계산해 보낸 값(asset_hint) 또는 그림 크기로 짐작
     if ($do === 'asset_upload') {
         $mask = input('asset_kind') === 'mask';
-        $name = admin_upload_image('asset', 'room', 512, $mask ? 1024 : 512, [IMAGETYPE_PNG => 'png', IMAGETYPE_GIF => 'gif', IMAGETYPE_WEBP => 'webp']);
-        if ($mask) {
-            // 색 입히기: 왼쪽 절반 = 선·명암, 오른쪽 절반 = 색 영역 → 가로가 짝수여야 함
-            $sz = @getimagesize(ROOT . '/assets/uploads/room/' . $name);
-            if (!$sz || $sz[0] % 2) { @unlink(ROOT . '/assets/uploads/room/' . $name); throw new FormError('색 입히기 그림은 가로가 세로 그림 두 칸(짝수 폭)이어야 합니다. 예) 32×32 가구 → 64×32 그림'); }
-        }
+        $f = $_FILES['asset'] ?? null;
+        if (!$f || !is_array($f['name'] ?? null)) throw new FormError('그림 파일을 골라 주세요.');
+        $base = room_get()['base'] === 64 ? 64 : 32;
+        $hints = json_decode((string)($_POST['asset_hint'] ?? ''), true);
         $list = json_decode((string)setting('room_assets', '[]'), true);
         $list = is_array($list) ? $list : [];
-        $list[] = [
-            'file' => $name, 'name' => mb_substr(input('asset_name') ?: '내 가구', 0, 30),
-            'w' => post_int('asset_w', 1, 4, 1), 'd' => post_int('asset_d', 1, 4, 1), 'wall' => isset($_POST['asset_wall']),
-            'ox' => post_int('asset_ox', -64, 64, 0), 'oy' => post_int('asset_oy', -64, 64, 0),
-            'mask' => $mask, 'tint' => design_hex(input('asset_tint')) ?? '',
-        ];
+        $n = 0; $errs = [];
+        foreach ($f['name'] as $i => $orig) {
+            if (($f['error'][$i] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) continue;
+            $one = ['name' => $orig, 'type' => $f['type'][$i] ?? '', 'tmp_name' => $f['tmp_name'][$i], 'error' => $f['error'][$i], 'size' => $f['size'][$i]];
+            try {
+                $name = admin_upload_file($one, 'room', 512, $mask ? 1024 : 512, [IMAGETYPE_PNG => 'png', IMAGETYPE_GIF => 'gif', IMAGETYPE_WEBP => 'webp']);
+                $sz = @getimagesize(ROOT . '/assets/uploads/room/' . $name);
+                if ($mask && (!$sz || $sz[0] % 2)) { @unlink(ROOT . '/assets/uploads/room/' . $name); throw new FormError("'$orig': 색 입히기 그림은 가로가 짝수(그림 두 칸)여야 합니다."); }
+                $h = is_array($hints[$i] ?? null) ? $hints[$i] : [];
+                $cells = max(1, min(4, (int)round((($sz[0] ?? $base) / ($mask ? 2 : 1)) / $base)));
+                $list[] = [
+                    'file' => $name, 'name' => mb_substr(preg_replace('/\.[a-z0-9]+$/i', '', $orig) ?: '내 가구', 0, 30),
+                    'w' => clamp((int)($h['w'] ?? $cells), 1, 4), 'd' => clamp((int)($h['d'] ?? $cells), 1, 4), 'wall' => isset($_POST['asset_wall']),
+                    'ox' => clamp((int)($h['ox'] ?? 0), -64, 64), 'oy' => clamp((int)($h['oy'] ?? 0), -64, 64),
+                    'mask' => $mask, 'tint' => design_hex(input('asset_tint')) ?? '',
+                ];
+                $n++;
+            } catch (FormError $e) { $errs[] = $e->getMessage(); }
+        }
         setting_set('room_assets', json_encode($list, JSON_UNESCAPED_UNICODE));
-        return '가구 그림을 올렸습니다.';
+        if (!$n) throw new FormError($errs ? implode(' / ', $errs) : '그림 파일을 골라 주세요.');
+        return "가구 그림 {$n}개를 올렸습니다." . ($errs ? ' (못 올린 것: ' . implode(' / ', $errs) . ')' : '');
+    }
+
+    // 올린 가구 고치기: 이름 · 기본 색 · 칸 수 · 보정 · 벽에 거는 것
+    if (strpos($do, 'asset_edit:') === 0) {
+        $id = substr($do, 11);
+        $e = $_POST['ae'][$id] ?? null;
+        if (!is_array($e)) throw new FormError('고칠 내용이 없습니다.');
+        $list = json_decode((string)setting('room_assets', '[]'), true);
+        $hit = false;
+        foreach ($list as &$a) {
+            if (substr((string)($a['file'] ?? ''), 0, 12) !== $id) continue;
+            $a['name'] = mb_substr(trim((string)($e['name'] ?? '')) ?: $a['name'], 0, 30);
+            foreach (['w' => [1, 4], 'd' => [1, 4], 'ox' => [-64, 64], 'oy' => [-64, 64]] as $k => [$mn, $mx]) {
+                if (isset($e[$k]) && is_numeric($e[$k])) $a[$k] = clamp((int)$e[$k], $mn, $mx);
+            }
+            $a['tint'] = design_hex((string)($e['tint'] ?? '')) ?? '';
+            $a['wall'] = !empty($e['wall']);
+            $hit = true;
+        }
+        unset($a);
+        if (!$hit) throw new FormError('가구 그림을 찾을 수 없습니다.');
+        setting_set('room_assets', json_encode($list, JSON_UNESCAPED_UNICODE));
+        return '가구 그림 설정을 저장했습니다.';
     }
 
     if (strpos($do, 'asset_del:') === 0) {

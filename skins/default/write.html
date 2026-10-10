@@ -3,12 +3,16 @@
   <span class="lbl">{{board.type_name}}</span>
 </div>
 {{#if error}}<p class="error"><i class="ph ph-warning"></i>{{error}}</p>{{/if}}
-<form method="post" action="{{action}}" class="form wr" enctype="multipart/form-data">
+{{! 에디터(assets/editor.js): 도구 막대 · 이미지 여러 장(쓰는 중에 미리보기, 저장할 때 함께 올라감) · 미리보기.
+    로드비는 제목 없이(날짜·시간으로 저장), 왼쪽 이미지 3 : 오른쪽 글 7 }}
+<form method="post" action="{{action}}" class="form wr{{#if is_timeline}} wr-tl{{/if}}" enctype="multipart/form-data" data-editor-form data-fonts="{{js_fonts}}" data-preview="{{preview_url}}" data-timeline="{{#if is_timeline}}1{{/if}}">
   <input type="hidden" name="csrf" value="{{csrf}}">
   {{#if need_name}}
     <label>이름 <input name="author_name" value="{{form.author_name}}" maxlength="20" required></label>
   {{/if}}
+  {{#if is_timeline}}<input type="hidden" name="title" value="{{form.title}}">{{else}}
   <label>{{#if is_character}}캐릭터 이름{{else}}제목{{/if}} <input name="title" value="{{form.title}}" maxlength="200" required></label>
+  {{/if}}
 
   {{#if is_character}}
   <section class="wr-box">
@@ -37,28 +41,30 @@
   </section>
   {{/if}}
 
-  <label>{{#if is_character}}소개{{else}}내용{{/if}} <small class="muted">최대 {{max_size}} · 한 줄에 [img:2] 라고 쓰면 그 자리에 2번 이미지</small>
-    <textarea name="content" rows="16" required>{{form.content}}</textarea>
-  </label>
-
-  {{#if allow_images}}
-  <section class="wr-box wr-img">
-    <span class="lbl">IMAGES · 최대 {{img_max}}장 · 한 장 {{img_kb}}KB{{#if images_required}} · 한 장 이상 필요{{/if}}</span>
-    {{#if old_images}}
-    <div class="wr-old">
-      {{#each old_images}}<label class="wr-thumb"><img src="{{src}}" alt="" loading="lazy"><span class="tag ink">{{no}}</span>
-        <span class="check"><input type="checkbox" name="img_keep[]" value="{{@index}}" checked> 남기기</span></label>{{/each}}
-    </div>
+  <div class="wr-main">
+    {{#if allow_images}}
+    <section class="wr-box wr-img" data-ed-tray>
+      <span class="lbl">IMAGES · 최대 {{img_max}}장 · 한 장 {{img_kb}}KB{{#if images_required}} · 한 장 이상 필요{{/if}}</span>
+      <div class="wr-thumbs" data-ed-thumbs>
+        {{#each old_images}}<label class="wr-thumb" data-old="{{src}}"><img src="{{src}}" alt="" loading="lazy"><span class="tag ink wr-no">{{no}}</span>
+          <span class="check"><input type="checkbox" name="img_keep[]" value="{{@index}}" checked> 남기기</span></label>{{/each}}
+      </div>
+      <button type="button" class="wr-drop" data-ed-pick><i class="ph ph-images-square"></i><span>이미지 고르기 · 끌어다 놓기<small>여러 장 한 번에 · 저장할 때 함께 올라감</small></span></button>
+      <input type="file" name="img_files[]" accept="image/png,image/jpeg,image/gif,image/webp" multiple data-ed-files hidden>
+      <details class="fold wr-urls"><summary class="lbl"><i class="ph ph-link"></i> 이미지 주소로 넣기</summary>
+        <textarea name="img_urls" rows="2" placeholder="https://… (한 줄에 하나)"></textarea></details>
+    </section>
     {{/if}}
-    <label>파일 올리기 <input type="file" name="img_files[]" accept="image/png,image/jpeg,image/gif,image/webp" multiple></label>
-    <label>또는 이미지 주소 (한 줄에 하나, https://)
-      <textarea name="img_urls" rows="2" placeholder="https://…"></textarea>
-    </label>
-  </section>
-  {{/if}}
+
+    <div class="wr-ed">
+      <label class="wr-ed-l">{{#if is_character}}소개{{else}}내용{{/if}} <small class="muted">최대 {{max_size}}</small></label>
+      <textarea name="content" rows="16" required data-editor>{{form.content}}</textarea>
+    </div>
+  </div>
 
   <div class="actions">
     <a class="btn ghost" href="{{board.url}}">취소</a>
     <button class="btn-send pt" type="submit"><i class="ph ph-floppy-disk"></i>저장</button>
   </div>
 </form>
+<script src="{{editor_js}}" defer></script>

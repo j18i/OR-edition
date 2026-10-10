@@ -65,26 +65,209 @@ function make_excerpt(string $text, int $len = 120): string
 }
 
 /**
- * 본문: 일반 텍스트 (전부 이스케이프, 줄바꿈 유지).
- * 한 줄에 [img:2] 만 쓰면 그 자리에 글의 2번째 이미지를 넣음.
+ * 본문 표기 (글쓰기 에디터가 만들어 줌). 모든 글자는 먼저 이스케이프하고, 아래 표기만 HTML 로 바꿈.
+ *  줄 단위
+ *   [img:2]                한 줄에 이것만 → 2번 이미지
+ *   [imgs:1,2,3]           한 줄에 이것만 → 이미지 묶음 (트위터처럼 1~4장 배치, 더 많으면 격자)
+ *   [fold=제목] … [/fold]   접기·펼치기 (안에 무엇이든, 겹쳐도 됨)
+ *   [html] … [/html]       HTML (허용한 태그·속성만 남김)
+ *   - 항목 / * 항목         글머리 목록      1. 항목  번호 목록
+ *   > 인용                  인용             ## 소제목  소제목
+ *  글자 단위: [b]굵게[/b] [i]기울임[/i] [u]밑줄[/u] [s]취소선[/s] [font=글꼴id]…[/font], https:// 주소는 자동 링크
  */
 function render_body(string $text, array $images = []): Html
 {
+    $lines = explode("\n", str_replace("\r\n", "\n", $text));
     $out = '';
-    foreach (explode("\n", $text) as $i => $line) {
-        if (preg_match('/^\s*\[img:(\d{1,2})\]\s*$/', $line, $m) && isset($images[$m[1] - 1])) {
-            $im = $images[$m[1] - 1];
-            $out .= '<figure class="pimg"><img src="' . h($im['src']) . '" alt="" loading="lazy"' . ($im['w'] ? ' width="' . (int)$im['w'] . '" height="' . (int)$im['h'] . '"' : '') . ' data-zoom></figure>';
+    $list = null;      // 'ul' | 'ol' — 열려 있는 목록
+    $quote = false;
+    $html = null;      // [html] 안의 줄
+    $close = function () use (&$out, &$list, &$quote) {
+        if ($list) { $out .= "</$list>"; $list = null; }
+        if ($quote) { $out .= '</blockquote>'; $quote = false; }
+    };
+    $para = false;     // 바로 앞이 글 줄이면 <br>
+    foreach ($lines as $line) {
+        if ($html !== null) {
+            if (trim($line) === '[/html]') { $out .= body_html_clean(implode("\n", $html)); $html = null; continue; }
+            $html[] = $line; continue;
+        }
+        $t = trim($line);
+        if ($t === '[html]') { $close(); $html = []; $para = false; continue; }
+        if (preg_match('/^\[img:(\d{1,2})\]$/', $t, $m)) {
+            $close(); $para = false;
+            if (isset($images[$m[1] - 1])) $out .= body_figure($images[$m[1] - 1]);
             continue;
         }
-        $out .= ($i ? "<br>\n" : '') . h($line);
+        if (preg_match('/^\[imgs:([\d,\s]{1,80})\]$/', $t, $m)) {
+            $close(); $para = false;
+            $pick = [];
+            foreach (preg_split('/[,\s]+/', trim($m[1])) as $n) if ($n !== '' && isset($images[(int)$n - 1])) $pick[] = $images[(int)$n - 1];
+            $out .= body_gallery($pick);
+            continue;
+        }
+        if (preg_match('/^\[fold(?:=(.{0,80}))?\]$/u', $t, $m)) {
+            $close(); $para = false;
+            $title = trim($m[1] ?? '');
+            $out .= '<details class="b-fold"><summary>' . ($title !== '' ? body_inline($title) : '펼치기') . '</summary><div class="b-fold-in">';
+            continue;
+        }
+        if ($t === '[/fold]') { $close(); $para = false; $out .= '</div></details>'; continue; }
+        $kind = null;
+        if (preg_match('/^[-*•]\s+(.*)$/u', $t, $m)) { $kind = 'ul'; $body = $m[1]; }
+        elseif (preg_match('/^\d{1,3}[.)]\s+(.*)$/u', $t, $m)) { $kind = 'ol'; $body = $m[1]; }
+        if ($kind) {
+            if ($quote) { $out .= '</blockquote>'; $quote = false; }
+            if ($list !== $kind) { if ($list) $out .= "</$list>"; $out .= "<$kind class=\"b-list\">"; $list = $kind; }
+            $out .= '<li>' . body_inline($body) . '</li>';
+            $para = false;
+            continue;
+        }
+        if (preg_match('/^>\s?(.*)$/u', $t, $m)) {
+            if ($list) { $out .= "</$list>"; $list = null; }
+            if (!$quote) { $out .= '<blockquote class="b-quote">'; $quote = true; $para = false; }
+            $out .= ($para ? '<br>' : '') . body_inline($m[1] ?? ''); $para = true;
+            continue;
+        }
+        if (preg_match('/^#{2,3}\s+(.*)$/u', $t, $m)) { $close(); $para = false; $out .= '<h3 class="b-h">' . body_inline($m[1]) . '</h3>'; continue; }
+        $close();
+        if ($t === '') { if ($para) $out .= '<br>'; continue; } // 빈 줄: 글 사이면 한 줄 띄움
+        $out .= ($para ? '<br>' : '') . body_inline($line);
+        $para = true;
     }
-    return new Html($out);
+    if ($html !== null) $out .= body_html_clean(implode("\n", $html));
+    $close();
+    // 짝이 맞지 않은 접기는 닫아 줌
+    $open = substr_count($out, '<details class="b-fold">') - substr_count($out, '</div></details>');
+    for ($i = 0; $i < $open; $i++) $out .= '</div></details>';
+    return new Html(body_font_css() . $out);
 }
 
-/** 본문에 [img:n] 으로 이미 들어간 이미지 번호들 (나머지만 아래에 모아서 보여 주려고) */
+function body_figure(array $im): string
+{
+    return '<figure class="pimg"><img src="' . h($im['src']) . '" alt="" loading="lazy"' . (!empty($im['w']) ? ' width="' . (int)$im['w'] . '" height="' . (int)$im['h'] . '"' : '') . ' data-zoom></figure>';
+}
+
+/** 이미지 묶음: 1장 크게, 2장 반반, 3장 큰 것 하나 + 작은 둘, 4장 2×2, 그 이상은 격자 */
+function body_gallery(array $pick): string
+{
+    if (!$pick) return '';
+    if (count($pick) === 1) return body_figure($pick[0]);
+    $n = count($pick);
+    $h = '<div class="b-imgs n' . min($n, 5) . '">';
+    foreach ($pick as $im) $h .= '<img src="' . h($im['src']) . '" alt="" loading="lazy" data-zoom>';
+    return $h . '</div>';
+}
+
+/** 글자 단위 표기 → HTML (이스케이프한 뒤 바꿈) */
+function body_inline(string $s): string
+{
+    $s = h($s);
+    // 주소 자동 링크 (이미 이스케이프되어 " 가 없음)
+    $s = preg_replace('~(?<![="\w])(https://[^\s<]{3,300})~u', '<a href="$1" rel="nofollow noopener" target="_blank">$1</a>', $s);
+    $pairs = ['b' => 'strong', 'i' => 'em', 'u' => 'u', 's' => 's'];
+    for ($k = 0; $k < 4; $k++) { // 겹친 표기도 바깥부터 차례로
+        foreach ($pairs as $tag => $el) $s = preg_replace('~\[' . $tag . '\](.*?)\[/' . $tag . '\]~su', "<$el>$1</$el>", $s);
+        $s = preg_replace_callback('~\[font=([a-z0-9_\-]{1,40})\](.*?)\[/font\]~su', function ($m) {
+            $f = font_library()[$m[1]] ?? null;
+            if (!$f || !font_name_ok((string)$f['family'])) return $m[2];
+            body_font_css($m[1]);
+            return '<span style="font-family:\'' . $f['family'] . '\',inherit">' . $m[2] . '</span>';
+        }, $s);
+    }
+    return $s;
+}
+
+/**
+ * 본문에서 쓴 글꼴의 CSS. 인자 있으면 기록만, 없으면 아직 내보내지 않은 것을 <link>/<style> 로 돌려줌
+ * (한 화면에서 한 번씩만)
+ */
+function body_font_css(?string $id = null): string
+{
+    static $want = [], $done = [];
+    if ($id !== null) { $want[$id] = true; return ''; }
+    $h = ''; $faces = '';
+    foreach (array_keys($want) as $fid) {
+        if (isset($done[$fid])) continue;
+        $done[$fid] = true;
+        $f = font_library()[$fid] ?? null;
+        if (!$f) continue;
+        if ($f['source'] === 'bundle') $h .= '<link rel="stylesheet" href="' . h(asset_url($f['css'])) . '">';
+        elseif ($f['source'] === 'folder') foreach ($f['faces'] as $fc) $faces .= '@font-face{font-family:"' . $f['family'] . '";src:url("' . $fc['url'] . '");font-weight:' . $fc['weight'] . ';font-display:swap}';
+        else { [$l, $ff] = font_url_assets([$fid]); foreach ($l as $u) $h .= '<link rel="stylesheet" href="' . h($u) . '">'; $faces .= $ff; }
+    }
+    return $h . ($faces !== '' ? '<style>' . $faces . '</style>' : '');
+}
+
+/** [html] 블록: 허용한 태그·속성만 남기고 나머지는 글자로 (DOM 이 없으면 전부 글자로) */
+function body_html_clean(string $src): string
+{
+    if (!class_exists('DOMDocument')) return nl2br(h($src));
+    $allow = ['p', 'br', 'b', 'strong', 'i', 'em', 'u', 's', 'del', 'small', 'sub', 'sup', 'mark', 'span', 'div', 'h2', 'h3', 'h4', 'ul', 'ol', 'li',
+              'blockquote', 'hr', 'a', 'img', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'details', 'summary', 'code', 'pre', 'figure', 'figcaption', 'ruby', 'rt'];
+    $styleOk = ['color', 'background-color', 'text-align', 'font-weight', 'font-style', 'font-size', 'font-family', 'text-decoration', 'letter-spacing', 'line-height', 'margin', 'padding', 'border', 'border-radius', 'width', 'max-width', 'opacity'];
+    $doc = new DOMDocument();
+    $prev = libxml_use_internal_errors(true);
+    $doc->loadHTML('<?xml encoding="UTF-8"><div id="__r">' . $src . '</div>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD | LIBXML_NONET);
+    libxml_clear_errors(); libxml_use_internal_errors($prev);
+    $root = $doc->getElementById('__r');
+    if (!$root) return nl2br(h($src));
+    $walk = function (DOMNode $n) use (&$walk, $allow, $styleOk, $doc) {
+        for ($c = $n->firstChild; $c; $c = $next) {
+            $next = $c->nextSibling;
+            if ($c instanceof DOMComment || $c instanceof DOMProcessingInstruction) { $n->removeChild($c); continue; }
+            if (!($c instanceof DOMElement)) continue;
+            $tag = strtolower($c->nodeName);
+            if (!in_array($tag, $allow, true)) {
+                if (in_array($tag, ['script', 'style', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'textarea', 'select', 'svg', 'math', 'link', 'meta', 'base'], true)) { $n->removeChild($c); continue; }
+                // 모르는 태그는 껍데기만 벗기고 안의 내용은 살림
+                $walk($c);
+                while ($c->firstChild) $n->insertBefore($c->firstChild, $c);
+                $n->removeChild($c);
+                continue;
+            }
+            foreach (iterator_to_array($c->attributes) as $a) {
+                $an = strtolower($a->nodeName); $v = trim($a->nodeValue);
+                $keep = false;
+                if ($an === 'href' && $tag === 'a') $keep = preg_match('~^(https?://|\./\?|#)~i', $v) && !preg_match('~[\s"\'<>]~', $v);
+                elseif ($an === 'src' && $tag === 'img') $keep = post_img_ok($v);
+                elseif (in_array($an, ['alt', 'title', 'colspan', 'rowspan', 'width', 'height', 'open'], true)) $keep = strlen($v) <= 200;
+                elseif ($an === 'style') {
+                    $clean = [];
+                    foreach (explode(';', $v) as $decl) {
+                        if (!preg_match('/^\s*([a-z\-]+)\s*:\s*([^;]+?)\s*$/i', $decl, $m)) continue;
+                        $prop = strtolower($m[1]); $val = $m[2];
+                        if (in_array($prop, $styleOk, true) && !preg_match('/url|expression|javascript|@|\\\\|<|>/i', $val)) $clean[] = "$prop:$val";
+                    }
+                    if ($clean) { $c->setAttribute('style', implode(';', $clean)); continue; }
+                }
+                if (!$keep) $c->removeAttribute($a->nodeName);
+            }
+            if ($tag === 'a') { $c->setAttribute('rel', 'nofollow noopener'); $c->setAttribute('target', '_blank'); }
+            if ($tag === 'img') { $c->setAttribute('loading', 'lazy'); if (!$c->hasAttribute('src')) { $n->removeChild($c); continue; } }
+            $walk($c);
+        }
+    };
+    $walk($root);
+    $out = '';
+    foreach ($root->childNodes as $c) $out .= $doc->saveHTML($c);
+    return '<div class="b-html">' . $out . '</div>';
+}
+
+/** 본문에 [img:n] · [imgs:…] 로 이미 들어간 이미지 번호들 (나머지만 아래에 모아서 보여 주려고) */
 function body_image_refs(string $text): array
 {
+    $out = [];
     preg_match_all('/^\s*\[img:(\d{1,2})\]\s*$/m', $text, $m);
-    return array_map('intval', $m[1]);
+    foreach ($m[1] as $n) $out[] = (int)$n;
+    preg_match_all('/^\s*\[imgs:([\d,\s]{1,80})\]\s*$/m', $text, $m);
+    foreach ($m[1] as $list) foreach (preg_split('/[,\s]+/', trim($list)) as $n) if ($n !== '') $out[] = (int)$n;
+    return array_values(array_unique($out));
+}
+
+/** 목록·요약용: 표기를 지운 글 */
+function body_plain(string $text): string
+{
+    $t = preg_replace('~\[(?:/?(?:b|i|u|s|font(?:=[a-z0-9_\-]+)?|fold(?:=[^\]]*)?|html)|imgs?:[\d,\s]+)\]~u', '', $text);
+    return (string)preg_replace('~<[^>]*>~', '', (string)$t);
 }

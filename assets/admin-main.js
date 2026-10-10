@@ -607,6 +607,47 @@
     ]));
   }
 
+  /* ---------- 가구 그림 여러 장 올리기: 그림을 보고 칸 수·보정을 미리 계산 ----------
+     지금 원본 칸(32/64) 기준: 한 칸 마름모 폭 = 원본 칸 → 아래 꼭짓점에서 왼쪽 폭 = 세로 칸, 오른쪽 폭 = 가로 칸.
+     보정: 그림의 아래 꼭짓점이 가구 칸의 맨 앞 모서리에 오도록 */
+  var aFiles = document.querySelector('[data-asset-files]');
+  if (aFiles) {
+    var aHint = form.querySelector('[name=asset_hint]'), aNote = form.querySelector('.as-auto');
+    var analyse = function (file, mask) {
+      return new Promise(function (ok) {
+        var im = new Image(), url = URL.createObjectURL(file);
+        im.onload = function () {
+          var w = mask ? Math.floor(im.width / 2) : im.width, hh = im.height;
+          var c = document.createElement('canvas'); c.width = w; c.height = hh;
+          var g = c.getContext('2d'); g.drawImage(im, 0, 0);
+          var d = g.getImageData(0, 0, w, hh).data, mx = w, Mx = -1, My = -1;
+          for (var y = 0; y < hh; y++) for (var x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 8) { if (x < mx) mx = x; if (x > Mx) Mx = x; if (y > My) My = y; }
+          URL.revokeObjectURL(url);
+          if (Mx < 0) return ok({ w: 1, d: 1, ox: 0, oy: 0 });
+          var xs = [];
+          for (var y2 = Math.max(0, My - 1); y2 <= My; y2++) for (var x2 = 0; x2 < w; x2++) if (d[(y2 * w + x2) * 4 + 3] > 8) xs.push(x2);
+          var ax = Math.round(xs.reduce(function (a, b) { return a + b; }, 0) / xs.length), base = room.base === 64 ? 64 : 32, half = base / 2, k = base === 64 ? 2 : 1;
+          ok({ w: clamp(Math.round((Mx - ax) / half), 1, 4), d: clamp(Math.round((ax - mx) / half), 1, 4),
+               ox: clamp(Math.round((w / 2 - ax) / k), -64, 64), oy: clamp(Math.round((hh - (My + 1)) / k), -64, 64) });
+        };
+        im.onerror = function () { URL.revokeObjectURL(url); ok({}); };
+        im.src = url;
+      });
+    };
+    var reHint = function () {
+      var mask = (form.querySelector('[name=asset_kind]:checked') || {}).value === 'mask';
+      var files = Array.prototype.slice.call(aFiles.files || []);
+      if (!files.length) { aHint.value = ''; aNote.hidden = true; return; }
+      Promise.all(files.map(function (f) { return analyse(f, mask); })).then(function (hs) {
+        aHint.value = JSON.stringify(hs);
+        aNote.hidden = false;
+        aNote.textContent = '원본 칸 ' + room.base + ' 기준 자동 계산: ' + files.map(function (f, i) { return f.name.replace(/\.[a-z0-9]+$/i, '') + ' ' + (hs[i].w || 1) + '×' + (hs[i].d || 1); }).join(' · ');
+      });
+    };
+    aFiles.addEventListener('change', reHint);
+    form.querySelectorAll('[name=asset_kind]').forEach(function (r) { r.addEventListener('change', reHint); });
+  }
+
   tools(); palette(); hint(); props(); draw(); R.animate();
 
   /* =====================================================================
@@ -642,8 +683,8 @@
   ttl.addEventListener('change', function () { grid.titles = ttl.value; sync(); });
   gopts.appendChild(field('블록 제목', ttl));
   // 블록 안쪽 여백 (블록마다 같은 값)
-  var bp = h('input', { type: 'range', min: 0, max: 16, step: 1, value: grid.pad == null ? 8 : grid.pad });
-  var bpo = h('output', { class: 'mono', text: (grid.pad == null ? 8 : grid.pad) + 'px' });
+  var bp = h('input', { type: 'range', min: 0, max: 40, step: 1, value: grid.pad == null ? 16 : grid.pad });
+  var bpo = h('output', { class: 'mono', text: (grid.pad == null ? 16 : grid.pad) + 'px' });
   bp.addEventListener('input', function () { grid.pad = +bp.value; bpo.textContent = bp.value + 'px'; sync(); });
   gopts.appendChild(field('블록 안쪽 여백', h('span', { class: 'rng ed-wh' }, [bp, bpo])));
   var hv = h('select', { 'aria-label': '마우스 반응' });

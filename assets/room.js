@@ -590,8 +590,9 @@
                 && (L + 1 < R.floors && !!tileAt(R, o.x, o.y, L + 1)) === covered;
             });
           };
-          var corner = wl.s === 'l' && walls.some(function (o) { return o.s === 'r' && o.m !== 'f' && o.y === wl.y && (o.x === wl.x || o.x === wl.x - 1); }) ? 2 : 0;
-          queue.push([wl.x + wl.y - 0.5, L, -2, function () {
+          // ㄱ 모서리: 오른쪽 벽(r)의 시작 꼭짓점에 왼쪽 벽(l)이 닿으면 r 을 벽 두께만큼 늘려 모서리를 채우고, r 을 나중에 그려 앞에 보이게
+          var corner = wl.s === 'r' && walls.some(function (o) { return o.s === 'l' && o.m !== 'f' && o.x === wl.x && (o.y === wl.y || o.y === wl.y - 1); }) ? 2 : 0;
+          queue.push([wl.x + wl.y - 0.5, L, wl.s === 'r' ? -1.9 : -2, function () {
             var c = dark(pal[mat] || pal.wa), ids = { item: 0, part: pidN++, grp: 900000 + L * 10 + wl.m.charCodeAt(0) * 100, wall: L * 4096 + i + 1 };
             var wm = mat;
             // 팩 벽지: Wall_L/R 32px 타일의 면(한 칸 폭 16px, 높이 20px = 10 단위)을 위에서부터 반복
@@ -613,8 +614,8 @@
                 } };
               }
             }
-            if (wl.s === 'l') self.box({ x: wl.x * T - 2, y: wl.y * T - corner, z: gz, w: 2, d: T + corner, h: hh }, mul(c, 1.08), ids, 0, wm, { l: nb(0, 1) });
-            else self.box({ x: wl.x * T, y: wl.y * T - 2, z: gz, w: T, d: 2, h: hh }, c, ids, 0, wm, { r: nb(1, 0) });
+            if (wl.s === 'l') self.box({ x: wl.x * T - 2, y: wl.y * T, z: gz, w: 2, d: T, h: hh }, mul(c, 1.08), ids, 0, wm, { l: nb(0, 1) });
+            else self.box({ x: wl.x * T - corner, y: wl.y * T - 2, z: gz, w: T + corner, d: 2, h: hh }, c, ids, 0, wm, { r: nb(1, 0) });
             // (걸레받이는 그리지 않음 — 바닥이 벽에 바로 붙어 보이게)
           }]);
         });

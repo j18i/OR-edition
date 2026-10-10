@@ -26,7 +26,7 @@ function can_delete_comment(array $c): bool
 }
 
 /** 글 화면에 넘길 덧글 목록과 입력 칸 정보 */
-function comments_ctx(array $post, array $board): array
+function comments_ctx(array $post, array $board, string $back = ''): array
 {
     $rows = qall('SELECT c.*, u.avatar FROM {comments} c LEFT JOIN {users} u ON u.id = c.user_id WHERE c.post_id = ? ORDER BY c.path LIMIT ' . COMMENT_PER_POST, [$post['id']]);
     $names = [];
@@ -61,6 +61,9 @@ function comments_ctx(array $post, array $board): array
         'need_name' => !$u,
         'login_url' => url('login', ['next' => '?r=post&id=' . $post['id']]),
         'action' => url('comment', ['id' => $post['id']]),
+        'pid' => (int)$post['id'],
+        'anchor' => $back === '' ? 'comments' : 'cmt-' . (int)$post['id'],
+        'back' => $back,
         'csrf' => csrf_token(),
         'max' => COMMENT_MAX,
     ];
@@ -75,6 +78,8 @@ function page_comment(): void
     if (!can((int)$p['read_level'])) deny();
     $board = q1('SELECT comment_level FROM {boards} WHERE id = ?', [$p['board_id']]);
     $back = url('post', ['id' => $p['id']]);
+    $ret = (string)($_POST['back'] ?? '');
+    if (preg_match('~^\./\?r=board&b=[a-z0-9_-]{1,30}(&p=\d{1,5})?#tl-\d{1,10}$~', $ret)) $back = $ret; // 로드비 목록에서 단 덧글
     $do = input('do', 'add');
 
     if ($do === 'del') {
@@ -103,7 +108,7 @@ function page_comment(): void
             }
         });
         flash_set('덧글을 지웠습니다.');
-        redirect($back . '#comments');
+        redirect(strpos($back, '#') !== false ? $back : $back . '#comments');
     }
 
     if (!can((int)($board['comment_level'] ?? 1))) deny();
@@ -128,7 +133,7 @@ function page_comment(): void
         $parent = q1('SELECT id, depth, path FROM {comments} WHERE id = ? AND post_id = ?', [$pid, $p['id']]);
         if (!$parent) $err = '답글을 달 덧글이 없습니다.';
     }
-    if ($err) { flash_set($err); redirect($back . ($pid ? '#c' . $pid : '#comments')); }
+    if ($err) { flash_set($err); redirect(strpos($back, '#') !== false ? $back : $back . ($pid ? '#c' . $pid : '#comments')); }
 
     $id = db_tx(function () use ($p, $u, $name, $pw, $body, $parent) {
         q('INSERT INTO {comments} (post_id, parent_id, depth, path, user_id, author_name, pw_hash, body, ip, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)', [
@@ -140,7 +145,7 @@ function page_comment(): void
         q('UPDATE {comments} SET path = ? WHERE id = ?', [$path, $id]);
         return $id;
     });
-    redirect($back . '#c' . $id);
+    redirect(strpos($back, '#') !== false ? $back : $back . '#c' . $id);
 }
 
 /** 글을 지울 때 덧글도 */

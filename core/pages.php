@@ -104,6 +104,9 @@ function post_list_ctx(array $r, string $type, array $opt): array
         $c['is_long'] = $long;
         $refs = body_image_refs($text);
         $c['rest_images'] = array_values(array_filter(images_ctx($imgs), fn($i) => !in_array($i['no'], $refs, true)));
+        $c['img_n'] = min(5, count($c['rest_images']));
+        // 그 자리에서 덧글: 목록 화면으로 돌아오게
+        $c['comments'] = comments_ctx($r, ['comment_level' => $opt['_comment_level'] ?? 1], url('board', ['b' => $opt['_slug'] ?? '']) . '#tl-' . (int)$r['id']);
     }
     return $c;
 }
@@ -116,6 +119,7 @@ function page_board(): void
     if ($type === 'character') { page_character($b, null); return; }
     $opt = board_opt($b);
     $per = $type === 'timeline' ? min(10, (int)$b['per_page']) : clamp((int)$b['per_page'], 5, 100);
+    $opt['_comment_level'] = (int)$b['comment_level']; $opt['_slug'] = $b['slug'];
     if ($type === 'gallery' || $type === 'card') $per = max($per, 24);
     $total = (int)qval('SELECT COUNT(*) FROM {posts} WHERE board_id = ?', [$b['id']]);
     $last = max(1, (int)ceil($total / $per));
@@ -237,7 +241,7 @@ function post_save(?array $existing, array $board, array $f, array $images = [],
     return db_tx(function () use ($existing, $board, $f, $images, $meta) {
         $u = current_user();
         $now = time();
-        $excerpt = make_excerpt((string)preg_replace('/^\s*\[img:\d{1,2}\]\s*$/m', '', $f['content']));
+        $excerpt = make_excerpt(body_plain($f['content']));
         $ij = json_encode($images, JSON_UNESCAPED_SLASHES);
         $mj = json_encode($meta, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         if ($existing === null) {
@@ -269,6 +273,8 @@ function write_form(array $board, ?array $post): void
     if (is_post()) {
         csrf_check();
         $f = ['title' => input('title'), 'content' => input_raw('content'), 'author_name' => input('author_name')];
+        // 로드비: 제목 없이 쓰고 저장한 날짜·시간을 제목으로
+        if ($type === 'timeline' && $f['title'] === '') $f['title'] = date('Y.m.d H:i');
         $meta = post_meta_from_input($type, $opt);
         $error = post_validate($f, $guest && !$post) ?? '';
         // 도배 제한 (관리자는 제외)
@@ -309,6 +315,10 @@ function write_form(array $board, ?array $post): void
         'old_images' => images_ctx($images),
         'is_card' => $type === 'card', 'card_styles' => $styles, 'card_tones' => $tones,
         'is_character' => $type === 'character',
+        'is_timeline' => $type === 'timeline',
+        'js_fonts' => json_encode(array_values(array_map(fn($id, $f) => ['id' => $id, 'name' => $f['name']], array_keys(font_library()), font_library())), JSON_UNESCAPED_UNICODE),
+        'preview_url' => url('preview'),
+        'editor_js' => asset_url('assets/editor.js'),
         'ch' => [
             'sub' => (string)($meta['sub'] ?? ''), 'quotes' => implode("\n", $meta['quotes'] ?? []), 'tags' => implode(', ', $meta['tags'] ?? []),
             'stand' => (int)($meta['stand'] ?? 1), 'face' => (int)($meta['face'] ?? 2), 'color' => (string)($meta['color'] ?? ''), 'fields' => $fields,
@@ -388,4 +398,23 @@ function page_logout(): void
     csrf_check();
     auth_logout();
     redirect('./');
+}
+
+/**
+ * ./?r=preview — 글쓰기 미리보기 (에디터의 '미리보기'). 본문 표기를 서버와 똑같이 그려서 돌려줌.
+ * images = 이미지 주소 목록 (아직 안 올린 새 그림은 'new:번호' → 빈 그림으로 두고 화면에서 바꿔 끼움)
+ */
+function page_preview(): void
+{
+    if (!is_post()) throw new HttpError('잘못된 요청입니다.', 405);
+    csrf_check();
+    if (!rate_allow('pv:' . rate_actor(), 60, 60)) throw new HttpError('잠시 후 다시 시도하세요.', 429);
+    $text = mb_substr(input_raw('content'), 0, 200000);
+    $imgs = [];
+    foreach (array_slice((array)json_decode((string)($_POST['images'] ?? '[]'), true), 0, 60) as $i => $src) {
+        $src = (string)$src;
+        $imgs[] = post_img_ok($src) ? ['src' => $src, 'w' => 0, 'h' => 0] : ['src' => 'data:image/gif;base64,R0lGODlhAQABAAAAACw=#new' . $i, 'w' => 0, 'h' => 0];
+    }
+    header('Content-Type: text/html; charset=utf-8');
+    echo '<div class="body">' . render_body($text, $imgs) . '</div>';
 }

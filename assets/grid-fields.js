@@ -232,6 +232,8 @@
     var out = [];
     // 예전 디데이(이름·날짜 하나)는 줄 편집기의 첫 줄로
     if (type === 'dday' && !opt.items && opt.date) { opt.items = opt.date + ' | ' + (opt.title || ''); delete opt.date; delete opt.title; }
+    // 모든 블록 공통: 투명 블록 (바탕·테두리·그림자 없이 내용만)
+    out.push(h('label', { class: 'check gf-wide' }, [input('check', !!opt.clear, env, function (v) { if (v) opt.clear = true; else delete opt.clear; onChange && onChange('clear', v); }), ' 투명 블록 (바탕·테두리 없이 내용만)']));
     (SCHEMA[type] || []).forEach(function (f) {
       var k = f[0], t = f[2];
       var set = function (v) { opt[k] = v; onChange && onChange(k, v); };

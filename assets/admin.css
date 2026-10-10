@@ -327,9 +327,17 @@
 
 /* 올린 가구 그림 */
 .as-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:var(--s4)}
-.as-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:var(--s1);padding:var(--s3);border:1px solid var(--line);border-radius:var(--r2);background:var(--base-sub)}
+.as-grid{align-items:start}
+.as-card{position:relative;padding:var(--s3);border:1px solid var(--line);border-radius:var(--r2);background:var(--base-sub)}
+.as-card summary{display:flex;flex-direction:column;align-items:center;gap:var(--s1);cursor:pointer;list-style:none;text-align:center}
+.as-card summary::-webkit-details-marker{display:none}
+.as-card[open]{grid-column:span 2;background:var(--base)}
 .as-card img{width:64px;height:64px;object-fit:contain;image-rendering:pixelated}
-.as-card .btn-send{position:absolute;top:var(--s1);right:var(--s1);height:22px;width:22px;min-width:22px}
+/* 올린 가구 고치기 */
+.as-edit{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);margin-top:var(--s3)}
+.as-edit .split{grid-column:1 / -1}
+.as-edit .check{grid-column:1 / -1}
+.as-edit .btn-send.sq{height:24px;width:24px;min-width:24px}
 .as-file{grid-column:span 2}
 
 @media (max-width:1180px){
