@@ -248,7 +248,10 @@
       e._vars = e.vars.map(function (v) {
         var f = v.f.map(function (l) { return compose(l, imgs); }), h = (v.h || []).map(function (l) { return compose(l, imgs); });
         var once = !!(v.h && v.h.length > 1 && v.h[0].join() === v.f[0].join());
-        return { f: f, h: h.length ? h : null, ax: v.ax, ay: v.ay, side: v.side || 'l', tint: f[0] ? tintInfo(f[0]) : null, once: once };
+        // 그림의 맨 위 불투명 줄 (효과 위치용)
+        var top = 0;
+        if (f[0]) { var d0 = f[0].d, w0 = f[0].w; outer: for (var yy = 0; yy < f[0].h; yy++) for (var xx = 0; xx < w0; xx++) if (d0[(yy * w0 + xx) * 4 + 3] > 128) { top = yy; break outer; } }
+        return { f: f, h: h.length ? h : null, ax: v.ax, ay: v.ay, side: v.side || 'l', tint: f[0] ? tintInfo(f[0]) : null, once: once, top: top };
       });
       e._st = 2;
       e._wait.forEach(function (fn) { fn(); }); e._wait = [];
@@ -328,6 +331,11 @@
   }
   /** 벽걸이(윗장·선반 등) 기본 높이: 벽 높이의 반 조금 넘게 */
   function hangLift(R) { return Math.round((R && R.wh || 32) * 0.55); }
+  /* ---------- 뮤직 플레이어 (바깥 틀 assets/music.js 의 ORMusic) ---------- */
+  function musicApi() { try { return window.parent !== window && window.parent.ORMusic || null; } catch (e) { return null; } }
+  var MUSIC_NAME = /speaker|radio|stereo|boombox|jukebox|record|turntable|gramophone|music|sound|cassette|ipod|walkman|hi-?fi/i;
+  /** 음악과 연결된 가구: 편집기에서 정한 값, 없으면 이름에 스피커·라디오 같은 말이 있는 것 */
+  function isMusic(it, m) { return it.music != null ? !!it.music : !!(m && MUSIC_NAME.test(m.name || '')); }
   function wallTop(mdl) {
     if (mdl.img) return Math.max(6, Math.round(mdl.img.h || 16));
     var t = 12; (mdl.parts || []).forEach(function (p) { t = Math.max(t, p[2] + p[5]); }); return t;
@@ -552,7 +560,8 @@
   };
 
   Room.prototype.render = function () {
-    var R = this.room, self = this;
+    var R = this.room, self = this, MU = musicApi();
+    this.musicOn = !!(MU && MU.playing && !this.opt.edit);
     var tk = this.opt.tokens ? this.opt.tokens() : {};
     var pal = palette(R.palette, tk), night = this.isNight();
     // 밤: 그릴 때는 낮 색 그대로 → 마지막에 어둠을 씌우고 조명 둘레만 걷어 냄 (nightPass)
@@ -721,9 +730,12 @@
     function drawItem(fp) {
       return function () {
         var it = fp.it, m = fp.m, id = fp.i + 1, dy = -(self.lift[fp.i] || 0);
+        // 음악 재생 중: 연결된 가구가 박자에 맞춰 '둠 둠' 통통 튐
+        if (self.musicOn && fp.i >= 0 && isMusic(it, m)) dy -= self.t % 2 ? 0 : 1;
         if (fp.i === -2) id = -1;
         // 조명은 밤에도 어두워지지 않음 (불이 켜진 채로)
         if (m.pack) { self.blitPack(it, m, fp, id, dy, pidN++, fp.i, m.pack.glow ? null : dark); return; }
+        fp._py = null;
         if (m.img) { self.blit(it, m, fp, id, dy, pidN++); return; }
         depthSort(itemBoxes(it, m, R)).forEach(function (b) {
           var key = b.mat === m.tint && it.tint ? null : b.mat;
@@ -776,6 +788,8 @@
     var tint = it.tint || (this.room.palette === 'token' && this.opt.tokens ? tokenTint(vv.tint, this.opt.tokens(), ['point', 'point-sub', 'text-sub', 'base-sub', 'text']) : null);
     var d = recolor(fr, vv.tint, tint), W = this.W, H = this.H;
     var ox = Math.round(vv.ax * s), oy = Math.round(vv.ay * s), dw = Math.ceil(fr.w * s), dh = Math.ceil(fr.h * s);
+    // 그림이 실제로 그려진 위쪽 끝 (음표 등 효과를 가구 머리 위에서 시작하려고)
+    fp._px = mirror ? x0 + ox - dw / 2 : x0 - ox + dw / 2; fp._py = y0 - oy + Math.round((vv.top || 0) * s);
     // 열린 문: 닫힌 그림에선 막혀 있었는데 지금 빈 곳(문틈) = 벽에 구멍 → 벽에 덮이기 전 픽셀(벽 너머·화면 배경)로
     var shut = e.door && vv.f[0] && vv.f[0] !== fr && vv.f[0].w === fr.w && vv.f[0].h === fr.h ? vv.f[0].d : null;
     // 밤의 창문: 유리(반투명한 밝은 픽셀)를 짙은 밤하늘로, 군데군데 작은 별 (어둠은 nightPass 에서 한 번 더 씌움)
@@ -945,6 +959,18 @@
   /** 아이들 효과: 김, zzz, 밤의 불빛 */
   Room.prototype.effects = function (list, pal, night) {
     var self = this, t = this.t, k = this.k;
+    // 음악 재생 중: 연결된 가구 위로 음표가 흔들리며 올라가다 사라짐
+    var NOTE = ['0110', '0101', '0100', '0100', '1100', '1100'];
+    if (this.musicOn) list.forEach(function (fp) {
+      if (!fp.m || fp.i < 0 || !isMusic(fp.it, fp.m)) return;
+      var top = fp._py != null ? [fp._px, fp._py] : self.P(fp.x + fp.w / 2, fp.y + fp.d / 2, fp.z + fp.h);
+      for (var n = 0; n < 2; n++) {
+        var ph = (t + n * 6) % 12, a = 1 - ph / 12, sx = Math.round(Math.sin((t + n * 4) / 2) * 2 + (n ? 5 : -6)) * k;
+        var col = n ? pal.point : pal.outline;
+        for (var gy = 0; gy < NOTE.length; gy++) for (var gx = 0; gx < 4; gx++) if (NOTE[gy][gx] === '1')
+          for (var q = 0; q < k * k; q++) self.dot(top[0] + sx + gx * k + (q % k), top[1] - (6 + ph * 2) * k + gy * k + Math.floor(q / k), col, a);
+      }
+    });
     list.forEach(function (fp) {
       var m = fp.m;
       if (!m || m.img || fp.i < 0) return;
@@ -1070,7 +1096,7 @@
   function swatch(key, palKind, tokens) { var p = palette(palKind, tokens || {}); var c = p[key] || p.f_n; return 'rgb(' + c.join(',') + ')'; }
 
   window.OrRoom = {
-    Room: Room, modelOf: modelOf, footprint: footprint, dims: dims, varIndex: varIndex, hangLift: hangLift, levelOf: levelOf, layout: layout, thumb: thumb, norm: norm,
+    Room: Room, modelOf: modelOf, footprint: footprint, dims: dims, varIndex: varIndex, hangLift: hangLift, isMusic: isMusic, levelOf: levelOf, layout: layout, thumb: thumb, norm: norm,
     tileAt: tileAt, setTile: setTile, fullTiles: fullTiles, emptyTiles: emptyTiles, wallList: wallList, setWall: setWall, hasWall: hasWall,
     levelZ: levelZ, groundAt: groundAt, wallGround: wallGround, packCode: packCode, registerPacks: registerPacks, PACK: PACK, loadPack: loadPack, loadImg: loadImg, FLOORS: FLOORS, WALLS: WALLS, STEP: STEP, swatch: swatch, wallTop: wallTop, T: T
   };
@@ -1137,15 +1163,19 @@
     });
     pop.querySelector('.room-pop-x').addEventListener('click', close);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) close(); });
+    // 음악과 연결된 가구: 누르면 재생·정지. 재생 상태가 바뀌면 다시 그림 (움직임 끔 설정이어도 음표가 보이게)
+    var MU = musicApi(), playing = null;
+    function musical(i) { return !!MU && i >= 0 && isMusic(items[i], modelOf(items[i].m, data.assets)); }
+    if (MU) MU.on(function (st) { if (st.playing !== playing) { playing = st.playing; room.render(); } });
     cv.addEventListener('pointermove', function (e) {
       var i = room.hit(e);
-      if (i >= 0 && !items[i].link) i = -1;
+      if (i >= 0 && !items[i].link && !musical(i)) i = -1;
       if (i !== room.hover) { var old = room.hover; room.hover = i; if (old >= 0) room.bump(old); if (i >= 0) room.bump(i); else room.render(); }
       cv.style.cursor = i >= 0 ? 'pointer' : '';
       if (i >= 0) {
         var r = stage.getBoundingClientRect();
         tip.hidden = false;
-        tip.textContent = label(i);
+        tip.textContent = musical(i) ? (label(i) ? label(i) + ' · ' : '') + (MU.playing ? '♪ 멈추기' : '♪ 틀기') : label(i);
         tip.style.left = (e.clientX - r.left) + 'px';
         tip.style.top = (e.clientY - r.top) + 'px';
       } else tip.hidden = true;
@@ -1153,6 +1183,7 @@
     cv.addEventListener('pointerleave', function () { var old = room.hover; room.hover = -1; tip.hidden = true; if (old >= 0) room.bump(old); else room.render(); });
     cv.addEventListener('click', function (e) {
       var i = room.hit(e);
+      if (musical(i)) { MU.toggle(); return; }
       if (i >= 0 && items[i].link) open(items[i].link, label(i));
     });
     sec.querySelectorAll('.room-link').forEach(function (a) {

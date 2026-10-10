@@ -1,0 +1,98 @@
+/* 뮤직 플레이어 — 바깥 틀(core/music.php) · 구석 플레이어 4종 · 그리드 블록(music-in.js)
+   색은 토큰만, 시간은 --ani 기준. CD·LP 의 원판은 그림이라 둥근 모양(50%) 예외 */
+
+/* ---------- 바깥 틀: 안쪽 화면이 창을 가득 채움 ---------- */
+.mf-body{margin:0;overflow:hidden;background:var(--base-sub)}
+.mf-site{position:fixed;inset:0;width:100%;height:100%;border:0;display:block}
+/* 유튜브 플레이어는 화면 밖에 (숨기면 재생이 멈출 수 있어서 크기는 둠) */
+.mp-yt{position:fixed;left:-400px;top:0;width:200px;height:200px;opacity:0;pointer-events:none;overflow:hidden}
+
+/* ---------- 구석 플레이어 ---------- */
+.mp{--mp-spin:calc(var(--ani) * 10);position:fixed;z-index:60;display:flex;gap:var(--s4);align-items:flex-end;font:var(--fw) var(--fs-m)/1.3 var(--f-sans);color:var(--text)}
+.mp[hidden]{display:none}
+.mp-br{right:var(--s4);bottom:var(--s4);flex-direction:row-reverse}
+.mp-bl{left:var(--s4);bottom:var(--s4)}
+.mp-tr{right:var(--s4);top:var(--s4);flex-direction:row-reverse;align-items:flex-start}
+.mp-tl{left:var(--s4);top:var(--s4);align-items:flex-start}
+.mp-face{position:relative;flex:none;height:auto;padding:0;border:0;background:none;box-shadow:none;cursor:pointer;
+  transition:transform var(--ani) var(--ease)}
+.mp-face:hover{transform:translateY(var(--lift))}
+.mp-face:active{transform:scale(var(--press))}
+/* 소리가 꺼진 채 재생 중이면 '눌러서 소리' 표시 */
+.mp.muted .mp-face::after{content:"TAP ♪";position:absolute;left:50%;top:-6px;transform:translate(-50%,-100%);padding:1px var(--s2);white-space:nowrap;
+  font:700 var(--fs-xs)/1.2 var(--f-mono);letter-spacing:.06em;color:var(--on-point);background:var(--point);border-radius:var(--r1);animation:ui-blink calc(var(--ani) * 6) steps(2) infinite}
+.mp-panel{display:none;flex-direction:column;gap:var(--s2);width:208px;max-width:calc(100vw - 120px);padding:var(--s3) var(--s4);
+  background:var(--base-op);backdrop-filter:blur(10px) saturate(1.2);-webkit-backdrop-filter:blur(10px) saturate(1.2);
+  border:var(--bw) solid var(--text);border-radius:var(--r2);box-shadow:0 2px 0 var(--line)}
+.mp.open .mp-panel{display:flex;animation:ui-in var(--ani) var(--ease) both}
+.mp-head{display:flex;justify-content:space-between;gap:var(--s2)}
+.mp-name{overflow:hidden;white-space:nowrap}
+.mp-name .mp-title{display:inline-block;font-weight:700;padding-left:100%;animation:mp-marquee calc(var(--ani) * 60) linear infinite}
+.mp-name .mp-title:hover{animation-play-state:paused}
+@keyframes mp-marquee{to{transform:translateX(-100%)}}
+.mp-bar{position:relative;height:6px;background:var(--line);border-radius:var(--r1);cursor:pointer;overflow:hidden}
+.mp-bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--point);transition:width var(--ani) linear}
+.mp-ctl{display:flex;gap:var(--s1);justify-content:space-between}
+.mp-ctl .mp-b{flex:1}
+@media (prefers-reduced-motion:reduce){.mp-name .mp-title{animation:none;padding-left:0}}
+
+/* 1) MP3 — 목에 거는 작은 플레이어: 세로 몸체 + 작은 화면(흐르는 곡 이름·막대) + 휠 + 이어폰 줄 */
+.mp3-body{position:relative;display:flex;flex-direction:column;align-items:center;gap:var(--s2);width:46px;height:78px;padding:var(--s2);
+  background:linear-gradient(160deg,color-mix(in srgb,var(--point) 82%,var(--base)) 0 45%,var(--point) 46%);border:var(--bw) solid var(--text);border-radius:var(--r3);
+  box-shadow:inset 2px 2px 0 color-mix(in srgb,var(--base) 35%,transparent),2px 2px 0 var(--text-op)}
+.mp3-scr{position:relative;width:100%;height:28px;background:var(--text);border-radius:var(--r1);overflow:hidden}
+.mp3-t{position:absolute;left:0;right:0;top:2px;overflow:hidden;white-space:nowrap}
+.mp3-t .mp-title{display:inline-block;padding-left:100%;font:700 var(--fs-xs)/1 var(--f-mono);font-style:italic;color:var(--base);animation:mp-marquee calc(var(--ani) * 40) linear infinite}
+.mp3-eq{position:absolute;left:3px;right:3px;bottom:3px;height:10px;display:flex;gap:2px;align-items:flex-end}
+.mp3-eq i{flex:1;height:30%;background:var(--point-sub);transform-origin:bottom}
+[data-state=playing] .mp3-eq i{animation:mp-eq calc(var(--ani) * 2) ease-in-out infinite alternate}
+.mp3-eq i:nth-child(2){animation-delay:calc(var(--ani) * -.7)!important}
+.mp3-eq i:nth-child(3){animation-delay:calc(var(--ani) * -1.3)!important}
+.mp3-eq i:nth-child(4){animation-delay:calc(var(--ani) * -.4)!important}
+@keyframes mp-eq{0%{height:20%}50%{height:90%}100%{height:45%}}
+.mp3-wheel{width:26px;height:26px;border-radius:50%;background:color-mix(in srgb,var(--base) 30%,var(--point));border:var(--bw) solid var(--text);display:grid;place-items:center}
+.mp3-wheel i{width:9px;height:9px;border-radius:50%;background:var(--base);border:1px solid var(--text)}
+/* 이어폰 줄: 몸체 위에서 휘어져 올라감 */
+.mp3-cord{position:absolute;left:50%;top:-14px;width:24px;height:16px;border:2px solid var(--text);border-bottom:0;border-radius:50% 50% 0 0;transform:translateX(-30%)}
+.mp-tr .mp3-cord,.mp-tl .mp3-cord{display:none}
+
+/* 2) CD — 도는 원판 + 가운데 곡 그림 + 구멍 */
+.cd-disc{position:relative;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;border:var(--bw) solid var(--text);
+  background:conic-gradient(from 20deg,var(--base) 0 12%,color-mix(in srgb,var(--point-sub) 60%,var(--base)) 18%,var(--base) 30% 52%,color-mix(in srgb,var(--point) 45%,var(--base)) 60%,var(--base) 72% 100%);
+  box-shadow:2px 2px 0 var(--text-op);animation:ui-spin var(--mp-spin) linear infinite;animation-play-state:paused}
+[data-state=playing] .cd-disc{animation-play-state:running}
+.cd-art{width:30px;height:30px;border-radius:50%;background:var(--text) center/cover;border:2px solid var(--base)}
+.cd-hole{position:absolute;width:8px;height:8px;border-radius:50%;background:var(--base-sub);border:1px solid var(--text)}
+
+/* 3) LP — 턴테이블: 홈이 파인 레코드가 돌고, 재생하면 바늘 팔이 내려옴 */
+.lp-base{position:relative;display:grid;place-items:center;width:80px;height:68px;background:var(--base);border:var(--bw) solid var(--text);border-radius:var(--r2);box-shadow:2px 2px 0 var(--text-op)}
+.lp-rec{display:grid;place-items:center;width:56px;height:56px;margin-right:16px;border-radius:50%;
+  background:repeating-radial-gradient(circle,var(--text) 0 2px,color-mix(in srgb,var(--text) 80%,var(--base)) 2px 3px);
+  animation:ui-spin calc(var(--mp-spin) * .7) linear infinite;animation-play-state:paused}
+[data-state=playing] .lp-rec{animation-play-state:running}
+.lp-lbl{width:20px;height:20px;border-radius:50%;background:var(--point) center/cover;border:1px solid var(--base)}
+.lp-arm{position:absolute;right:6px;top:6px;width:4px;height:44px;transform-origin:50% 2px;transform:rotate(-8deg);transition:transform calc(var(--ani) * 2) var(--ease)}
+.lp-arm::before{content:"";position:absolute;left:-3px;top:-3px;width:10px;height:10px;border-radius:50%;background:var(--text-sub);border:1px solid var(--text)}
+.lp-arm i{position:absolute;inset:0;background:var(--text-sub);border-radius:var(--r1)}
+.lp-arm i::after{content:"";position:absolute;left:-2px;bottom:-2px;width:8px;height:7px;background:var(--text);border-radius:var(--r1)}
+[data-state=playing] .lp-arm{transform:rotate(22deg)}
+
+/* 4) MODERN — 유리 카드: 곡 그림 + 패널이 늘 함께 */
+.md-art{display:block;width:52px;height:52px;background:var(--text) center/cover;border:var(--bw) solid var(--text);border-radius:var(--r2);box-shadow:var(--hover-shadow)}
+[data-state=playing] .md-art{animation:mp-beat calc(var(--ani) * 2.5) ease-in-out infinite}
+@keyframes mp-beat{50%{transform:scale(1.04)}}
+.mp-modern .mp-panel{border-color:var(--line)}
+
+@media (prefers-reduced-motion:reduce){.cd-disc,.lp-rec,.md-art,.mp3-eq i{animation:none!important}}
+
+/* ---------- 그리드 블록 (안쪽 화면, music-in.js 가 채움) ---------- */
+.blk-music .blk-b{display:flex;align-items:center;gap:var(--s4);min-width:0}
+.blk-music .mb-face{flex:none;display:grid;place-items:center}
+.blk-music .mb-face .mp3-cord{display:none}
+.blk-music .mb-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--s2)}
+.blk-music .mb-off{color:var(--text-sub);font-size:var(--fs-s)}
+@media (max-width:640px){.blk-music .mb-face{transform:scale(.85)}}
+
+/* ---------- 관리자 > 디자인 미리보기 카드 ---------- */
+.mu-demo{position:relative;display:grid;place-items:center;min-height:96px;margin-top:var(--s2);background:var(--base-sub);border-radius:var(--r2)}
+.mu-demo .mp3-cord{display:none}

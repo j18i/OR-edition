@@ -111,6 +111,30 @@ const DESIGN_LOOKS = [
     'rain'  => ['RAIN', '비 오는 날 창문: 유리에 맺힌 물방울과 흘러내리는 빗줄기'],
 ];
 
+/** 뮤직 플레이어 모양 (assets/music.css .mp-<키>) */
+const DESIGN_MUSIC = [
+    'mp3'    => ['MP3', '목에 걸고 다니는 작은 MP3 — 세로로 긴 몸체, 작은 화면에 흐르는 곡 이름, 이어폰 줄'],
+    'cd'     => ['CD', '재생하는 동안 빙글빙글 도는 CD (가운데 구멍 + 곡 그림)'],
+    'lp'     => ['LP', '턴테이블 — 바늘 팔이 내려오고 홈이 파인 레코드가 돎'],
+    'modern' => ['MODERN', '반투명 유리 카드 — 곡 그림, 이름, 얇은 진행 막대'],
+];
+const DESIGN_MUSIC_CORNERS = ['br' => '오른쪽 아래', 'bl' => '왼쪽 아래', 'tr' => '오른쪽 위', 'tl' => '왼쪽 위'];
+
+/** 유튜브 재생목록 주소(…list=PL…) 또는 목록 id → id. 잘못되면 '' */
+function music_list_id(string $v): string
+{
+    $v = trim($v);
+    if (preg_match('/[?&]list=([A-Za-z0-9_-]{10,64})/', $v, $m)) return $m[1];
+    return preg_match('/^[A-Za-z0-9_-]{10,64}$/', $v) ? $v : '';
+}
+
+/** 뮤직 플레이어 설정. on = 켜짐 + 재생목록 있음 */
+function music_cfg(): array
+{
+    $m = design_get()['theme']['music'];
+    return $m + ['active' => $m['on'] === '1' && $m['list'] !== ''];
+}
+
 const DESIGN_ANI_DEFAULT = 240; // ms
 const DESIGN_ANI_MAX = 2000;
 const DESIGN_PRESET_MAX = 30;
@@ -138,6 +162,8 @@ function design_default(): array
             'main' => ['type' => 'oneroom', 'room_menu' => '1'],
             'motion' => 'smooth',
             'look' => 'none',
+            // 뮤직 플레이어: 유튜브 재생목록을 사이트 바깥 틀에서 재생 (페이지를 옮겨도 끊기지 않음)
+            'music' => ['on' => '0', 'list' => '', 'skin' => 'mp3', 'corner' => 'br', 'shuffle' => '0'],
         ],
     ];
 }
@@ -236,6 +262,12 @@ function design_normalize($in, bool $strict = false): array
     if (isset(DESIGN_MOTIONS[$m])) $d['theme']['motion'] = $m;
     $l = (string)($in['theme']['look'] ?? '');
     if (isset(DESIGN_LOOKS[$l])) $d['theme']['look'] = $l;
+    $mu = is_array($in['theme']['music'] ?? null) ? $in['theme']['music'] : [];
+    $d['theme']['music']['on'] = !empty($mu['on']) && $mu['on'] !== '0' ? '1' : '0';
+    $d['theme']['music']['shuffle'] = !empty($mu['shuffle']) && $mu['shuffle'] !== '0' ? '1' : '0';
+    $d['theme']['music']['list'] = music_list_id((string)($mu['list'] ?? ''));
+    if (isset(DESIGN_MUSIC[$mu['skin'] ?? ''])) $d['theme']['music']['skin'] = $mu['skin'];
+    if (isset(DESIGN_MUSIC_CORNERS[$mu['corner'] ?? ''])) $d['theme']['music']['corner'] = $mu['corner'];
     return $d;
 }
 
@@ -378,6 +410,9 @@ function head_assets(bool $site): Html
     }
     $h .= '<script src="' . h(asset_url('assets/ui.js')) . '" defer></script>' . "\n";
     if ($site) $h .= '<script src="' . h(asset_url('assets/board.js')) . '" defer></script>' . "\n";
+    // 뮤직 플레이어가 켜져 있으면 안쪽 화면에서 틀의 플레이어와 이어 주는 스크립트 (그리드 블록·원룸 가구·바깥 링크)
+    if ($site && music_cfg()['active']) $h .= '<link rel="stylesheet" href="' . h(asset_url('assets/music.css')) . '">' . "\n"
+        . '<script src="' . h(asset_url('assets/music-in.js')) . '" defer></script>' . "\n";
     if ($site && design_get()['theme']['look'] === 'rain') {
         $bgi = design_get()['base']['bg_img'];
         $h .= '<script src="' . h(asset_url('assets/rain.js')) . '" defer data-bg="' . h($bgi !== '' ? 'assets/uploads/bg/' . $bgi : '') . '"></script>' . "\n";

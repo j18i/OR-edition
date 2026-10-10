@@ -37,6 +37,7 @@ const GRID_BLOCKS = [
     'slider' => ['이미지 슬라이더', 'slideshow'],
     'todo'   => ['체크리스트', 'list-checks'],
     'links'  => ['링크 모음', 'squares-four'],
+    'music'  => ['뮤직 플레이어', 'music-notes'],
 ];
 const GRID_BLOCK_MAX = 40;
 /** 위젯 테마: 블록 모양만 바꿈 (색은 사이트 토큰을 그대로 씀) */
@@ -181,6 +182,7 @@ function room_normalize($in): array
             if (!empty($it['v'])) $o['v'] = clamp((int)$it['v'], 0, 30); // 팩 가구의 모양·방향 번호
         }
         if (!empty($it['flip'])) $o['flip'] = true;
+        if (isset($it['music'])) $o['music'] = (bool)$it['music'];   // 뮤직 플레이어와 연결 (없으면 가구 이름으로 정함)
         $layer = (int)($it['layer'] ?? 0);
         if ($layer) $o['layer'] = clamp($layer, -5, 5);
         $tint = design_hex((string)($it['tint'] ?? ''));
@@ -369,6 +371,9 @@ function grid_block_ctx(array $b): array
         'icon' => 'arrow-up-right', 'kind' => 'blob', 'tone' => 'text', 'fx' => 'none', 'size' => 'm', 'align' => 'left', 'img' => '', 'fit' => 'cover'];
     $c = ['type' => $b['type'], 'opt' => $o, 'is_strips' => $o['fx'] === 'strips', 'anim' => $o['anim'] ?? 'none'];
     switch ($b['type']) {
+        case 'music':
+            if ($o['title'] === '') $c['opt']['title'] = 'NOW PLAYING';
+            break;
         case 'posts':
             $lv = user_level();
             $params = [$lv];

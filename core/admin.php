@@ -328,6 +328,7 @@ function admin_ctx_design(): array
 
     $themes = [];
     foreach (design_themes() as $id => [$name, $desc, $data]) {
+        unset($data['theme']['music']);   // 테마 세트를 적용해도 뮤직 플레이어 설정은 그대로
         $themes[] = ['name' => $name, 'desc' => $desc, 'json' => json_encode($data), 'swatches' => array_values($data['colors']), 'mine' => false];
     }
     foreach (design_presets() as $p) {
@@ -348,6 +349,14 @@ function admin_ctx_design(): array
 
     $looks = [];
     foreach (DESIGN_LOOKS as $k => [$name, $desc]) $looks[] = ['key' => $k, 'name' => $name, 'desc' => $desc, 'checked' => $k === $d['theme']['look']];
+    $mu = $d['theme']['music'];
+    $music = [
+        'on' => $mu['on'] === '1', 'shuffle' => $mu['shuffle'] === '1',
+        'list_url' => $mu['list'] !== '' ? 'https://www.youtube.com/playlist?list=' . $mu['list'] : '',
+        'corners' => choice_opts(DESIGN_MUSIC_CORNERS, $mu['corner']),
+        'skins' => array_map(fn($k) => ['key' => $k, 'name' => DESIGN_MUSIC[$k][0], 'desc' => DESIGN_MUSIC[$k][1], 'checked' => $k === $mu['skin'], 'face' => new Html(MUSIC_FACES[$k])], array_keys(DESIGN_MUSIC)),
+    ];
+    $extra_music = '<link rel="stylesheet" href="' . h(asset_url('assets/music.css')) . '">';
 
     $fam = [];
     foreach ($lib as $id => $f) $fam[$id] = $f['family'];
@@ -358,13 +367,14 @@ function admin_ctx_design(): array
     foreach ($links as $l) $extra .= '<link rel="stylesheet" href="' . h($l) . '">' . "\n";
     foreach (['light', 'bold', 'fill'] as $w) $extra .= '<link rel="stylesheet" href="' . h(asset_url("assets/vendor/phosphor/$w/style.css")) . '">' . "\n";
     if ($faces !== '') $extra .= "<style>$faces</style>\n";
+    $extra .= $extra_music . "\n";
 
     return [
         'base_rows' => $base, 'colors' => $colors, 'palettes' => $palettes, 'ani' => $d['ani'], 'ani_max' => DESIGN_ANI_MAX,
         'order_opts' => choice_opts(['en-ja-ko' => '영문 → 일문 → 한글', 'en-ko-ja' => '영문 → 한글 → 일문'], $d['fonts']['order']),
         'roles' => $roles, 'font_all' => $all, 'library' => $library, 'library_count' => count($library),
         'font_cats' => choice_opts(FONT_CATS, 'etc'),
-        'themes' => $themes, 'menu' => $menu, 'main' => $main, 'motions' => $motions, 'looks' => $looks,
+        'themes' => $themes, 'menu' => $menu, 'main' => $main, 'motions' => $motions, 'looks' => $looks, 'music' => $music,
         'js_current' => json_encode($d), 'js_fonts' => json_encode($fam), 'js_motions' => json_encode($mv),
         'extra_head' => new Html($extra),
         'preset_max' => DESIGN_PRESET_MAX,

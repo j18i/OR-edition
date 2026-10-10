@@ -598,6 +598,10 @@
     custom.addEventListener('input', function () { it.link = custom.value.trim(); sync(); });
     prop.appendChild(field('누르면 열 곳 (메뉴)', sel));
     prop.appendChild(custom);
+    // 음악과 연결: 방문자가 누르면 뮤직 플레이어 재생·정지, 재생 중엔 통통 튀며 음표 (기본: 스피커·라디오류)
+    var mu = h('input', { type: 'checkbox', checked: OrRoom.isMusic(it, m) });
+    mu.addEventListener('change', function () { it.music = mu.checked; sync(); });
+    prop.appendChild(h('label', { class: 'check', title: '관리자 > 디자인 > 뮤직 플레이어가 켜져 있을 때 동작' }, [mu, ' 음악과 연결 (누르면 재생·정지)']));
 
     if (room.floors > 1) {
       var fsel = h('select');

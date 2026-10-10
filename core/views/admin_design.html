@@ -14,6 +14,7 @@
     <a href="#d-theme-main" class="il sub"><i class="ph ph-house-line"></i><span class="t">메인 화면</span></a>
     <a href="#d-theme-motion" class="il sub"><i class="ph ph-sparkle"></i><span class="t">애니메이션</span></a>
     <a href="#d-theme-look" class="il sub"><i class="ph ph-film-strip"></i><span class="t">화면 효과</span></a>
+    <a href="#d-theme-music" class="il sub"><i class="ph ph-music-notes"></i><span class="t">뮤직 플레이어</span></a>
   </nav>
 
   <div class="set-body">
@@ -233,6 +234,32 @@
         </label>
         {{/each}}
         <p class="sub small set-note"><i class="ph ph-info"></i> 화면 효과는 사이트에서만 보이고, 글 읽기를 방해하지 않게 옅게 깔립니다. 방문자가 '움직임 줄이기'를 켜 두었으면 멈춘 채로 보입니다.</p>
+      </div>
+    </section>
+
+    <section class="panel set-sec" id="d-theme-music">
+      <div class="panel-head"><span class="no">D5</span> 뮤직 플레이어 <span class="lbl">YOUTUBE PLAYLIST · ALWAYS ON</span></div>
+      <div class="panel-body">
+        <input type="hidden" name="theme[music][on]" value="0">
+        <div class="set-row"><div class="set-k"><b>켜기</b><span class="sub small">재생 목록이 있어야 켜짐</span></div>
+          <div class="set-v"><label class="check"><input type="checkbox" name="theme[music][on]" value="1"{{#if music.on}} checked{{/if}}> 사이트에서 음악을 틉니다</label></div></div>
+        <div class="set-row"><div class="set-k"><b>유튜브 재생 목록</b><span class="sub small">재생 목록 주소(…list=PL…) 또는 목록 id</span></div>
+          <div class="set-v"><input name="theme[music][list]" value="{{music.list_url}}" placeholder="https://www.youtube.com/playlist?list=…" class="mono" maxlength="200"></div></div>
+        <div class="set-row"><div class="set-k"><b>섞어 재생</b></div>
+          <div class="set-v"><input type="hidden" name="theme[music][shuffle]" value="0"><label class="check"><input type="checkbox" name="theme[music][shuffle]" value="1"{{#if music.shuffle}} checked{{/if}}> 처음 들어올 때 순서를 섞음</label></div></div>
+        <div class="set-row"><div class="set-k"><b>위치</b><span class="sub small">화면 구석에 떠 있음</span></div>
+          <div class="set-v seg" role="radiogroup" aria-label="플레이어 위치">{{#each music.corners}}<label><input type="radio" name="theme[music][corner]" value="{{value}}"{{#if checked}} checked{{/if}}><span>{{label}}</span></label>{{/each}}</div></div>
+        <div class="mo-grid mu-grid">
+          {{#each music.skins}}
+          <label class="mo-card mu-card">
+            <input type="radio" name="theme[music][skin]" value="{{key}}"{{#if checked}} checked{{/if}}>
+            <span class="mo-top"><b>{{name}}</b><span class="mo-check"><i class="ph ph-check"></i></span></span>
+            <span class="sub small">{{desc}}</span>
+            <span class="mu-demo" data-state="playing" aria-hidden="true">{{face}}</span>
+          </label>
+          {{/each}}
+        </div>
+        <p class="sub small set-note"><i class="ph ph-info"></i> 페이지를 옮겨도 노래가 끊기지 않도록 사이트를 바깥 틀 안에 띄웁니다(주소창은 지금 페이지 주소로 바뀜). 브라우저 규칙상 처음엔 소리 없이 재생되다가, 방문자가 화면을 처음 누르는 순간 소리가 켜집니다. 원룸 가구는 편집기에서 '음악과 연결'을 켜면 누를 때 재생·정지되고, 재생 중엔 통통 튀며 음표가 나옵니다. 그리드에는 '뮤직 플레이어' 블록을 놓을 수 있어요.</p>
       </div>
     </section>
   </div>

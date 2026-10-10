@@ -76,10 +76,11 @@
     dday: [['items', '디데이 (첫 줄이 크게)', 'list', 'dday']],
     slider: [['title', '설명', 'text'], ['srcs', '이미지', 'list', 'slides'], ['sec', '넘기는 간격(초)', 'number', 2, 20]],
     todo: [['title', '제목', 'text'], ['items', '할 일', 'list', 'todo']],
-    links: [['title', '제목', 'text'], ['items', '링크', 'list', 'links']]
+    links: [['title', '제목', 'text'], ['items', '링크', 'list', 'links']],
+    music: [['title', '이름표', 'text']]
   };
   var SIZE = { posts: [2, 2], clock: [1, 1], gauge: [2, 1], image: [1, 2], text: [2, 1], link: [1, 1], shape: [1, 1], menu: [1, 2], ticker: [2, 1],
-    calendar: [2, 2], profile: [1, 2], dday: [1, 2], slider: [2, 2], todo: [1, 2], links: [2, 1] };
+    calendar: [2, 2], profile: [1, 2], dday: [1, 2], slider: [2, 2], todo: [1, 2], links: [2, 1], music: [2, 1] };
 
   /* ---------- 아이콘 고르기 (Phosphor 스타일시트에서 이름을 읽음) ---------- */
   var iconNames = null, ip = null;

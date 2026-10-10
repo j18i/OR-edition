@@ -13,6 +13,7 @@ require __DIR__ . '/core/pages.php';
 require __DIR__ . '/core/home.php';
 require __DIR__ . '/core/comments.php';
 require __DIR__ . '/core/account.php';
+require __DIR__ . '/core/music.php';
 
 db_migrate();
 require __DIR__ . '/core/admin.php';
@@ -24,6 +25,8 @@ const ROUTES = ['home', 'board', 'post', 'write', 'edit', 'delete', 'comment', '
 try {
     $r = input_get('r', 'home');
     if (!in_array($r, ROUTES, true)) throw new HttpError('페이지를 찾을 수 없습니다.', 404);
+    // 뮤직 플레이어가 켜져 있으면 주소창으로 들어온 첫 화면을 바깥 틀로 감쌈 (노래가 끊기지 않게)
+    if (music_should_wrap($r)) { page_frame(); exit; }
     ('page_' . $r)();
 } catch (HttpError $e) {
     http_response_code($e->getCode());
