@@ -49,6 +49,24 @@
   background-blend-mode:overlay,overlay,difference,difference,difference,normal;transition:background-position var(--ani) var(--ease)}
 .lk-live.lk-aura::before{position:absolute;z-index:0}
 
+/* ---------- 스캔라인: 옛 모니터의 가는 가로줄 + 가장자리 그늘, 아주 가끔 깜빡 ---------- */
+.look-scan::after,.lk-live.lk-scan::after{content:"";position:fixed;inset:0;z-index:998;pointer-events:none;
+  background:repeating-linear-gradient(to bottom,rgba(0,0,0,.07) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,.18) 100%);
+  animation:lk-flick 6s steps(1) infinite}
+.lk-live.lk-scan::after{position:absolute;z-index:3}
+@keyframes lk-flick{0%,96%{opacity:1}97%{opacity:.75}98%{opacity:1}99%{opacity:.85}}
+.in-sheet .look-scan::after{display:none}
+/* ---------- 반딧불 · 꽃잎: assets/snow.js 가 만듦 ---------- */
+.ff{position:absolute;left:0;top:0;width:4px;height:4px;border-radius:50%;background:var(--point-sub);
+  box-shadow:0 0 6px 2px color-mix(in srgb,var(--point-sub) 70%,transparent);transform:translate(var(--x0),var(--y0));
+  animation:ff-move var(--d,14s) ease-in-out infinite alternate,ff-blink var(--b,3s) ease-in-out infinite}
+@keyframes ff-move{to{transform:translate(var(--x1),var(--y1))}}
+@keyframes ff-blink{0%,100%{opacity:.15}50%{opacity:1}}
+.snow-layer.firefly,.snow-layer.petal{filter:none}
+.sn.pt{background:none;width:12px;height:12px}
+.sn.pt b{display:block;width:12px;height:8px;background:color-mix(in srgb,var(--point) 45%,var(--point-sub));border-radius:80% 0 80% 0;animation:pt-spin var(--r,4s) linear infinite}
+@keyframes pt-spin{to{transform:rotate(360deg) scaleY(.5)}}
+@media (prefers-reduced-motion:reduce){.ff,.sn.pt b,.look-scan::after{animation:none}}
 /* ---------- 비: 유리창 물방울은 assets/rain.js가 캔버스로 그림 (글 뒤에 깔림) ---------- */
 .rain-cv{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:.72}   /* 배경 설정이 비쳐 보이게 (덮어 가리지 않음) */
 .rain-cv.in{position:absolute;z-index:0}

@@ -39,8 +39,11 @@
   function isMorph(btn) { return getComputedStyle(btn).getPropertyValue('--btn-style').trim() === 'morph'; }
 
   /** 버튼을 동그라미로 줄임 */
+  // 너비를 그대로 두는 전송 모양 (진행 막대 · 맥박 · 점 세 개): data-state 만 바꾸고 모양은 디자인 CSS 가
+  function keepW(btn) { return /^(bar|pulse|dots)$/.test(getComputedStyle(btn).getPropertyValue('--btn-style').trim()); }
   function shrink(btn) {
     if (isMorph(btn)) { Morph.start(btn); return; }
+    if (keepW(btn)) { btn.dataset.keep = '1'; btn.dataset.state = 'busy'; return; }
     btn.style.width = btn.offsetWidth + 'px';
     btn.dataset.w = btn.style.width;
     void btn.offsetWidth; // 현재 너비에서 출발하도록 강제 계산
@@ -51,6 +54,11 @@
   /** 결과 표시 후 원래 너비로 */
   function finish(btn, ok, then) {
     if (btn._morph) { Morph.end(btn, ok, then); return; }
+    if (btn.dataset.keep) {
+      btn.dataset.state = ok ? 'done' : 'fail';
+      setTimeout(function () { delete btn.dataset.state; delete btn.dataset.keep; if (then) then(); }, ms() * 3);
+      return;
+    }
     var icon = btn.querySelector('.st > .ph');
     if (icon) icon.className = 'ph ' + (ok ? 'ph-check' : 'ph-x');
     btn.dataset.state = ok ? 'done' : 'fail';

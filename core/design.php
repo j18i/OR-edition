@@ -42,6 +42,18 @@ const DESIGN_PALETTES = [
         'base' => '#FBFAF6FF', 'base-sub' => '#B7B6B0FF', 'text' => '#1B1B1BFF', 'text-sub' => '#6A6862FF',
         'point' => '#E8621EFF', 'point-sub' => '#2E54A8FF', 'base-op' => '#FBFAF6D9', 'text-op' => '#1B1B1B1F',
     ]],
+    'cream' => ['CREAM / CAFE', [
+        'base' => '#FFF9F0FF', 'base-sub' => '#F1E6D6FF', 'text' => '#3B2F2AFF', 'text-sub' => '#8C7B70FF',
+        'point' => '#C8693AFF', 'point-sub' => '#7A9E7EFF', 'base-op' => '#FFF9F0CC', 'text-op' => '#3B2F2A14',
+    ]],
+    'neon' => ['NEON / NIGHT', [
+        'base' => '#14121CFF', 'base-sub' => '#0A0910FF', 'text' => '#F2EEFFFF', 'text-sub' => '#8E89A6FF',
+        'point' => '#FF3DCAFF', 'point-sub' => '#36E3F0FF', 'base-op' => '#14121CCC', 'text-op' => '#F2EEFF1A',
+    ]],
+    'pastel' => ['PASTEL / MACARON', [
+        'base' => '#FFFFFFFF', 'base-sub' => '#F3EEFBFF', 'text' => '#3A3550FF', 'text-sub' => '#8D88A3FF',
+        'point' => '#9C8CF0FF', 'point-sub' => '#FFB4C8FF', 'base-op' => '#FFFFFFCC', 'text-op' => '#3A355014',
+    ]],
 ];
 
 // ---------- 기본 화면 ----------
@@ -55,14 +67,14 @@ const DESIGN_BASE = [
     'appw'     => ['앱 화면 폭', '모바일 앱처럼 모든 화면을 가운데 좁은 기둥에 담음 (PC 에서도). 0 = 끔 (화면 폭 전체)', 'range', [0, 960, 10], 480, 'px'],
     'radius'   => ['둥글기', '모서리 둥글기 최대값. 작은 요소는 비례해서 덜 둥글어짐 (0 = 직각)', 'range', [0, 20, 1], 8, 'px'],
     'line'     => ['선 두께', '패널·입력칸 테두리', 'choice', ['1' => '1px 가늘게', '2' => '2px 두껍게'], '1', ''],
-    'button'   => ['전송 버튼', '저장·전송 버튼을 눌렀을 때 움직임', 'choice', ['basic' => '기본 (줄었다 늘어남)', 'morph' => 'MORPH (스프링 · 블러 전환)'], 'basic', ''],
-    'hover'    => ['버튼 마우스오버', '버튼에 마우스를 올렸을 때', 'choice', ['lift' => '떠오름', 'fill' => '채움', 'scale' => '커짐', 'ring' => '테두리 빛'], 'lift', ''],
+    'button'   => ['전송 버튼', '저장·전송 버튼을 눌렀을 때 움직임', 'choice', ['basic' => '기본 (줄었다 늘어남)', 'morph' => 'MORPH (스프링 · 블러 전환)', 'bar' => '진행 막대 (아래 줄이 흐름)', 'pulse' => '맥박 (고리가 퍼짐)', 'dots' => '점 세 개 (통통)'], 'basic', ''],
+    'hover'    => ['버튼 마우스오버', '버튼에 마우스를 올렸을 때', 'choice', ['lift' => '떠오름', 'fill' => '채움', 'scale' => '커짐', 'ring' => '테두리 빛', 'underline' => '밑줄', 'shine' => '반짝 스침', 'sink' => '눌려 들어감'], 'lift', ''],
     'bg_img'   => ['배경 이미지', '색 위에 깔리는 그림. 맨 위에는 무늬가 올라감 (색 → 이미지 → 무늬 순)', 'image', null, '', ''],
     'bg_blend' => ['이미지 합성', '배경 이미지를 아래의 배경색과 섞는 방식', 'choice', ['normal' => '보통', 'multiply' => '곱하기', 'screen' => '스크린', 'overlay' => '오버레이', 'soft-light' => '소프트 라이트',
                     'darken' => '어둡게', 'lighten' => '밝게', 'color-burn' => '번', 'difference' => '차이', 'luminosity' => '광도'], 'normal', ''],
     'bg_size'  => ['이미지 크기', '', 'choice', ['cover' => '화면 채우기', 'contain' => '전체 보이기', 'tile' => '바둑판 반복'], 'cover', ''],
     'bg_fixed' => ['이미지 고정', '스크롤해도 배경 이미지는 그대로', 'choice', ['scroll' => '같이 스크롤', 'fixed' => '고정'], 'fixed', ''],
-    'bg'       => ['배경 무늬', '이미지 위에 깔리는 무늬', 'choice', ['none' => '없음', 'grid' => '격자', 'dot' => '점', 'lines' => '줄', 'noise' => '노이즈'], 'none', ''],
+    'bg'       => ['배경 무늬', '이미지 위에 깔리는 무늬', 'choice', ['none' => '없음', 'grid' => '격자', 'dot' => '점', 'lines' => '줄', 'noise' => '노이즈', 'diag' => '사선', 'check' => '체크', 'wave' => '물결'], 'none', ''],
     'scroll'   => ['스크롤바', '', 'choice', ['thin' => '얇게', 'default' => '기본', 'hidden' => '숨김'], 'thin', ''],
     'icon'     => ['아이콘 굵기', 'Phosphor 아이콘 전체 굵기', 'choice', ['thin' => 'Thin', 'light' => 'Light', 'regular' => 'Regular', 'bold' => 'Bold', 'fill' => 'Fill'], 'regular', ''],
     'select'   => ['선택 영역 색', '글자를 드래그했을 때', 'choice', ['point' => '메인 포인트', 'point-sub' => '서브 포인트', 'text' => '메인 텍스트'], 'point', ''],
@@ -73,7 +85,7 @@ const DESIGN_BASE = [
 const DESIGN_MENU = [
     'pos'   => ['위치', ['top' => '위', 'bottom' => '아래', 'left' => '왼쪽', 'right' => '오른쪽'], 'top'],
     'mode'  => ['붙임', ['attach' => '가장자리에 붙임', 'float' => '띄워서'], 'attach'],
-    'style' => ['모양', ['bar' => '바', 'tab' => '탭', 'dock' => '도크 (아이콘)', 'index' => '목차'], 'bar'],
+    'style' => ['모양', ['bar' => '바', 'tab' => '탭', 'dock' => '도크 (아이콘)', 'index' => '목차', 'pill' => '알약', 'line' => '라인 (대문자)', 'stamp' => '도장'], 'bar'],
 ];
 const DESIGN_MAIN = [
     'type'      => ['메인 화면', ['oneroom' => '원룸형 (도트 방)', 'grid' => '그리드형 (블록)'], 'oneroom'],
@@ -98,6 +110,18 @@ const DESIGN_MOTIONS = [
         'ani-k' => '.8', 'ease' => 'ease', 'ease-back' => 'ease',
         'lift' => '0px', 'press' => '1', 'hover-shadow' => 'none', 'rise' => '0px', 'grow' => '1'
     ]],
+    'elastic' => ['ELASTIC', '고무줄 — 크게 늘어났다 출렁이며 제자리', [
+        'ani-k' => '1.4', 'ease' => 'cubic-bezier(.68,-.55,.27,1.55)', 'ease-back' => 'cubic-bezier(.5,2.2,.4,.9)',
+        'lift' => '-4px', 'press' => '.88', 'hover-shadow' => '0 4px 0 var(--text)', 'rise' => '24px', 'grow' => '.9'
+    ]],
+    'snappy' => ['SNAPPY', '재빠름 — 짧고 단단하게 딱 멈춤', [
+        'ani-k' => '.6', 'ease' => 'cubic-bezier(.2,0,0,1)', 'ease-back' => 'cubic-bezier(.2,1.2,.4,1)',
+        'lift' => '-2px', 'press' => '.95', 'hover-shadow' => '0 2px 0 var(--text)', 'rise' => '6px', 'grow' => '1'
+    ]],
+    'float' => ['FLOAT', '둥실 — 느리고 부드럽게 떠오름', [
+        'ani-k' => '1.8', 'ease' => 'cubic-bezier(.4,0,.2,1)', 'ease-back' => 'cubic-bezier(.34,1.3,.64,1)',
+        'lift' => '-4px', 'press' => '.98', 'hover-shadow' => '0 8px 16px var(--text-op)', 'rise' => '20px', 'grow' => '.98'
+    ]],
     'none' => ['STILL', '없음 — 애니메이션을 모두 끔', [
         'ani-k' => '0', 'ease' => 'linear', 'ease-back' => 'linear',
         'lift' => '0px', 'press' => '1', 'hover-shadow' => 'none', 'rise' => '0px', 'grow' => '1'
@@ -111,6 +135,9 @@ const DESIGN_LOOKS = [
     'tree'  => ['TREE SHADOW', '창밖 나무 그림자가 옅게 드리워 살랑 흔들림'],
     'snow'  => ['SNOW', '눈이 천천히 내림'],
     'rain'  => ['RAIN', '비 오는 날 창문: 유리에 맺힌 물방울과 흘러내리는 빗줄기'],
+    'firefly' => ['FIREFLY', '반딧불 — 작은 빛이 천천히 떠다니며 깜빡임'],
+    'petal' => ['PETAL', '꽃잎이 빙글 돌며 흩날려 떨어짐'],
+    'scan'  => ['SCANLINE', '옛 모니터 — 가는 가로줄과 가장자리 그늘이 옅게'],
     'aura'  => ['GRADIENT', '마우스를 따라 사이트 색 빛 그라데이션이 배경 위에서 일렁임'],
 ];
 
@@ -119,6 +146,9 @@ const DESIGN_PANELS = [
     'glass' => ['GLASS', '불투명 유리 — 뒤가 흐리게 비침 (기본)', ':root{}'],
     'solid' => ['SOLID', '솔리드 — 메인 베이스 색 그대로', ':root{--pn-bg:var(--base);--pn-blur:none}'],
     'none'  => ['CLEAR', '배경 없음 — 선과 글자만', ':root{--pn-bg:transparent;--pn-blur:none}'],
+    'frost' => ['FROST', '서리 유리 — 더 짙게 흐려 뒤가 거의 안 보임', ':root{--pn-bg:color-mix(in srgb,var(--base) 58%,transparent);--pn-blur:blur(22px) saturate(1.4)}'],
+    'tint'  => ['TINT', '물든 유리 — 포인트 색이 살짝 섞인 유리', ':root{--pn-bg:color-mix(in srgb,var(--point) 14%,var(--base-op));--pn-blur:blur(12px)}'],
+    'dots'  => ['DOTS', '모눈 종이 — 단색 면 위에 작은 점 무늬', ':root{--pn-bg:radial-gradient(var(--line) 1px,transparent 1.4px) 0 0/8px 8px,var(--base);--pn-blur:none}'],
 ];
 
 /** 뮤직 플레이어 모양 (assets/music.css .mp-<키>) */
@@ -126,6 +156,9 @@ const DESIGN_MUSIC = [
     'cd'     => ['CD', '재생하는 동안 빙글빙글 도는 CD (가운데 구멍 + 곡 그림)'],
     'lp'     => ['LP', '턴테이블 — 바늘 팔이 내려오고 홈이 파인 레코드가 돎'],
     'modern' => ['MODERN', '반투명 유리 카드 — 곡 그림, 이름, 얇은 진행 막대'],
+    'cassette' => ['CASSETTE', '카세트 테이프 — 재생하면 두 릴이 돎, 라벨에 곡 그림'],
+    'radio' => ['RADIO', '작은 라디오 — 스피커 망과 바늘, 재생하면 바늘이 흔들림'],
+    'mini' => ['MINI', '알약 모양 — 막대 다섯 개가 소리에 맞춰 출렁'],
 ];
 const DESIGN_MUSIC_CORNERS = ['br' => '오른쪽 아래', 'bl' => '왼쪽 아래', 'tr' => '오른쪽 위', 'tl' => '왼쪽 위'];
 
@@ -221,6 +254,24 @@ function design_themes(): array
     $x['fonts']['roles']['display'] = ['en' => 'libre-caslon-c', 'ja' => 'hina-mincho', 'ko' => 'pretendard'];
     $x['theme'] = ['menu' => ['pos' => 'top', 'mode' => 'float', 'style' => 'index'], 'main' => ['type' => 'grid', 'room_menu' => '1'], 'motion' => 'simple'];
     $t['paper'] = ['PAPER / 지면', '세리프와 넉넉한 줄 간격의 읽기 중심', $x];
+
+    $x = $d;
+    $x['colors'] = DESIGN_PALETTES['cream'][1];
+    $x['base'] = ['size' => 13, 'radius' => 14, 'bg' => 'dot', 'button' => 'dots', 'hover' => 'fill'] + $x['base'];
+    $x['theme'] = ['menu' => ['pos' => 'top', 'mode' => 'float', 'style' => 'pill'], 'main' => ['type' => 'oneroom', 'room_menu' => '1'], 'motion' => 'float', 'look' => 'grain', 'panel' => 'solid'];
+    $t['cafe'] = ['CAFE / 크림', '따뜻한 크림색, 둥근 알약 메뉴와 느긋한 움직임', $x];
+
+    $x = $d;
+    $x['colors'] = DESIGN_PALETTES['neon'][1];
+    $x['base'] = ['size' => 12, 'radius' => 6, 'bg' => 'grid', 'button' => 'bar', 'hover' => 'ring'] + $x['base'];
+    $x['theme'] = ['menu' => ['pos' => 'bottom', 'mode' => 'float', 'style' => 'dock'], 'main' => ['type' => 'oneroom', 'room_menu' => '1'], 'motion' => 'snappy', 'look' => 'scan', 'panel' => 'tint'];
+    $t['neon'] = ['NEON / 밤거리', '어두운 바탕에 형광 분홍·하늘, 옛 모니터 줄', $x];
+
+    $x = $d;
+    $x['colors'] = DESIGN_PALETTES['pastel'][1];
+    $x['base'] = ['size' => 13, 'radius' => 20, 'bg' => 'wave', 'button' => 'pulse', 'hover' => 'scale'] + $x['base'];
+    $x['theme'] = ['menu' => ['pos' => 'top', 'mode' => 'float', 'style' => 'line'], 'main' => ['type' => 'grid', 'room_menu' => '1'], 'motion' => 'elastic', 'look' => 'petal', 'panel' => 'frost'];
+    $t['pastel'] = ['PASTEL / 마카롱', '연보라·분홍 파스텔, 통통 튀는 움직임과 꽃잎', $x];
 
     return $t;
 }
@@ -412,6 +463,9 @@ function design_css(array $d): string
         'grid' => 'linear-gradient(var(--line) 1px,transparent 1px) 0 0/16px 16px,linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/16px 16px',
         'dot' => 'radial-gradient(var(--line) 1px,transparent 1.3px) 0 0/8px 8px',
         'lines' => 'repeating-linear-gradient(var(--base-sub) 0 23px,var(--line) 23px 24px)',
+        'diag' => 'repeating-linear-gradient(45deg,var(--line) 0 1px,transparent 1px 10px)',
+        'check' => 'conic-gradient(var(--line) 25%,transparent 0 50%,var(--line) 0 75%,transparent 0) 0 0/24px 24px',
+        'wave' => 'radial-gradient(circle at 50% 0,transparent 7px,var(--line) 7px 8px,transparent 8px) 0 0/20px 10px',
         'noise' => 'url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27120%27 height=%27120%27%3E%3Cfilter id=%27n%27%3E%3CfeTurbulence baseFrequency=%27.9%27 numOctaves=%272%27/%3E%3CfeColorMatrix values=%270 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .09 0%27/%3E%3C/filter%3E%3Crect width=%27120%27 height=%27120%27 filter=%27url(%23n)%27/%3E%3C/svg%3E")',
     ][$b['bg']] ?? '';
     $layers = $bg !== '' ? [$bg] : [];
@@ -427,6 +481,19 @@ function design_css(array $d): string
     }
     $css .= DESIGN_PANELS[$d['theme']['panel'] ?? 'glass'][2] . "\n";
     // 버튼 마우스오버 (애니메이션 설정): 모든 버튼이 같은 변수를 씀. 떠오름은 ui.css 기본 그대로
+    if ($b['hover'] === 'underline') $css .= ':root{--bh-tf:none;--bh-sh:inset 0 -2px 0 var(--point)}' . "\n";
+    if ($b['hover'] === 'sink') $css .= ':root{--bh-tf:translateY(1px);--bh-sh:inset 0 2px 5px color-mix(in srgb,var(--text) 24%,transparent)}' . "\n";
+    if ($b['hover'] === 'shine') $css .= ':root{--bh-tf:none;--bh-sh:none}'
+        . '.btn:not(.no-fill),button:not(.no-fill){background-image:linear-gradient(110deg,transparent 35%,color-mix(in srgb,var(--base) 60%,transparent) 50%,transparent 65%);background-repeat:no-repeat;background-size:250% 100%;background-position:130% 0;'
+        . 'transition:background-position calc(var(--ani) * 2.5) var(--ease),color var(--ani-fast),border-color var(--ani-fast)}'
+        . '.btn:not(.no-fill):hover,button:not(.no-fill):hover{background-position:-30% 0}' . "\n";
+    // 전송 버튼: 너비를 그대로 두는 모양들 (assets/ui.js 가 data-state 만 바꿈)
+    if (in_array($b['button'], ['bar', 'pulse', 'dots'], true)) $css .= '.btn-send[data-state]{border-radius:var(--r2)!important}.btn-send[data-state]>.lab{opacity:1;transform:none}.btn-send[data-state]>.st{display:none}' . "\n";
+    if ($b['button'] === 'bar') $css .= '.btn-send[data-state=busy]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent,currentColor,transparent) 0 0/40% 100% no-repeat;animation:bs-bar 1s linear infinite}'
+        . '@keyframes bs-bar{from{background-position:-40% 0}to{background-position:140% 0}}' . "\n";
+    if ($b['button'] === 'pulse') $css .= '.btn-send[data-state=busy]{animation:bs-pulse 1s var(--ease) infinite}@keyframes bs-pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--point) 55%,transparent)}100%{box-shadow:0 0 0 10px transparent}}' . "\n";
+    if ($b['button'] === 'dots') $css .= '.btn-send[data-state=busy]>.lab{opacity:0}.btn-send[data-state=busy]::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:currentColor;'
+        . 'box-shadow:-10px 0 0 currentColor,10px 0 0 currentColor;animation:bs-dots .9s ease-in-out infinite}@keyframes bs-dots{50%{transform:translateY(-3px);box-shadow:-10px 3px 0 currentColor,10px 3px 0 currentColor}}' . "\n";
     if ($b['hover'] === 'scale') $css .= ':root{--bh-tf:scale(1.05);--bh-sh:none}' . "\n";
     if ($b['hover'] === 'ring') $css .= ':root{--bh-tf:none;--bh-sh:0 0 0 3px color-mix(in srgb,var(--point) 30%,transparent)}.btn:hover,button:hover{--bd:var(--point)}' . "\n";
     if ($b['hover'] === 'fill') $css .= ':root{--bh-tf:none;--bh-sh:none}'
@@ -494,7 +561,7 @@ function head_assets(bool $site): Html
     if ($site && music_cfg()['active']) $h .= '<link rel="stylesheet" href="' . h(asset_url('assets/music.css')) . '">' . "\n"
         . '<script src="' . h(asset_url('assets/music-in.js')) . '" defer></script>' . "\n";
     if ($site && design_get()['theme']['look'] === 'aura') $h .= '<script src="' . h(asset_url('assets/aura.js')) . '" defer></script>' . "\n";
-    if ($site && design_get()['theme']['look'] === 'snow') $h .= '<script src="' . h(asset_url('assets/snow.js')) . '" defer data-auto></script>' . "\n";
+    if ($site && in_array(design_get()['theme']['look'], ['snow', 'firefly', 'petal'], true)) $h .= '<script src="' . h(asset_url('assets/snow.js')) . '" defer data-auto="' . design_get()['theme']['look'] . '"></script>' . "\n";
     if ($site && design_get()['theme']['look'] === 'rain') {
         $bgi = design_get()['base']['bg_img'];
         $h .= '<script src="' . h(asset_url('assets/rain.js')) . '" defer data-bg="' . h($bgi !== '' ? 'assets/uploads/bg/' . $bgi : '') . '"></script>' . "\n";

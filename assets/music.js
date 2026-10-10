@@ -4,7 +4,7 @@
      (브라우저는 사용자의 동작 없이 소리 나는 자동 재생을 막음 → 허용되는 방식으로 바로 시작)
    - 환경음(assets/ambient.js): 빗소리·바람·연필·키보드·조약돌. 소리 조절 패널에서 음악과 함께 각각 음량
    - 새로고침해도 이어지게 곡 번호·위치를 sessionStorage 에 잠깐 기억, 음량은 localStorage
-   - 모양: CD · LP · MODERN — 앞모습 + 펼쳐지는 패널
+   - 모양: CD · LP · MODERN · CASSETTE · RADIO · MINI — 앞모습 + 펼쳐지는 패널
    - 안쪽 화면은 window.parent.ORMusic 으로 조작·구독 (원룸 가구, 그리드 블록) */
 (function () {
   'use strict';
@@ -13,7 +13,10 @@
   var FACE = {
     cd: '<span class="cd-disc"><span class="cd-art mp-art"></span><i class="cd-hole"></i></span>',
     lp: '<span class="lp-base"><span class="lp-rec"><span class="lp-lbl mp-art"></span></span><span class="lp-arm"><i></i></span></span>',
-    modern: '<span class="md-art mp-art"></span>'
+    modern: '<span class="md-art mp-art"></span>',
+    cassette: '<span class="cs-body"><span class="cs-lbl mp-art"></span><span class="cs-win"><i class="cs-reel"></i><i class="cs-reel"></i></span></span>',
+    radio: '<span class="rd-body"><span class="rd-ant"></span><span class="rd-grill"></span><span class="rd-dial"><i></i></span></span>',
+    mini: '<span class="mn-body"><i></i><i></i><i></i><i></i><i></i></span>'
   };
   var LIST = box.dataset.list || '', VIDEO = box.dataset.video || '', SKIN = FACE[box.dataset.skin] ? box.dataset.skin : 'modern', KEY = 'or-music:' + (LIST || VIDEO);
   var SONG = !!(LIST || VIDEO), AMB = box.dataset.ambient === '1' && !!window.ORAmbient;

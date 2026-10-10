@@ -6,19 +6,29 @@
 (function () {
   'use strict';
   var me = document.currentScript;
-  function make(host, n) {
+  // kind: 'snow' 눈 · 'petal' 꽃잎(빙글 돌며) · 'firefly' 반딧불(떠다니며 깜빡)
+  function make(host, n, kind) {
+    kind = kind || 'snow';
     var layer = document.createElement('div');
-    layer.className = 'snow-layer' + (host ? ' in' : '');
+    layer.className = 'snow-layer ' + kind + (host ? ' in' : '');
     layer.setAttribute('aria-hidden', 'true');
     function rnd(a, b) { return a + Math.random() * (b - a); }
     function fill() {
       var W = host ? host.clientWidth : innerWidth, H = host ? host.clientHeight : innerHeight, html = '';
+      if (kind === 'firefly') {
+        for (var f = 0; f < n; f++) {
+          html += '<i class="ff" style="--x0:' + rnd(0, W).toFixed(0) + 'px;--y0:' + rnd(H * .2, H).toFixed(0) + 'px;--x1:' + rnd(0, W).toFixed(0) + 'px;--y1:' + rnd(0, H).toFixed(0) + 'px;' +
+            '--d:' + rnd(10, 24).toFixed(1) + 's;--b:' + rnd(2, 5).toFixed(1) + 's;animation-delay:' + (-rnd(0, 20)).toFixed(1) + 's,' + (-rnd(0, 5)).toFixed(1) + 's"></i>';
+        }
+        layer.innerHTML = html;
+        return;
+      }
       for (var i = 0; i < n; i++) {
         var x = rnd(0, W), off = rnd(-W * 0.1, W * 0.1), t = [30, 40, 50, 60, 70, 80][Math.floor(Math.random() * 6)];
         var s = rnd(0.12, 1), dur = rnd(10, 30) * (host ? 0.5 : 1);
-        html += '<i class="sn sn-' + t + '" style="--x0:' + x.toFixed(1) + 'px;--x1:' + (x + off).toFixed(1) + 'px;--x2:' + (x + off / 2).toFixed(1) + 'px;' +
+        html += '<i class="sn sn-' + t + (kind === 'petal' ? ' pt' : '') + '" style="--x0:' + x.toFixed(1) + 'px;--x1:' + (x + off).toFixed(1) + 'px;--x2:' + (x + off / 2).toFixed(1) + 'px;' +
           '--y1:' + (H * t / 100).toFixed(1) + 'px;--h:' + (H + 10) + 'px;--s:' + s.toFixed(3) + ';opacity:' + rnd(0.15, 1).toFixed(2) + ';' +
-          'animation-duration:' + dur.toFixed(1) + 's;animation-delay:' + (-rnd(0, 30)).toFixed(1) + 's"></i>';
+          'animation-duration:' + dur.toFixed(1) + 's;animation-delay:' + (-rnd(0, 30)).toFixed(1) + 's;--r:' + rnd(2.5, 6).toFixed(1) + 's">' + (kind === 'petal' ? '<b></b>' : '') + '</i>';
       }
       layer.innerHTML = html;
     }
@@ -31,7 +41,8 @@
   }
   window.ORSnow = make;
   if (me && me.hasAttribute('data-auto') && !document.documentElement.classList.contains('in-sheet')) {   // 홈 위 창 안의 페이지에는 효과 없음
-    var go = function () { make(null, innerWidth < 640 ? 90 : 160); };
+    var kind = me.getAttribute('data-auto') || 'snow', many = innerWidth < 640;
+    var go = function () { make(null, kind === 'firefly' ? (many ? 18 : 30) : kind === 'petal' ? (many ? 26 : 45) : (many ? 90 : 160), kind); };
     if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
   }
 })();
