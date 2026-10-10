@@ -495,7 +495,8 @@
           if (tex.sample) { var col = tex.sample(face, u, v); if (col) c = col; }
           else {
             if (face === 1 && tex.alongY) { var sw = u; u = v; v = sw; }
-            var s = texture(tex.mat, face, u, v, this.t);
+            // 바닥 무늬는 윗면에만 (옆면에 칸마다 줄이 찍혀 계단처럼 보이지 않게)
+            var s = /^f_/.test(tex.mat) && face !== 1 ? 1 : texture(tex.mat, face, u, v, this.t);
             if (s !== 1) c = mul(rgb, s);
           }
         }
@@ -614,10 +615,7 @@
             }
             if (wl.s === 'l') self.box({ x: wl.x * T - 2, y: wl.y * T - corner, z: gz, w: 2, d: T + corner, h: hh }, mul(c, 1.08), ids, 0, wm, { l: nb(0, 1) });
             else self.box({ x: wl.x * T, y: wl.y * T - 2, z: gz, w: T, d: 2, h: hh }, c, ids, 0, wm, { r: nb(1, 0) });
-            // 걸레받이
-            var tr = dark(pal.trim), tid = { item: 0, part: pidN++, grp: 950000 + L * 10 };
-            if (wl.s === 'l') self.box({ x: wl.x * T, y: wl.y * T, z: gz, w: 1, d: T, h: 2 }, tr, tid, 0, null, { l: nb(0, 1) });
-            else self.box({ x: wl.x * T, y: wl.y * T, z: gz, w: T, d: 1, h: 2 }, tr, tid, 0, null, { r: nb(1, 0) });
+            // (걸레받이는 그리지 않음 — 바닥이 벽에 바로 붙어 보이게)
           }]);
         });
       })(L);
@@ -790,6 +788,7 @@
       for (var j = 0; j < 4; j++) {
         var n = nk[j], q = pid[n];
         if (q === p || (q && grp[n] === g)) continue;          // 같은 상자·같은 묶음
+        if (q && !v && !id[n] && (g >= 900000) !== (grp[n] >= 900000)) continue; // 바닥과 벽이 맞닿는 곳은 선 없이
         if (q === 0) { kind = 2; break; }                     // 바깥(빈 곳)
         if (q < p) kind = Math.max(kind, id[n] !== v ? 2 : 1); // 먼저 그린(뒤에 있는) 것과의 경계
       }
