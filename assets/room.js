@@ -584,8 +584,13 @@
                 var dd = R.palette === 'token' ? recolor(im, im.ti, tokenTint(im.ti, tk, ['base', 'base-sub', 'text-sub'])) : im.d;
                 c = dark(px(im, G.mid[0], G.mid[1], dd) || pal.f_n);
                 ids.grp = 810000 + L * 100 + H + t.m.charCodeAt(0) * 1000;
+                // 윗면: 타일 마름모의 테두리 안쪽(94%)만 읽어 칸끼리 이음선 없이 이어 붙임
+                // 옆면: 타일 그림의 어두운 옆면 대신, 우리 바닥처럼 대표색에 면 밝기(왼 .88 · 오른 .76)
+                var tc = c;
                 mat = { mat: 'pk', sample: function (face, u, v) {
-                  var col = face === 1 ? px(im, G.cx + 2 * G.s * (m8(u) - m8(v)), G.top + G.s * (m8(u) + m8(v)), dd) : px(im, (face === 2 ? G.side2 : G.side3)[0], G.side2[1], dd);
+                  if (face !== 1) return mul(tc, face === 2 ? .88 : .76);
+                  var a = m8(u), b = m8(v);
+                  var col = px(im, G.cx + 2 * G.s * (a - b) * .94, G.top + G.s * (a + b) * .94 + .3 * G.s, dd);
                   return col ? dark(col) : null;
                 } };
               }
@@ -638,13 +643,15 @@
                 var wd = R.palette === 'token' ? recolor(im, im.ti, tokenTint(im.ti, tk, ['base', 'base-sub'])) : im.d;
                 var md = wl.s === 'l' ? G.wmidL : G.wmidR;
                 c = dark(px(im, md[0], md[1], wd) || pal.wa);
+                var wc0 = c;
                 wm = { mat: 'pk', sample: function (face, u, v) {
                   var a = m8(u), tt = (((top - v) % 10) + 10) % 10, col;
-                  // 면의 열은 [시작, 시작 ± 한 칸 폭 - 1] 안에서만 (칸 끝에서 타일 두께 쪽 픽셀을 집지 않게)
-                  var span = 2 * G.s * T - 1, off = Math.min(span, Math.floor(2 * G.s * a));
+                  // 방 쪽 면: 타일 양 끝의 어두운 두께 열을 빼고 무늬만 읽어 칸끼리 이어 붙임
+                  var span = 2 * G.s * T - 1, off = Math.min(span - 1, Math.floor(span * a / T));
                   if (wl.s === 'l' && face === 3) col = px(im, G.lx - off, G.wy + G.s * a + tt * 2 * G.s, wd);
                   else if (wl.s === 'r' && face === 2) col = px(im, G.rx + off, G.wy + G.s * a + tt * 2 * G.s, wd);
-                  else col = px(im, (wl.s === 'l' ? G.capL : G.capR)[0], G.capL[1], wd);
+                  // 윗면·끝면: 타일의 어두운 묘사 대신 우리 벽처럼 대표색 + 면 밝기 (윗면은 조금 밝게)
+                  else return face === 1 ? mix(wc0, [255, 255, 255], .12) : mul(wc0, .82);
                   return col ? dark(col) : null;
                 } };
               }
