@@ -2,7 +2,10 @@
    이 유형 화면에서만 불러옴 (core/pages.php board_assets). 색은 토큰만 */
 
 /* ---------- 카드스티커 ---------- */
-.cd-board{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:24px var(--s4);padding:var(--s4) var(--s2);align-items:start}
+/* 메이슨리: 격자 한 줄 4px, 카드 칸(.cd-cell)이 자기 높이만큼 줄을 차지 (앱이 grid-row-end 를 잼) → 위아래 빈틈 없이, 순서는 왼→오 */
+.cd-board{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));grid-auto-rows:4px;gap:0 var(--s4);padding:var(--s4) var(--s2);align-items:start}
+.cd-cell{min-width:0;padding:6px 4px}
+.cd-cell>.cd{height:auto}
 .cd{--cbg:var(--base);--cfg:var(--text);position:relative;display:flex;flex-direction:column;gap:var(--s2);padding:var(--s4);background:var(--cbg);color:var(--cfg);text-decoration:none;
   transform:rotate(var(--rot));box-shadow:0 1px 0 var(--text-op),3px 4px 0 var(--text-op);border-radius:var(--r2);
   transition:transform var(--ani) var(--ease-back),box-shadow var(--ani) var(--ease);
@@ -16,7 +19,13 @@
 .cd.tone-ink{--cbg:var(--text);--cfg:var(--base)}
 .cd-code{color:inherit;opacity:.7}
 .cd-t{font:800 var(--fs-h3)/1.15 var(--f-display);font-synthesis:none;overflow-wrap:anywhere}
-.cd-x{font-size:var(--fs-s);opacity:.85;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.cd-x{font-size:var(--fs-s);opacity:.85;overflow-wrap:anywhere}
+.cd-x.body p{margin:0 0 var(--s2)}.cd-x.body p:last-child{margin:0}.cd-x.body img{max-width:100%;height:auto;border-radius:var(--r1)}
+/* 수정 · 삭제: 마우스를 올리거나 카드 안에 초점이 있을 때 (터치 기기는 늘) */
+.cd-act{position:absolute;top:var(--s2);right:var(--s2);display:flex;gap:var(--s1);opacity:0;transform:translateY(-2px);pointer-events:none;transition:opacity var(--ani-fast) var(--ease),transform var(--ani-fast) var(--ease)}
+.cd:hover .cd-act,.cd:focus-within .cd-act{opacity:1;transform:none;pointer-events:auto}
+.cd-act .sq{width:26px;height:26px;min-width:0;--bg:var(--base);--fg:var(--text)}
+@media (hover:none){.cd-act{opacity:1;transform:none;pointer-events:auto}}
 .cd-f{display:flex;justify-content:space-between;gap:var(--s2);font:var(--fs-xs) var(--f-mono);opacity:.8}
 .cd-img{display:block;overflow:hidden;border-radius:var(--r1);background:var(--base-sub)}
 .cd-img img{width:100%;height:auto;display:block}
@@ -49,5 +58,5 @@
 .cd-post{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:24px;align-items:start}
 .cd-big{position:sticky;top:64px}
 /* 좁은 화면: 한 줄 가득 놓으면 기울어진 카드가 화면 밖으로 나가므로 두 줄로 */
-@media (max-width:480px){.cd-board{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px var(--s4);padding:var(--s4)}.cd-round{padding:var(--s4)}}
+@media (max-width:480px){.cd-board{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--s4);padding:var(--s4)}.cd-round{padding:var(--s4)}}
 @media (max-width:760px){.cd-post{grid-template-columns:1fr}.cd-big{position:static;max-width:320px;margin:0 auto}}

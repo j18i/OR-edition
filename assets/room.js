@@ -1125,6 +1125,7 @@
   Room.prototype.outline = function (pal) {
     var W = this.W, H = this.H, id = this.id, pid = this.pid, grp = this.grp, face = this.face, px = this.px;
     var hl = this.sel + 1, hv = this.hover + 1, pt = pal.point, ol = pal.outline, marks = [], C = this.C;
+    var its = this.opt.edit ? null : this.room.items, lk = function (v) { return v > 0 && its && its[v - 1] && its[v - 1].link; };   // 메뉴로 가는 가구
     var ya = C ? Math.max(1, C.y0) : 1, yb = C ? Math.min(H - 2, C.y1) : H - 2, xa = C ? Math.max(1, C.x0) : 1, xb = C ? Math.min(W - 2, C.x1) : W - 2;
     for (var y = ya; y <= yb; y++) for (var x = xa; x <= xb; x++) {
       var k = y * W + x, p = pid[k];
@@ -1145,6 +1146,7 @@
       var k2 = marks[i], kd = marks[i + 1], v2 = id[k2], o = px[k2];
       var rgb = [o & 255, o >> 8 & 255, o >> 16 & 255];
       if (v2 === -1 || (v2 && (v2 === hl || v2 === hv) && kd === 2)) rgb = pt;
+      else if (kd === 2 && lk(v2)) rgb = mix(mix(mul(rgb, .5), ol, .45), pt, .7);   // 메뉴 가구: 바깥 테두리를 포인트 색으로 (늘)
       else if (kd === 2) rgb = mix(mul(rgb, .5), ol, .45);   // 셀아웃: 자기 색을 진하게
       else if (kd === 1) rgb = mul(rgb, .82);
       else rgb = mix(rgb, [255, 255, 255], .28);
@@ -1485,6 +1487,23 @@
   function internal(href) {
     try { var u = new URL(href, location.href); return u.origin === location.origin ? u : null; } catch (e) { return null; }
   }
+  /** 메뉴 가구에 마우스를 올렸을 때: 짧고 작은 '똑' (Web Audio, 파일 없음). 페이지를 한 번이라도 누른 뒤부터 들림 (브라우저 자동 재생 규칙) */
+  var sndCtx = null, sndLast = 0;
+  function hoverSound() {
+    var AC = window.AudioContext || window.webkitAudioContext, now = Date.now();
+    if (!AC || now - sndLast < 90 || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    sndLast = now;
+    try {
+      sndCtx = sndCtx || new AC();
+      if (sndCtx.state === 'suspended') { sndCtx.resume(); if (sndCtx.state === 'suspended') return; }
+      var t = sndCtx.currentTime, o = sndCtx.createOscillator(), g = sndCtx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(880, t); o.frequency.exponentialRampToValueAtTime(1320, t + 0.05);   // 살짝 올라가는 음 (뽁)
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.06, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+      o.connect(g); g.connect(sndCtx.destination); o.start(t); o.stop(t + 0.14);
+    } catch (e) { /* 소리는 없어도 됨 */ }
+  }
+
   /** 방문자 화면 뷰어: 방을 무대 가운데에 두고 확대·축소·이동
      - 모바일: 두 손가락으로 확대·축소, 한 손가락으로 끌어 이동
      - 컴퓨터: 휠(트랙패드 두 손가락 포함)로 확대·축소, 끌어서 이동, 두 번 누르면 처음 크기
@@ -1505,7 +1524,25 @@
     window.addEventListener('resize', fillHeight);
     // 처음 크기: 관리자가 정한 화면 칸(예: 원본 64 → 화면 64 = 1배) 그대로. 화면 전체(기둥 폭이 아님)에 다 들어가지 않으면 잘리지 않는 가장 큰 배율
     // 처음 크기 = 관리자가 정한 화면 칸 그대로 (원본 64 → 화면 64 = 1배). 화면보다 크면 끌어서 둘러봄
-    function home() { return Math.max(1, Math.round((R.cell || 64) / (R.base === 64 ? 64 : 32))); }
+    /** 실제로 그려진 부분(투명하지 않은 픽셀)의 범위 [x0, y0, x1, y1] — 방 그림 둘레의 빈 여백은 빼고 */
+    function content() {
+      var px = room.px, W = room.W, H = room.H, x0 = W, y0 = H, x1 = -1, y1 = -1;
+      if (!px) return [0, 0, W, H];
+      for (var y = 0; y < H; y += 2) for (var x = 0; x < W; x += 2) if (px[y * W + x] >>> 24) {
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+      return x1 < 0 ? [0, 0, W, H] : [x0, y0, x1 + 2, y1 + 2];
+    }
+    // 처음 크기: 정한 화면 칸 그대로. 다만 방의 위아래가 무대에 다 들어가지 않으면 들어가는 가장 큰 배율 (위가 잘리지 않게. 가로는 끌어서 둘러봄)
+    function home() {
+      var want = Math.max(1, Math.round((R.cell || 64) / (R.base === 64 ? 64 : 32))), s = size(), b = content();
+      if (!s[1]) return want;
+      var fit = (s[1] - 16) / Math.max(1, b[3] - b[1]);
+      fit = fit >= 1 ? Math.floor(fit) : Math.max(MIN, Math.floor(fit * 2) / 2);           // 도트가 고르게 보이는 배율로 내림
+      return Math.min(want, fit);
+    }
+    /** 처음 자리: 그려진 부분의 가운데가 무대 가운데에 오게 */
+    function center() { var b = content(); tx = (room.W / 2 - (b[0] + b[2]) / 2) * z; ty = (room.H / 2 - (b[1] + b[3]) / 2) * z; }
     function snap(v) { return v >= 1 ? Math.max(1, Math.round(v)) : Math.max(MIN, Math.round(v * 2) / 2); }
     function clampPan() {
       var s = size(), w = room.W * z, h = room.H * z, mx = Math.max(0, (w - s[0]) / 2 + s[0] * .35), my = Math.max(0, (h - s[1]) / 2 + s[1] * .35);
@@ -1527,7 +1564,7 @@
       apply(smooth);
     }
     function local(e) { var r = view.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
-    function reset() { z = home(); tx = 0; ty = 0; apply(true); }
+    function reset() { z = home(); center(); apply(true); }
 
     view.addEventListener('pointerdown', function (e) {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -1604,7 +1641,7 @@
       else stepZoom(b.dataset.z === 'in' ? 1 : -1, s[0] / 2, s[1] / 2);
     });
     new ResizeObserver(function () { apply(false); }).observe(view);
-    z = home(); apply(false);
+    z = home(); center(); apply(false);
     return { dragged: function () { return moved > 0; }, reset: reset, bar: bar, apply: apply };
   }
 
@@ -1713,7 +1750,7 @@
       if (i !== room.hover) {
         var old = room.hover; room.hover = i;
         if (old >= 0 && items[old].link) room.bump(old);   // 튀어 오르기는 메뉴로 가는 가구만 (음악 가구는 테두리만)
-        if (i >= 0 && items[i].link) room.bump(i);
+        if (i >= 0 && items[i].link) { room.bump(i); hoverSound(); }
         room.render();
       }
       var act = i >= 0;

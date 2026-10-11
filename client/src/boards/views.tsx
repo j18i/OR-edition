@@ -197,24 +197,57 @@ const article: BoardView = {
   ),
 };
 
-/* ---------- 카드스티커 ---------- */
-const card: BoardView = {
-  List: ({ c }) => (
+/* ---------- 카드스티커: 글 보기 화면 없이 카드에 본문까지. 메이슨리 배치(카드 높이대로 빈틈 없이 쌓되 순서는 왼→오), 마우스를 올리면 수정 · 삭제 ---------- */
+function CardBoard({ c, nav }: { c: Any; nav: Nav }) {
+  const box = useRef<HTMLDivElement>(null);
+  // 메이슨리: 격자 한 줄 = 4px, 카드마다 자기 높이만큼 줄을 차지 (그림이 늦게 실려도 다시 잼)
+  useEffect(() => {
+    const el = box.current; if (!el) return;
+    const fit = () => {
+      const gap = parseFloat(getComputedStyle(el).rowGap) || 0;
+      el.querySelectorAll<HTMLElement>(':scope > .cd-cell').forEach((x) => {
+        const h = ((x.firstElementChild as HTMLElement | null)?.offsetHeight || 0) + 12;   // 카드 + 칸 안 여백(위아래 6px)
+        x.style.gridRowEnd = 'span ' + Math.max(1, Math.ceil((h + gap) / (4 + gap)));
+      });
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    el.querySelectorAll(':scope > .cd-cell > .cd').forEach((x) => ro.observe(x));
+    return () => ro.disconnect();
+  }, [c.posts]);
+  const del = async (p: Any) => {
+    if (!confirm('이 글을 삭제할까요?')) return;
+    try { await nav.api('delete', { csrf: p.csrf }, { id: String(p.id) }); window.UI?.toast?.('글을 삭제했습니다.', true); nav.reload(); }
+    catch (e) { window.UI?.toast?.(String((e as Error).message), false); }
+  };
+  return (
     <>
-      <div className="cd-board">
+      <div className="cd-board" ref={box}>
         {c.posts.length ? c.posts.map((p: Any, i: number) => (
-          <a className={`cd cd-${p.card.style} tone-${p.card.tone}`} href={p.url} key={p.id} style={{ ['--rot' as string]: p.card.rot + 'deg', ['--i' as string]: i }}>
-            <span className="cd-code lbl">No.{p.card.code}</span>
-            {p.thumb && <span className="cd-img"><img src={p.thumb} alt="" loading="lazy" /></span>}
-            <b className="cd-t">{p.title}</b><span className="cd-x">{p.excerpt}</span>
-            <span className="cd-f"><time>{p.date}</time><span>{p.author}</span></span><span className="cd-bar" aria-hidden="true" />
-          </a>
+          <div className="cd-cell" key={p.id} style={{ ['--i' as string]: i }}>
+            <article className={`cd cd-in cd-${p.card.style} tone-${p.card.tone}`} style={{ ['--rot' as string]: p.card.rot + 'deg' }}>
+              <span className="cd-code lbl">No.{p.card.code}</span>
+              {p.thumb && <span className="cd-img"><img src={p.thumb} alt="" loading="lazy" data-zoom="" /></span>}
+              <b className="cd-t">{p.title}</b>
+              {p.body ? <Html className="cd-x body" html={p.body} /> : <span className="cd-x">{p.excerpt}</span>}
+              <span className="cd-f"><time>{p.date}</time><span>{p.author}</span></span><span className="cd-bar" aria-hidden="true" />
+              {p.can_edit && (
+                <span className="cd-act">
+                  <a className="btn sq" href={p.edit_url} title="수정"><i className="ph ph-pencil-simple" /><span className="sr">수정</span></a>
+                  <button type="button" className="sq danger" title="삭제" onClick={() => del(p)}><i className="ph ph-trash" /><span className="sr">삭제</span></button>
+                </span>
+              )}
+            </article>
+          </div>
         )) : <p className="empty">아직 글이 없어요.</p>}
       </div>
       <Pager p={c.pager} />
       <WriteBtn c={c} />
     </>
-  ),
+  );
+}
+const card: BoardView = {
+  List: ({ c, nav }) => <CardBoard c={c} nav={nav} />,
   Post: ({ c, nav }) => (
     <>
       <div className="cd-post">

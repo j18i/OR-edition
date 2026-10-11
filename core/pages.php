@@ -122,7 +122,15 @@ function post_list_ctx(array $r, string $type, array $opt): array
         'id' => (int)$r['id'], 'images' => images_ctx($imgs), 'thumb' => $imgs[0]['src'] ?? '', 'img_count' => count($imgs),
         'has_more_img' => count($imgs) > 1, 'initial' => mb_substr((string)$r['author_name'], 0, 1),
     ];
-    if ($type === 'card') $c['card'] = card_look((int)$r['id'], $meta);
+    if ($type === 'card') {
+        // 카드: 글 보기 화면 없이 카드에 본문을 그대로 (아주 긴 글은 앞부분만), 그 자리에서 수정 · 삭제
+        $c['card'] = card_look((int)$r['id'], $meta);
+        $text = content_load((int)$r['id']);
+        $c['body'] = render_body(strlen($text) > 3000 ? mb_strcut($text, 0, 3000, 'UTF-8') . '…' : $text, $imgs);
+        $c['can_edit'] = can_edit_post($r);
+        $c['edit_url'] = url('edit', ['id' => $r['id']]);
+        $c['csrf'] = $c['can_edit'] ? csrf_token() : '';
+    }
     if ($type === 'timeline') {
         // 로드비: 본문을 그 자리에서 읽음 (아주 긴 글은 앞부분만)
         $text = content_load((int)$r['id']);
