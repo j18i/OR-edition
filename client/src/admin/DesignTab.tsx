@@ -84,6 +84,8 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
   const form = useRef<HTMLFormElement>(null);
   const ready = useHead(ctx.head);
   const FAM: Record<string, string> = ctx.fams || {};
+  // 폰트 id → 지원 언어 (라이브러리 'EN · KO' 표기에서)
+  const langOf = useMemo(() => Object.fromEntries((lists.library || []).map((f: Any) => [f.id, String(f.langs).toLowerCase().split(/\s*·\s*/).filter(Boolean)])), [lists]);
 
   /** 경로로 값 바꾸기: set(['base','size'], 14) */
   const set = (path: (string | number)[], v: unknown) => setD((x: Any) => {
@@ -348,7 +350,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
                       const v = e.target.value; if (v === '__keep') return;
                       setD((x: Any) => { const n = clone(x); Object.keys(ROLES).forEach((r) => { n.fonts.roles[r][a.lang] = v; }); return n; });
                       toast('본문·제목·디스플레이·고정폭의 ' + a.lang_label + ' 폰트를 모두 바꿨습니다.');
-                    }}>{a.options.map((o: Any) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
+                    }}><FontOptions opts={a.options} lang={a.lang} langOf={langOf} /></select></label>
                 ))}
               </div>
               {ctx.roles.map((r: Any) => (
@@ -357,7 +359,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
                   {r.slots.map((sl: Any) => (
                     <label key={sl.lang} className="field"><span>{sl.lang_label}</span>
                       <select value={d.fonts.roles[r.key][sl.lang] || ''} onChange={(e) => set(['fonts', 'roles', r.key, sl.lang], e.target.value)}>
-                        {sl.options.map((o: Any) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
+                        <FontOptions opts={sl.options} lang={sl.lang} langOf={langOf} /></select></label>
                   ))}
                   <div className="fr-sample" aria-hidden="true" style={{ fontFamily: stackOf(r.key) || undefined }}>Aa Quick 가나다 漢字 あア 0123</div>
                 </div>
@@ -523,7 +525,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
               <div className="set-v"><textarea rows={2} maxLength={60} placeholder={ctx.site_title} value={lg.text} onChange={(e) => set(['theme', 'logo', 'text'], e.target.value)} /></div></div>
             <div className="set-row"><div className="set-k"><b>글꼴</b></div>
               <div className="set-v"><select aria-label="로고 글꼴" value={lg.font} onChange={(e) => set(['theme', 'logo', 'font'], e.target.value)}>
-                {ctx.logo.fonts.map((o: Any) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></div></div>
+                <FontOptions opts={ctx.logo.fonts} langOf={langOf} /></select></div></div>
             <div className="set-row"><div className="set-k"><b>크기</b></div>{rng('로고 글자 크기', ['theme', 'logo', 'size'], lg.size, 10, 56, 1, 'px')}</div>
             <div className="set-row"><div className="set-k"><b>회전</b></div>{rng('로고 회전', ['theme', 'logo', 'rot'], lg.rot, -20, 20, 1, '°')}</div>
             <div className="set-row"><div className="set-k"><b>자간</b></div>{rng('로고 자간', ['theme', 'logo', 'ls'], lg.ls, -0.1, 0.4, 0.01, 'em')}</div>
@@ -614,6 +616,27 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
       {cp && <ColorPicker k={cp.k} name={ctx.colors.find((c: Any) => c.key === cp.k)?.label || cp.k} anchor={cp.el} value={norm(d.colors[cp.k]) || '#000000FF'}
         all={Object.fromEntries(KEYS.map((k) => [k, norm(d.colors[k]) || '#00000000']))} onChange={(v) => set(['colors', cp.k], v)} onClose={() => setCp(null)} />}
     </form>
+  );
+}
+
+/** 폰트 고르기 목록: 비움 → 글자별 묶음(이 칸의 언어 묶음이 먼저).
+ *  한국어 = 한글이 있는 폰트 · 일본어 = 가나가 있는 폰트 · 영문 전용 · 한국어·일본어 = 둘 다 (영문은 대부분 같이 들어 있음) */
+const LANG_GROUP: Record<string, string> = { ko: '한국어', ja: '일본어', en: '영문 전용', multi: '한국어 · 일본어' };
+function FontOptions({ opts, lang, langOf }: { opts: Any[]; lang?: string; langOf: Record<string, string[]> }) {
+  const plain = opts.filter((o) => !o.value || o.value === '__keep');
+  const order = [lang || 'ko', ...['ko', 'ja', 'en'].filter((l) => l !== lang), 'multi'];
+  const groupOf = (id: string) => {
+    const L = langOf[id] || [], ko = L.includes('ko'), ja = L.includes('ja');
+    return ko && ja ? 'multi' : ko ? 'ko' : ja ? 'ja' : 'en';
+  };
+  return (
+    <>
+      {plain.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      {order.map((g) => {
+        const list = opts.filter((o) => o.value && o.value !== '__keep' && groupOf(o.value) === g);
+        return list.length ? <optgroup key={g} label={LANG_GROUP[g]}>{list.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</optgroup> : null;
+      })}
+    </>
   );
 }
 

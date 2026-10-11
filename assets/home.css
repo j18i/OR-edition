@@ -457,7 +457,7 @@ html.or-loading body{overflow:hidden}
 section.room{position:relative}
 /* 홈 위 창 안에서 열린 페이지: 화면 효과·배경 그림 없이 깔끔한 단색 바탕 (효과는 바탕 화면 하나에만) */
 html.in-sheet body{background:var(--base)}
-.in-sheet .look-grain::after,.in-sheet .look-tree::before,.in-sheet .look-aura::before{display:none}
+.in-sheet .look-grain::after,.in-sheet .look-tree::before{display:none}
 /* 그리드 홈: 왼쪽 아래 내 정보 상자 + 단추 줄 (원룸과 같은 자리·모양) */
 .gz-dock{position:fixed;z-index:25;left:max(var(--s4),calc(50% - var(--appw-c,100vw) / 2 + var(--s4)));bottom:var(--s4);display:flex;flex-direction:column;align-items:flex-start;gap:var(--s2)}
 .gz-dock .room-me,.gz-dock .room-zoom{position:static;left:auto;bottom:auto}
