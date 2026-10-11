@@ -876,7 +876,7 @@
       var lvWalls = wallList(R, L2).filter(function (w) { return !isFence(w.m); });
       var last = -Infinity, keyed = [], pend = [];
       var extra = (seeWalls[L2] || []).slice();
-      if (L2 === 0) extra = extra.concat(self.charBoxes());
+      extra = extra.concat(self.charBoxes(L2));   // 그 층에 있는 캐릭터
       depthSort(mine.filter(function (f) { return !(f.lv === 0 && !f.m.wall); }).concat(extra)).forEach(function (fp, n) {
         if (fp.pseudo) { var wk = Math.max(fp.wkey, last); last = wk; pend.push({ k: wk, wall: fp.isChar ? 0 : 1, layer: 0, pr: (fp.isChar ? 4.5 : 3) + n * 0.001, fn: fp.pseudo }); return; }   // 비치는 벽 · 캐릭터
         var key = fp.m.wall ? Math.floor(fp.x / T) + Math.floor(fp.y / T) - 0.4 : cellSum(fp);
@@ -1679,41 +1679,45 @@
     if (!f) f = pick('f', idx) || pick('b', idx) || pick('l', idx) || pick('r', idx);
     return { img: charImg(f), mirror: mirror, src: f ? 'assets/uploads/char/' + f : '' };
   };
-  /** 서 있는 칸의 바닥 높이 · 물이면 잠김 */
-  Room.prototype.charGround = function (x, y) {
-    var R = this.room, cx = Math.floor(x / T), cy = Math.floor(y / T), t = tileAt(R, cx, cy, 0);
+  /** 서 있는 칸(L 층)의 바닥 높이 · 물이면 잠김 */
+  Room.prototype.charGround = function (x, y, L) {
+    L = L || 0;
+    var R = this.room, cx = Math.floor(x / T), cy = Math.floor(y / T);
+    if (L >= R.levels.length || x < 0 || y < 0) return null;
+    var t = tileAt(R, cx, cy, L);
     if (!t) return null;
-    return { z: levelZ(R, 0) + tileLift(t, 0), sink: WATERS.indexOf(t.m) >= 0 ? 6 : 0 };   // 물이면 6단위 잠김
+    return { z: levelZ(R, L) + tileLift(t, L), sink: WATERS.indexOf(t.m) >= 0 ? 6 : 0, L: L };   // 물이면 6단위 잠김
   };
-  /** a → b 로 한 걸음 갈 수 있는지 (벽 · 울타리 · 가구 · 높은 단차 · 다른 캐릭터) */
-  Room.prototype.charCan = function (ax, ay, bx, by, me) {
-    var R = this.room, gb = this.charGround(bx, by), ga = this.charGround(ax, ay);
+  /** L 층에서 a → b 로 한 걸음 갈 수 있는지 (벽 · 울타리 · 가구 · 높은 단차 · 같은 층의 다른 캐릭터) */
+  Room.prototype.charCan = function (ax, ay, bx, by, me, L) {
+    L = L != null ? L : (me && me.L) || 0;
+    var R = this.room, gb = this.charGround(bx, by, L), ga = this.charGround(ax, ay, L);
     if (!gb || !ga || Math.abs(gb.z - ga.z) > 6) return false;
-    var walls = wallList(R, 0), ca = [Math.floor(ax / T), Math.floor(ay / T)], cb = [Math.floor(bx / T), Math.floor(by / T)];
+    var walls = wallList(R, L), ca = [Math.floor(ax / T), Math.floor(ay / T)], cb = [Math.floor(bx / T), Math.floor(by / T)];
     if (ca[0] !== cb[0]) { var X = Math.max(ca[0], cb[0]); if (walls.some(function (w) { return w.s === 'l' && w.x === X && w.y === cb[1]; })) return false; }
     if (ca[1] !== cb[1]) { var Y = Math.max(ca[1], cb[1]); if (walls.some(function (w) { return w.s === 'r' && w.y === Y && w.x === cb[0]; })) return false; }
     var r = 1.5;
     if ((this._fps || []).some(function (fp) {
-      if ((fp.it.f || 0) !== 0 || fp.m.wall || fp.lv === 0 || fp.i < 0) return false;
+      if ((fp.it.f || 0) !== L || fp.m.wall || fp.lv === 0 || fp.i < 0) return false;
       return bx > fp.x - r && bx < fp.x + fp.w + r && by > fp.y - r && by < fp.y + fp.d + r;
     })) return false;
     // 다른 캐릭터와 겹치지 않게 (멀어지는 걸음은 허용 — 겹친 채 갇히지 않게)
     var chs = this.chs || {};
     return !Object.keys(chs).some(function (id) {
-      var o = chs[id]; if (o === me) return false;
+      var o = chs[id]; if (o === me || o.lost || o.held || (o.L || 0) !== L) return false;
       var nb = Math.hypot(bx - o.x, by - o.y), na = Math.hypot(ax - o.x, ay - o.y);
       return nb < 4 && nb < na;
     });
   };
-  /** 정렬에 넣을 상자들 (마리마다 그리기 함수 포함) */
-  Room.prototype.charBoxes = function () {
+  /** L 층의 정렬에 넣을 상자들 (마리마다 그리기 함수 포함) */
+  Room.prototype.charBoxes = function (L) {
     var self = this, list = this.charList(), out = [];
     this.chs = this.chs || {};
     list.forEach(function (def) {
       var ch = self.chs[def.id] || (self.chs[def.id] = self.charStart(def));
       if (!ch) { delete self.chs[def.id]; return; }
       ch.def = def;
-      if (ch.held || ch.lost) return;   // 집어 들었거나 방 밖에서 길 잃은 중
+      if (ch.held || ch.lost || (ch.L || 0) !== L) return;   // 집어 들었거나 방 밖에서 길 잃은 중 · 다른 층
       out.push({ x: ch.x - 2, y: ch.y - 2, z: ch.z, w: 4, d: 4, h: 14, isChar: true, wkey: Math.floor(ch.x / T) + Math.floor(ch.y / T), m: {}, it: {}, lv: 1, layer: 0,
         pseudo: function () { self.charDraw(ch); } });
     });
@@ -1724,7 +1728,7 @@
     for (var y = 0; y < R.d; y++) for (var x = 0; x < R.w; x++) if (tileAt(R, x, y, 0) && this.charCan(x * T + T / 2, y * T + T / 2, x * T + T / 2, y * T + T / 2)) cand.push([x, y]);
     if (!cand.length) return null;
     var c = cand[(Math.random() * cand.length) | 0], px0 = c[0] * T + 1 + Math.random() * (T - 2), py0 = c[1] * T + 1 + Math.random() * (T - 2), g = this.charGround(px0, py0);
-    return { x: px0, y: py0, z: g.z, sink: g.sink, dir: 'f', mode: 'idle', until: performance.now() + 800 + Math.random() * 2000, step: 0, tx: 0, ty: 0, def: def };
+    return { x: px0, y: py0, z: g.z, sink: g.sink, L: 0, dir: 'f', mode: 'idle', until: performance.now() + 800 + Math.random() * 2000, step: 0, tx: 0, ty: 0, def: def };
   };
   /** 캐릭터 그리기: 발(아래 가운데)이 바닥 점에 오게, 원본 64 기준 그림을 화면 배율로. 물이면 수면 아래는 그리지 않음 */
   Room.prototype.charDraw = function (ch) {
@@ -1778,7 +1782,7 @@
         if (now < ch.until) return;
         for (var n = 0; n < 12; n++) {   // 걸을 수 있는 칸 중 하나
           var tx = Math.floor(Math.random() * R.w), ty = Math.floor(Math.random() * R.d);
-          if (!tileAt(R, tx, ty, 0)) continue;
+          if (!tileAt(R, tx, ty, ch.L || 0)) continue;   // 지금 있는 층 안에서
           ch.tx = tx * T + 1 + Math.random() * (T - 2); ch.ty = ty * T + 1 + Math.random() * (T - 2);
           if (Math.hypot(ch.tx - ch.x, ch.ty - ch.y) > 4) { ch.mode = 'walk'; break; }
         }
@@ -1794,8 +1798,8 @@
         if (!self.charCan(ch.x, ch.y, nx, ny, ch)) { ch.mode = 'idle'; ch.until = now + 600 + Math.random() * 1200; }
         else {
           ch.x = nx; ch.y = ny; ch.step++;
-          var g = self.charGround(nx, ny); ch.z = g.z; ch.sink = g.sink;
-          if (g.sink && Math.random() < .25) self.ripple(nx, ny, .5, 8, .8);   // 물에서 걸으면 잔물결
+          var g = self.charGround(nx, ny, ch.L); ch.z = g.z; ch.sink = g.sink;
+          if (g.sink && !ch.L && Math.random() < .25) self.ripple(nx, ny, .5, 8, .8);   // 물에서 걸으면 잔물결
         }
       }
       if (old) self.render(old);
@@ -1851,8 +1855,8 @@
       suppress = Date.now();   // 놓을 때 생기는 click 이 가구 메뉴를 열지 않게
       var r = cv.getBoundingClientRect();
       if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
-        var c = room.cellAt({ clientX: x, clientY: y }, 0), wx = (c.x + c.fx) * T, wy = (c.y + c.fy) * T, g = room.charGround(wx, wy);
-        if (g && room.charCan(wx, wy, wx, wy, ch)) { land(ch, wx, wy, g); return; }   // 방 바닥 → 그 자리에 섬
+        var f = pointFloor(ch, x, y);
+        if (f) { land(ch, f.wx, f.wy, f.g); return; }   // 방 바닥(어느 층이든) → 그 자리에 섬
       }
       // 방 밖 → 길을 잃음
       ch.lost = true; ch.el.classList.add('lost');
@@ -1862,7 +1866,7 @@
       if (!lostLoop) lostLoop = requestAnimationFrame(wander);
     }
     function land(ch, wx, wy, g) {   // 방으로 돌아감
-      ch.x = wx; ch.y = wy; ch.z = g.z; ch.sink = g.sink; ch.lost = false; ch.fall = null; ch.mode = 'idle'; ch.dir = 'f'; ch.until = performance.now() + 900;
+      ch.x = wx; ch.y = wy; ch.z = g.z; ch.sink = g.sink; ch.L = g.L; ch.lost = false; ch.fall = null; ch.mode = 'idle'; ch.dir = 'f'; ch.until = performance.now() + 900;
       if (ch.el) ch.el.remove();
       ch.el = null; ch.rect = null;
       room.render();
@@ -1871,10 +1875,19 @@
     function floorAt(ch, x, y) {
       var v = sec.getBoundingClientRect(), r = cv.getBoundingClientRect();
       if (x < Math.max(v.left, r.left) || x > Math.min(v.right, r.right) || y < Math.max(v.top, r.top) || y > Math.min(v.bottom, r.bottom)) return null;
-      var c = room.cellAt({ clientX: x, clientY: y }, 0);
-      if (!c.has) return null;
-      var wx = (c.x + c.fx) * T, wy = (c.y + c.fy) * T, g = room.charGround(wx, wy);
-      return g && room.charCan(wx, wy, wx, wy, ch) ? { wx: wx, wy: wy, g: g, y: y } : null;
+      var f = pointFloor(ch, x, y);
+      if (f) f.y = y;
+      return f;
+    }
+    /** 화면 점에 보이는 바닥 윗면이 몇 층의 어느 자리인지 (위층부터) → 걸을 수 있으면 { wx, wy, g } */
+    function pointFloor(ch, x, y) {
+      for (var L = room.room.levels.length - 1; L >= 0; L--) {
+        var c = room.cellAt({ clientX: x, clientY: y }, L);
+        if (!c.has) continue;
+        var wx = (c.x + c.fx) * T, wy = (c.y + c.fy) * T, g = room.charGround(wx, wy, L);
+        return g && room.charCan(wx, wy, wx, wy, ch, L) ? { wx: wx, wy: wy, g: g } : null;
+      }
+      return null;
     }
     /** 발 아래로 곧장 내려가며 처음 만나는 방 바닥 (방 위쪽을 서성이다 떨어질 자리) */
     function floorBelow(ch, x, y) {
@@ -2114,7 +2127,6 @@
     var V = viewer(view, cv, room, sec);
     room.animate();
     grabChars(sec, cv, room);
-    sec._room = room;   // 개발 도구에서 들여다보기용
     var items = data.room.items, lastFocus = null;
     function label(i) { var it = items[i]; var m = modelOf(it.m, data.assets); return it.label || (m && m.name) || ''; }
     function open(href, title) {
