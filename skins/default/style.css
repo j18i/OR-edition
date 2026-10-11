@@ -1,8 +1,8 @@
 /* 기본 스킨 — 색·글자·버튼 등은 assets/ui.css 토큰을 그대로 씀.
    여기에는 이 스킨만의 배치만 둠. 색은 반드시 var(--base) 등 8개 토큰으로. */
 .wrap{max-width:1080px;margin:0 auto;padding:0 var(--s4)}
-.top{position:sticky;top:0;z-index:30;background:var(--base-op);border-bottom:1px solid var(--line);
-  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.top{position:sticky;top:0;z-index:30;background:var(--pn-bg,var(--base-op));border-bottom:1px solid var(--line);
+  backdrop-filter:var(--pn-blur,blur(8px));-webkit-backdrop-filter:var(--pn-blur,blur(8px))}   /* 메뉴 바탕 = 디자인 > 창 · 패널 */
 .top-in{display:flex;align-items:center;gap:var(--s4);min-height:44px}
 .logo{font:400 18px/1 var(--f-display);text-transform:uppercase;text-decoration:none;flex:none;display:flex;align-items:center}
 /* 로고 (관리자 > 디자인 > 로고): 이미지 또는 꾸민 글자 (줄나눔·회전·자간) */
@@ -99,9 +99,9 @@ main.wrap{padding-top:var(--s4);padding-bottom:var(--s4);margin-bottom:32px;min-
 .menu-float .top-in{pointer-events:none}
 .menu-float .top-in>*{pointer-events:auto}
 .menu-float .menu{flex:none;margin:0 auto;padding:4px;gap:6px;overflow:visible;
-  background:color-mix(in srgb,var(--text) 7%,var(--base-op));border-radius:calc(var(--r-max) * 2.5 + 4px);
-  backdrop-filter:blur(10px) saturate(1.2);-webkit-backdrop-filter:blur(10px) saturate(1.2)}
-.menu-float .nav-i{height:30px;padding:0 var(--s4);min-width:56px;justify-content:center;font-size:var(--fs-s);font-weight:700;text-transform:uppercase;letter-spacing:.03em;border-radius:calc(var(--r-max) * 2.5)}
+  background:var(--pn-bg,var(--base-op));border:1px solid var(--line);border-radius:calc(var(--nav-r,calc(var(--r-max) * 2.5)) + min(4px,var(--nav-r,4px)));
+  backdrop-filter:var(--pn-blur,blur(10px));-webkit-backdrop-filter:var(--pn-blur,blur(10px))}
+.menu-float .nav-i{height:30px;padding:0 var(--s4);min-width:56px;justify-content:center;font-size:var(--fs-s);font-weight:700;text-transform:uppercase;letter-spacing:.03em;border-radius:var(--nav-r,calc(var(--r-max) * 2.5))}
 .menu-float .nav-tab .nav-ind{top:4px;bottom:4px}
 .menu-float.menu-top .top{top:var(--s4)}
 .menu-float.menu-bottom .top{bottom:var(--s4);background:transparent;border:0}

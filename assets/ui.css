@@ -267,7 +267,7 @@ details.fold>.fold-body{padding:var(--s4);border-top:var(--bw) solid var(--line)
 
 /* ---------- 14. 메뉴 (data-nav: bar / tab / dock / index) ---------- */
 .nav{position:relative;display:flex;align-items:center;gap:var(--s1);min-width:0}
-.nav-i{position:relative;z-index:1;display:inline-flex;align-items:center;gap:var(--s2);height:30px;padding:0 var(--s4);border-radius:var(--r2);
+.nav-i{position:relative;z-index:1;display:inline-flex;align-items:center;gap:var(--s2);height:30px;padding:0 var(--s4);border-radius:min(var(--r2),var(--nav-r,999px));
   text-decoration:none;font-size:var(--fs-m);font-weight:600;white-space:nowrap;color:var(--text);transition:color var(--ani-fast)}
 .nav-i .ph{font-size:15px;flex:none}
 .nav-i:hover{color:var(--text)}
@@ -277,11 +277,11 @@ details.fold>.fold-body{padding:var(--s4);border-top:var(--bw) solid var(--line)
 .nav-bar .nav-i.on{color:var(--text)}
 .nav-bar .nav-i:not(.ind-on){color:var(--text-sub)}
 /* tab: 늘어나는 알약 */
-.nav-tab .nav-ind{top:3px;bottom:3px;background:var(--point);border-radius:calc(var(--r-max) * 2.5)}
-.nav-tab .nav-i{border-radius:calc(var(--r-max) * 2.5)}
+.nav-tab .nav-ind{top:3px;bottom:3px;background:var(--point);border-radius:var(--nav-r,calc(var(--r-max) * 2.5))}
+.nav-tab .nav-i{border-radius:var(--nav-r,calc(var(--r-max) * 2.5))}
 .nav-tab .nav-i.ind-on{color:var(--on-point)}
 /* dock: 아이콘만. 크기는 그대로 두고 가까운 아이콘이 살짝 떠오름 (--ds 0~1) */
-.nav-dock{--hx:50%;--hy:50%;--heat:0;gap:2px;align-items:center;padding:2px;border-radius:calc(var(--r-max) * 2.5)}
+.nav-dock{--hx:50%;--hy:50%;--heat:0;gap:2px;align-items:center;padding:2px;border-radius:var(--nav-r,calc(var(--r-max) * 2.5))}
 /* 히트맵: 커서 자리에서 포인트 색이 번져 나감 (ui.js 가 --hx --hy --heat 를 정함). 아이콘은 움직이지 않음 */
 .nav-dock::before{content:"";position:absolute;inset:0;z-index:0;border-radius:inherit;pointer-events:none;opacity:var(--heat);transition:opacity var(--ani) var(--ease);
   background:radial-gradient(circle 56px at var(--hx) var(--hy),color-mix(in srgb,var(--point) 55%,transparent),color-mix(in srgb,var(--point) 18%,transparent) 55%,transparent 100%)}
@@ -295,7 +295,7 @@ details.fold>.fold-body{padding:var(--s4);border-top:var(--bw) solid var(--line)
 /* pill: 항목마다 알약 테두리, 현재 메뉴는 포인트 면 */
 .nav-pill{gap:var(--s2)}
 .nav-pill .nav-ind,.nav-line .nav-ind,.nav-stamp .nav-ind{display:none}
-.nav-pill .nav-i{height:28px;padding:0 var(--s3);border:1px solid var(--line);border-radius:calc(var(--r-max) * 2.5);color:var(--text-sub);
+.nav-pill .nav-i{height:28px;padding:0 var(--s3);border:1px solid var(--line);border-radius:var(--nav-r,calc(var(--r-max) * 2.5));color:var(--text-sub);
   transition:color var(--ani-fast),border-color var(--ani-fast),background var(--ani) var(--ease)}
 .nav-pill .nav-i:hover{border-color:var(--text);color:var(--text)}
 .nav-pill .nav-i.on{background:var(--point);border-color:var(--point);color:var(--on-point)}
@@ -361,3 +361,14 @@ details.fold>.fold-body{padding:var(--s4);border-top:var(--bw) solid var(--line)
 .gf-ipk-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(28px,1fr));gap:2px;max-height:220px;overflow:auto}
 .gf-ipk-g button{width:auto;height:28px}
 .gf-ipk-g button.on{background:var(--text);color:var(--base)}
+
+/* 전송 버튼: 너비를 그대로 두는 모양들 (assets/ui.js 가 data-keep 에 모양 이름) — 관리자 > 디자인 > 애니메이션 */
+.btn-send[data-keep]{border-radius:var(--r2)!important}.btn-send[data-keep]>.lab{opacity:1;transform:none}.btn-send[data-keep]>.st{display:none}
+.btn-send[data-keep=bar][data-state=busy]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent,currentColor,transparent) 0 0/40% 100% no-repeat;animation:bs-bar 1s linear infinite}
+@keyframes bs-bar{from{background-position:-40% 0}to{background-position:140% 0}}
+.btn-send[data-keep=pulse][data-state=busy]{animation:bs-pulse 1s var(--ease) infinite}
+@keyframes bs-pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--point) 55%,transparent)}100%{box-shadow:0 0 0 10px transparent}}
+.btn-send[data-keep=dots][data-state=busy]>.lab{opacity:0}
+.btn-send[data-keep=dots][data-state=busy]::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:currentColor;
+  box-shadow:-10px 0 0 currentColor,10px 0 0 currentColor;animation:bs-dots .9s ease-in-out infinite}
+@keyframes bs-dots{50%{transform:translateY(-3px);box-shadow:-10px 3px 0 currentColor,10px 3px 0 currentColor}}

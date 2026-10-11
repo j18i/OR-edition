@@ -43,7 +43,7 @@
   function keepW(btn) { return /^(bar|pulse|dots)$/.test(getComputedStyle(btn).getPropertyValue('--btn-style').trim()); }
   function shrink(btn) {
     if (isMorph(btn)) { Morph.start(btn); return; }
-    if (keepW(btn)) { btn.dataset.keep = '1'; btn.dataset.state = 'busy'; return; }
+    if (keepW(btn)) { btn.dataset.keep = getComputedStyle(btn).getPropertyValue('--btn-style').trim(); btn.dataset.state = 'busy'; return; }   // data-keep = bar · pulse · dots (ui.css 가 모양별로 그림)
     btn.style.width = btn.offsetWidth + 'px';
     btn.dataset.w = btn.style.width;
     void btn.offsetWidth; // 현재 너비에서 출발하도록 강제 계산

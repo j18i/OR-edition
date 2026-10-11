@@ -67,7 +67,7 @@ const DESIGN_BASE = [
     'appw'     => ['앱 화면 폭', '모바일 앱처럼 모든 화면을 가운데 좁은 기둥에 담음 (PC 에서도). 0 = 끔 (화면 폭 전체)', 'range', [0, 960, 10], 480, 'px'],
     'radius'   => ['둥글기', '모서리 둥글기 최대값. 작은 요소는 비례해서 덜 둥글어짐 (0 = 직각)', 'range', [0, 20, 1], 8, 'px'],
     'line'     => ['선 두께', '패널·입력칸 테두리', 'choice', ['1' => '1px 가늘게', '2' => '2px 두껍게'], '1', ''],
-    'button'   => ['전송 버튼', '저장·전송 버튼을 눌렀을 때 움직임', 'choice', ['basic' => '기본 (줄었다 늘어남)', 'morph' => 'MORPH (스프링 · 블러 전환)', 'bar' => '진행 막대 (아래 줄이 흐름)', 'pulse' => '맥박 (고리가 퍼짐)', 'dots' => '점 세 개 (통통)'], 'basic', ''],
+    'button'   => ['전송 버튼', '저장·전송 버튼을 눌렀을 때 움직임', 'choice', ['basic' => '기본', 'morph' => 'MORPH', 'bar' => '진행 막대', 'pulse' => '맥박', 'dots' => '점 세 개'], 'basic', ''],
     'hover'    => ['버튼 마우스오버', '버튼에 마우스를 올렸을 때', 'choice', ['lift' => '떠오름', 'fill' => '채움', 'scale' => '커짐', 'ring' => '테두리 빛', 'underline' => '밑줄', 'shine' => '반짝 스침', 'sink' => '눌려 들어감'], 'lift', ''],
     'bg_img'   => ['배경 이미지', '색 위에 깔리는 그림. 맨 위에는 무늬가 올라감 (색 → 이미지 → 무늬 순)', 'image', null, '', ''],
     'bg_blend' => ['이미지 합성', '배경 이미지를 아래의 배경색과 섞는 방식', 'choice', ['normal' => '보통', 'multiply' => '곱하기', 'screen' => '스크린', 'overlay' => '오버레이', 'soft-light' => '소프트 라이트',
@@ -85,6 +85,7 @@ const DESIGN_BASE = [
 const DESIGN_MENU = [
     'pos'   => ['위치', ['top' => '위', 'bottom' => '아래', 'left' => '왼쪽', 'right' => '오른쪽'], 'top'],
     'mode'  => ['붙임', ['attach' => '가장자리에 붙임', 'float' => '띄워서'], 'attach'],
+    'round' => ['둥글기', ['0' => '0', '1' => '1', '2' => '2', '3' => '3'], '3'],   // 0 직각 · 1 살짝 · 2 둥글게 · 3 알약 (둥글기 최대값에 비례)
     'style' => ['모양', ['bar' => '바', 'tab' => '탭', 'dock' => '도크 (아이콘)', 'index' => '목차', 'pill' => '알약', 'line' => '라인 (대문자)', 'stamp' => '도장'], 'bar'],
 ];
 const DESIGN_MAIN = [
@@ -236,7 +237,7 @@ function design_default(): array
             ],
         ],
         'theme' => [
-            'menu' => ['pos' => 'top', 'mode' => 'attach', 'style' => 'bar'],
+            'menu' => ['pos' => 'top', 'mode' => 'attach', 'style' => 'bar', 'round' => '3'],
             'main' => ['type' => 'oneroom', 'room_menu' => '1'],
             'motion' => 'smooth',
             'look' => 'none',
@@ -432,7 +433,8 @@ function design_css(array $d): string
     $css .= '--ani:' . $ani . 'ms;';
     $css .= '--fs-base:' . (int)$b['size'] . 'px;--lh:' . design_num((float)$b['lh']) . ';--ls:' . design_num((float)$b['ls']) . 'em;'
         . '--wrap:' . ((int)$b['appw'] > 0 ? min((int)$b['width'], (int)$b['appw']) : (int)$b['width']) . 'px;--appw:' . ((int)$b['appw'] > 0 ? (int)$b['appw'] . 'px' : 'none') . ';--appw-c:' . ((int)$b['appw'] > 0 ? (int)$b['appw'] . 'px' : '100vw') . ';--r-max:' . (int)$b['radius'] . 'px;--bw:' . $b['line'] . 'px;'
-        . '--select:var(--' . $b['select'] . ');--btn-style:' . $b['button'] . ';';
+        . '--select:var(--' . $b['select'] . ');--btn-style:' . $b['button'] . ';'
+        . '--nav-r:' . ['0' => '0px', '1' => 'calc(var(--r-max) * .5)', '2' => 'var(--r-max)', '3' => 'calc(var(--r-max) * 2.5)'][$d['theme']['menu']['round'] ?? '3'] . ';';   // 메뉴 둥글기
     foreach (['ease', 'ease-back', 'lift', 'press', 'hover-shadow', 'rise', 'grow'] as $k) $css .= "--$k:{$mo[$k]};";
 
     $order = explode('-', $d['fonts']['order']);
@@ -478,13 +480,7 @@ function design_css(array $d): string
         . '.btn:not(.no-fill),button:not(.no-fill){background-image:linear-gradient(110deg,transparent 35%,color-mix(in srgb,var(--base) 60%,transparent) 50%,transparent 65%);background-repeat:no-repeat;background-size:250% 100%;background-position:130% 0;'
         . 'transition:background-position calc(var(--ani) * 2.5) var(--ease),color var(--ani-fast),border-color var(--ani-fast)}'
         . '.btn:not(.no-fill):hover,button:not(.no-fill):hover{background-position:-30% 0}' . "\n";
-    // 전송 버튼: 너비를 그대로 두는 모양들 (assets/ui.js 가 data-state 만 바꿈)
-    if (in_array($b['button'], ['bar', 'pulse', 'dots'], true)) $css .= '.btn-send[data-state]{border-radius:var(--r2)!important}.btn-send[data-state]>.lab{opacity:1;transform:none}.btn-send[data-state]>.st{display:none}' . "\n";
-    if ($b['button'] === 'bar') $css .= '.btn-send[data-state=busy]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent,currentColor,transparent) 0 0/40% 100% no-repeat;animation:bs-bar 1s linear infinite}'
-        . '@keyframes bs-bar{from{background-position:-40% 0}to{background-position:140% 0}}' . "\n";
-    if ($b['button'] === 'pulse') $css .= '.btn-send[data-state=busy]{animation:bs-pulse 1s var(--ease) infinite}@keyframes bs-pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--point) 55%,transparent)}100%{box-shadow:0 0 0 10px transparent}}' . "\n";
-    if ($b['button'] === 'dots') $css .= '.btn-send[data-state=busy]>.lab{opacity:0}.btn-send[data-state=busy]::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:currentColor;'
-        . 'box-shadow:-10px 0 0 currentColor,10px 0 0 currentColor;animation:bs-dots .9s ease-in-out infinite}@keyframes bs-dots{50%{transform:translateY(-3px);box-shadow:-10px 3px 0 currentColor,10px 3px 0 currentColor}}' . "\n";
+    // 전송 버튼 진행 막대 · 맥박 · 점 세 개는 ui.css 가 그림 (버튼의 data-keep = 모양 이름). 관리 미리보기에서도 저장 전에 보이게
     if ($b['hover'] === 'scale') $css .= ':root{--bh-tf:scale(1.05);--bh-sh:none}' . "\n";
     if ($b['hover'] === 'ring') $css .= ':root{--bh-tf:none;--bh-sh:0 0 0 3px color-mix(in srgb,var(--point) 30%,transparent)}.btn:hover,button:hover{--bd:var(--point)}' . "\n";
     if ($b['hover'] === 'fill') $css .= ':root{--bh-tf:none;--bh-sh:none}'

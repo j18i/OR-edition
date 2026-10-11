@@ -132,7 +132,8 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
       '--fs-xs': Math.max(10, fs * 0.77) + 'px', '--fs-h3': fs * 1.23 + 'px', '--lh': String(d.base.lh), '--ls': d.base.ls + 'em' });
     const r = parseInt(d.base.radius, 10) || 0;
     Object.assign(s, { '--r-max': r + 'px', '--r1': r * 0.25 + 'px', '--r2': r * 0.5 + 'px', '--r3': r + 'px', '--bw': d.base.line + 'px',
-      '--select': 'var(--' + d.base.select + ')', '--btn-style': String(d.base.button) });
+      '--select': 'var(--' + d.base.select + ')', '--btn-style': String(d.base.button),
+      '--nav-r': (['0px', 'calc(var(--r-max) * .5)', 'var(--r-max)', 'calc(var(--r-max) * 2.5)'][+(d.theme.menu.round ?? 3)] || 'calc(var(--r-max) * 2.5)') });
     Object.keys(ROLES).forEach((role) => { const st = stackOf(role); if (st) s[ROLES[role]] = st; });
     // 창 · 패널: 기본(유리) 위에 고른 것의 --pn-bg · --pn-blur
     s['--pn-bg'] = 'var(--base-op)'; s['--pn-blur'] = 'blur(10px)';
@@ -214,7 +215,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
     Object.keys(d.base).forEach((k) => fd.set(`base[${k}]`, String(d.base[k])));
     fd.set('fonts[order]', d.fonts.order);
     Object.keys(d.fonts.roles).forEach((r) => LANGS.forEach((l) => fd.set(`fonts[roles][${r}][${l}]`, d.fonts.roles[r][l] || '')));
-    ['pos', 'mode', 'style'].forEach((k) => fd.set(`theme[menu][${k}]`, d.theme.menu[k]));
+    ['pos', 'mode', 'style', 'round'].forEach((k) => fd.set(`theme[menu][${k}]`, d.theme.menu[k] ?? '3'));
     Object.keys(d.theme.main).forEach((k) => fd.set(`theme[main][${k}]`, String(d.theme.main[k])));
     ['motion', 'look', 'panel', 'button', 'pack'].forEach((k) => fd.set(`theme[${k}]`, d.theme[k] || ''));
     const fo = d.theme.fx_opts || {};
@@ -454,8 +455,15 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
           <div className="panel-body set-rows">
             <div className="mn-demo" aria-hidden="true" data-pos={d.theme.menu.pos} data-mode={d.theme.menu.mode} data-style={d.theme.menu.style}><span className="mn-bar"><i /><i /><i /></span><span className="mn-page" /></div>
             {ctx.menu.map((m: Any) => (
-              <div key={m.key} className="set-row"><div className="set-k"><b>{m.label}</b></div>
-                {seg(`theme[menu][${m.key}]`, m.options, d.theme.menu[m.key], (v) => set(['theme', 'menu', m.key], v), '메뉴 ' + m.label)}</div>
+              <div key={m.key} className="set-row"><div className="set-k"><b>{m.label}</b>{m.key === 'round' && <span className="sub small">메뉴 바탕 · 항목 · 표시의 모서리. 기본 화면의 둥글기 최대값에 비례</span>}</div>
+                {m.key === 'round' ? (
+                  <div className="set-v nav-r-meter">
+                    <input type="range" min={0} max={3} step={1} value={+(d.theme.menu.round ?? 3)} aria-label="메뉴 둥글기 단계" onChange={(e) => set(['theme', 'menu', 'round'], e.target.value)} />
+                    <span className="nav-r-ticks" aria-hidden="true">{['직각', '살짝', '둥글게', '알약'].map((t, i) => (
+                      <button key={t} type="button" className={'ghost' + (+(d.theme.menu.round ?? 3) === i ? ' on' : '')} tabIndex={-1} onClick={() => set(['theme', 'menu', 'round'], String(i))}>
+                        <i style={{ borderRadius: ['0', '3px', '6px', '99px'][i] }} />{i}</button>))}</span>
+                  </div>
+                ) : seg(`theme[menu][${m.key}]`, m.options, d.theme.menu[m.key], (v) => set(['theme', 'menu', m.key], v), '메뉴 ' + m.label)}</div>
             ))}
           </div>
         </section>
@@ -742,8 +750,16 @@ function SendDemo({ style, play }: { style: string; play: number }) {
   const html = useMemo(() => ({ __html: '<button type="button" class="btn-send pt" data-demo title="눌러서 전송 움직임 보기"><i class="ph ph-paper-plane-tilt"></i>전송</button>' }), []);
   useEffect(() => {
     if (!play) return;
-    const b = box.current?.querySelector<HTMLButtonElement>('button');
-    if (b && !b.dataset.state) window.setTimeout(() => b.click(), 60);   // 고른 모양이 CSS 에 적용된 뒤
+    // 고른 모양이 CSS 에 적용된 뒤. 앞 시연이 아직 돌고 있으면 끝날 때까지 기다렸다가 (최대 4초)
+    let n = 0, t = 0;
+    const go = () => {
+      const b = box.current?.querySelector<HTMLButtonElement>('button');
+      if (!b) return;
+      if (b.dataset.state && n++ < 40) { t = window.setTimeout(go, 100); return; }
+      b.click();
+    };
+    t = window.setTimeout(go, 60);
+    return () => window.clearTimeout(t);
   }, [play]);
   return <span ref={box} className="send-demo" style={{ ['--btn-style' as string]: style }} dangerouslySetInnerHTML={html} />;
 }

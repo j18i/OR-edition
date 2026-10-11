@@ -139,3 +139,17 @@
 .adm-app .set-load-grp .dz-strip{flex:none;width:56px;height:12px}
 .adm-app .set-load-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:560px){.adm-app .set-load-pop{position:fixed;left:var(--s4);right:var(--s4);bottom:96px;width:auto}}
+
+/* 메뉴 둥글기 단계 (0~3) */
+.adm-app .nav-r-meter{display:flex;flex-direction:column;gap:var(--s1);min-width:0}
+.adm-app .nav-r-meter input[type=range]{width:100%;accent-color:var(--point)}
+.adm-app .nav-r-ticks{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s1)}
+.adm-app .nav-r-ticks button{height:24px;min-height:0;padding:0;gap:var(--s2);font:var(--fs-xs) var(--f-mono);color:var(--text-sub)}
+.adm-app .nav-r-ticks button.on{color:var(--text);--bg:var(--text-op)}
+.adm-app .nav-r-ticks i{display:block;width:16px;height:10px;border:1.5px solid currentColor}
+/* 미리보기 메뉴: 바탕 = 창 · 패널, 모서리 = 메뉴 둥글기 */
+.adm-app .dz-pv .pv-menu{background:var(--pn-bg);backdrop-filter:var(--pn-blur);-webkit-backdrop-filter:var(--pn-blur)}
+.adm-app .dz-pv[data-mode=float] .pv-menu{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+.adm-app .dz-pv[data-mode=float] .pv-menu .nav{background:var(--pn-bg);backdrop-filter:var(--pn-blur);-webkit-backdrop-filter:var(--pn-blur);border:1px solid var(--line);border-radius:calc(var(--nav-r) + min(3px,var(--nav-r)))}
+.adm-app .dz-pv[data-mode=float] .pv-menu .nav-i,.adm-app .dz-pv .nav-tab .nav-i,.adm-app .dz-pv .nav-pill .nav-i{border-radius:var(--nav-r)}
+.adm-app .dz-pv .nav-tab .nav-ind,.adm-app .dz-pv .nav-dock{border-radius:var(--nav-r)}

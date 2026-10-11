@@ -671,7 +671,17 @@
               // 앞쪽에 붙은 칸이 같거나 더 높으면 그쪽 옆면은 그리지 않음 (붙은 바닥 사이에 틈·선이 안 생기게)
               var nl = tileAt(R, x, y + 1, L), nr = tileAt(R, x + 1, y, L);
               var sk = { l: !!nl && tileLift(nl, L) >= H, r: !!nr && tileLift(nr, L) >= H };
-              if (L === 0) self.box({ x: x * T, y: y * T, z: -3, w: T, d: T, h: 3 + H }, c, ids, 0, mat, sk);
+              if (L === 0) {
+                // 옆면은 앞 칸 바닥 윗면부터만: 단차 타일은 낮은 바닥보다 나중에 그리므로, 땅까지 그리면 앞 칸 바닥을 덮어 앞으로 튀어나와 보임
+                // 두 앞 칸 높이가 다르면 낮은 쪽 옆면만 아래 토막을 먼저 그리고, 그 위에 본 상자를 얹음 (토막 윗면은 본 상자가 덮음)
+                var tl = nl ? tileLift(nl, 0) : -3, tr = nr ? tileLift(nr, 0) : -3, zs = Math.max(-3, Math.max(tl, tr));
+                if (zs >= H) self.box({ x: x * T, y: y * T, z: -3, w: T, d: T, h: 3 + H }, c, ids, 0, mat, sk);
+                else {
+                  var lo = Math.max(-3, Math.min(tl, tr));
+                  if (lo < zs) self.box({ x: x * T, y: y * T, z: lo, w: T, d: T, h: zs - lo }, c, ids, 0, mat, { l: tl >= zs, r: tr >= zs });
+                  self.box({ x: x * T, y: y * T, z: zs, w: T, d: T, h: H - zs }, c, ids, 0, mat, sk);
+                }
+              }
               else self.box({ x: x * T - exL, y: y * T - exR, z: base - SLAB, w: T + exL, d: T + exR, h: SLAB + H }, c, ids, 0, mat, sk);
             }]);
           })(x, y, t);
