@@ -923,14 +923,15 @@
                 c = dark(px(im, md[0], md[1], wd) || pal.wa);
                 var wc0 = c;
                 wm = { mat: 'pk', sample: function (face, u, v) {
-                  var a = m8(u), tt = (((top - v) % 10) + 10) % 10, col;
+                  // 높이 10단위마다 반복: 면의 위 · 아래 끝(두께 줄 · 그림 밖)을 읽지 않게 안쪽 94%만 → 반복 경계에 줄이 생기지 않음
+                  var a = m8(u), tt = .3 + ((((top - v) % 10) + 10) % 10) * .94, col;
                   // 방 쪽 면: 타일 양 끝의 어두운 두께 열을 빼고 무늬만 읽어 칸끼리 이어 붙임
                   var span = 2 * G.s * T - 1, off = Math.min(span - 1, Math.floor(span * a / T));
                   if (wl.s === 'l' && face === 3) col = px(im, G.lx - off, G.wy + G.s * a + tt * 2 * G.s, wd);
                   else if (wl.s === 'r' && face === 2) col = px(im, G.rx + off, G.wy + G.s * a + tt * 2 * G.s, wd);
                   // 윗면·끝면: 타일의 어두운 묘사 대신 우리 벽처럼 대표색 + 면 밝기 (윗면은 조금 밝게)
                   else return face === 1 ? mix(wc0, [255, 255, 255], .12) : mul(wc0, .82);
-                  return col ? dark(col) : null;
+                  return col ? dark(col) : wc0;
                 } };
               }
             }
@@ -1589,9 +1590,20 @@
         while (n > 0) { if (Math.random() < n) { var p = list[(Math.random() * list.length) | 0]; wfx.push({ k: kind, x: p % W, y: (p / W) | 0, t: now, s: Math.random() }); } n--; }
       };
       if (wfx.length < 160) { spawn(K.b, 'b', .17); spawn(K.x, 'x', .06); spawn(K.h, 'h', .25); }
-      var blk = function (x, y, a, col) { rg.globalAlpha = a; rg.fillStyle = col; rg.fillRect(Math.round(x / k) * k, Math.round(y / k) * k, k, k); };
+      // 지금도 보이는 물 픽셀인지 (캐릭터 · 가구가 그 위로 지나가면 효과를 그리지 않음). 김은 물이 아니어도 되지만 캐릭터 · 가구 위에는 그리지 않음
+      var R0 = self.W, open = function (x, y, wat) {
+        x = Math.round(x); y = Math.round(y);
+        if (x < 0 || y < 0 || x >= R0 || y >= self.H) return false;
+        var kk = y * R0 + x;
+        if (self.id[kk] > 0 || self.pid[kk] >= 7000000) return false;
+        return !wat || (self.wF[kk] && self.face[kk] === 1);
+      };
+      var cur = null;
+      var blk = function (x, y, a, col) { if (!open(x, y, cur !== 'h')) return; rg.globalAlpha = a; rg.fillStyle = col; rg.fillRect(Math.round(x / k) * k, Math.round(y / k) * k, k, k); };
       wfx = wfx.filter(function (f) {
         var age = now - f.t;
+        cur = f.k;
+        if (f.k !== 'h' && !open(f.x, f.y, true)) return age < 2;   // 가려진 동안은 그리지 않고 기다림
         if (f.k === 'b') {            // 반짝이: 0.9초 동안 커졌다 작아지는 십자
           if (age > .9) return false;
           var a = Math.sin(age / .9 * Math.PI), arm = a > .6 ? 2 : 1;
@@ -2065,11 +2077,27 @@
     var dw = Math.round(im.w * s), dh = Math.round(im.h * s), x0 = Math.round(foot[0] - dw / 2), y0 = Math.round(foot[1] - dh), W = this.W, H = this.H, C = this.C;
     var pid = (this._chPid = (this._chPid || 7000000) + 1);
     ch.pid = pid;   // 누른 픽셀이 이 캐릭터인지 (charHit)
-    var Sc = ch.x + ch.y + 2;   // 세로판 x + y = Sc (발보다 살짝 앞 — 서 있는 바닥에 묻히지 않게)
-    var put = function (X, Y, c) {
+    // 깊이: 캐릭터가 차지하는 작은 상자(발 둘레 4×4, 그림 높이). 그림이 상자보다 넓은 부분은 상자 폭 안으로 당겨 계산
+    //   (화면을 마주 보는 세로판으로 하면 넓은 단차 · 상자와 비스듬히 엇갈려 캐릭터가 가로로 잘림)
+    var cb = { x: ch.x - 2, y: ch.y - 2, w: 4, d: 4, z: ch.z - ch.sink, h: dh / (2 * k) }, aLo = cb.x - (cb.y + cb.d), aHi = cb.x + cb.w - cb.y;
+    var depthOf = function (X, Y) {
+      var q = this.scrAB(X, Y), A = Math.max(aLo, Math.min(aHi, q[0])), B = q[1];
+      var sv = Math.min(2 * (cb.x + cb.w) - A, 2 * (cb.y + cb.d) + A);
+      if ((sv - B) / 2 < cb.z) sv = 2 * cb.z + B;   // 발밑보다 아래로 내려온 픽셀은 발 높이로
+      return 1.5 * sv - B / 2;
+    }.bind(this);
+    // a = 그림의 불투명도: 반투명 가장자리는 뒤 색과 섞음 (불투명하게 찍으면 둘레에 회색 테가 생김) — 누르기 · 외곽선에는 끼지 않음
+    var put = function (X, Y, c, a) {
       if (X < 0 || X >= W || Y < 0 || Y >= H || (C && (X < C.x0 || X > C.x1 || Y < C.y0 || Y > C.y1))) return false;
-      var kk = Y * W + X;
-      if (!this.ztestS(kk, 1.5 * Sc - this.scrAB(X, Y)[1] / 2, false, ch.L || 0)) return false;
+      var kk = Y * W + X, soft = a != null && a < 250;
+      if (!this.ztestS(kk, depthOf(X, Y), soft, ch.L || 0)) return false;
+      if (soft) {
+        var o0 = this.px[kk], t = a / 255;
+        if (!(o0 >>> 24)) return false;
+        var r = (o0 & 255) + ((c & 255) - (o0 & 255)) * t, g = (o0 >> 8 & 255) + ((c >> 8 & 255) - (o0 >> 8 & 255)) * t, b = (o0 >> 16 & 255) + ((c >> 16 & 255) - (o0 >> 16 & 255)) * t;
+        this.px[kk] = (255 << 24) | (b << 16) | (g << 8) | r;
+        return true;
+      }
       this.px[kk] = c; this.id[kk] = 0; this.pid[kk] = pid; this.grp[kk] = pid; this.face[kk] = 9; this.wF[kk] = 0;
       return true;
     }.bind(this);
@@ -2080,8 +2108,9 @@
       for (var xx = 0; xx < dw; xx++) {
         var sx = Math.min(im.w - 1, Math.floor(xx / s)); if (fr.mirror) sx = im.w - 1 - sx;
         var o = (sy * im.w + sx) * 4;
-        if (im.d[o + 3] < 128) continue;
-        put(x0 + xx, Y, (255 << 24) | (im.d[o + 2] << 16) | (im.d[o + 1] << 8) | im.d[o]);
+        var al = im.d[o + 3];
+        if (al < 16) continue;
+        put(x0 + xx, Y, (255 << 24) | (im.d[o + 2] << 16) | (im.d[o + 1] << 8) | im.d[o], al);
       }
     }
     if (ch.sweat > performance.now()) {   // 땀방울: 머리 오른쪽 위에 작은 물방울 (위가 뾰족)
@@ -2094,14 +2123,23 @@
       });
     }
     ch.rect = [x0 - 2 * k, y0 - 4 * k, x0 + dw + 4 * k, y0 + dh + 2 * k];
+    ch.hitBox = [x0, y0, x0 + dw, y0 + dh];   // 잡기 범위: 그림 네모 (픽셀 하나하나가 아니라)
   };
   /** 캔버스 픽셀 (px, py) 에 그려진 캐릭터 → 그 상태 (없으면 null) */
+  //   그림 픽셀 위면 그 캐릭터, 아니면 그림 네모(가장자리 여유 포함) 안에서 화면 앞(발이 아래)인 캐릭터 — 가는 그림도 잡기 쉽게
   Room.prototype.charHit = function (px, py) {
-    var chs = this.chs || {}, W = this.W;
+    var chs = this.chs || {}, W = this.W, best = null, pad = 2 * this.k;
     if (px < 0 || py < 0 || px >= W || py >= this.H) return null;
     var p = this.pid[py * W + px];
     for (var id in chs) { var ch = chs[id]; if (!ch.held && !ch.lost && ch.pid === p) return ch; }
-    return null;
+    // 가구 · 벽에 가려진 자리는 그 물건을 누른 것으로 (가구 메뉴를 막지 않게)
+    if (this.id[py * W + px] > 0) return null;
+    for (var id2 in chs) {
+      var c = chs[id2], b = c.hitBox;
+      if (c.held || c.lost || !b) continue;
+      if (px >= b[0] - pad && px <= b[2] + pad && py >= b[1] - pad && py <= b[3] + pad && (!best || b[3] > best.hitBox[3])) best = c;
+    }
+    return best;
   };
   /** 한 박자: 마리마다 쉬다가 갈 곳을 골라 걸어감 (대개 길을 찾아 칸을 따라 · 계단으로 층 사이도, 가끔 그냥 곧장).
      곧장 가다 울타리 없는 가장자리를 만나면 대개 멈추고, 가끔 발을 헛디뎌 아래로 떨어짐 → 땀방울.
