@@ -1677,7 +1677,7 @@
     var opp = { l: 'r', r: 'l' }[ch.dir], f = pick(ch.dir, idx), mirror = false;
     if (!f && opp) { f = pick(opp, idx); mirror = !!f; }
     if (!f) f = pick('f', idx) || pick('b', idx) || pick('l', idx) || pick('r', idx);
-    return { img: charImg(f), mirror: mirror };
+    return { img: charImg(f), mirror: mirror, src: f ? 'assets/uploads/char/' + f : '' };
   };
   /** 서 있는 칸의 바닥 높이 · 물이면 잠김 */
   Room.prototype.charGround = function (x, y) {
@@ -1713,6 +1713,7 @@
       var ch = self.chs[def.id] || (self.chs[def.id] = self.charStart(def));
       if (!ch) { delete self.chs[def.id]; return; }
       ch.def = def;
+      if (ch.held || ch.lost) return;   // 집어 들었거나 방 밖에서 길 잃은 중
       out.push({ x: ch.x - 2, y: ch.y - 2, z: ch.z, w: 4, d: 4, h: 14, isChar: true, wkey: Math.floor(ch.x / T) + Math.floor(ch.y / T), m: {}, it: {}, lv: 1, layer: 0,
         pseudo: function () { self.charDraw(ch); } });
     });
@@ -1733,6 +1734,7 @@
     var foot = this.P(ch.x, ch.y, ch.z - ch.sink), water = ch.sink ? this.P(ch.x, ch.y, ch.z)[1] : Infinity;
     var dw = Math.round(im.w * s), dh = Math.round(im.h * s), x0 = Math.round(foot[0] - dw / 2), y0 = Math.round(foot[1] - dh), W = this.W, H = this.H, C = this.C;
     var pid = (this._chPid = (this._chPid || 7000000) + 1);
+    ch.pid = pid;   // 누른 픽셀이 이 캐릭터인지 (charHit)
     for (var yy = 0; yy < dh; yy++) {
       var Y = y0 + yy;
       if (Y < 0 || Y >= H || Y >= water - k) continue;
@@ -1751,6 +1753,14 @@
     }
     ch.rect = [x0 - 2 * k, y0 - 2 * k, x0 + dw + 2 * k, y0 + dh + 2 * k];
   };
+  /** 캔버스 픽셀 (px, py) 에 그려진 캐릭터 → 그 상태 (없으면 null) */
+  Room.prototype.charHit = function (px, py) {
+    var chs = this.chs || {}, W = this.W;
+    if (px < 0 || py < 0 || px >= W || py >= this.H) return null;
+    var p = this.pid[py * W + px];
+    for (var id in chs) { var ch = chs[id]; if (!ch.held && !ch.lost && ch.pid === p) return ch; }
+    return null;
+  };
   /** 한 박자: 마리마다 쉬다가 목표를 골라 걸어감. 막히면 쉬고 다른 목표. 움직인 마리의 지난 자리 + 새 자리만 다시 그림 */
   Room.prototype.charTick = function (dt) {
     var self = this, R = this.room, list = this.charList(), now = performance.now(), ids = {};
@@ -1758,11 +1768,12 @@
     list.forEach(function (d) { ids[d.id] = d; });
     // 목록에서 빠지거나 꺼진 마리는 지움
     var gone = Object.keys(this.chs).filter(function (id) { return !ids[id]; });
-    if (gone.length) { gone.forEach(function (id) { delete self.chs[id]; }); this.render(); return; }
+    if (gone.length) { gone.forEach(function (id) { if (self.chs[id].el) self.chs[id].el.remove(); delete self.chs[id]; }); this.render(); return; }
     if (list.some(function (d) { return !self.chs[d.id]; })) { this.render(); return; }   // 새 마리: 전체를 그리며 자리 잡음
     list.forEach(function (def) {
       var ch = self.chs[def.id], old = ch.rect;
       ch.def = def;
+      if (ch.held || ch.lost) return;
       if (ch.mode === 'idle') {
         if (now < ch.until) return;
         for (var n = 0; n < 12; n++) {   // 걸을 수 있는 칸 중 하나
@@ -1791,6 +1802,114 @@
       if (ch.rect) self.render(ch.rect);
     });
   };
+
+
+  /* ---------- 캐릭터 집기 · 놓기 · 길 잃기 ----------
+     - 방 안 캐릭터를 누르면 집어 듦 (화면 위 그림이 손가락을 따라옴). 방 바닥 위에 놓으면 그 자리에 섬
+     - 방 밖(또는 걸을 수 없는 곳)에 놓으면 길을 잃음: 화면 전체를 빠르게 서성이며 방향을 자주 바꾸고, 가끔 '?' 와 땀방울
+     - 길 잃은 캐릭터도 다시 집어 방 바닥에 놓으면 돌아감 (저장하지 않음 — 새로 고치면 방으로) */
+  function grabChars(sec, cv, room) {
+    var lostLoop = 0, suppress = 0;
+    var editing = function () { return sec.classList.contains('room-editing'); };
+    var cssK = function () { var r = cv.getBoundingClientRect(); return r.width / room.W; };   // 캔버스 픽셀 → 화면 px
+    var spriteSize = function (ch, f) { var s = room.k * 32 / 64 * (ch.def.size || 100) / 100 * cssK(); return [f.img.w * s, f.img.h * s]; };
+    function face(ch) {   // 화면 위 그림 (방향 · 걸음에 맞춰)
+      var f = room.charFrame(ch, ch.def);
+      if (!f.img) return;
+      var el = ch.el;
+      if (!el) {
+        el = ch.el = document.createElement('div'); el.className = 'char-fly';
+        el.innerHTML = '<img alt="" draggable="false"><span class="cf-q" aria-hidden="true">?</span><span class="cf-sw" aria-hidden="true"></span>';
+        el.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); pick(ch, e); });
+        document.body.appendChild(el);
+      }
+      var sz = spriteSize(ch, f), im = el.firstChild;
+      if (im.getAttribute('src') !== f.src) im.src = f.src;
+      im.style.width = sz[0] + 'px'; im.style.height = sz[1] + 'px';
+      im.style.transform = f.mirror ? 'scaleX(-1)' : '';
+      ch.sw = sz[0]; ch.sh = sz[1];
+    }
+    function at(ch, x, y) { ch.lx = x; ch.ly = y; ch.el.style.transform = 'translate(' + Math.round(x - ch.sw / 2) + 'px,' + Math.round(y - ch.sh) + 'px)'; }   // (x, y) = 발
+    function pick(ch, e) {
+      if (editing()) return;
+      ch.held = true; ch.mode = 'idle';
+      room.render();
+      face(ch);
+      if (!ch.el) { ch.held = false; return; }
+      ch.el.classList.add('held'); ch.el.classList.remove('lost');
+      var off = ch.sh * .45;   // 몸 가운데쯤을 잡은 것처럼
+      at(ch, e.clientX, e.clientY + off);
+      var move = function (ev) { at(ch, ev.clientX, ev.clientY + off); };
+      var up = function (ev) {
+        removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+        drop(ch, ev.clientX, ev.clientY + off);
+      };
+      addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    }
+    function drop(ch, x, y) {
+      ch.held = false; ch.el.classList.remove('held');
+      suppress = Date.now();   // 놓을 때 생기는 click 이 가구 메뉴를 열지 않게
+      var r = cv.getBoundingClientRect();
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
+        var c = room.cellAt({ clientX: x, clientY: y }, 0), wx = (c.x + c.fx) * T, wy = (c.y + c.fy) * T, g = room.charGround(wx, wy);
+        if (g && room.charCan(wx, wy, wx, wy, ch)) {   // 방 바닥 → 그 자리에 섬
+          ch.x = wx; ch.y = wy; ch.z = g.z; ch.sink = g.sink; ch.lost = false; ch.mode = 'idle'; ch.dir = 'f'; ch.until = performance.now() + 900;
+          ch.el.remove(); ch.el = null; ch.rect = null;
+          room.render();
+          return;
+        }
+      }
+      // 방 밖 → 길을 잃음
+      ch.lost = true; ch.el.classList.add('lost');
+      at(ch, Math.max(ch.sw / 2, Math.min(innerWidth - ch.sw / 2, x)), Math.max(ch.sh, Math.min(innerHeight, y)));
+      ch.vx = 0; ch.vy = 0; ch.turn = 0; ch.qT = performance.now() + 400; ch.fT = 0;
+      if (!lostLoop) lostLoop = requestAnimationFrame(wander);
+    }
+    // 길 잃은 캐릭터들: 바쁘게 서성임 (자주 방향을 바꾸고 빠르게 걸음), 가끔 '?' · 땀
+    var lastT = 0;
+    function wander(ts) {
+      var dt = Math.min(.05, (ts - (lastT || ts)) / 1000), any = false; lastT = ts;
+      var chs = room.chs || {};
+      for (var id in chs) {
+        var ch = chs[id];
+        if (!ch.lost || ch.held || !ch.el) continue;
+        any = true;
+        if (ts > ch.turn) {   // 0.3~0.9초마다 새 방향 · 빠르기 (가끔 잠깐 멈칫)
+          var a = Math.random() * Math.PI * 2, sp = Math.random() < .15 ? 0 : 140 + Math.random() * 120;
+          ch.vx = Math.cos(a) * sp; ch.vy = Math.sin(a) * sp * .7; ch.turn = ts + 300 + Math.random() * 600;
+        }
+        var nx = ch.lx + ch.vx * dt, ny = ch.ly + ch.vy * dt;
+        if (nx < ch.sw / 2 || nx > innerWidth - ch.sw / 2) { ch.vx = -ch.vx; nx = Math.max(ch.sw / 2, Math.min(innerWidth - ch.sw / 2, nx)); }
+        if (ny < ch.sh + 20 || ny > innerHeight - 4) { ch.vy = -ch.vy; ny = Math.max(ch.sh + 20, Math.min(innerHeight - 4, ny)); }
+        var moving = Math.abs(ch.vx) + Math.abs(ch.vy) > 1;
+        ch.dir = Math.abs(ch.vx) > Math.abs(ch.vy) ? (ch.vx > 0 ? 'r' : 'l') : (ch.vy > 0 ? 'f' : 'b');
+        ch.mode = moving ? 'walk' : 'idle';
+        if (ts > ch.fT) { ch.step++; ch.fT = ts + 110; face(ch); }   // 걸음이 빠름
+        at(ch, nx, ny);
+        if (ts > ch.qT) {   // '?' 와 땀방울
+          var q = ch.el.querySelector('.cf-q'), sw = ch.el.querySelector('.cf-sw');
+          q.classList.remove('on'); sw.classList.remove('on'); void q.offsetWidth;
+          q.classList.add('on'); sw.classList.add('on');
+          ch.qT = ts + 1800 + Math.random() * 2200;
+        }
+      }
+      lostLoop = any ? requestAnimationFrame(wander) : 0;
+    }
+    // 방 안 캐릭터: 누르면 집기 (끌어 둘러보기보다 먼저), 마우스를 올리면 손 모양
+    cv.addEventListener('pointerdown', function (e) {
+      if (editing() || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      var p = room.toPx(e), ch = room.charHit(p[0], p[1]);
+      if (!ch) return;
+      e.preventDefault(); e.stopPropagation();
+      pick(ch, e);
+    });
+    cv.addEventListener('pointermove', function (e) {
+      if (editing()) return;
+      var p = room.toPx(e);
+      if (room.charHit(p[0], p[1])) cv.style.cursor = 'grab';
+    });
+    cv.addEventListener('click', function (e) { if (Date.now() - suppress < 400) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  }
 
   /** 메뉴 가구에 마우스를 올렸을 때: 짧고 작은 '똑' (Web Audio, 파일 없음). 페이지를 한 번이라도 누른 뒤부터 들림 (브라우저 자동 재생 규칙) */
   var sndCtx = null, sndLast = 0;
@@ -1960,6 +2079,7 @@
     room.render();
     var V = viewer(view, cv, room, sec);
     room.animate();
+    grabChars(sec, cv, room);
     var items = data.room.items, lastFocus = null;
     function label(i) { var it = items[i]; var m = modelOf(it.m, data.assets); return it.label || (m && m.name) || ''; }
     function open(href, title) {

@@ -514,3 +514,19 @@ body.home-grid.gz-narrow main.wrap{max-width:400px}
 .sheet-load{position:absolute;left:0;right:0;top:50%;margin:0;text-align:center;opacity:0;pointer-events:none;transition:opacity var(--ani)}
 .sheet.loading .sheet-load{opacity:1}
 .sheet.loading .sheet-f{visibility:hidden}
+
+/* 방 캐릭터를 집어 들었을 때 · 방 밖에서 길을 잃었을 때 (room.js grabChars) */
+.char-fly{position:fixed;left:0;top:0;z-index:58;cursor:grab;touch-action:none;user-select:none;will-change:transform}
+.char-fly img{display:block;image-rendering:pixelated;pointer-events:none}
+.char-fly.held{cursor:grabbing;z-index:59;filter:drop-shadow(0 10px 4px color-mix(in srgb,var(--text) 25%,transparent))}
+.char-fly.held img{animation:cf-dangle calc(var(--ani) * 3) ease-in-out infinite alternate;transform-origin:50% 0}
+@keyframes cf-dangle{from{rotate:-5deg}to{rotate:5deg}}
+.cf-q{position:absolute;left:50%;bottom:100%;translate:-50% -2px;padding:0 var(--s1);font:800 var(--fs) var(--f-mono);color:var(--text);
+  background:var(--pn-bg,var(--base));border:1px solid var(--text);border-radius:var(--r2);opacity:0;pointer-events:none}
+.cf-q.on{animation:cf-q calc(var(--ani) * 6) var(--ease-back) both}
+@keyframes cf-q{0%{opacity:0;scale:.4}15%{opacity:1;scale:1.15}25%{scale:1}80%{opacity:1}100%{opacity:0;translate:-50% -10px}}
+.cf-sw{position:absolute;right:-4px;top:12%;width:6px;height:9px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:hsl(200 85% 72%);
+  box-shadow:inset -1px -1px 0 hsl(205 70% 55%);opacity:0;pointer-events:none}
+.cf-sw.on{animation:cf-sweat calc(var(--ani) * 4) ease-in both}
+@keyframes cf-sweat{0%{opacity:0;translate:0 0}20%{opacity:1}100%{opacity:0;translate:3px 14px}}
+@media (prefers-reduced-motion:reduce){.char-fly img,.cf-q.on,.cf-sw.on{animation:none}}
