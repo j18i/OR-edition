@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { createRoot } from 'react-dom/client';
+import { flushSync } from 'react-dom';
 import type { Boot, MeInfo, RoomBoot } from './types';
 import type { Api } from './api';
 import { RoomEditor, type RoomLink } from './edit/RoomEditor';
@@ -226,6 +228,25 @@ function DockMe({ me, find }: { me: MeInfo; find: () => HTMLElement | null }) {
   return slot ? createPortal(<><MeCard me={me} /><span className="room-zoom-sep" aria-hidden="true" /></>, slot) : null;
 }
 
+/** 마우스를 따라다니는 말풍선 (가구 이름표와 같은 모양): 올리면 뜨고 움직이면 따라오고 나가면 사라짐. 터치 · 키보드는 title 로 */
+let tipEl: HTMLSpanElement | null = null, tipRoot: ReturnType<typeof createRoot> | null = null;
+function followTip(content: React.ReactNode) {
+  const place = (e: React.PointerEvent) => {
+    if (e.pointerType !== 'mouse') return;
+    if (!tipEl) { tipEl = document.createElement('span'); tipEl.className = 'room-tip or-tip'; document.body.appendChild(tipEl); tipRoot = createRoot(tipEl); }
+    flushSync(() => tipRoot!.render(content));
+    tipEl.hidden = false;
+    // 화면 끝에서 잘리지 않게: 말풍선 반 폭만큼 안쪽으로 (말풍선은 가운데 정렬 · 커서 위)
+    const w = tipEl.offsetWidth || 160, x = Math.max(w / 2 + 8, Math.min(innerWidth - w / 2 - 8, e.clientX));
+    tipEl.style.left = x + 'px'; tipEl.style.top = e.clientY + 'px';
+  };
+  return {
+    onPointerEnter: (e: React.PointerEvent<HTMLElement>) => { e.currentTarget.dataset.t = e.currentTarget.title; e.currentTarget.title = ''; place(e); },   // 브라우저 기본 말풍선과 겹치지 않게
+    onPointerMove: place,
+    onPointerLeave: (e: React.PointerEvent<HTMLElement>) => { if (tipEl) tipEl.hidden = true; e.currentTarget.title = e.currentTarget.dataset.t || ''; },
+  };
+}
+
 /** 내 정보 상자 (프사 · 이름 · 권한 · 로그아웃) / 손님은 로그인·가입 */
 export function MeCard({ me }: { me: MeInfo }) {
   if ('login' in me) {
@@ -238,15 +259,10 @@ export function MeCard({ me }: { me: MeInfo }) {
   }
   return (
     <div className="room-me">
-      <a className="room-me-a" href={me.me} aria-describedby="room-me-pop">
+      <a className="room-me-a" href={me.me} title={me.levelName + ' · 누르면 내 정보 편집'} {...followTip(<>{me.levelName}<small>누르면 내 정보 편집</small></>)}>
         <span className="room-me-av" aria-hidden="true">{me.avatar ? <img src={me.avatar} alt="" /> : me.initial}</span>
         <span className="room-me-t"><b>{me.nickname}</b></span>
       </a>
-      {/* 마우스를 올리거나 초점이 오면: 권한 + 회원정보 수정(톱니바퀴) */}
-      <span className="room-me-pop" id="room-me-pop">
-        <span className="lbl">{me.levelName}</span>
-        <a className="sq ghost" href={me.me} title="회원정보 수정"><i className="ph ph-gear-six" /><span className="sr">회원정보 수정</span></a>
-      </span>
       <form method="post" action={me.logout} className="inline">
         <input type="hidden" name="csrf" value={me.csrf} />
         <button type="submit" className="ghost sq" title="로그아웃"><i className="ph ph-sign-out" /><span className="sr">로그아웃</span></button>
