@@ -10,6 +10,7 @@ defined('APP') || exit;
 const ROOM_SIZE_MIN = 1;
 const ROOM_SIZE_MAX = 16;
 const ROOM_ITEM_MAX = 120;
+const ROOM_CHAR_MAX = 8;    // 방 캐릭터 최대 마리 수
 const ROOM_FLOORS = 'pdtkscgwonfbxh'; // 마루 짙은마루 타일 체크 돌 카펫 잔디 물 콘크리트 단색 꽃밭 빛나는물 독 온천
 const ROOM_WALLS = 'abcdefghijkl'; // 단색 줄무늬 벽돌 나무판넬 돌 나무울타리 유리 블라인드유리 반벽 철제울타리 흰원목울타리 정원울타리
 const ROOM_LEVELS = 3;
@@ -162,7 +163,10 @@ function room_normalize($in): array
         }
         $out['levels'][] = ['tiles' => $rows, 'walls' => array_values(array_unique($walls))];
     }
-    $out['char'] = room_char_clean($in['char'] ?? null);
+    // 캐릭터 목록 (예전 한 마리 char 는 목록의 첫 마리로)
+    $list = is_array($in['chars'] ?? null) ? $in['chars'] : (is_array($in['char'] ?? null) ? [$in['char'] + ['id' => 'c0']] : []);
+    $out['chars'] = [];
+    foreach (array_slice($list, 0, ROOM_CHAR_MAX) as $c) if (is_array($c)) $out['chars'][] = room_char_clean($c);
     if (!isset($in['items']) || !is_array($in['items'])) return ['items' => $d['items']] + $out;
     foreach (array_slice($in['items'], 0, ROOM_ITEM_MAX) as $it) {
         // 코드로 그린 기본 가구는 빠짐 → 올린 그림(u:)·에셋 팩(p:)만 남김
@@ -198,7 +202,7 @@ function room_normalize($in): array
 }
 
 /**
- * 방 캐릭터 (혼자 돌아다님): on · 그림 12장 sp = {f 앞 · b 뒤 · l 왼쪽 · r 오른쪽: [서 있기, 걷기1, 걷기2]} · size(%) · speed(%)
+ * 방 캐릭터 한 마리 (혼자 돌아다님, 목록 chars 의 한 칸): id · name · on · 그림 12장 sp = {f 앞 · b 뒤 · l 왼쪽 · r 오른쪽: [서 있기, 걷기1, 걷기2]} · size(%) · speed(%)
  * 그림은 assets/uploads/char/ (room.js 가 그림)
  */
 function room_char_clean($c): array
@@ -213,7 +217,8 @@ function room_char_clean($c): array
         }
         $sp[$d] = $row;
     }
-    return ['on' => ($c['on'] ?? '0') === '1' ? '1' : '0', 'sp' => $sp,
+    return ['id' => preg_match('/^[a-z0-9]{1,12}$/', (string)($c['id'] ?? '')) ? (string)$c['id'] : 'c' . bin2hex(random_bytes(3)),
+        'name' => str_opt($c['name'] ?? '', 20), 'on' => ($c['on'] ?? '0') === '1' ? '1' : '0', 'sp' => $sp,
         'size' => clamp((int)($c['size'] ?? 100), 30, 300), 'speed' => clamp((int)($c['speed'] ?? 100), 20, 300)];
 }
 

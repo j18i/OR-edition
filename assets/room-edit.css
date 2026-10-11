@@ -90,3 +90,13 @@
 .re-char-slot:hover{border-color:var(--point);color:var(--point)}
 .re-char-slot img{max-width:90%;max-height:90%;image-rendering:pixelated;object-fit:contain}
 .re-char-x{position:absolute;top:-6px;right:-6px;width:20px;height:20px;min-width:0;padding:0;--bg:var(--base)}
+
+/* 캐릭터 목록 카드 */
+.re-char-head{display:flex;align-items:center;justify-content:space-between;gap:var(--s2)}
+.re-char-card{display:flex;flex-direction:column;gap:var(--s2);padding:var(--s2);border:1px solid var(--line);border-radius:var(--r2);background:var(--base)}
+.re-char-card.open{border-color:var(--text)}
+.re-char-card.off{opacity:.6}
+.re-char-top{display:flex;align-items:center;gap:var(--s1)}
+.re-char-face{width:32px;height:32px;min-width:0;padding:0;flex:none;border-radius:var(--r1);overflow:hidden;--bg:var(--base-sub)}
+.re-char-face img{max-width:100%;max-height:100%;image-rendering:pixelated;object-fit:contain}
+.re-char-name{flex:1;min-width:0;height:28px}

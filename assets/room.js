@@ -875,8 +875,8 @@
       flat.forEach(function (fp) { fp.key = cellSum(fp); queue.push([fp.key, L2, 1 + fp.layer * 0.01, drawItem(fp)]); });
       var lvWalls = wallList(R, L2).filter(function (w) { return !isFence(w.m); });
       var last = -Infinity, keyed = [], pend = [];
-      var extra = (seeWalls[L2] || []).slice(), chb = L2 === 0 ? self.charBox() : null;
-      if (chb) extra.push(chb);
+      var extra = (seeWalls[L2] || []).slice();
+      if (L2 === 0) extra = extra.concat(self.charBoxes());
       depthSort(mine.filter(function (f) { return !(f.lv === 0 && !f.m.wall); }).concat(extra)).forEach(function (fp, n) {
         if (fp.pseudo) { var wk = Math.max(fp.wkey, last); last = wk; pend.push({ k: wk, wall: fp.isChar ? 0 : 1, layer: 0, pr: (fp.isChar ? 4.5 : 3) + n * 0.001, fn: fp.pseudo }); return; }   // 비치는 벽 · 캐릭터
         var key = fp.m.wall ? Math.floor(fp.x / T) + Math.floor(fp.y / T) - 0.4 : cellSum(fp);
@@ -1665,10 +1665,14 @@
     return null;
   }
   var CHAR_WAIT = [];
-  Room.prototype.charOn = function () { var c = this.room.char; return !!(c && c.on === '1' && c.sp && ['f', 'b', 'l', 'r'].some(function (d) { return c.sp[d] && c.sp[d].some(Boolean); })); };
+  /** 켜진 캐릭터 목록 (그림이 한 장이라도 있는 것). 예전 한 마리(room.char)도 받아 줌 */
+  Room.prototype.charList = function () {
+    var R = this.room, list = R.chars || (R.char ? [Object.assign({ id: 'c0' }, R.char)] : []);
+    return list.filter(function (c) { return c && c.on === '1' && c.sp && ['f', 'b', 'l', 'r'].some(function (d) { return c.sp[d] && c.sp[d].some(Boolean); }); });
+  };
   /** 지금 방향 · 걸음에 맞는 그림 → { img, mirror } */
-  Room.prototype.charFrame = function () {
-    var sp = this.room.char.sp, ch = this.ch, idx = ch.mode === 'walk' ? 1 + (ch.step % 2) : 0;
+  Room.prototype.charFrame = function (ch, def) {
+    var sp = def.sp, idx = ch.mode === 'walk' ? 1 + (ch.step % 2) : 0;
     var pick = function (d, i) { var row = sp[d] || []; return row[i] || row[0] || ''; };
     var opp = { l: 'r', r: 'l' }[ch.dir], f = pick(ch.dir, idx), mirror = false;
     if (!f && opp) { f = pick(opp, idx); mirror = !!f; }
@@ -1681,41 +1685,51 @@
     if (!t) return null;
     return { z: levelZ(R, 0) + tileLift(t, 0), sink: WATERS.indexOf(t.m) >= 0 ? 6 : 0 };   // 물이면 6단위 잠김
   };
-  /** a → b 로 한 걸음 갈 수 있는지 (벽 · 울타리 · 가구 · 높은 단차) */
-  Room.prototype.charCan = function (ax, ay, bx, by) {
+  /** a → b 로 한 걸음 갈 수 있는지 (벽 · 울타리 · 가구 · 높은 단차 · 다른 캐릭터) */
+  Room.prototype.charCan = function (ax, ay, bx, by, me) {
     var R = this.room, gb = this.charGround(bx, by), ga = this.charGround(ax, ay);
     if (!gb || !ga || Math.abs(gb.z - ga.z) > 6) return false;
     var walls = wallList(R, 0), ca = [Math.floor(ax / T), Math.floor(ay / T)], cb = [Math.floor(bx / T), Math.floor(by / T)];
     if (ca[0] !== cb[0]) { var X = Math.max(ca[0], cb[0]); if (walls.some(function (w) { return w.s === 'l' && w.x === X && w.y === cb[1]; })) return false; }
     if (ca[1] !== cb[1]) { var Y = Math.max(ca[1], cb[1]); if (walls.some(function (w) { return w.s === 'r' && w.y === Y && w.x === cb[0]; })) return false; }
     var r = 1.5;
-    return !(this._fps || []).some(function (fp) {
+    if ((this._fps || []).some(function (fp) {
       if ((fp.it.f || 0) !== 0 || fp.m.wall || fp.lv === 0 || fp.i < 0) return false;
       return bx > fp.x - r && bx < fp.x + fp.w + r && by > fp.y - r && by < fp.y + fp.d + r;
+    })) return false;
+    // 다른 캐릭터와 겹치지 않게 (멀어지는 걸음은 허용 — 겹친 채 갇히지 않게)
+    var chs = this.chs || {};
+    return !Object.keys(chs).some(function (id) {
+      var o = chs[id]; if (o === me) return false;
+      var nb = Math.hypot(bx - o.x, by - o.y), na = Math.hypot(ax - o.x, ay - o.y);
+      return nb < 4 && nb < na;
     });
   };
-  /** 정렬에 넣을 상자 (그리기 함수 포함) */
-  Room.prototype.charBox = function () {
-    if (!this.charOn()) return null;
-    var self = this;
-    if (!this.ch) this.charStart();
-    if (!this.ch) return null;
-    var ch = this.ch;
-    return { x: ch.x - 2, y: ch.y - 2, z: ch.z, w: 4, d: 4, h: 14, isChar: true, wkey: Math.floor(ch.x / T) + Math.floor(ch.y / T), m: {}, it: {}, lv: 1, layer: 0,
-      pseudo: function () { self.charDraw(); } };
+  /** 정렬에 넣을 상자들 (마리마다 그리기 함수 포함) */
+  Room.prototype.charBoxes = function () {
+    var self = this, list = this.charList(), out = [];
+    this.chs = this.chs || {};
+    list.forEach(function (def) {
+      var ch = self.chs[def.id] || (self.chs[def.id] = self.charStart(def));
+      if (!ch) { delete self.chs[def.id]; return; }
+      ch.def = def;
+      out.push({ x: ch.x - 2, y: ch.y - 2, z: ch.z, w: 4, d: 4, h: 14, isChar: true, wkey: Math.floor(ch.x / T) + Math.floor(ch.y / T), m: {}, it: {}, lv: 1, layer: 0,
+        pseudo: function () { self.charDraw(ch); } });
+    });
+    return out;
   };
-  Room.prototype.charStart = function () {
+  Room.prototype.charStart = function (def) {
     var R = this.room, cand = [];
     for (var y = 0; y < R.d; y++) for (var x = 0; x < R.w; x++) if (tileAt(R, x, y, 0) && this.charCan(x * T + T / 2, y * T + T / 2, x * T + T / 2, y * T + T / 2)) cand.push([x, y]);
-    if (!cand.length) return;
-    var c = cand[(Math.random() * cand.length) | 0], g = this.charGround(c[0] * T + T / 2, c[1] * T + T / 2);
-    this.ch = { x: c[0] * T + T / 2, y: c[1] * T + T / 2, z: g.z, sink: g.sink, dir: 'f', mode: 'idle', until: performance.now() + 1500, step: 0, tx: 0, ty: 0 };
+    if (!cand.length) return null;
+    var c = cand[(Math.random() * cand.length) | 0], px0 = c[0] * T + 1 + Math.random() * (T - 2), py0 = c[1] * T + 1 + Math.random() * (T - 2), g = this.charGround(px0, py0);
+    return { x: px0, y: py0, z: g.z, sink: g.sink, dir: 'f', mode: 'idle', until: performance.now() + 800 + Math.random() * 2000, step: 0, tx: 0, ty: 0, def: def };
   };
   /** 캐릭터 그리기: 발(아래 가운데)이 바닥 점에 오게, 원본 64 기준 그림을 화면 배율로. 물이면 수면 아래는 그리지 않음 */
-  Room.prototype.charDraw = function () {
-    var ch = this.ch, fr = this.charFrame(), im = fr.img;
+  Room.prototype.charDraw = function (ch) {
+    var fr = this.charFrame(ch, ch.def), im = fr.img;
     if (!im) { var self = this; CHAR_WAIT.push(function () { self.render(); }); return; }
-    var s = this.k * 32 / 64 * (this.room.char.size || 100) / 100, k = this.k;
+    var s = this.k * 32 / 64 * (ch.def.size || 100) / 100, k = this.k;
     var foot = this.P(ch.x, ch.y, ch.z - ch.sink), water = ch.sink ? this.P(ch.x, ch.y, ch.z)[1] : Infinity;
     var dw = Math.round(im.w * s), dh = Math.round(im.h * s), x0 = Math.round(foot[0] - dw / 2), y0 = Math.round(foot[1] - dh), W = this.W, H = this.H, C = this.C;
     var pid = (this._chPid = (this._chPid || 7000000) + 1);
@@ -1735,40 +1749,47 @@
         this.id[kk] = 0; this.pid[kk] = pid; this.grp[kk] = pid; this.face[kk] = 9; this.wF[kk] = 0;
       }
     }
-    this._chRect = [x0 - 2 * k, y0 - 2 * k, x0 + dw + 2 * k, y0 + dh + 2 * k];
+    ch.rect = [x0 - 2 * k, y0 - 2 * k, x0 + dw + 2 * k, y0 + dh + 2 * k];
   };
-  /** 한 박자: 쉬다가 목표를 골라 걸어감. 막히면 쉬고 다른 목표 */
+  /** 한 박자: 마리마다 쉬다가 목표를 골라 걸어감. 막히면 쉬고 다른 목표. 움직인 마리의 지난 자리 + 새 자리만 다시 그림 */
   Room.prototype.charTick = function (dt) {
-    if (!this.charOn()) { if (this.ch) { this.ch = null; this.render(); } return; }
-    if (!this.ch) { this.charStart(); if (this.ch) this.render(); return; }
-    var ch = this.ch, R = this.room, now = performance.now(), old = this._chRect;
-    if (ch.mode === 'idle') {
-      if (now < ch.until) return;
-      for (var n = 0; n < 12; n++) {   // 걸을 수 있는 칸 중 하나
-        var tx = Math.floor(Math.random() * R.w), ty = Math.floor(Math.random() * R.d);
-        if (!tileAt(R, tx, ty, 0)) continue;
-        ch.tx = tx * T + 1 + Math.random() * (T - 2); ch.ty = ty * T + 1 + Math.random() * (T - 2);
-        if (Math.hypot(ch.tx - ch.x, ch.ty - ch.y) > 4) { ch.mode = 'walk'; break; }
+    var self = this, R = this.room, list = this.charList(), now = performance.now(), ids = {};
+    this.chs = this.chs || {};
+    list.forEach(function (d) { ids[d.id] = d; });
+    // 목록에서 빠지거나 꺼진 마리는 지움
+    var gone = Object.keys(this.chs).filter(function (id) { return !ids[id]; });
+    if (gone.length) { gone.forEach(function (id) { delete self.chs[id]; }); this.render(); return; }
+    if (list.some(function (d) { return !self.chs[d.id]; })) { this.render(); return; }   // 새 마리: 전체를 그리며 자리 잡음
+    list.forEach(function (def) {
+      var ch = self.chs[def.id], old = ch.rect;
+      ch.def = def;
+      if (ch.mode === 'idle') {
+        if (now < ch.until) return;
+        for (var n = 0; n < 12; n++) {   // 걸을 수 있는 칸 중 하나
+          var tx = Math.floor(Math.random() * R.w), ty = Math.floor(Math.random() * R.d);
+          if (!tileAt(R, tx, ty, 0)) continue;
+          ch.tx = tx * T + 1 + Math.random() * (T - 2); ch.ty = ty * T + 1 + Math.random() * (T - 2);
+          if (Math.hypot(ch.tx - ch.x, ch.ty - ch.y) > 4) { ch.mode = 'walk'; break; }
+        }
+        if (ch.mode !== 'walk') { ch.until = now + 1000; return; }
       }
-      if (ch.mode !== 'walk') { ch.until = now + 1000; return; }
-    }
-    var dx = ch.tx - ch.x, dy = ch.ty - ch.y, dist = Math.hypot(dx, dy), v = 9 * (R.char.speed || 100) / 100 * dt;
-    if (dist < .5) { ch.mode = 'idle'; ch.until = now + 1200 + Math.random() * 2800; }
-    else {
-      var nx = ch.x + dx / dist * Math.min(v, dist), ny = ch.y + dy / dist * Math.min(v, dist);
-      // 화면에서 움직이는 방향 → 그림 방향 (x 는 오른쪽 아래, y 는 왼쪽 아래로)
-      var vx = dx - dy, vy = dx + dy;
-      ch.dir = Math.abs(vx) > Math.abs(vy) * .8 ? (vx > 0 ? 'r' : 'l') : (vy > 0 ? 'f' : 'b');
-      if (!this.charCan(ch.x, ch.y, nx, ny)) { ch.mode = 'idle'; ch.until = now + 600 + Math.random() * 1200; }
+      var dx = ch.tx - ch.x, dy = ch.ty - ch.y, dist = Math.hypot(dx, dy), v = 9 * (def.speed || 100) / 100 * dt;
+      if (dist < .5) { ch.mode = 'idle'; ch.until = now + 1200 + Math.random() * 2800; }
       else {
-        ch.x = nx; ch.y = ny; ch.step++;
-        var g = this.charGround(nx, ny); ch.z = g.z; ch.sink = g.sink;
-        if (g.sink && Math.random() < .25) this.ripple(nx, ny, .5, 8, .8);   // 물에서 걸으면 잔물결
+        var nx = ch.x + dx / dist * Math.min(v, dist), ny = ch.y + dy / dist * Math.min(v, dist);
+        // 화면에서 움직이는 방향 → 그림 방향 (x 는 오른쪽 아래, y 는 왼쪽 아래로)
+        var vx = dx - dy, vy = dx + dy;
+        ch.dir = Math.abs(vx) > Math.abs(vy) * .8 ? (vx > 0 ? 'r' : 'l') : (vy > 0 ? 'f' : 'b');
+        if (!self.charCan(ch.x, ch.y, nx, ny, ch)) { ch.mode = 'idle'; ch.until = now + 600 + Math.random() * 1200; }
+        else {
+          ch.x = nx; ch.y = ny; ch.step++;
+          var g = self.charGround(nx, ny); ch.z = g.z; ch.sink = g.sink;
+          if (g.sink && Math.random() < .25) self.ripple(nx, ny, .5, 8, .8);   // 물에서 걸으면 잔물결
+        }
       }
-    }
-    // 지난 자리 + 새 자리만 다시 그림
-    if (old) this.render(old);
-    if (this._chRect) this.render(this._chRect);
+      if (old) self.render(old);
+      if (ch.rect) self.render(ch.rect);
+    });
   };
 
   /** 메뉴 가구에 마우스를 올렸을 때: 짧고 작은 '똑' (Web Audio, 파일 없음). 페이지를 한 번이라도 누른 뒤부터 들림 (브라우저 자동 재생 규칙) */
