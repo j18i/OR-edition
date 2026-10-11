@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Api } from '../api';
 import type { Any } from '../boards/common';
 import { TABS, type TabProps } from './tabs';
+import './legacy.css';   // 예전 관리 CSS 를 .adm-app 안으로 가둔 사본 (client/tools/scope-admin-css.py)
 import './admin.css';
 
 /* 홈 앱의 관리 화면 (관리자만 내려받는 별도 파일 — App 이 React.lazy 로 불러옴)
@@ -12,7 +13,7 @@ export function adminTab(url: string): string {
   try { return new URL(url, location.href).searchParams.get('a') || 'users'; } catch { return 'users'; }
 }
 
-interface Nav { setUrl(u: string): void; setTitle(t: string): void; open(u: string, t?: string): void }
+interface Nav { setUrl(u: string): void; setTitle(t: string): void; open(u: string, t?: string): void; close(): void }
 
 const toast = (m: string, ok?: boolean) => window.UI?.toast?.(m, ok);
 
@@ -40,7 +41,6 @@ export default function AdminScreen({ url, api, nav }: { url: string; api: Api; 
     setErr('');
     const info = shell?.tabs?.find((x: Any) => x.key === tab);
     if (info) nav.setTitle('관리 · ' + info.label);
-    if (tab === 'design' || tab === 'main') return;
     api<Any>('admin', null, { t: tab, ...params }).then((d) => { if (alive) setBox({ tab, d }); }).catch((e) => { if (alive) setErr(String(e.message || e)); });
     return () => { alive = false; };
   }, [tab, params, shell]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -60,7 +60,17 @@ export default function AdminScreen({ url, api, nav }: { url: string; api: Api; 
   const info = shell.tabs.find((x: Any) => x.key === tab) || shell.tabs[0];
   const no = String(shell.tabs.indexOf(info) + 1).padStart(2, '0');
   const C = TABS[tab];
-  const props: TabProps = { d: data, post, ver, params, setParams, nav, api, toast };
+  /** 메인 화면 탭의 '홈에서 편집': 지금 홈이 같은 종류면 창을 닫고 바로 편집, 아니면 홈을 새로 그린 뒤 (Home 이 or-edit 를 보고 켬) */
+  const editHome = (type: string) => {
+    const now = document.querySelector('section.room') ? 'oneroom' : document.querySelector('.bento-wrap') ? 'grid' : '';
+    if (now !== type) { try { sessionStorage.setItem('or-edit', '1'); } catch { /* 무시 */ } location.replace(location.pathname); return; }
+    nav.close();
+    window.setTimeout(() => {
+      if (type === 'grid') document.querySelector<HTMLElement>('[data-gz=edit]')?.click();
+      else document.querySelector('section.room')?.dispatchEvent(new CustomEvent('room:edit', { bubbles: true }));
+    }, 420);
+  };
+  const props: TabProps = { d: data, post, ver, params, setParams, nav: { ...nav, editHome }, api, toast };
   return (
     <div className="adm-app" style={shell.vars}>
       <nav className="adm-tabs" aria-label="관리 메뉴">
@@ -78,17 +88,7 @@ export default function AdminScreen({ url, api, nav }: { url: string; api: Api; 
       </header>
       {err && <p className="flash">{err}</p>}
       {C ? (data ? <C key={tab + ':' + ver} {...props} /> : !err && <p className="lbl adm-load">LOADING<span className="blink">_</span></p>)
-        : <Legacy tab={tab} url={shell.legacy} />}
-    </div>
-  );
-}
-
-/** 아직 옮기지 않은 탭(디자인 · 메인 화면): 예전 관리 화면을 이 안에 */
-function Legacy({ tab, url }: { tab: string; url: string }) {
-  return (
-    <div className="adm-legacy">
-      <p className="sub small adm-note"><i className="ph ph-info" /> 이 탭은 다음 단계에서 앱 화면으로 옮깁니다. 지금은 예전 관리 화면을 그대로 씁니다.</p>
-      <iframe title="관리" src={url + '&a=' + tab + '&embed=1'} />
+        : <p className="flash">없는 메뉴입니다.</p>}
     </div>
   );
 }

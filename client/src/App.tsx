@@ -242,6 +242,7 @@ export function App({ boot }: { boot: Boot }) {
             <Suspense fallback={<p className="lbl as-page">LOADING<span className="blink">_</span></p>}>
               <AdminScreen url={s.url} api={api} nav={{
                 open: (u, t) => open(u, t || ''),
+                close: () => closeTop(),
                 setUrl: (u) => setStack((x) => x.map((y) => (y.id === s.id ? { ...y, url: new URL(u, location.href).href } : y))),
                 setTitle: (t) => setStack((x) => x.map((y) => (y.id === s.id ? { ...y, loaded: true, title: t || y.title } : y))),
               }} />

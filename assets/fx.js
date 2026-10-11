@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   if (window.ORFx) return;
-  var me = document.currentScript, defs = {}, waits = {};
+  var me = document.currentScript, defs = {}, waits = {}, shown = false;   // shown: 사이트 효과는 한 번만 (스크립트를 다시 불러와도)
   var auto = me ? me.getAttribute('data-auto') || '' : '', opts = { bg: me ? me.getAttribute('data-bg') || '' : '' };
   function ready(fn) { if (document.body) fn(); else document.addEventListener('DOMContentLoaded', fn); }
   window.ORFx = {
@@ -14,7 +14,7 @@
       defs[id] = mount;
       (waits[id] || []).forEach(function (f) { f(); });
       delete waits[id];
-      if (id === auto && !document.documentElement.classList.contains('in-sheet')) ready(function () { mount(null, opts); });
+      if (id === auto && !shown && !document.documentElement.classList.contains('in-sheet')) { shown = true; ready(function () { mount(null, opts); }); }
     },
     preview: function (el, id, o) {
       var run = function () { defs[id](el, Object.assign({}, opts, { preview: true }, o || {})); };

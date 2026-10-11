@@ -355,9 +355,10 @@ function color_presets(): array
 }
 
 /** 현재 디자인 */
-function design_get(): array
+function design_get(bool $fresh = false): array
 {
     static $d = null;
+    if ($fresh) $d = null;   // 저장한 뒤 같은 요청에서 다시 읽을 때 (홈 앱 관리 API)
     return $d ??= design_normalize(json_decode((string)setting('design', ''), true));
 }
 

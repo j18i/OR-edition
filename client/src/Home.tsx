@@ -12,6 +12,12 @@ function whenReady(test: () => boolean, run: () => void) {
   tick();
 }
 
+/** '홈에서 편집' 표시를 한 번만 꺼냄 (관리 화면이 남김) */
+function takeEditFlag() {
+  try { if (sessionStorage.getItem('or-edit')) { sessionStorage.removeItem('or-edit'); return true; } } catch { /* 무시 */ }
+  return false;
+}
+
 /** 홈 화면: 원룸 또는 그리드 + 왼쪽 아래 내 정보 */
 export function Home({ boot, api, me }: { boot: Boot; api: Api; me: MeInfo }) {
   if (boot.view === 'room' && boot.room) return <RoomView room={boot.room} me={me} api={api} />;
@@ -33,7 +39,11 @@ function RoomView({ room, me, api }: { room: RoomBoot; me: MeInfo; api: Api }) {
     // 확대 단추 줄의 연필 → 편집 시작 (편집 중에는 편집기가 받아서 끝냄)
     const f = () => { if (!on.current && (el as unknown as { _or?: unknown })._or) setEditing(true); };
     el.addEventListener('room:edit', f);
-    return () => el.removeEventListener('room:edit', f);
+    // 관리 > 메인 화면의 '홈에서 편집' 으로 새로 그려졌으면 방이 뜨는 대로 편집 시작
+    const ready = () => { if (takeEditFlag()) setEditing(true); };
+    el.addEventListener('room:ready', ready);
+    if ((el as unknown as { _or?: unknown })._or) ready();
+    return () => { el.removeEventListener('room:edit', f); el.removeEventListener('room:ready', ready); };
   }, []);
   const done = useCallback(() => { setEditing(false); setPaint(false); }, []);
   const a = room.admin;
@@ -108,6 +118,11 @@ function GridView({ grid, api, csrf, me }: { grid: NonNullable<Boot['grid']>; ap
     };
     document.addEventListener('click', f);
     return () => document.removeEventListener('click', f);
+  }, [grid.edit]);
+  // 관리 > 메인 화면의 '홈에서 편집' 으로 새로 그려졌으면 바로 편집
+  useEffect(() => {
+    if (!grid.edit || !takeEditFlag()) return;
+    loadRef.current().then(() => setEditing(true)).catch(() => {});
   }, [grid.edit]);
   useEffect(() => {
     document.querySelectorAll('[data-gz=edit]').forEach((b) => b.setAttribute('aria-pressed', editing ? 'true' : 'false'));

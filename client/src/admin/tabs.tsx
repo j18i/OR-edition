@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { Api } from '../api';
 import type { Any } from '../boards/common';
+import { DesignTab } from './DesignTab';
+import { MainTab } from './MainTab';
 
 /* 관리 화면 탭들 (회원 · 게시판 · 메뉴 · 팩 · 사이트 설정). 입력 칸 이름은 서버 admin_post_<탭> 이 받는 이름 그대로.
    저장은 post(FormData) → 서버가 검사하고 새 데이터를 돌려줌 → 다시 그림 */
@@ -11,7 +13,7 @@ export interface TabProps {
   ver: number;
   params: Record<string, string>;
   setParams(p: Record<string, string>): void;
-  nav: { open(u: string, t?: string): void };
+  nav: { open(u: string, t?: string): void; editHome?(type: string): void };
   api: Api;
   toast(m: string, ok?: boolean): void;
 }
@@ -344,4 +346,4 @@ function Settings({ d, post, toast }: TabProps) {
   );
 }
 
-export const TABS: Record<string, (p: TabProps) => React.ReactNode> = { users: Users, boards: Boards, menus: Menus, packs: Packs, settings: Settings };
+export const TABS: Record<string, (p: TabProps) => React.ReactNode> = { users: Users, boards: Boards, menus: Menus, design: DesignTab, main: MainTab, packs: Packs, settings: Settings };

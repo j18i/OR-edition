@@ -227,8 +227,9 @@ function page_api(): void
                 if ($t === 'shell') { $out(true, '', admin_shell()); return; }
                 if (!isset(ADMIN_TABS[$t])) throw new HttpError('없는 메뉴입니다.', 404);
                 if (is_post()) {
-                    $msg = ('admin_post_' . $t)();   // FormError → 아래에서 400
-                    $out(true, $msg, ['ctx' => admin_tab_data($t), 'extra' => $GLOBALS['admin_json'] ?? null]);
+                    $msg = ('admin_post_' . $t)();   // FormError → 아래에서 ok:false
+                    design_get(true);   // 저장한 디자인을 새로 읽어 화면 데이터에 (기억해 둔 옛 값이 나가지 않게)
+                    $out(true, $msg, ['msg' => $msg, 'ctx' => admin_tab_data($t), 'extra' => $GLOBALS['admin_json'] ?? null]);
                     return;
                 }
                 $out(true, '', admin_tab_data($t));

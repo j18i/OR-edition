@@ -1,0 +1,669 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Any } from '../boards/common';
+import type { TabProps } from './tabs';
+
+/* 관리 > 디자인 (홈 앱). 디자인 값 전체를 상태로 들고, 미리보기·색 고르기·로고·버튼 반응을 그 상태에서 바로 계산.
+   저장은 예전과 같은 이름의 칸(colors[…] · base[…] · fonts[…] · theme[…])으로 보내고 서버(design_normalize)가 검사함 */
+
+const KEYS = ['base', 'base-sub', 'text', 'text-sub', 'point', 'point-sub', 'base-op', 'text-op'];
+const ROLES: Record<string, string> = { body: '--f-sans', head: '--f-head', display: '--f-display', mono: '--f-mono' };
+const FALLBACK: Record<string, string> = { body: 'system-ui,sans-serif', head: 'system-ui,sans-serif', display: 'system-ui,sans-serif', mono: 'ui-monospace,monospace' };
+const LANGS = ['en', 'ja', 'ko'];
+const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+
+/* ---------- 색 계산 (#RRGGBBAA) ---------- */
+function norm(v: string): string | null {
+  v = String(v || '').trim().toUpperCase();
+  if (v[0] !== '#') v = '#' + v;
+  if (/^#[0-9A-F]{3}$/.test(v)) v = '#' + v[1] + v[1] + v[2] + v[2] + v[3] + v[3];
+  if (/^#[0-9A-F]{6}$/.test(v)) v += 'FF';
+  return /^#[0-9A-F]{8}$/.test(v) ? v : null;
+}
+const hx = (n: number) => ('0' + Math.round(n).toString(16)).slice(-2).toUpperCase();
+const toRgba = (h: string) => [1, 3, 5, 7].map((i) => parseInt(h.substr(i, 2), 16));
+const toHex = (r: number, g: number, b: number, a: number) => '#' + hx(r) + hx(g) + hx(b) + hx(a);
+function rgbToHsv(r: number, g: number, b: number) {
+  r /= 255; g /= 255; b /= 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let h = 0;
+  if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [(h * 60 + 360) % 360, mx ? d / mx : 0, mx];
+}
+function hsvToRgb(h: number, s: number, v: number) {
+  const f = (n: number) => { const k = (n + h / 60) % 6; return (v - v * s * Math.max(0, Math.min(k, 4 - k, 1))) * 255; };
+  return [f(5), f(3), f(1)];
+}
+/** "--a:1;--b:2" → {--a:'1', --b:'2'} */
+function styleOf(s: string): React.CSSProperties {
+  const o: Record<string, string> = {};
+  s.split(';').forEach((p) => { const i = p.indexOf(':'); if (i > 0) o[p.slice(0, i).trim()] = p.slice(i + 1).trim(); });
+  return o as React.CSSProperties;
+}
+
+/** 붙일 CSS·JS (글꼴 미리보기 · 아이콘 굵기 · 뮤직 모양 · 화면 효과). 이미 있는 것은 다시 붙이지 않음 */
+const loaded = new Set<string>();
+function useHead(head: Any) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!head) return;
+    const base = (u: string) => u.split('?')[0];
+    const has = (sel: string, u: string) => [...document.querySelectorAll<HTMLElement>(sel)].some((e) => base(e.getAttribute('href') || e.getAttribute('src') || '') === base(u));
+    (head.css || []).forEach((u: string) => {
+      if (loaded.has(u) || has('link[rel=stylesheet]', u)) return;
+      loaded.add(u);
+      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = u; document.head.appendChild(l);
+    });
+    if (head.style && !document.getElementById('adm-font-faces')) {
+      const st = document.createElement('style'); st.id = 'adm-font-faces'; st.textContent = head.style; document.head.appendChild(st);
+    }
+    // 스크립트는 차례대로 (fx.js 다음에 효과 스크립트)
+    let alive = true;
+    (async () => {
+      for (const u of head.js || []) {
+        if (loaded.has(u) || has('script[src]', u)) continue;
+        loaded.add(u);
+        await new Promise<void>((ok) => { const s = document.createElement('script'); s.src = u; s.onload = s.onerror = () => ok(); document.head.appendChild(s); });
+      }
+      if (alive) setReady(true);
+    })();
+    return () => { alive = false; };
+  }, [head]);
+  return ready;
+}
+
+export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
+  const [d, setD] = useState<Any>(() => clone(ctx.current));
+  const [lists, setLists] = useState<Any>(ctx);           // 프리셋·폰트 목록 (저장 없이 바뀌는 것)
+  const [musicSrc, setMusicSrc] = useState<string>(ctx.music.list_url);
+  const [busy, setBusy] = useState('');
+  const [pvOpen, setPvOpen] = useState(false);
+  const [cp, setCp] = useState<null | { k: string; el: HTMLElement }>(null);
+  const [themeOn, setThemeOn] = useState(-1);
+  const form = useRef<HTMLFormElement>(null);
+  const ready = useHead(ctx.head);
+  const FAM: Record<string, string> = ctx.fams || {};
+
+  /** 경로로 값 바꾸기: set(['base','size'], 14) */
+  const set = (path: (string | number)[], v: unknown) => setD((x: Any) => {
+    const n = clone(x); let o = n;
+    for (let i = 0; i < path.length - 1; i++) o = o[path[i]];
+    o[path[path.length - 1]] = v;
+    return n;
+  });
+
+  /* ---------- 미리보기 값 ---------- */
+  const stackOf = (role: string) => {
+    const seen: Record<string, 1> = {}, out: string[] = [];
+    String(d.fonts.order).split('-').forEach((l) => {
+      const id = d.fonts.roles[role]?.[l];
+      if (id && FAM[id] && !seen[FAM[id]]) { seen[FAM[id]] = 1; out.push('"' + FAM[id] + '"'); }
+    });
+    return out.length ? out.join(',') + ',' + FALLBACK[role] : '';
+  };
+  const pvStyle = useMemo(() => {
+    const s: Record<string, string> = {};
+    KEYS.forEach((k) => { s['--' + k] = norm(d.colors[k]) || '#00000000'; });
+    s['--on-point'] = s['--base']; s['--line'] = s['--text-op'];
+    const mo = ctx.motion_vars[d.theme.motion] || ctx.motion_vars.smooth;
+    const ani = d.theme.motion === 'none' ? 0 : Math.round((parseInt(d.ani, 10) || 0) * parseFloat(mo['ani-k']));
+    s['--ani'] = ani + 'ms'; s['--ani-fast'] = ani / 2 + 'ms'; s['--ani-slow'] = ani * 2 + 'ms';
+    ['ease', 'ease-back', 'lift', 'press', 'hover-shadow', 'rise', 'grow'].forEach((k) => { s['--' + k] = mo[k]; });
+    const fs = parseFloat(d.base.size) || 13;
+    Object.assign(s, { '--fs-base': fs + 'px', '--fs': fs + 'px', '--fs-m': Math.max(10, fs * 0.923) + 'px', '--fs-s': Math.max(10, fs * 0.846) + 'px',
+      '--fs-xs': Math.max(10, fs * 0.77) + 'px', '--fs-h3': fs * 1.23 + 'px', '--lh': String(d.base.lh), '--ls': d.base.ls + 'em' });
+    const r = parseInt(d.base.radius, 10) || 0;
+    Object.assign(s, { '--r-max': r + 'px', '--r1': r * 0.25 + 'px', '--r2': r * 0.5 + 'px', '--r3': r + 'px', '--bw': d.base.line + 'px',
+      '--select': 'var(--' + d.base.select + ')', '--btn-style': String(d.base.button) });
+    Object.keys(ROLES).forEach((role) => { const st = stackOf(role); if (st) s[ROLES[role]] = st; });
+    return s as React.CSSProperties;
+  }, [d]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const pvMain = useMemo(() => {
+    const pat = ({ grid: 'linear-gradient(var(--line) 1px,transparent 1px) 0 0/16px 16px,linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/16px 16px',
+      dot: 'radial-gradient(var(--line) 1px,transparent 1.3px) 0 0/8px 8px', lines: 'repeating-linear-gradient(var(--base-sub) 0 23px,var(--line) 23px 24px)',
+      noise: 'repeating-radial-gradient(circle at 30% 40%,var(--line) 0 1px,transparent 1px 3px)', none: '' } as Record<string, string>)[d.base.bg] || '';
+    const layers = pat ? [pat] : [], blends = pat ? pat.split('),').map(() => 'normal') : [];
+    if (d.base.bg_img) {
+      layers.push('url("assets/uploads/bg/' + d.base.bg_img + '") ' + ({ cover: 'center/cover no-repeat', contain: 'center/contain no-repeat', tile: '0 0/auto repeat' } as Record<string, string>)[d.base.bg_size]);
+      blends.push(d.base.bg_blend);
+    }
+    return layers.length ? { background: layers.join(',') + ',var(--base-sub)', backgroundBlendMode: blends.concat('normal').join(',') } : {};
+  }, [d.base]);
+  const icoCls = d.base.icon === 'regular' ? 'ph' : 'ph-' + d.base.icon;
+
+  // 미리보기 메뉴: 모양·위치가 바뀌면 움직임을 다시 붙임 (ui.js)
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => { const n = nav.current; if (n) requestAnimationFrame(() => window.UI?.nav?.(n)); }, [d.theme.menu.style, d.theme.menu.pos, d.theme.menu.mode]);
+
+  // 화면 효과 미리보기: 효과 팩 스크립트가 다 실린 뒤 상자마다 한 번
+  const lookBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!ready) return;
+    lookBox.current?.querySelectorAll<HTMLElement & { _lk?: number }>('.lk-demo[data-look]').forEach((el) => {
+      if (el._lk || el.dataset.look === 'none') return;
+      el._lk = 1;
+      (window as Any).ORFx?.preview(el, el.dataset.look, { bg: el.dataset.bg || '' });
+    });
+  }, [ready]);
+
+  // 버튼 마우스오버 고른 것을 관리 화면 안 단추에 바로 (사이트에는 저장하면 design.php 가 같은 규칙)
+  useEffect(() => {
+    const B = '.adm-app .btn:not(.no-fill):not(.dz-preset):not(.dz-sw),.adm-app button:not(.no-fill):not(.dz-preset):not(.dz-sw)', H = B.split(',').map((x) => x + ':hover').join(',');
+    const css = (mode: string) => {
+      if (mode === 'scale') return '.adm-app{--bh-tf:scale(1.05);--bh-sh:none}';
+      if (mode === 'underline') return '.adm-app{--bh-tf:none;--bh-sh:inset 0 -2px 0 var(--point)}';
+      if (mode === 'sink') return '.adm-app{--bh-tf:translateY(1px);--bh-sh:inset 0 2px 5px color-mix(in srgb,var(--text) 24%,transparent)}';
+      if (mode === 'shine') return '.adm-app{--bh-tf:none;--bh-sh:none}' + B + '{background-image:linear-gradient(110deg,transparent 35%,color-mix(in srgb,var(--base) 60%,transparent) 50%,transparent 65%);background-repeat:no-repeat;background-size:250% 100%;background-position:130% 0;transition:background-position calc(var(--ani) * 2.5) var(--ease)}' + H + '{background-position:-30% 0}';
+      if (mode === 'ring') return '.adm-app{--bh-tf:none;--bh-sh:0 0 0 3px color-mix(in srgb,var(--point) 30%,transparent)}' + H + '{--bd:var(--point)}';
+      if (mode === 'fill') return '.adm-app{--bh-tf:none;--bh-sh:none}' + B + '{background-image:linear-gradient(var(--bh-fill,var(--point)),var(--bh-fill,var(--point)));background-repeat:no-repeat;background-position:0 0;background-size:0 100%;transition:background-size var(--ani) var(--ease),color var(--ani-fast),border-color var(--ani-fast),transform var(--ani-fast) var(--ease)}'
+        + '.adm-app .btn.pt,.adm-app button.pt{--bh-fill:var(--text);--bh-on:var(--base)}.adm-app .btn.danger,.adm-app button.danger{--bh-fill:#D7261E;--bh-on:#fff}'
+        + H + '{background-image:linear-gradient(var(--bh-fill,var(--point)),var(--bh-fill,var(--point)))!important;background-repeat:no-repeat!important;background-size:100% 100%!important;--fg:var(--bh-on,var(--on-point));--bd:var(--bh-fill,var(--point));color:var(--bh-on,var(--on-point))!important}'
+        + H.split(',').map((x) => x + ' *').join(',') + '{color:inherit!important}';
+      return '';
+    };
+    let st = document.getElementById('adm-bh') as HTMLStyleElement | null;
+    if (!st) { st = document.createElement('style'); st.id = 'adm-bh'; document.head.appendChild(st); }
+    st.textContent = css(d.base.hover);
+  }, [d.base.hover]);
+  useEffect(() => () => { document.getElementById('adm-bh')?.remove(); }, []);
+
+  /* ---------- 불러오기 · 되돌리기 ---------- */
+  const fill = (x: Any) => setD((cur: Any) => {
+    const n = clone(cur);
+    if (x.colors) KEYS.forEach((k) => { if (x.colors[k]) n.colors[k] = x.colors[k]; });
+    if (x.ani != null) n.ani = x.ani;
+    if (x.base) Object.keys(x.base).forEach((k) => { if (k !== 'bg_img') n.base[k] = x.base[k]; });   // 배경 그림은 그대로 (올린 파일)
+    if (x.fonts) { n.fonts.order = x.fonts.order; Object.keys(x.fonts.roles || {}).forEach((r) => { n.fonts.roles[r] = { ...n.fonts.roles[r], ...x.fonts.roles[r] }; }); }
+    if (x.theme) {
+      Object.assign(n.theme.menu, x.theme.menu || {}); Object.assign(n.theme.main, x.theme.main || {});
+      n.theme.motion = x.theme.motion || n.theme.motion; n.theme.look = x.theme.look || 'none';
+      if (x.theme.panel) n.theme.panel = x.theme.panel;
+      n.theme.pack = x.theme.pack || '';
+    }
+    return n;
+  });
+
+  /* ---------- 보내기 ---------- */
+  const toForm = () => {
+    const fd = new FormData();
+    fd.set('ani', String(d.ani));
+    KEYS.forEach((k) => fd.set(`colors[${k}]`, norm(d.colors[k]) || d.colors[k]));
+    Object.keys(d.base).forEach((k) => fd.set(`base[${k}]`, String(d.base[k])));
+    fd.set('fonts[order]', d.fonts.order);
+    Object.keys(d.fonts.roles).forEach((r) => LANGS.forEach((l) => fd.set(`fonts[roles][${r}][${l}]`, d.fonts.roles[r][l] || '')));
+    ['pos', 'mode', 'style'].forEach((k) => fd.set(`theme[menu][${k}]`, d.theme.menu[k]));
+    Object.keys(d.theme.main).forEach((k) => fd.set(`theme[main][${k}]`, String(d.theme.main[k])));
+    ['motion', 'look', 'panel', 'pack'].forEach((k) => fd.set(`theme[${k}]`, d.theme[k] || ''));
+    Object.keys(d.theme.logo).forEach((k) => fd.set(`theme[logo][${k}]`, String(d.theme.logo[k])));
+    const mu = d.theme.music;
+    fd.set('theme[music][on]', mu.on === '1' ? '1' : '0'); fd.set('theme[music][src]', musicSrc);
+    fd.set('theme[music][ambient]', mu.ambient === '1' ? '1' : '0'); fd.set('theme[music][shuffle]', mu.shuffle === '1' ? '1' : '0');
+    fd.set('theme[music][corner]', mu.corner); fd.set('theme[music][skin]', mu.skin);
+    return fd;
+  };
+  /** act: save · preset_save · color_save · bg_upload … (keep = 디자인을 저장하지 않는 동작 → 고치던 칸 그대로, 목록만 새로) */
+  const send = async (act: string, extra?: Record<string, string | Blob>, keep = false, confirmMsg?: string) => {
+    if (busy) return;
+    for (const k of KEYS) if (!norm(d.colors[k])) { toast(`--${k} 색이 올바르지 않습니다. (#RRGGBBAA)`, false); return; }
+    const fd = toForm();
+    fd.set('do', act);
+    Object.entries(extra || {}).forEach(([k, v]) => fd.set(k, v));
+    setBusy(act);
+    const r = await post(fd, confirmMsg, keep);
+    setBusy('');
+    if (!r) return;
+    toast(r.msg || '저장했습니다.', true);
+    if (keep && r.ctx) setLists(r.ctx);
+  };
+  const fileOf = (name: string) => (form.current?.elements.namedItem(name) as HTMLInputElement | null)?.files?.[0];
+
+  const Btn = ({ act, children, cls = '', title, extra, keep, confirmMsg, onClick }: { act: string; children: React.ReactNode; cls?: string; title?: string; extra?: () => Record<string, string | Blob> | null; keep?: boolean; confirmMsg?: string; onClick?: () => void }) => (
+    <button type="button" className={cls} title={title} disabled={!!busy} onClick={() => {
+      if (onClick) { onClick(); return; }
+      const ex = extra ? extra() : {};
+      if (ex === null) return;
+      void send(act, ex, keep, confirmMsg);
+    }}>{busy === act ? <i className="ph ph-circle-notch adm-spin" /> : null}{children}</button>
+  );
+
+  /* ---------- 목차 ---------- */
+  const TOC: [string, string, string, string?][] = [['d-base', 'frame-corners', '기본 화면', 'A'], ['d-color', 'palette', '컬러', 'B'], ['d-font', 'text-aa', '폰트', 'C'], ['d-theme', 'swatches', '테마', 'D'],
+    ['d-theme-menu', 'sidebar-simple', '메뉴'], ['d-theme-main', 'house-line', '메인 화면'], ['d-theme-motion', 'sparkle', '애니메이션'], ['d-theme-look', 'film-strip', '화면 효과'],
+    ['d-theme-panel', 'app-window', '창 · 패널'], ['d-theme-logo', 'signature', '로고'], ['d-theme-music', 'music-notes', '뮤직 플레이어']];
+  const [tocOn, setTocOn] = useState('d-base');
+  useEffect(() => {
+    const root = form.current; if (!root) return;
+    const io = new IntersectionObserver((es) => { const v = es.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]; if (v) setTocOn(v.target.id); },
+      { rootMargin: '-20% 0px -70% 0px' });
+    root.querySelectorAll('.set-sec').forEach((s) => io.observe(s));
+    return () => io.disconnect();
+  }, []);
+  const go = (id: string) => { form.current?.querySelector('#' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTocOn(id); };
+
+  const seg = (name: string, opts: Any[], cur: string, on: (v: string) => void, label: string, cls = '') => (
+    <div className={'set-v seg ' + cls} role="radiogroup" aria-label={label}>
+      {opts.map((o: Any) => <label key={o.value}><input type="radio" name={name} value={o.value} checked={String(cur) === String(o.value)} onChange={() => on(String(o.value))} /><span className={cls ? 'bh-' + o.value : undefined}>{o.label}</span></label>)}
+    </div>
+  );
+  const rng = (label: string, path: (string | number)[], v: Any, min: number, max: number, step: number, unit: string) => (
+    <div className="set-v rng"><input type="range" min={min} max={max} step={step} value={v} aria-label={label} onChange={(e) => set(path, e.target.value)} /><output className="mono">{v}{unit}</output></div>
+  );
+
+  const lg = d.theme.logo, logoImg = lg.img ? 'assets/uploads/logo/' + lg.img : '';
+  return (
+    <form ref={form} className={'set dz' + (pvOpen ? ' pv-open' : '')} onSubmit={(e) => { e.preventDefault(); void send('save'); }} key={ver}>
+      <nav className="set-toc" aria-label="디자인 목차">
+        <span className="lbl set-toc-h">INDEX</span>
+        {TOC.map(([id, ic, t, no]) => (
+          <a key={id} href={'#' + id} className={'il' + (no ? '' : ' sub') + (tocOn === id ? ' on' : '')} onClick={(e) => { e.preventDefault(); go(id); }}>
+            <i className={'ph ph-' + ic} /><span className="t">{no && <b>{no}</b>} {t}</span></a>
+        ))}
+      </nav>
+
+      <div className="set-body">
+        {/* A. 기본 화면 */}
+        <section className="panel set-sec" id="d-base">
+          <div className="panel-head"><span className="no">A</span> 기본 화면 <span className="lbl">BASE · TYPE · SURFACE</span></div>
+          <div className="panel-body set-rows">
+            {ctx.base_rows.map((row: Any) => (
+              <div key={row.key} className="set-row">
+                <div className="set-k"><b>{row.label}</b><span className="sub small">{row.hint}</span></div>
+                {row.is_image ? (
+                  <div className="set-v bgimg">
+                    {d.base.bg_img ? <><span className="bgimg-pv" style={{ backgroundImage: `url('assets/uploads/bg/${d.base.bg_img}')` }} />
+                      <Btn act="bg_del" cls="danger" confirmMsg="배경 이미지를 지울까요?"><i className="ph ph-trash" />지우기</Btn></>
+                      : <span className="bgimg-pv empty"><i className="ph ph-image" /></span>}
+                    <input type="file" name="bg_file" accept="image/png,image/jpeg,image/gif,image/webp" aria-label="배경 이미지 파일" />
+                    <Btn act="bg_upload" title="지금 설정과 함께 저장됩니다" extra={() => { const f = fileOf('bg_file'); if (!f) { toast('그림 파일을 골라 주세요.', false); return null; } return { bg_file: f }; }}><i className="ph ph-upload-simple" />올리기</Btn>
+                    <span className="sub small">PNG · JPG · GIF · WebP, 3MB 이하</span>
+                  </div>
+                ) : row.is_range ? rng(row.label, ['base', row.key], d.base[row.key], row.min, row.max, row.step, row.unit || '')
+                  : seg(`base[${row.key}]`, row.options, d.base[row.key], (v) => set(['base', row.key], v), row.label)}
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* B. 컬러 */}
+        <section className="panel set-sec" id="d-color">
+          <div className="panel-head"><span className="no">B</span> 컬러 <span className="lbl">8 TOKENS · #RRGGBBAA</span></div>
+          <div className="panel-body stack">
+            <div className="dz-presets">
+              {lists.palettes.map((p: Any, i: number) => {
+                const pc = JSON.parse(p.json), on = KEYS.every((k) => pc[k] === norm(d.colors[k]));
+                return (
+                  <div key={p.name + i} className={'th-card' + (p.mine ? ' mine' : '')}>
+                    <button type="button" className={'dz-preset' + (on ? ' on' : '')} title={p.name + ' 색 불러오기'} onClick={() => fill({ colors: pc })}>
+                      <span className="dz-strip">{p.swatches.map((c: string, j: number) => <i key={j} style={{ ['--c' as string]: c }} />)}</span>
+                      <span className="split"><b>{p.name}</b><span className="lbl">{p.mine ? 'MY' : 'C-0' + (i + 1)}</span></span>
+                    </button>
+                    {p.mine && <Btn act={p.del} cls="danger sq th-del" title="색 프리셋 삭제" keep confirmMsg="이 색 프리셋을 삭제할까요?"><i className="ph ph-trash" /><span className="sr">삭제</span></Btn>}
+                  </div>
+                );
+              })}
+            </div>
+            <div className="cluster cp-save">
+              <label className="set-bar-name"><span className="sr">색 프리셋 이름</span><i className="ph ph-swatches" /><input name="color_name" maxLength={30} placeholder="색 프리셋 이름"
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (e.currentTarget.closest('.cp-save')?.querySelector('button') as HTMLButtonElement)?.click(); } }} /></label>
+              <Btn act="color_save" title="지금 8색을 이 이름으로 저장 (같은 이름이면 덮어씀)" keep extra={() => ({ color_name: (form.current?.elements.namedItem('color_name') as HTMLInputElement).value })}><i className="ph ph-plus" />색 프리셋 저장</Btn>
+            </div>
+            <div className="dz-colors">
+              {ctx.colors.map((c: Any) => (
+                <div key={c.key} className="dz-row" data-key={c.key}>
+                  <span className="lbl dz-no">{c.no}</span>
+                  <button type="button" className={'dz-sw' + (cp?.k === c.key ? ' on' : '')} style={{ ['--c' as string]: norm(d.colors[c.key]) || 'transparent' }} title={c.label + ' 고르기'}
+                    onClick={(e) => { const el = e.currentTarget; setCp((x) => (x?.k === c.key ? null : { k: c.key, el })); }}><span className="sr">{c.label} 색 고르기</span></button>
+                  <span className="dz-name"><b>{c.label}</b><span className="sub small">{c.hint}</span></span>
+                  <code className="dz-var">--{c.key}</code>
+                  <label className="dz-hex"><span className="sr">{c.label} 헥스</span>
+                    <input value={d.colors[c.key]} maxLength={9} spellCheck={false} autoComplete="off" onChange={(e) => set(['colors', c.key], e.target.value)}
+                      onBlur={(e) => { const v = norm(e.target.value); if (v) set(['colors', c.key], v); }} /></label>
+                </div>
+              ))}
+              <div className="dz-row dz-ani">
+                <span className="lbl dz-no">09</span><i className="ph ph-timer dz-ani-ico" />
+                <span className="dz-name"><b>애니메이션 시간</b><span className="sub small">기준 시간. 애니메이션 테마가 이 값에 배수를 곱함</span></span>
+                <code className="dz-var">--ani</code>
+                <label className="dz-hex"><span className="sr">애니메이션 시간(ms)</span><input type="number" min={0} max={ctx.ani_max} step={20} value={d.ani} onChange={(e) => set(['ani'], e.target.value)} /></label>
+                <input type="range" className="dz-ani-range" min={0} max={1000} step={20} value={d.ani} aria-label="애니메이션 시간 조절" onChange={(e) => set(['ani'], e.target.value)} />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* C. 폰트 */}
+        <section className="panel set-sec" id="d-font">
+          <div className="panel-head"><span className="no">C</span> 폰트 <span className="lbl">ROLE × LANGUAGE</span></div>
+          <div className="panel-body stack">
+            <p className="sub small set-note"><i className="ph ph-info" /> 역할마다 언어별 폰트를 고릅니다. 한글 폰트에 영문이 들어 있어도 영문은 '영문' 칸의 폰트로, 가나·한자는 '일문' 칸의 폰트로 나뉘어 표시됩니다. 칸을 비우면 순서상 먼저 채워진 폰트를 그대로 씁니다.</p>
+            <div className="set-row">
+              <div className="set-k"><b>언어 우선순위</b><span className="sub small">한자·전각 기호를 어느 폰트로 쓸지 정함</span></div>
+              {seg('fonts[order]', ctx.order_opts, d.fonts.order, (v) => set(['fonts', 'order'], v), '언어 우선순위')}
+            </div>
+            <div className="fr-table">
+              <div className="fr-head lbl"><span>ROLE</span><span>EN 영문</span><span>JA 일문</span><span>KO 한글</span></div>
+              <div className="fr-row fr-all">
+                <div className="fr-k"><b>전체</b><span className="sub small">고르면 본문·제목·디스플레이·고정폭이 한 번에 바뀜</span></div>
+                {ctx.font_all.map((a: Any) => (
+                  <label key={a.lang} className="field"><span>{a.lang_label}</span>
+                    <select value="__keep" aria-label={'전체 ' + a.lang_label + ' 폰트'} onChange={(e) => {
+                      const v = e.target.value; if (v === '__keep') return;
+                      setD((x: Any) => { const n = clone(x); Object.keys(ROLES).forEach((r) => { n.fonts.roles[r][a.lang] = v; }); return n; });
+                      toast('본문·제목·디스플레이·고정폭의 ' + a.lang_label + ' 폰트를 모두 바꿨습니다.');
+                    }}>{a.options.map((o: Any) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
+                ))}
+              </div>
+              {ctx.roles.map((r: Any) => (
+                <div key={r.key} className="fr-row" data-role={r.key}>
+                  <div className="fr-k"><b>{r.label}</b><code className="dz-var">{r.var}</code><span className="sub small">{r.hint}</span></div>
+                  {r.slots.map((sl: Any) => (
+                    <label key={sl.lang} className="field"><span>{sl.lang_label}</span>
+                      <select value={d.fonts.roles[r.key][sl.lang] || ''} onChange={(e) => set(['fonts', 'roles', r.key, sl.lang], e.target.value)}>
+                        {sl.options.map((o: Any) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
+                  ))}
+                  <div className="fr-sample" aria-hidden="true" style={{ fontFamily: stackOf(r.key) || undefined }}>Aa Quick 가나다 漢字 あア 0123</div>
+                </div>
+              ))}
+            </div>
+            <details className="fold">
+              <summary><i className="ph ph-books" /> 폰트 라이브러리 <span className="lbl">LIBRARY · {lists.library_count}</span></summary>
+              <div className="fold-body stack">
+                <p className="sub small"><i className="ph ph-folder-simple" /> <code>assets/fonts/</code> 폴더에 woff2·woff·ttf·otf 파일을 올리면 여기에 자동으로 나타납니다. 하위 폴더에 <code>font.json</code>을 두면 이름·언어·분류를 지정할 수 있습니다.</p>
+                <div className="fl-grid">
+                  {lists.library.map((f: Any) => (
+                    <article key={f.id} className="fl-card">
+                      <header className="split"><b>{f.name}</b><span className="tag">{f.source}</span></header>
+                      <p className="fl-sample" style={{ fontFamily: `'${f.family}'` }}>다람쥐 헌 쳇바퀴 Quick Fox あいう 永</p>
+                      <footer className="cluster lbl"><span>{f.cat}</span><span>{f.langs}</span>{f.license && <span title={f.license}><i className="ph ph-scales" /> {f.license}</span>}
+                        {f.can_delete && <Btn act={f.del} cls="danger sq fl-del" title="연결 해제" keep confirmMsg={`'${f.name}' 폰트 연결을 해제할까요?`}><i className="ph ph-link-break" /><span className="sr">연결 해제</span></Btn>}</footer>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            </details>
+            <details className="fold">
+              <summary><i className="ph ph-link" /> URL로 폰트 연결 <span className="lbl">ADD WEB FONT</span></summary>
+              <div className="fold-body stack nf">
+                <p className="sub small">Google Fonts 같은 CSS 주소(<code>https://fonts.googleapis.com/css2?family=…</code>) 또는 폰트 파일 주소(<code>.woff2</code> 등)를 넣고, CSS에 적힌 글꼴 이름(font-family)을 그대로 적어 주세요.</p>
+                <div className="fields" style={{ ['--col' as string]: '160px' }}>
+                  <label className="field"><span>표시 이름</span><input name="newfont[name]" placeholder="나눔명조" /></label>
+                  <label className="field"><span>글꼴 이름 (font-family)</span><input name="newfont[family]" placeholder="Nanum Myeongjo" /></label>
+                  <label className="field fl-url"><span>주소</span><input name="newfont[url]" placeholder="https://…" /></label>
+                  <label className="field"><span>분류</span><select name="newfont[cat]" defaultValue="etc">{ctx.font_cats.map((o: Any) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
+                  <div className="field"><span>지원 언어</span><span className="cluster">{LANGS.map((l) => <label key={l} className="check"><input type="checkbox" name="newfont[langs][]" value={l} /> {l.toUpperCase()}</label>)}</span></div>
+                </div>
+                <div className="split"><span className="grow" />
+                  <Btn act="font_add" keep extra={() => {
+                    const box = form.current!.querySelector('.nf')!, ex: Record<string, string> = {};
+                    box.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[name^="newfont"]').forEach((i) => { if (i.name.endsWith('[]')) return; ex[i.name] = i.value; });
+                    box.querySelectorAll<HTMLInputElement>('[name="newfont[langs][]"]:checked').forEach((i, n) => { ex[`newfont[langs][${n}]`] = i.value; });
+                    return ex;
+                  }}><i className="ph ph-plus" />연결</Btn></div>
+              </div>
+            </details>
+          </div>
+        </section>
+
+        {/* D. 테마 */}
+        <section className="panel set-sec" id="d-theme">
+          <div className="panel-head"><span className="no">D</span> 테마 <span className="lbl">FULL SET · CLICK TO LOAD</span></div>
+          <div className="panel-body stack">
+            <p className="sub small set-note"><i className="ph ph-info" /> 전체 테마는 기본 화면·컬러·폰트·메뉴·메인·애니메이션을 한 번에 바꿉니다. 불러온 뒤 아래 항목을 따로 바꿀 수 있고, 저장을 눌러야 사이트에 적용됩니다. 지금 설정은 아래 바에서 이름을 붙여 프리셋으로 저장하세요.</p>
+            <div className="th-grid">
+              {lists.themes.map((t: Any, i: number) => (
+                <div key={t.name + i} className={'th-card' + (t.mine ? ' mine' : '')}>
+                  <button type="button" className={'th-load' + (themeOn === i ? ' on' : '')} title={t.name + ' 불러오기'}
+                    onClick={() => { fill(JSON.parse(t.json)); setThemeOn(i); toast(`"${t.name}" 을(를) 불러왔습니다. 저장해야 사이트에 적용됩니다.`); }}>
+                    <span className="dz-strip">{t.swatches.map((c: string, j: number) => <i key={j} style={{ ['--c' as string]: c }} />)}</span>
+                    <b>{t.name}</b><span className="sub small">{t.desc}</span>
+                  </button>
+                  {t.mine && <Btn act={t.del} cls="danger sq th-del" title="프리셋 삭제" keep confirmMsg="이 프리셋을 삭제할까요?"><i className="ph ph-trash" /><span className="sr">삭제</span></Btn>}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="panel set-sec" id="d-theme-menu">
+          <div className="panel-head"><span className="no">D1</span> 메뉴 테마 <span className="lbl">NAVIGATION</span></div>
+          <div className="panel-body set-rows">
+            <div className="mn-demo" aria-hidden="true" data-pos={d.theme.menu.pos} data-mode={d.theme.menu.mode} data-style={d.theme.menu.style}><span className="mn-bar"><i /><i /><i /></span><span className="mn-page" /></div>
+            {ctx.menu.map((m: Any) => (
+              <div key={m.key} className="set-row"><div className="set-k"><b>{m.label}</b></div>
+                {seg(`theme[menu][${m.key}]`, m.options, d.theme.menu[m.key], (v) => set(['theme', 'menu', m.key], v), '메뉴 ' + m.label)}</div>
+            ))}
+          </div>
+        </section>
+
+        <section className="panel set-sec" id="d-theme-main">
+          <div className="panel-head"><span className="no">D2</span> 메인 화면 테마 <span className="lbl">HOME LAYOUT</span></div>
+          <div className="panel-body set-rows">
+            {ctx.main.map((m: Any) => (
+              <div key={m.key} className="set-row"><div className="set-k"><b>{m.label}</b></div>
+                {seg(`theme[main][${m.key}]`, m.options, d.theme.main[m.key], (v) => set(['theme', 'main', m.key], v), m.label)}</div>
+            ))}
+            <p className="sub small set-note"><i className="ph ph-info" /> 원룸·그리드 배치는 홈 화면에서 편집합니다 (관리 &gt; 메인 화면 또는 홈의 연필 단추).</p>
+          </div>
+        </section>
+
+        <section className="panel set-sec" id="d-theme-motion">
+          <div className="panel-head"><span className="no">D3</span> 애니메이션 테마 <span className="lbl">MOTION · HOVER TO TRY</span></div>
+          <div className="panel-body mo-grid">
+            {ctx.motions.map((m: Any) => (
+              <label key={m.key} className="mo-card" style={styleOf(m.style)}>
+                <input type="radio" name="theme[motion]" value={m.key} checked={d.theme.motion === m.key} onChange={() => set(['theme', 'motion'], m.key)} />
+                <span className="mo-top"><b>{m.name}</b><span className="mo-check"><i className="ph ph-check" /></span></span>
+                <span className="sub small">{m.desc}</span>
+                <span className="mo-demo"><span className="btn pt">버튼</span><span className="mo-dot" /></span>
+              </label>
+            ))}
+          </div>
+          <div className="panel-body set-rows">
+            {ctx.btn_rows.map((b: Any) => (
+              <div key={b.key} className="set-row"><div className="set-k"><b>{b.label}</b><span className="sub small">{b.hint}</span></div>
+                {seg(`base[${b.key}]`, b.options, d.base[b.key], (v) => set(['base', b.key], v), b.label, 'bh-seg')}</div>
+            ))}
+            <p className="sub small set-note"><i className="ph ph-info" /> 마우스오버 선택지에 마우스를 올리면 그 효과가 보입니다. 전송 버튼은 미리보기의 '전송'을 눌러 보세요.</p>
+          </div>
+        </section>
+
+        <section className="panel set-sec" id="d-theme-look">
+          <div className="panel-head"><span className="no">D4</span> 화면 효과 <span className="lbl">LOOK · OVERLAY LAYER</span></div>
+          <div className="panel-body mo-grid" ref={lookBox}>
+            {ctx.looks.map((l: Any) => (
+              <label key={l.key} className="mo-card lk-card">
+                <input type="radio" name="theme[look]" value={l.key} checked={d.theme.look === l.key} onChange={() => set(['theme', 'look'], l.key)} />
+                <span className="mo-top"><b>{l.name}</b><span className="mo-check"><i className="ph ph-check" /></span></span>
+                <span className="sub small">{l.desc}</span>
+                <span className={'lk-demo lk-live lk-' + l.cls} data-look={l.key} data-bg={l.look_bg} aria-hidden="true"><i className="lk-page"><b /><b /><b /><b /></i></span>
+              </label>
+            ))}
+            <p className="sub small set-note"><i className="ph ph-info" /> 화면 효과는 사이트에서만 보이고, 글 읽기를 방해하지 않게 옅게 깔립니다. 방문자가 '움직임 줄이기'를 켜 두었으면 멈춘 채로 보입니다.</p>
+          </div>
+        </section>
+
+        <section className="panel set-sec" id="d-theme-panel">
+          <div className="panel-head"><span className="no">D5</span> 창 · 패널 <span className="lbl">FLOATING SURFACES</span></div>
+          <div className="panel-body mo-grid">
+            {ctx.panels.map((p: Any) => (
+              <label key={p.key} className="mo-card pn-card">
+                <input type="radio" name="theme[panel]" value={p.key} checked={d.theme.panel === p.key} onChange={() => set(['theme', 'panel'], p.key)} />
+                <span className="mo-top"><b>{p.name}</b><span className="mo-check"><i className="ph ph-check" /></span></span>
+                <span className="sub small">{p.desc}</span>
+                <span className={'pn-demo pn-' + p.key} aria-hidden="true"><i className="pn-win"><b /><b /><b /></i></span>
+              </label>
+            ))}
+            <p className="sub small set-note"><i className="ph ph-info" /> 홈 위에 뜨는 창(게시판·관리), 방 편집 줄과 옆 창, 가구 이름 말풍선, 알림, 내 정보 상자, 확대 단추 줄, 뮤직 플레이어 패널에 같이 적용됩니다.</p>
+          </div>
+        </section>
+
+        <section className="panel set-sec" id="d-theme-logo">
+          <div className="panel-head"><span className="no">D6</span> 로고 <span className="lbl">IMAGE · OR STYLED TEXT</span></div>
+          <div className="panel-body">
+            <div className="set-row"><div className="set-k"><b>로고 이미지</b><span className="sub small">올리면 이미지 로고. 없으면 아래 글자 로고</span></div>
+              <div className="set-v bgimg">
+                {logoImg ? <><span className="bgimg-pv" style={{ backgroundImage: `url('${logoImg}')`, backgroundSize: 'contain' }} />
+                  <Btn act="logo_del" cls="danger" confirmMsg="로고 이미지를 지울까요?"><i className="ph ph-trash" />지우기</Btn></>
+                  : <span className="bgimg-pv empty"><i className="ph ph-image" /></span>}
+                <input type="file" name="logo_file" accept="image/png,image/jpeg,image/gif,image/webp" aria-label="로고 이미지 파일" />
+                <Btn act="logo_upload" title="지금 설정과 함께 저장됩니다" extra={() => { const f = fileOf('logo_file'); if (!f) { toast('그림 파일을 골라 주세요.', false); return null; } return { logo_file: f }; }}><i className="ph ph-upload-simple" />올리기</Btn>
+                <span className="sub small">PNG · JPG · GIF · WebP, 1MB 이하 (투명 PNG 추천)</span>
+              </div></div>
+            <div className="set-row"><div className="set-k"><b>이미지 높이</b></div>{rng('로고 이미지 높이', ['theme', 'logo', 'img_h'], lg.img_h, 16, 96, 1, 'px')}</div>
+            <div className="set-row"><div className="set-k"><b>글자 로고</b><span className="sub small">비우면 사이트 이름. 줄을 바꾸면 로고도 여러 줄</span></div>
+              <div className="set-v"><textarea rows={2} maxLength={60} placeholder={ctx.site_title} value={lg.text} onChange={(e) => set(['theme', 'logo', 'text'], e.target.value)} /></div></div>
+            <div className="set-row"><div className="set-k"><b>글꼴</b></div>
+              <div className="set-v"><select aria-label="로고 글꼴" value={lg.font} onChange={(e) => set(['theme', 'logo', 'font'], e.target.value)}>
+                {ctx.logo.fonts.map((o: Any) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></div></div>
+            <div className="set-row"><div className="set-k"><b>크기</b></div>{rng('로고 글자 크기', ['theme', 'logo', 'size'], lg.size, 10, 56, 1, 'px')}</div>
+            <div className="set-row"><div className="set-k"><b>회전</b></div>{rng('로고 회전', ['theme', 'logo', 'rot'], lg.rot, -20, 20, 1, '°')}</div>
+            <div className="set-row"><div className="set-k"><b>자간</b></div>{rng('로고 자간', ['theme', 'logo', 'ls'], lg.ls, -0.1, 0.4, 0.01, 'em')}</div>
+            <div className="set-row"><div className="set-k"><b>줄 간격</b><span className="sub small">여러 줄일 때</span></div>{rng('로고 줄 간격', ['theme', 'logo', 'lh'], lg.lh, 0.7, 1.6, 0.05, '×')}</div>
+            <div className="set-row"><div className="set-k"><b>미리보기</b><span className="sub small">고치는 대로 바로 바뀜. 로고는 첫 접속 로딩 화면에 나옵니다</span></div>
+              <div className="set-v"><div className="logo-pv" aria-label="로고 미리보기" style={{ ['--lp-bg' as string]: norm(d.colors.point) || undefined, ['--lp-fg' as string]: norm(d.colors.base) || undefined }}>
+                <span className="logo-pv-mark">{logoImg ? <img src={logoImg} alt="" style={{ height: (+lg.img_h || 32) + 'px' }} /> : (
+                  <span className="logo-t" style={{ fontSize: (+lg.size || 18) + 'px', letterSpacing: (+lg.ls || 0) + 'em', lineHeight: +lg.lh || 1, fontFamily: FAM[lg.font] ? `"${FAM[lg.font]}"` : undefined, transform: +lg.rot ? `rotate(${lg.rot}deg)` : undefined }}>
+                    {(String(lg.text).trim() || ctx.site_title).split(/\n/).map((x: string) => x.trim()).filter(Boolean).map((x: string, i: number) => <span key={i}>{x}</span>)}
+                  </span>)}</span>
+                <span className="logo-pv-bar"><i /></span></div></div></div>
+          </div>
+        </section>
+
+        <section className="panel set-sec" id="d-theme-music">
+          <div className="panel-head"><span className="no">D7</span> 뮤직 플레이어 <span className="lbl">YOUTUBE PLAYLIST · ALWAYS ON</span></div>
+          <div className="panel-body">
+            <div className="set-row"><div className="set-k"><b>켜기</b><span className="sub small">재생 목록이나 환경음이 있어야 켜짐</span></div>
+              <div className="set-v"><label className="check"><input type="checkbox" checked={d.theme.music.on === '1'} onChange={(e) => set(['theme', 'music', 'on'], e.target.checked ? '1' : '0')} /> 사이트에서 음악을 틉니다</label></div></div>
+            <div className="set-row"><div className="set-k"><b>유튜브 주소</b><span className="sub small">재생 목록(…list=…) 또는 곡 하나(watch?v=… · youtu.be/…). 곡 하나면 반복 재생</span></div>
+              <div className="set-v"><input value={musicSrc} onChange={(e) => setMusicSrc(e.target.value)} placeholder="https://www.youtube.com/playlist?list=… 또는 https://youtu.be/…" className="mono" maxLength={300} /></div></div>
+            <div className="set-row"><div className="set-k"><b>환경음</b><span className="sub small">빗소리 · 바람 · 연필 · 키보드 · 조약돌. 방문자가 플레이어의 소리 조절에서 음악과 함께 각각 음량을 정함 (끝없이 반복)</span></div>
+              <div className="set-v"><label className="check"><input type="checkbox" checked={d.theme.music.ambient === '1'} onChange={(e) => set(['theme', 'music', 'ambient'], e.target.checked ? '1' : '0')} /> 환경음 쓰기</label></div></div>
+            <div className="set-row"><div className="set-k"><b>섞어 재생</b></div>
+              <div className="set-v"><label className="check"><input type="checkbox" checked={d.theme.music.shuffle === '1'} onChange={(e) => set(['theme', 'music', 'shuffle'], e.target.checked ? '1' : '0')} /> 처음 들어올 때 순서를 섞음</label></div></div>
+            <div className="set-row"><div className="set-k"><b>위치</b><span className="sub small">화면 구석에 떠 있음</span></div>
+              {seg('theme[music][corner]', ctx.music.corners, d.theme.music.corner, (v) => set(['theme', 'music', 'corner'], v), '플레이어 위치')}</div>
+            <div className="mo-grid mu-grid">
+              {ctx.music.skins.map((m: Any) => (
+                <label key={m.key} className="mo-card mu-card">
+                  <input type="radio" name="theme[music][skin]" value={m.key} checked={d.theme.music.skin === m.key} onChange={() => set(['theme', 'music', 'skin'], m.key)} />
+                  <span className="mo-top"><b>{m.name}</b><span className="mo-check"><i className="ph ph-check" /></span></span>
+                  <span className="sub small">{m.desc}</span>
+                  {/* 엔진에 들어 있는 플레이어 모양(서버 상수 MUSIC_FACES) */}
+                  <span className="mu-demo" data-state="playing" aria-hidden="true" dangerouslySetInnerHTML={{ __html: m.face }} />
+                </label>
+              ))}
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* 미리보기 */}
+      <aside className="panel set-pv" aria-label="미리보기">
+        <div className="panel-head"><span className="no">PV</span> 미리보기 <span className="lbl">LIVE</span>
+          <button type="button" className="ghost sq set-pv-x" title="미리보기 닫기" onClick={() => setPvOpen(false)}><i className="ph ph-x" /><span className="sr">닫기</span></button></div>
+        <div className="dz-pv" style={pvStyle} data-pos={d.theme.menu.pos} data-mode={d.theme.menu.mode} data-style={d.theme.menu.style}>
+          <div className="pv-shell">
+            <div className="pv-menu"><b className="pv-logo">{ctx.site_title}</b>
+              <nav ref={nav} key={d.theme.menu.style + d.theme.menu.pos + d.theme.menu.mode} className={'nav nav-' + d.theme.menu.style} data-nav={d.theme.menu.style}>
+                <span className="nav-ind" />
+                {[['house', 'HOME'], ['note', 'BOARD'], ['chat-circle', 'CHAT'], ['bag', 'SHOP']].map(([ic, t], i) => (
+                  <a key={t} className={'nav-i' + (i === 0 ? ' on' : '')} href="#" title={t} onClick={(e) => e.preventDefault()}><i className={icoCls + ' ph-' + ic} /><span className="t">{t}</span></a>))}
+              </nav></div>
+            <div className="pv-main" style={pvMain}>
+              <div className="pv-hero">
+                <span className="lbl">01 / SAMPLE · <b>PREVIEW</b></span>
+                <span className="display pv-title">INTER—<br />STELLAR</span>
+                <h3>제목 Heading 見出し</h3>
+                <p>본문입니다. The quick brown fox. 日本語のテキスト。漢字 1234</p>
+                <p className="sub small"><time>2026-10-10</time> · 서브 텍스트 · 조회 128</p>
+              </div>
+              <div className="panel glass pv-card">
+                <div className="panel-head"><span className="no">!</span> MASTER CAUTION <span className="lbl">OP.LAYER</span></div>
+                <div className="panel-body stack tight">
+                  <span className="cluster"><span className="tag pt">POINT</span><span className="tag pv-sub">SUB</span><span className="tag">TAG</span></span>
+                  <input placeholder="입력칸 Input" />
+                  <span className="cluster"><button type="button" className="btn-send pt" data-demo title="눌러서 전송 버튼 움직임 보기"><i className={icoCls + ' ph-paper-plane-tilt'} />전송</button><button type="button"><i className={icoCls + ' ph-x'} />취소</button></span>
+                </div>
+              </div>
+              <div className="stripe" /><div className="barcode" />
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      {/* 따라오는 바: 프리셋 저장 · 미리보기 · 리셋 · 저장 */}
+      <div className="set-bar">
+        <label className="set-bar-name"><span className="sr">프리셋 이름</span><i className="ph ph-bookmark-simple" /><input name="preset_name" maxLength={30} placeholder="프리셋 이름"
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (e.currentTarget.closest('.set-bar')?.querySelector('.bar-preset') as HTMLButtonElement)?.click(); } }} /></label>
+        <Btn act="preset_save" cls="bar-preset" title="지금 설정을 이 이름으로 저장 (같은 이름이면 덮어씀)" keep extra={() => ({ preset_name: (form.current?.elements.namedItem('preset_name') as HTMLInputElement).value })}><i className="ph ph-plus" />프리셋 저장</Btn>
+        <span className="grow" />
+        <button type="button" className="ghost set-pv-btn" title="미리보기" onClick={() => setPvOpen((x) => !x)}><i className="ph ph-eye" /><span className="sr">미리보기</span></button>
+        <button type="button" className="ghost" title="마지막으로 저장한 상태로 되돌리기" onClick={() => { setD(clone(ctx.current)); setMusicSrc(ctx.music.list_url); setThemeOn(-1); toast('마지막으로 저장한 상태로 되돌렸습니다.'); }}><i className="ph ph-arrow-counter-clockwise" />리셋</button>
+        <button type="submit" className="pt" disabled={!!busy}>{busy === 'save' ? <i className="ph ph-circle-notch adm-spin" /> : <i className="ph ph-floppy-disk" />}저장</button>
+      </div>
+
+      {cp && <ColorPicker k={cp.k} name={ctx.colors.find((c: Any) => c.key === cp.k)?.label || cp.k} anchor={cp.el} value={norm(d.colors[cp.k]) || '#000000FF'}
+        all={Object.fromEntries(KEYS.map((k) => [k, norm(d.colors[k]) || '#00000000']))} onChange={(v) => set(['colors', cp.k], v)} onClose={() => setCp(null)} />}
+    </form>
+  );
+}
+
+/** 색 고르기: 채도·명도 판 · 색상 띠 · 투명도 띠 · 헥스 · 화면에서 따오기 · 다른 토큰 */
+function ColorPicker({ k, name, anchor, value, all, onChange, onClose }: { k: string; name: string; anchor: HTMLElement; value: string; all: Record<string, string>; onChange(v: string): void; onClose(): void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [hsv, setHsv] = useState(() => { const c = toRgba(value), h = rgbToHsv(c[0], c[1], c[2]); return { h: h[0], s: h[1], v: h[2], a: c[3] }; });
+  const [hexIn, setHexIn] = useState(value);
+  const [pos, setPos] = useState<React.CSSProperties>({});
+  const st = useRef(hsv); st.current = hsv;
+  const close = useRef(onClose); close.current = onClose;
+  // 바깥에서 값이 바뀌면(헥스 칸·토큰 고르기) 따라감 — 무채색이면 색상 위치 유지
+  useEffect(() => {
+    const c = toRgba(value), h = rgbToHsv(c[0], c[1], c[2]);
+    setHsv((o) => ({ h: h[1] > 0 && h[2] > 0 ? h[0] : o.h, s: h[1], v: h[2], a: c[3] }));
+    if (document.activeElement !== box.current?.querySelector('.cp-hex')) setHexIn(value);
+  }, [value]);
+  useEffect(() => {
+    const place = () => {
+      if (window.innerWidth <= 720) { setPos({ position: 'fixed', left: 8, right: 8, bottom: 8, top: 'auto', width: 'auto' }); return; }
+      const r = anchor.getBoundingClientRect(), bh = box.current?.offsetHeight || 320, bw = box.current?.offsetWidth || 236;
+      const left = clamp(r.left, 8, window.innerWidth - bw - 8);
+      const top = r.bottom + bh + 12 > window.innerHeight ? r.top - bh - 6 : r.bottom + 6;
+      setPos({ position: 'fixed', left, top });
+    };
+    place();
+    const down = (e: PointerEvent) => { const t = e.target as Element; if (!box.current?.contains(t) && !t.closest('.dz-sw')) close.current(); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close.current(); };
+    document.addEventListener('pointerdown', down); document.addEventListener('keydown', key); window.addEventListener('resize', place);
+    return () => { document.removeEventListener('pointerdown', down); document.removeEventListener('keydown', key); window.removeEventListener('resize', place); };
+  }, [anchor]);
+  const commit = (n: typeof hsv) => { setHsv(n); const rgb = hsvToRgb(n.h, n.s, n.v); onChange(toHex(rgb[0], rgb[1], rgb[2], n.a)); };
+  const drag = (fn: (x: number, y: number) => Partial<typeof hsv>) => (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const t = e.currentTarget;
+    try { t.setPointerCapture(e.pointerId); } catch { /* 이미 끝난 포인터 */ }
+    const move = (ev: PointerEvent | React.PointerEvent) => { const r = t.getBoundingClientRect(); commit({ ...st.current, ...fn(clamp((ev.clientX - r.left) / r.width, 0, 1), clamp((ev.clientY - r.top) / r.height, 0, 1)) }); };
+    move(e);
+    t.onpointermove = move; t.onpointerup = t.onpointercancel = () => { t.onpointermove = null; };
+  };
+  const rgb = hsvToRgb(hsv.h, hsv.s, hsv.v), hex = toHex(rgb[0], rgb[1], rgb[2], hsv.a);
+  const ED = (window as Any).EyeDropper;
+  return (
+    <div ref={box} className="cp" role="dialog" aria-label={name + ' 색 고르기'} style={{ ...pos, ['--h' as string]: Math.round(hsv.h) }}>
+      <div className="cp-head"><span className="lbl cp-var">--{k}</span><b className="cp-name">{name}</b>
+        <button type="button" className="ghost sq" title="닫기" onClick={onClose}><i className="ph ph-x" /></button></div>
+      <div className="cp-sv" onPointerDown={drag((x, y) => ({ s: x, v: 1 - y }))}><span className="cp-dot" style={{ left: hsv.s * 100 + '%', top: (1 - hsv.v) * 100 + '%' }} /></div>
+      <div className="cp-slider cp-hue" onPointerDown={drag((x) => ({ h: x * 359.9 }))}><span className="cp-knob" style={{ left: hsv.h / 360 * 100 + '%' }} /></div>
+      <div className="cp-alpha-row lbl"><span>ALPHA</span><span className="cp-a-val">{Math.round(hsv.a / 2.55)}% · {hex.slice(7)}</span></div>
+      <div className="cp-slider cp-alpha" style={{ ['--solid' as string]: hex.slice(0, 7) }} onPointerDown={drag((x) => ({ a: Math.round(x * 255) }))}><span className="cp-knob" style={{ left: hsv.a / 255 * 100 + '%' }} /></div>
+      <div className="cp-row"><span className="cp-prev" style={{ ['--c' as string]: hex }} />
+        <input className="cp-hex" maxLength={9} spellCheck={false} aria-label="헥스 코드" value={hexIn}
+          onChange={(e) => { setHexIn(e.target.value); const v = norm(e.target.value); if (v) onChange(v); }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onClose(); } }} />
+        {ED && <button type="button" className="sq ghost cp-drop" title="화면에서 색 따오기" onClick={() => {
+          new ED().open().then((r: Any) => { const c = toRgba(norm(r.sRGBHex)!); onChange(toHex(c[0], c[1], c[2], hsv.a)); }).catch(() => {});
+        }}><i className="ph ph-eyedropper" /></button>}
+      </div>
+      <div className="lbl">다른 토큰에서 가져오기</div>
+      <div className="cp-quick">{KEYS.map((t) => <button key={t} type="button" title={'--' + t + ' ' + all[t]} style={{ ['--c' as string]: all[t] }} onClick={() => onChange(all[t])} />)}</div>
+    </div>
+  );
+}

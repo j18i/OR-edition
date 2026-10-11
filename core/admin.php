@@ -85,6 +85,11 @@ function admin_tab_data(string $t): array
 {
     $ctx = ('admin_ctx_' . $t)();
     unset($ctx['extra_head']);
+    if ($t === 'main') {
+        // 앱의 메인 화면 탭은 종류 · 가구 그림만 (배치 편집은 홈 화면에서) → 큰 편집기 자료는 보내지 않음
+        foreach (array_keys($ctx) as $k) if (strpos($k, 'js_') === 0) unset($ctx[$k]);
+        $ctx['room_base'] = room_get()['base'];
+    }
     return api_plain($ctx);
 }
 
@@ -453,6 +458,15 @@ function admin_ctx_design(): array
     $mv = [];
     foreach (DESIGN_MOTIONS as $k => [, , $vars]) $mv[$k] = $vars;
     [$links, $faces] = font_preview_assets();
+    // 홈 앱 관리 화면(React)이 붙일 것들: 글꼴 미리보기 · 아이콘 굵기 · 뮤직 플레이어 모양 · 화면 효과 미리보기
+    $fxCss = $fxJs = [];
+    foreach (effect_list() as $e) { $fxCss = array_merge($fxCss, $e['css']); $fxJs = array_merge($fxJs, $e['js']); }
+    $head = [
+        'css' => array_values(array_unique(array_merge($links, array_map(fn($w) => asset_url("assets/vendor/phosphor/$w/style.css"), ['light', 'bold', 'fill']),
+            [asset_url('assets/music.css')], $fxCss))),
+        'js' => array_values(array_unique(array_merge([asset_url('assets/fx.js')], $fxJs))),
+        'style' => $faces,
+    ];
     $extra = '';
     foreach ($links as $l) $extra .= '<link rel="stylesheet" href="' . h($l) . '">' . "\n";
     foreach (['light', 'bold', 'fill'] as $w) $extra .= '<link rel="stylesheet" href="' . h(asset_url("assets/vendor/phosphor/$w/style.css")) . '">' . "\n";
@@ -467,6 +481,7 @@ function admin_ctx_design(): array
         'design_pack' => $d['theme']['pack'],
         'themes' => $themes, 'menu' => $menu, 'main' => $main, 'motions' => $motions, 'looks' => $looks, 'panels' => $panels, 'music' => $music, 'logo' => $logo,
         'js_current' => json_encode($d), 'js_fonts' => json_encode($fam), 'js_motions' => json_encode($mv),
+        'current' => $d, 'fams' => $fam, 'motion_vars' => $mv, 'head' => $head, 'site_title' => (string)setting('site_title', ''),
         'extra_head' => new Html($extra),
         'preset_max' => DESIGN_PRESET_MAX,
     ];
@@ -740,6 +755,14 @@ function admin_post_main(): string
         $name = admin_upload_image('gfile', 'grid', 3072, 4000, [IMAGETYPE_PNG => 'png', IMAGETYPE_JPEG => 'jpg', IMAGETYPE_GIF => 'gif', IMAGETYPE_WEBP => 'webp']);
         $GLOBALS['admin_json'] = ['url' => 'assets/uploads/grid/' . $name];
         return '그림을 올렸습니다.';
+    }
+
+    // 메인 화면 종류만 저장 (홈 앱 관리 화면): 원룸 / 그리드 · 원룸 메뉴 따로 출력
+    if ($do === 'main_type') {
+        $d = design_get();
+        $d['theme']['main'] = (is_array($_POST['theme']['main'] ?? null) ? $_POST['theme']['main'] : []) + $d['theme']['main'];
+        setting_set('design', json_encode(design_normalize($d)));
+        return '메인 화면 종류를 저장했습니다.';
     }
 
     // 메인 화면 원룸 바로 편집: 필요한 자료(전체 팩 가구·연결할 곳·분류)를 처음 한 번 받아 감
