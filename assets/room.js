@@ -1852,18 +1852,35 @@
       var r = cv.getBoundingClientRect();
       if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
         var c = room.cellAt({ clientX: x, clientY: y }, 0), wx = (c.x + c.fx) * T, wy = (c.y + c.fy) * T, g = room.charGround(wx, wy);
-        if (g && room.charCan(wx, wy, wx, wy, ch)) {   // 방 바닥 → 그 자리에 섬
-          ch.x = wx; ch.y = wy; ch.z = g.z; ch.sink = g.sink; ch.lost = false; ch.mode = 'idle'; ch.dir = 'f'; ch.until = performance.now() + 900;
-          ch.el.remove(); ch.el = null; ch.rect = null;
-          room.render();
-          return;
-        }
+        if (g && room.charCan(wx, wy, wx, wy, ch)) { land(ch, wx, wy, g); return; }   // 방 바닥 → 그 자리에 섬
       }
       // 방 밖 → 길을 잃음
       ch.lost = true; ch.el.classList.add('lost');
       at(ch, Math.max(ch.sw / 2, Math.min(innerWidth - ch.sw / 2, x)), Math.max(ch.sh, Math.min(innerHeight, y)));
-      ch.vx = 0; ch.vy = 0; ch.turn = 0; ch.qT = performance.now() + 400; ch.fT = 0;
+      ch.vx = 0; ch.vy = 0; ch.turn = 0; ch.qT = performance.now() + 400; ch.fT = 0; ch.fall = null;
+      ch.calm = performance.now() + 1500;   // 놓자마자 도로 방에 들어가지 않게 잠깐은 길을 잃은 채로
       if (!lostLoop) lostLoop = requestAnimationFrame(wander);
+    }
+    function land(ch, wx, wy, g) {   // 방으로 돌아감
+      ch.x = wx; ch.y = wy; ch.z = g.z; ch.sink = g.sink; ch.lost = false; ch.fall = null; ch.mode = 'idle'; ch.dir = 'f'; ch.until = performance.now() + 900;
+      if (ch.el) ch.el.remove();
+      ch.el = null; ch.rect = null;
+      room.render();
+    }
+    /** 화면 점 (x, y) 가 보이는 방 바닥 위인지 → { wx, wy, g } (무대 밖 · 가려진 곳 · 걸을 수 없는 곳은 null) */
+    function floorAt(ch, x, y) {
+      var v = sec.getBoundingClientRect(), r = cv.getBoundingClientRect();
+      if (x < Math.max(v.left, r.left) || x > Math.min(v.right, r.right) || y < Math.max(v.top, r.top) || y > Math.min(v.bottom, r.bottom)) return null;
+      var c = room.cellAt({ clientX: x, clientY: y }, 0);
+      if (!c.has) return null;
+      var wx = (c.x + c.fx) * T, wy = (c.y + c.fy) * T, g = room.charGround(wx, wy);
+      return g && room.charCan(wx, wy, wx, wy, ch) ? { wx: wx, wy: wy, g: g, y: y } : null;
+    }
+    /** 발 아래로 곧장 내려가며 처음 만나는 방 바닥 (방 위쪽을 서성이다 떨어질 자리) */
+    function floorBelow(ch, x, y) {
+      var bot = Math.min(sec.getBoundingClientRect().bottom, cv.getBoundingClientRect().bottom);
+      for (var yy = y; yy <= bot; yy += 6) { var f = floorAt(ch, x, yy); if (f) return f; }
+      return null;
     }
     // 길 잃은 캐릭터들: 바쁘게 서성임 (자주 방향을 바꾸고 빠르게 걸음), 가끔 '?' · 땀
     var lastT = 0;
@@ -1874,6 +1891,23 @@
         var ch = chs[id];
         if (!ch.lost || ch.held || !ch.el) continue;
         any = true;
+        if (ch.fall) {   // 방 안으로 떨어지는 중: 점점 빨라지며 곧장 아래로, 바닥에 닿으면 방으로
+          ch.fall.v += 2600 * dt;
+          var fy = ch.ly + ch.fall.v * dt;
+          if (fy >= ch.fall.f.y) { land(ch, ch.fall.f.wx, ch.fall.f.wy, ch.fall.f.g); continue; }
+          at(ch, ch.lx, fy);
+          continue;
+        }
+        if (performance.now() > ch.calm) {
+          var here = floorAt(ch, ch.lx, ch.ly);
+          if (here) { land(ch, here.wx, here.wy, here.g); continue; }   // 방 바닥으로 걸어 들어감 → 돌아감
+          var below = floorBelow(ch, ch.lx, ch.ly);
+          if (below) {   // 방 위쪽 → 그 안으로 떨어짐
+            ch.fall = { f: below, v: 0 }; ch.dir = 'f'; ch.mode = 'idle'; face(ch);
+            ch.el.classList.add('falling');
+            continue;
+          }
+        }
         if (ts > ch.turn) {   // 0.3~0.9초마다 새 방향 · 빠르기 (가끔 잠깐 멈칫)
           var a = Math.random() * Math.PI * 2, sp = Math.random() < .15 ? 0 : 140 + Math.random() * 120;
           ch.vx = Math.cos(a) * sp; ch.vy = Math.sin(a) * sp * .7; ch.turn = ts + 300 + Math.random() * 600;
@@ -2080,6 +2114,7 @@
     var V = viewer(view, cv, room, sec);
     room.animate();
     grabChars(sec, cv, room);
+    sec._room = room;   // 개발 도구에서 들여다보기용
     var items = data.room.items, lastFocus = null;
     function label(i) { var it = items[i]; var m = modelOf(it.m, data.assets); return it.label || (m && m.name) || ''; }
     function open(href, title) {
