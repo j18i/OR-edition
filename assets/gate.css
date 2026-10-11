@@ -1,0 +1,21 @@
+/* 대문 비밀번호 화면 (core/gate.php): 가운데 로고 → 비밀번호 칸 → 힌트 */
+.gate-page{min-height:100vh;margin:0;display:flex;align-items:center;justify-content:center;background:var(--base-sub);color:var(--text)}
+.gate{width:min(320px,calc(100vw - 32px));display:flex;flex-direction:column;align-items:center;gap:calc(var(--s4) * 2);padding:var(--s4) 0;animation:ui-in var(--ani-slow) var(--ease) both}
+.gate-logo{margin:0;display:flex;justify-content:center;max-width:100%}
+.gate-logo img{max-width:100%;object-fit:contain}
+.gate-logo-t{display:inline-block;font-family:var(--f-display);font-weight:800;text-align:center;color:var(--text)}
+.gate-f{width:100%;display:flex;flex-direction:column;gap:var(--s3)}
+.gate-pw{display:flex;align-items:center;gap:var(--s2);padding:var(--s1) var(--s1) var(--s1) var(--s4);background:var(--base);border:var(--bw) solid var(--line);border-radius:calc(var(--r-max) * 2.5);
+  transition:border-color var(--ani-fast) var(--ease),box-shadow var(--ani-fast) var(--ease)}
+.gate-pw:focus-within{border-color:var(--point);box-shadow:0 0 0 3px color-mix(in srgb,var(--point) 18%,transparent)}
+.gate-pw input{flex:1;min-width:0;height:30px;padding:0;border:0;background:transparent;box-shadow:none;outline:0;font-size:var(--fs);letter-spacing:.12em}
+.gate-pw input::placeholder{letter-spacing:0}
+.gate-pw button{flex:none;width:30px;height:30px;min-width:0;padding:0;border-radius:50%}
+.gate-pw:has(input[aria-invalid=true]){border-color:#D7261E;animation:ui-shake var(--ani) var(--ease)}
+.gate-hint{margin:0;display:flex;align-items:flex-start;justify-content:center;gap:var(--s1);font-size:var(--fs-s);color:var(--text-sub);text-align:center}
+.gate-hint .ph{margin-top:2px;color:var(--point)}
+.gate-err{margin:0;font-size:var(--fs-s);color:#D7261E;text-align:center}
+.gate-login input{width:100%}
+.gate-login button{justify-content:center}
+.gate-adm{color:var(--text-sub);text-decoration:none;opacity:.7}
+.gate-adm:hover{opacity:1;color:var(--point)}

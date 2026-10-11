@@ -64,50 +64,100 @@ function SaveBtn({ busy, act = 'save', label = '저장', icon = 'floppy-disk', c
 }
 
 /* ---------- 회원 ---------- */
-function Users({ d, post, toast, params, setParams }: TabProps) {
+function Users({ d, post, toast, params, setParams, ver }: TabProps) {
   const { busy, send } = useSend(post, toast);
   const [q, setQ] = useState(d.q || '');
+  const [open, setOpen] = useState<number | null>(null);   // 고치는 중인 회원
+  const req = d.pending_n > 0 || d.reg_mode === 'approve';
   return (
-    <section className="panel">
-      <div className="panel-head"><i className="ph ph-users-three" /> 회원 목록 <span className="tag ink">{d.total}</span>
-        {d.pending_n > 0 && <span className="tag pt">승인 대기 {d.pending_n}</span>}<span className="lbl">MEMBER INDEX</span></div>
-      <div className="panel-body stack">
-        <form className="cluster adm-search" onSubmit={(e) => { e.preventDefault(); setParams({ ...params, q, p: '1' }); }}>
-          <label className="grow"><span className="sr">검색어</span><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="아이디 · 닉네임 검색" /></label>
-          <button type="submit"><i className="ph ph-magnifying-glass" /><span>검색</span></button>
-        </form>
-        <div className="adm-users">
-          {d.users.map((u: Any) => (
-            <div key={u.id} className="adm-user">
-              <span className="adm-user-i"><span className="lbl">#{u.id}</span><b>{u.username}</b><span>{u.nickname}</span>
-                <span className="sub small">가입 {u.joined} · 최근 {u.last_login || '—'}</span></span>
-              {u.is_me ? <span className="tag pt">본인</span> : u.pending ? (
-                <form className="cluster" onSubmit={submitter(send, (act) => (act === 'reject' ? '이 가입 신청을 거절할까요? (계정이 지워짐)' : undefined))}>
-                  <input type="hidden" name="id" value={u.id} />
-                  <span className="tag pt">승인 대기</span>
-                  <SaveBtn busy={busy} act="reject" label="거절" icon="x" cls="danger" />
-                  <SaveBtn busy={busy} act="approve" label="승인" icon="check" />
-                </form>
-              ) : (
-                <form className="cluster" onSubmit={submitter(send)}>
-                  <input type="hidden" name="id" value={u.id} />
-                  <label><span className="sr">등급</span><Sel name="level" opts={u.levels} skip0 label="등급" /></label>
-                  <label className="check"><input type="checkbox" name="banned" defaultChecked={u.banned} /> 차단</label>
-                  <SaveBtn busy={busy} />
-                </form>
-              )}
-            </div>
-          ))}
-          {!d.users.length && <p className="sub">회원이 없습니다.</p>}
+    <div className="stack">
+      {req && (
+        <section className="panel">
+          <div className="panel-head"><span className="no">A</span> 가입 신청 <span className={'tag ' + (d.pending_n ? 'pt' : 'ink')}>{d.pending_n}</span><span className="lbl">SIGN-UP REQUESTS · {d.reg_label}</span></div>
+          <div className="panel-body stack">
+            {d.reg_mode !== 'approve' && <p className="sub small"><i className="ph ph-info" /> 지금 가입 방식은 &lsquo;{d.reg_label}&rsquo;입니다. 신청을 받으려면 사이트 설정 &gt; 회원가입에서 &lsquo;가입 신청 후 승인&rsquo;을 고르세요.</p>}
+            {d.pending.length > 0 ? (
+              <>
+                <div className="adm-users">
+                  {d.pending.map((u: Any) => (
+                    <div key={u.id + ':' + ver} className="adm-user">
+                      <span className="adm-user-i"><span className="lbl">#{u.id}</span><b>{u.username}</b><span>{u.nickname}</span><span className="sub small">신청 {u.joined}</span></span>
+                      <form className="cluster" onSubmit={submitter(send, (act) => (act === 'reject' ? `'${u.username}'의 가입 신청을 거절할까요? (계정이 지워짐)` : undefined))}>
+                        <input type="hidden" name="id" value={u.id} />
+                        <SaveBtn busy={busy} act="reject" label="거절" icon="x" cls="ghost danger" />
+                        <SaveBtn busy={busy} act="approve" label="수락" icon="check" />
+                      </form>
+                    </div>
+                  ))}
+                </div>
+                {d.pending.length > 1 && (
+                  <form className="cluster adm-right" onSubmit={submitter(send, () => `가입 신청 ${d.pending_n}건을 모두 수락할까요?`)}>
+                    <SaveBtn busy={busy} act="approve_all" label={`모두 수락 (${d.pending_n})`} icon="checks" cls="ghost" />
+                  </form>
+                )}
+              </>
+            ) : <p className="sub small">기다리는 가입 신청이 없어요.</p>}
+          </div>
+        </section>
+      )}
+      <section className="panel">
+        <div className="panel-head"><span className="no">{req ? 'B' : 'A'}</span> 회원 목록 <span className="tag ink">{d.total}</span>
+          <span className="lbl">MEMBER INDEX · 최고 관리자 {d.admins}</span></div>
+        <div className="panel-body stack">
+          <form className="cluster adm-search" onSubmit={(e) => { e.preventDefault(); setParams({ ...params, q, p: '1' }); }}>
+            <label className="grow"><span className="sr">검색어</span><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="아이디 · 닉네임 검색" /></label>
+            <button type="submit"><i className="ph ph-magnifying-glass" /><span>검색</span></button>
+          </form>
+          <div className="adm-users">
+            {d.users.map((u: Any) => (
+              <div key={u.id + ':' + ver} className={'adm-user' + (open === u.id ? ' on' : '')}>
+                <span className="adm-user-i"><span className="lbl">#{u.id}</span><b>{u.username}</b><span>{u.nickname}</span>
+                  <span className={'tag' + (u.super ? ' pt' : '')}>{u.super && <i className="ph ph-crown-simple" />}{u.level_name}</span>
+                  {u.is_me && <span className="tag ink">본인</span>}
+                  {u.banned && <span className="tag danger">차단</span>}
+                  <span className="sub small">가입 {u.joined} · 최근 {u.last_login || '—'} · 글 {u.posts}</span></span>
+                <span className="cluster">
+                  <button type="button" className={'ghost' + (open === u.id ? ' on' : '')} aria-expanded={open === u.id} onClick={() => setOpen(open === u.id ? null : u.id)}><i className="ph ph-pencil-simple" />편집</button>
+                  {u.lock ? (
+                    <button type="button" className="ghost adm-lock" disabled title={u.lock} aria-label={'삭제 잠김: ' + u.lock}><i className="ph ph-lock-simple" />삭제</button>
+                  ) : (
+                    <form onSubmit={submitter(send, () => `'${u.username}' 회원을 지울까요? 쓴 글 ${u.posts}개와 댓글은 이름만 남고, 되돌릴 수 없습니다.`)}>
+                      <input type="hidden" name="id" value={u.id} />
+                      <SaveBtn busy={busy} act="delete" label="삭제" icon="trash" cls="ghost danger" />
+                    </form>
+                  )}
+                </span>
+                {open === u.id && (
+                  <form className="adm-uedit" onSubmit={submitter(send)} autoComplete="off">
+                    <input type="hidden" name="id" value={u.id} />
+                    <div className="fields" style={{ ['--col' as string]: '150px' }}>
+                      <Field label="닉네임"><input name="nickname" defaultValue={u.nickname} maxLength={20} required /></Field>
+                      <Field label={'등급' + (u.is_me ? ' (본인은 못 바꿈)' : u.last_admin ? ' (하나뿐인 최고 관리자)' : '')}>
+                        {u.is_me || u.last_admin ? <select disabled aria-label="등급"><option>{u.level_name}</option></select> : <Sel name="level" opts={u.levels} skip0 label="등급" />}</Field>
+                      <Field label="새 비밀번호 (바꿀 때만, 8자 이상)"><input type="password" name="new_pw" autoComplete="new-password" minLength={8} placeholder="비우면 그대로" /></Field>
+                    </div>
+                    <div className="cluster">
+                      {!u.is_me && !u.last_admin && <label className="check"><input type="checkbox" name="banned" defaultChecked={u.banned} /> 차단 (로그인 못 함)</label>}
+                      {!u.is_me && u.last_admin && <input type="hidden" name="level" value={u.level} />}
+                      <span className="grow" />
+                      <button type="button" className="ghost" onClick={() => setOpen(null)}>닫기</button>
+                      <SaveBtn busy={busy} />
+                    </div>
+                  </form>
+                )}
+              </div>
+            ))}
+            {!d.users.length && <p className="sub">회원이 없습니다.</p>}
+          </div>
+          {d.pager?.show && (
+            <nav className="cluster adm-pager" aria-label="쪽">
+              {d.pager.pages.map((p: Any) => p.current ? <b key={p.number} className="tag ink">{p.number}</b>
+                : <button key={p.number} type="button" className="tag" onClick={() => setParams({ ...params, p: String(p.number) })}>{p.number}</button>)}
+            </nav>
+          )}
         </div>
-        {d.pager?.show && (
-          <nav className="cluster adm-pager" aria-label="쪽">
-            {d.pager.pages.map((p: Any) => p.current ? <b key={p.number} className="tag ink">{p.number}</b>
-              : <button key={p.number} type="button" className="tag" onClick={() => setParams({ ...params, p: String(p.number) })}>{p.number}</button>)}
-          </nav>
-        )}
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }
 
@@ -344,7 +394,21 @@ function Settings({ d, post, toast, api }: TabProps) {
         </div>
       </section>
       <section className="panel">
-        <div className="panel-head"><span className="no">E</span> 라이브 서버 <span className="lbl">LIVE · OPTIONAL</span></div>
+        <div className="panel-head"><span className="no">E</span> 대문 비밀번호 <span className="lbl">GATE · OPTIONAL</span></div>
+        <div className="panel-body set-rows">
+          <p className="sub small"><i className="ph ph-info" /> 켜면 사이트에 들어올 때 로고 아래 비밀번호 칸이 먼저 나옵니다. 관리자는 그냥 지나가고, 대문에서 관리자 로그인도 할 수 있습니다. 비밀번호는 암호화해서 저장하고 화면으로는 보내지 않으므로 여기서도 다시 볼 수 없습니다. 바꾸면 이미 들어온 사람도 다시 넣어야 합니다.</p>
+          <Row k="대문 잠그기"><label className="check"><input type="checkbox" name="gate_on" value="1" defaultChecked={d.gate_on} /> 비밀번호를 넣어야 들어오기</label></Row>
+          <Row k="비밀번호" sub={d.gate_set ? '정해져 있음 — 바꿀 때만 새로 입력' : '아직 없음 (4자 이상)'}>
+            <div className="stack tight">
+              <input type="password" name="gate_pw" autoComplete="new-password" placeholder={d.gate_set ? '바꿀 때만 입력' : '대문 비밀번호'} aria-label="대문 비밀번호" />
+              <input type="password" name="gate_pw2" autoComplete="new-password" placeholder="한 번 더" aria-label="대문 비밀번호 확인" />
+            </div>
+          </Row>
+          <Row k="힌트 (선택)" sub="비밀번호 칸 아래에 보이는 한 줄. 비우면 안 보임"><input name="gate_hint" defaultValue={d.gate_hint} maxLength={100} placeholder="예) 우리 고양이 이름" aria-label="힌트" /></Row>
+        </div>
+      </section>
+      <section className="panel">
+        <div className="panel-head"><span className="no">F</span> 라이브 서버 <span className="lbl">LIVE · OPTIONAL</span></div>
         <div className="panel-body set-rows">
           <p className="sub small"><i className="ph ph-info" /> 채팅·접속자 같은 실시간 기능을 위한 선택 연결입니다. 꺼 두면 사이트는 지금처럼 동작합니다. 키는 이 서버에만 저장되고 방문자 브라우저로는 보내지 않습니다.</p>
           <Row k="연결"><label className="check"><input type="checkbox" name="live_on" value="1" defaultChecked={d.live_on} /> 라이브 서버 쓰기</label></Row>
@@ -361,7 +425,7 @@ function Settings({ d, post, toast, api }: TabProps) {
       <div className="adm-bar"><span className="grow lbl">SETTINGS · 저장해야 적용됩니다</span><SaveBtn busy={busy} /></div>
     </form>
     <section className="panel">
-      <div className="panel-head"><span className="no">F</span> 이모티콘 <span className="lbl">EMOTICON · 바로 저장</span></div>
+      <div className="panel-head"><span className="no">G</span> 이모티콘 <span className="lbl">EMOTICON · 바로 저장</span></div>
       <div className="panel-body stack">
         <p className="sub small"><i className="ph ph-info" /> 글쓰기 에디터의 이모티콘 팔레트입니다. 그림 팔레트는 본문에 그림으로, 글자 팔레트는 글자 그대로 들어갑니다. 에디터의 팔레트에서도 관리자는 바로 등록할 수 있습니다.</p>
         <EmojiPalette api={api} manage />

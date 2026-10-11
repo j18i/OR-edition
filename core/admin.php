@@ -105,12 +105,13 @@ function admin_ctx_users(): array
 {
     $per = 50;
     $search = trim(input_get('q'));
-    $where = '';
-    $params = [];
+    // 가입 신청(승인 대기)은 위의 따로 칸에, 목록에는 나머지
+    $where = 'WHERE is_banned <> ?';
+    $params = [REG_PENDING];
     if ($search !== '') {
-        $where = 'WHERE username LIKE ? OR nickname LIKE ?';
+        $where .= ' AND (username LIKE ? OR nickname LIKE ?)';
         $like = '%' . addcslashes($search, '%_\\') . '%';
-        $params = [$like, $like];
+        $params = [REG_PENDING, $like, $like];
     }
     $total = (int)qval("SELECT COUNT(*) FROM {users} $where", $params);
     $last = max(1, (int)ceil($total / $per));
@@ -118,38 +119,83 @@ function admin_ctx_users(): array
     $rows = qall("SELECT id, username, nickname, level, is_banned, created_at, last_login_at FROM {users} $where
                   ORDER BY id DESC LIMIT $per OFFSET " . (($page - 1) * $per), $params);
     $me = (int)current_user()['id'];
+    $admins = admin_count();
     $users = [];
     foreach ($rows as $r) {
+        $super = (int)$r['level'] >= LV_ADMIN;
+        $last = $super && $admins <= 1;   // 하나뿐인 최고 관리자: 고칠 수는 있어도 지우기 · 등급 내리기 · 차단은 못 함
         $users[] = [
-            'id' => $r['id'], 'username' => $r['username'], 'nickname' => $r['nickname'],
-            'levels' => level_options((int)$r['level']),
-            'banned' => (int)$r['is_banned'] === 1, 'pending' => (int)$r['is_banned'] === REG_PENDING, 'is_me' => (int)$r['id'] === $me,
+            'id' => $r['id'], 'username' => $r['username'], 'nickname' => $r['nickname'], 'level' => (int)$r['level'],
+            'levels' => level_options((int)$r['level']), 'level_name' => level_name((int)$r['level']),
+            'banned' => (int)$r['is_banned'] === 1, 'is_me' => (int)$r['id'] === $me, 'super' => $super, 'last_admin' => $last,
+            'lock' => $last ? '최고 관리자가 한 명뿐이라 지울 수 없어요' : ((int)$r['id'] === $me ? '자기 계정은 여기서 지울 수 없어요' : ''),
             'joined' => fmt_time($r['created_at']), 'last_login' => fmt_time($r['last_login_at']),
+            'posts' => (int)qval('SELECT COUNT(*) FROM {posts} WHERE user_id = ?', [$r['id']]),
         ];
     }
+    $pending = array_map(fn($r) => ['id' => $r['id'], 'username' => $r['username'], 'nickname' => $r['nickname'], 'joined' => fmt_time($r['created_at'])],
+        qall('SELECT id, username, nickname, created_at FROM {users} WHERE is_banned = ? ORDER BY id LIMIT 200', [REG_PENDING]));
     return [
-        'users' => $users, 'total' => $total, 'q' => $search,
-        'pending_n' => (int)qval('SELECT COUNT(*) FROM {users} WHERE is_banned = ?', [REG_PENDING]),
+        'users' => $users, 'total' => $total, 'q' => $search, 'admins' => $admins,
+        'pending' => $pending, 'pending_n' => (int)qval('SELECT COUNT(*) FROM {users} WHERE is_banned = ?', [REG_PENDING]),
+        'reg_mode' => registration_mode(), 'reg_label' => ['open' => '무조건 가입', 'approve' => '가입 신청 후 승인', 'closed' => '받지 않음'][registration_mode()] ?? '',
         'pager' => pagination($page, $total, $per, ['admin', ['a' => 'users'] + ($search !== '' ? ['q' => $search] : [])]),
     ];
 }
 
+/** 최고 관리자(등급 10, 차단 안 됨) 수 */
+function admin_count(): int
+{
+    return (int)qval('SELECT COUNT(*) FROM {users} WHERE level >= ? AND is_banned = 0', [LV_ADMIN]);
+}
+
 function admin_post_users(): string
 {
-    $id = post_int('id', 0, PHP_INT_MAX);
-    $u = q1('SELECT id FROM {users} WHERE id = ?', [$id]);
-    if (!$u) throw new FormError('회원을 찾을 수 없습니다.');
-    if ($id === (int)current_user()['id']) throw new FormError('자기 자신의 등급·차단은 바꿀 수 없습니다.');
     $do = input('do', 'save');
+    // 가입 신청 한꺼번에
+    if ($do === 'approve_all') { q('UPDATE {users} SET is_banned = 0 WHERE is_banned = ?', [REG_PENDING]); return '가입 신청을 모두 승인했습니다.'; }
+    $id = post_int('id', 0, PHP_INT_MAX);
+    $u = q1('SELECT id, nickname, level, is_banned, pw_ver, avatar FROM {users} WHERE id = ?', [$id]);
+    if (!$u) throw new FormError('회원을 찾을 수 없습니다.');
+    $me = $id === (int)current_user()['id'];
+    $last = (int)$u['level'] >= LV_ADMIN && admin_count() <= 1;
     if ($do === 'approve') { q('UPDATE {users} SET is_banned = 0 WHERE id = ? AND is_banned = ?', [$id, REG_PENDING]); return '가입을 승인했습니다.'; }
     if ($do === 'reject') {
         if (!q1('SELECT id FROM {users} WHERE id = ? AND is_banned = ?', [$id, REG_PENDING])) throw new FormError('승인 대기 회원만 거절할 수 있습니다.');
         q('DELETE FROM {users} WHERE id = ?', [$id]);
         return '가입 신청을 거절했습니다.';
     }
-    $level = post_int('level', 1, 10, 1);
-    $banned = isset($_POST['banned']) ? 1 : 0;
-    q('UPDATE {users} SET level = ?, is_banned = ? WHERE id = ?', [$level, $banned, $id]);
+    if ($do === 'delete') {
+        if ($me) throw new FormError('자기 계정은 여기서 지울 수 없어요.');
+        if ($last) throw new FormError('최고 관리자가 한 명뿐이라 지울 수 없어요. 다른 회원을 최고 관리자로 올린 뒤 지우세요.');
+        // 쓴 글 · 댓글은 남기고(이름 그대로) 계정과의 연결만 끊음
+        q('UPDATE {posts} SET user_id = NULL WHERE user_id = ?', [$id]);
+        q('UPDATE {comments} SET user_id = NULL WHERE user_id = ?', [$id]);
+        avatar_delete($u['avatar']);
+        q('DELETE FROM {users} WHERE id = ?', [$id]);
+        return '회원을 지웠습니다. 쓴 글과 댓글은 이름만 남습니다.';
+    }
+    // 고치기: 닉네임 · 등급 · 차단 · 새 비밀번호 (자기 등급 · 차단은 그대로)
+    $nick = input('nickname');
+    if ($nick !== '' && $nick !== $u['nickname']) {
+        if ($e = validate_account('valid_name', $nick, str_repeat('x', 8))) throw new FormError($e);
+        if (q1('SELECT id FROM {users} WHERE nickname = ? AND id <> ?', [$nick, $id])) throw new FormError('이미 쓰는 닉네임입니다.');
+        q('UPDATE {users} SET nickname = ? WHERE id = ?', [$nick, $id]);
+    }
+    if (!$me) {
+        $level = post_int('level', 1, 10, (int)$u['level']);
+        $banned = isset($_POST['banned']) ? 1 : 0;
+        if ($last && ($level < LV_ADMIN || $banned)) throw new FormError('하나뿐인 최고 관리자의 등급을 내리거나 차단할 수 없어요.');
+        q('UPDATE {users} SET level = ?, is_banned = ? WHERE id = ?', [$level, $banned, $id]);
+    }
+    $pw = (string)($_POST['new_pw'] ?? '');
+    if ($pw !== '') {
+        if (strlen($pw) < 8 || strlen($pw) > 200) throw new FormError('새 비밀번호는 8자 이상입니다.');
+        $ver = (int)$u['pw_ver'] + 1;   // 바꾸면 그 회원의 다른 로그인은 풀림
+        q('UPDATE {users} SET password_hash = ?, pw_ver = ? WHERE id = ?', [password_hash($pw, PASSWORD_DEFAULT), $ver, $id]);
+        if ($me) $_SESSION['pw_ver'] = $ver;
+        return '저장했습니다. 새 비밀번호를 그 회원에게 알려 주세요.';
+    }
     return '저장했습니다.';
 }
 
@@ -263,6 +309,8 @@ function admin_ctx_settings(): array
         'app_icon' => setting('app_icon', '') !== '', 'app_icon_url' => app_icon_url(), 'app_short' => setting('app_short', ''),
         'live_on' => setting('live_on', '0') === '1', 'live_url' => setting('live_url', ''),
         'live_key_set' => setting('live_key', '') !== '', 'live_key_mask' => live_key_mask(),
+        // 대문 비밀번호: 비밀번호(해시도)는 보내지 않고 정해져 있는지만
+        'gate_on' => gate_get()['on'], 'gate_set' => gate_get()['hash'] !== '', 'gate_hint' => gate_get()['hint'],
     ];
 }
 
@@ -314,6 +362,19 @@ function admin_post_settings(): string
         setting_set('live_key', $key);
     }
     setting_set('live_on', !empty($_POST['live_on']) && $clean !== '' ? '1' : '0');
+
+    // 대문 비밀번호: 새로 넣을 때만 바뀜 (비우면 그대로)
+    $g = gate_get();
+    $gp = (string)($_POST['gate_pw'] ?? '');
+    if ($gp !== '') {
+        if (mb_strlen($gp) < 4 || strlen($gp) > 200) throw new FormError('대문 비밀번호는 4자 이상입니다.');
+        if ($gp !== (string)($_POST['gate_pw2'] ?? '')) throw new FormError('대문 비밀번호 확인이 맞지 않습니다.');
+        $g['hash'] = password_hash($gp, PASSWORD_DEFAULT);
+    }
+    $g['on'] = !empty($_POST['gate_on']);
+    if ($g['on'] && $g['hash'] === '') throw new FormError('대문 비밀번호를 켜려면 비밀번호를 정해 주세요.');
+    $g['hint'] = trim(str_replace(["\r", "\n"], ' ', input('gate_hint')));
+    gate_set($g);
     return '저장했습니다.';
 }
 

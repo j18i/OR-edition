@@ -1,0 +1,115 @@
+<?php
+/**
+ * 대문 비밀번호: 켜면 비밀번호를 넣어야 사이트에 들어옴 (관리자는 그냥 통과)
+ * - setting gate = {on, hash(password_hash), hint}. 비밀번호 자체는 어디에도 저장하지 않고, 화면 · API 로도 보내지 않음
+ *   (관리 화면에는 '저장됨' 여부만, 대문 화면은 서버가 그린 HTML 이라 앱 데이터에 없음)
+ * - 통과 표시는 세션에 해시로부터 만든 값 → 비밀번호를 바꾸면 이미 들어온 사람도 다시 넣어야 함
+ * - 대문은 스킨 · 앱을 거치지 않은 단독 화면 (메뉴 · 글 제목 등이 새어 나가지 않게). 관리자 로그인도 대문 안에서
+ * - 틀린 시도는 IP 마다 15분에 10번까지
+ * PHP 8.0
+ */
+
+const GATE_OPEN_ROUTES = ['css', 'manifest', 'appicon', 'logout'];
+
+function gate_get(): array
+{
+    $j = json_decode((string)setting('gate', ''), true);
+    $j = is_array($j) ? $j : [];
+    return ['on' => !empty($j['on']) && !empty($j['hash']), 'hash' => (string)($j['hash'] ?? ''), 'hint' => (string)($j['hint'] ?? '')];
+}
+
+function gate_set(array $g): void
+{
+    setting_set('gate', json_encode(['on' => !empty($g['on']), 'hash' => (string)$g['hash'], 'hint' => mb_substr((string)$g['hint'], 0, 100)], JSON_UNESCAPED_UNICODE));
+}
+
+/** 세션에 넣는 통과 표시 (해시에서 만든 값, 비밀번호를 바꾸면 달라짐) */
+function gate_token(string $hash): string
+{
+    return hash_hmac('sha256', 'or-gate', $hash);
+}
+
+function gate_passed(): bool
+{
+    $g = gate_get();
+    if (!$g['on'] || can(LV_ADMIN)) return true;
+    return session_boot(false) && is_string($_SESSION['gate'] ?? null) && hash_equals(gate_token($g['hash']), $_SESSION['gate']);
+}
+
+/** 라우터 맨 앞에서: 막혀 있으면 대문을 그리고 끝냄 */
+function gate_check(string $r): void
+{
+    if (in_array($r, GATE_OPEN_ROUTES, true) || gate_passed()) return;
+    if ($r === 'api') {
+        http_response_code(403);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['ok' => false, 'msg' => '대문 비밀번호를 넣어야 볼 수 있어요.', 'gate' => true], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    page_gate();
+    exit;
+}
+
+function page_gate(): void
+{
+    $g = gate_get();
+    $err = '';
+    $mode = input_get('mode') === 'login' ? 'login' : 'gate';
+    if (is_post()) {
+        csrf_check();
+        if ($mode === 'login') {
+            $err = auth_login(input('username'), (string)($_POST['password'] ?? '')) ?? '';
+            if (!$err && !can(LV_ADMIN)) $err = '대문은 관리자만 그냥 지나갈 수 있어요. 비밀번호를 넣어 주세요.';
+        } else {
+            $key = 'gate:ip:' . client_ip();
+            if (rate_count($key, 900) >= 10) $err = '시도가 너무 많아요. 15분 뒤에 다시 해 주세요.';
+            elseif (password_verify((string)($_POST['gate_pw'] ?? ''), $g['hash'])) {
+                session_boot(true);
+                session_regenerate_id(true);
+                $_SESSION['gate'] = gate_token($g['hash']);
+            } else { rate_record($key); usleep(300000); $err = '비밀번호가 맞지 않아요.'; }
+        }
+        if (!$err) {
+            // 처음 열려던 주소로 (같은 사이트 안의 ?… 만)
+            $back = (string)($_POST['back'] ?? '');
+            redirect(preg_match('/^\?[^\s<>"\\\\]{0,500}$/', $back) && !str_contains($back, '//') ? './' . $back : './');
+        }
+    }
+    $L = design_logo_ctx();
+    $lf = design_get()['theme']['logo']['font'] ?? '';
+    if ($lf !== '') body_font_css((string)$lf);
+    $logo = $L['img'] !== '' ? '<img src="' . h($L['img']) . '" alt="' . h((string)setting('site_title', '')) . '" style="' . h($L['style']) . '">'
+        : '<span class="gate-logo-t" style="' . h($L['style']) . '">' . implode('<br>', array_map(fn($l) => h($l['t']), $L['lines'])) . '</span>';
+    $q = (string)($_SERVER['QUERY_STRING'] ?? '');
+    $back = is_post() ? (string)($_POST['back'] ?? '') : ($q !== '' ? '?' . $q : '');
+    $csrf = csrf_token();
+    http_response_code(is_post() && $err ? 403 : 200);
+    header('Content-Type: text/html; charset=utf-8');
+    header('Cache-Control: no-store');
+    $title = h((string)setting('site_title', '내 홈페이지'));
+    echo '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">'
+        . '<title>' . $title . '</title>' . head_assets(true)->html() . '<link rel="stylesheet" href="' . h(asset_url('assets/gate.css')) . '">' . body_font_css() . '</head>'
+        . '<body class="gate-page"><main class="gate">'
+        . '<h1 class="gate-logo">' . $logo . '</h1>'
+        . ($mode === 'gate' ? (
+            '<form class="gate-f" method="post" action="' . h(url('home')) . '">'
+            . '<input type="hidden" name="csrf" value="' . h($csrf) . '"><input type="hidden" name="back" value="' . h($back) . '">'
+            . '<label class="gate-pw"><span class="sr">비밀번호</span><input type="password" name="gate_pw" autocomplete="current-password" required autofocus placeholder="비밀번호" aria-label="비밀번호"'
+            . ($err ? ' aria-invalid="true"' : '') . '>'
+            . '<button class="pt sq" title="들어가기"><i class="ph ph-arrow-right"></i><span class="sr">들어가기</span></button></label>'
+            . ($g['hint'] !== '' ? '<p class="gate-hint"><i class="ph ph-lightbulb"></i> ' . h($g['hint']) . '</p>' : '')
+            . ($err ? '<p class="gate-err" role="alert">' . h($err) . '</p>' : '')
+            . '</form>'
+            . '<a class="gate-adm lbl" href="' . h(url('home', ['mode' => 'login'])) . '">관리자 로그인</a>'
+        ) : (
+            '<form class="gate-f gate-login" method="post" action="' . h(url('home', ['mode' => 'login'])) . '">'
+            . '<input type="hidden" name="csrf" value="' . h($csrf) . '"><input type="hidden" name="back" value="">'
+            . '<input name="username" autocomplete="username" required autofocus placeholder="아이디" aria-label="아이디">'
+            . '<input type="password" name="password" autocomplete="current-password" required placeholder="비밀번호" aria-label="비밀번호">'
+            . '<button class="pt"><i class="ph ph-sign-in"></i>로그인</button>'
+            . ($err ? '<p class="gate-err" role="alert">' . h($err) . '</p>' : '')
+            . '</form>'
+            . '<a class="gate-adm lbl" href="' . h(url('home')) . '">대문으로</a>'
+        ))
+        . '</main></body></html>';
+}
