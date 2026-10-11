@@ -130,16 +130,28 @@
   }
 
   /* ---------- 상자 정렬 (뒤 → 앞) ---------- */
-  function before(a, b) {
-    if (a.x + a.w <= b.x) return true; if (b.x + b.w <= a.x) return false;
-    if (a.y + a.d <= b.y) return true; if (b.y + b.d <= a.y) return false;
-    if (a.z + a.h <= b.z) return true; if (b.z + b.h <= a.z) return false;
-    return (a.x + a.y + a.z) < (b.x + b.y + b.z);
+  /** 두 상자의 앞뒤: -1 = a 먼저, 1 = b 먼저, 0 = 상관없음
+     어느 축에서든 떨어져 있으면 그 축이 정함. 두 축 이상에서 서로 반대로 떨어져 있으면 화면에서 겹치지 않으므로 제약을 두지 않음 (순환을 막음).
+     어느 축에서도 안 떨어졌으면 x+y+z 가 작은 쪽이 먼저 */
+  function order(a, b) {
+    // 캐릭터 ↔ 계단 디딤: 상자 겹침으로는 못 가름 (디딤은 바닥부터 솟은 기둥) → 디딤이 캐릭터보다 앞(화면 아래쪽)이고 발보다 높으면 디딤이 가림
+    if (a.isChar && b.stepTop != null) return stepHides(a, b) ? -1 : 1;
+    if (b.isChar && a.stepTop != null) return stepHides(b, a) ? 1 : -1;
+    var sx = a.x + a.w <= b.x ? -1 : b.x + b.w <= a.x ? 1 : 0;
+    var sy = a.y + a.d <= b.y ? -1 : b.y + b.d <= a.y ? 1 : 0;
+    var sz = a.z + a.h <= b.z ? -1 : b.z + b.h <= a.z ? 1 : 0;
+    var s = sx || sy || sz;
+    if (!s) return (a.x + a.y + a.z) < (b.x + b.y + b.z) ? -1 : 1;
+    if ((sx && sx !== s) || (sy && sy !== s) || (sz && sz !== s)) return 0;
+    return s;
   }
+  function before(a, b) { return order(a, b) < 0; }
+  function stepHides(c, st) { return st.x + st.y + (st.w + st.d) / 2 > c.x + c.y + 4 && st.stepTop > c.z + .5; }
   function depthSort(list) {
     var n = list.length, inDeg = new Array(n).fill(0), adj = list.map(function () { return []; });
     for (var i = 0; i < n; i++) for (var j = i + 1; j < n; j++) {
-      if (before(list[i], list[j])) { adj[i].push(j); inDeg[j]++; } else { adj[j].push(i); inDeg[i]++; }
+      var o = order(list[i], list[j]);
+      if (o < 0) { adj[i].push(j); inDeg[j]++; } else if (o > 0) { adj[j].push(i); inDeg[i]++; }
     }
     var out = [], q = [];
     for (i = 0; i < n; i++) if (!inDeg[i]) q.push(i);
@@ -338,9 +350,11 @@
   }
   /** 계단 자리 · 방향 · 높이 { ax, neg(− 쪽으로 오름), X, Y, len, z0, rise, L } */
   function stairGeo(it, R) {
-    var v = ((it.v || 0) % 4 + 4) % 4, z0 = zOf(it), L = it.f || 0;
-    return { ax: it.flip ? 'x' : 'y', neg: v < 2, X: (it.x || 0) * T, Y: (it.y || 0) * T, len: STAIR_LEN * T, z0: z0, rise: Math.max(4, levelZ(R, L + 1) - z0), L: L };
+    var v = ((it.v || 0) % 4 + 4) % 4, z0 = zOf(it), L = it.f || 0, rise = Math.max(4, levelZ(R, L + 1) - z0), N = Math.max(2, Math.round(rise / 4));
+    return { it: it, ax: it.flip ? 'x' : 'y', neg: v < 2, X: (it.x || 0) * T, Y: (it.y || 0) * T, len: STAIR_LEN * T, z0: z0, rise: rise, L: L, N: N, run: STAIR_LEN * T / N, st: rise / N };
   }
+  /** 계단 위 a 지점에 섰을 때 발 높이 = 그 디딤판 윗면 (경사가 아니라 계단처럼 한 칸씩) */
+  function stairZ(g, a) { return g.z0 + (Math.min(g.N - 1, Math.floor(a / g.run)) + 1) * g.st; }
   /** 점 (wx, wy) 가 계단 위면 오른 정도 0~1, 아니면 null */
   function stairProg(g, wx, wy) {
     var a, c;
@@ -695,6 +709,14 @@
     var queue = []; // [칸 합(앞뒤), 층, 순서, 그리기]
     var seeWalls = {};   // 층마다 비치는 벽(유리 · 블라인드 · 반 벽): 가구와 같은 상자 정렬로 앞뒤를 정함 (아래 가구 정렬에 섞음)
 
+    // 뒤로 오르는 계단의 꼭대기가 닿는 위층 칸(층계참): 그 바닥판은 아래층과 함께 그림 (계단 윗부분이 바닥판 옆면 앞에 있으므로 — 위층 바닥판을 아래층보다 나중에 그리면 꼭대기가 가려짐)
+    var landing = {};
+    if (!C) this._st = null;   // 계단 목록은 전체를 그릴 때마다 새로 (편집기에서 옮긴 직후에도 맞게)
+    if (!this.opt.bare) this.stairs().forEach(function (g) {
+      if (!g.neg) return;
+      var cx = g.X / T - (g.ax === 'x' ? 1 : 0), cy = g.Y / T - (g.ax === 'y' ? 1 : 0);
+      landing[(g.L + 1) + ':' + cx + ',' + cy] = 1;
+    });
     if (!this.opt.bare) {
       for (var L = 0; L < maxL; L++) (function (L) {
         var base = levelZ(R, L), lvRec = R.levels[L];
@@ -711,7 +733,7 @@
             var exL = !upWall('l', x, y) && under.some(function (w) { return !isFence(w.m) && w.s === 'l' && w.x === x && w.y === y; }) ? 2 : 0;
             var exR = !upWall('r', x, y) && under.some(function (w) { return !isFence(w.m) && w.s === 'r' && w.x === x && w.y === y; }) ? 2 : 0;
             // 단차 없는 1층 바닥은 무엇보다 먼저 (겹침 순서를 어떻게 바꿔도 가구를 가리지 않게). 바닥끼리는 앞뒤 순서대로
-            queue.push([L === 0 && t.h === 0 ? x + y - 1000 : x + y, L, 0, function () {
+            queue.push([L === 0 && t.h === 0 ? x + y - 1000 : x + y, landing[L + ':' + x + ',' + y] ? L - 1 : L, 0, function () {
               var c = dark(pal['f_' + t.m] || pal.f_n), ids = { item: 0, part: pidN++, grp: 800000 + L * 100 + H, tile: L * 4096 + y * R.w + x + 1 };
               var mat = 'f_' + t.m;
               // 팩 바닥: 32px 타일의 윗면 마름모(꼭짓점 16,4)를 칸마다 그대로 이어 붙임, 옆면은 타일 두께 색
@@ -875,7 +897,7 @@
             // (걸레받이는 그리지 않음 — 바닥이 벽에 바로 붙어 보이게)
           };
           if (seeThru) (seeWalls[L] = seeWalls[L] || []).push({ x: wl.s === 'l' ? wl.x * T - 2 : wl.x * T, y: wl.s === 'l' ? wl.y * T : wl.y * T - 2, z: gz,
-            w: wl.s === 'l' ? 2 : T, d: wl.s === 'l' ? T : 2, h: hh, pseudo: wfn, wkey: wl.x + wl.y - 0.5, m: {}, it: {}, lv: 1, layer: 0 });
+            w: wl.s === 'l' ? 2 : T, d: wl.s === 'l' ? T : 2, h: hh, pseudo: wfn, seeWall: true, wkey: wl.x + wl.y - 0.5, m: {}, it: {}, lv: 1, layer: 0 });
           else queue.push([wl.x + wl.y - 0.5, L, wl.s === 'r' ? -1.9 : -2, wfn]);
         });
       })(L);
@@ -893,7 +915,7 @@
     var cellSum = function (fp) { return Math.floor((fp.x + fp.w - 1) / T) + Math.floor((fp.y + fp.d - 1) / T); };
     var overlap = function (a, b) { return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.d && b.y < a.y + a.d; };
     var cellsOf = function (a, o, n) { var s = Math.floor(o / T), e = Math.ceil((o + n) / T - 1e-6) - 1; return [s, Math.max(s, e)]; };
-    if (!C) { this._fps = list; this._st = null; }   // 캐릭터가 부딪히는 가구 · 오르는 계단 (전체를 그릴 때마다)
+    if (!C) { this._fps = list; this._nav = null; }   // 캐릭터가 부딪히는 가구 · 길 찾기 이웃 (전체를 그릴 때마다 새로)
     for (var L2 = 0; L2 < maxL; L2++) {
       var mine = list.filter(function (f) { return (f.it.f || 0) === L2; });
       // 층 0 (바닥에 까는 것): 겹친 가구보다 언제나 먼저
@@ -903,10 +925,21 @@
       var last = -Infinity, keyed = [], pend = [];
       var extra = (seeWalls[L2] || []).slice();
       extra = extra.concat(self.charBoxes(L2));   // 그 층에 있는 캐릭터
-      depthSort(mine.filter(function (f) { return !(f.lv === 0 && !f.m.wall); }).concat(extra)).forEach(function (fp, n) {
-        if (fp.pseudo) { var wk = Math.max(fp.wkey, last); last = wk; pend.push({ k: wk, wall: fp.isChar ? 0 : 1, layer: 0, pr: (fp.isChar ? 4.5 : 3) + n * 0.001, fn: fp.pseudo }); return; }   // 비치는 벽 · 캐릭터
-        var key = fp.m.wall ? Math.floor(fp.x / T) + Math.floor(fp.y / T) - 0.4 : cellSum(fp);
-        if (fp.m.wall) {
+      // 한 층의 가구 · 비치는 벽 · 캐릭터 · 계단 디딤을 한 번에 상자 정렬 → 그 순서 그대로 그림 (순서 값은 뒤로 갈수록 커지게만 맞춤)
+      //   계단은 디딤마다 따로 (캐릭터가 중간에 서면 앞 디딤이 가리고 뒤 디딤은 가려지게)
+      var group = [];
+      mine.forEach(function (f) {
+        if (f.lv === 0 && !f.m.wall) return;
+        if (f.m.stair) group = group.concat(stairPieces(f)); else group.push(f);
+      });
+      depthSort(group.concat(extra)).forEach(function (fp, n) {
+        var key;
+        if (fp.seeWall) key = fp.wkey;
+        else if (fp.isChar) {
+          key = fp.wkey;
+          flat.forEach(function (c) { if (overlap(fp, c)) key = Math.max(key, c.key); });   // 깔개 위에 선 캐릭터는 깔개 뒤에
+        } else if (fp.m.wall) {
+          key = Math.floor(fp.x / T) + Math.floor(fp.y / T) - 0.4;
           // 벽 가구(문·창·액자): 걸린 벽 줄에서 걸친 칸의 벽들과, 그 줄에 이어진 모서리 벽보다 나중에 (바로 붙은 벽에 가려지지 않게).
           // 한 칸 앞에 따로 선 벽은 여기에 들지 않으므로 그대로 가림
           var s = fp.it.wall, P = fp.it.p || 0, rg = s === 'l' ? cellsOf(fp, fp.y, fp.d) : cellsOf(fp, fp.x, fp.w);
@@ -918,10 +951,11 @@
             if (same || cross) key = Math.max(key, w.x + w.y - 0.5);
           });
         } else {
+          key = cellSum(fp);
           // 깔개 위에 놓인 것은 깔개 뒤에
           flat.forEach(function (c) { if (overlap(fp, c)) key = Math.max(key, c.key); });
           // 가구 위 소품(층 2)은 받치는 가구 뒤에
-          if (fp.lv === 2) keyed.forEach(function (s) { if (s.lv === 1 && overlap(fp, s)) key = Math.max(key, s.key); });
+          if (fp.lv === 2) keyed.forEach(function (o) { if (o.lv === 1 && !o.isChar && !o.seeWall && overlap(fp, o)) key = Math.max(key, o.key); });
           // 가구에 바로 맞닿은 앞쪽 벽(오른쪽 끝 l 벽 · 앞쪽 끝 r 벽)은 가구를 가리지 않게: 벽을 먼저 그림 (앞벽을 잘라 보이는 아이소메트릭 방식)
           // 단 유리 · 블라인드 · 반 벽은 비치거나 낮으므로 제자리 순서대로 가구 앞에 그림 (가구가 유리 뒤로 흐릿하게 · 반 벽 뒤로 가려짐)
           var xs = cellsOf(fp, fp.x, fp.w), ys = cellsOf(fp, fp.y, fp.d);
@@ -933,7 +967,7 @@
         }
         key = Math.max(key, last); last = key; fp.key = key; keyed.push(fp);
         // 겹침 순서(편집기 '앞으로 / 뒤로'): 한 단계마다 칸 하나만큼 확실히 앞뒤로 (자동 순서보다 우선) — 단 아래에서 앞에 있는 비치는 벽은 넘지 않음
-        pend.push({ k: key, layer: fp.layer || 0, pr: (fp.lv === 2 ? 6 : 4) + n * 0.001, fn: drawItem(fp) });
+        pend.push({ k: key, wall: fp.seeWall ? 1 : 0, layer: fp.seeWall || fp.isChar ? 0 : (fp.layer || 0), pr: 4 + n * 0.0001, fn: fp.pseudo || drawItem(fp) });
       });
       // 정렬 순서대로 보면서: 뒤에 오는(= 앞에 있는) 비치는 벽 중 가장 작은 값보다 겹침 순서로 앞서지 않게
       var cap = Infinity;
@@ -952,7 +986,6 @@
         if (self.musicOn && fp.i >= 0 && isMusic(it, m)) { dy -= self.t % 2 ? 0 : 1; self._an[fp.i] = self._an[fp.i] || 1; }
         if (fp.i === -2) id = -1;
         // 조명은 밤에도 어두워지지 않음 (불이 켜진 채로)
-        if (m.stair) { drawStair(fp, id, dy); return; }
         if (m.pack) { self.blitPack(it, m, fp, id, dy, pidN++, fp.i, m.pack.glow ? null : dark); return; }
         fp._py = null;
         if (m.img) { self.blit(it, m, fp, id, dy, pidN++); return; }
@@ -975,8 +1008,8 @@
         });
       };
     }
-    /** 계단: 디딤판 + 울타리와 같은 모양의 난간 (양옆). 상자들을 앞뒤로 정렬해 그림 */
-    function drawStair(fp, id, dy) {
+    /** 계단: 디딤판 + 울타리와 같은 모양의 난간 (양옆). 디딤마다 정렬용 상자 하나 + 그 디딤에 속한 부품을 그리는 함수 → 캐릭터와 섞어 정렬 */
+    function stairPieces(fp) {
       var g = stairGeo(fp.it, R), M = fp.m.stair, bxs = [];
       var c = dark(pal[{ f: 'wf', j: 'wj', k: 'wk', l: 'wl' }[M]] || pal.wood);
       if (M === 'l') c = dark([248, 246, 240]);   // 정원: 전부 흰색 (울타리와 같이)
@@ -984,9 +1017,12 @@
       // 계단 좌표 → 상자: a = 오르는 방향 거리(아래 끝 0), s = 가로(0~T), z = 계단 바닥에서 높이
       var sb = function (a0, a1, s0, s1, z, h, col, tex, grp) {   // grp: 같은 값끼리는 사이에 테두리 없이 한 덩어리
         var b = g.ax === 'y' ? { x: g.X + s0, w: s1 - s0, y: g.neg ? g.Y + g.len - a1 : g.Y + a0, d: a1 - a0 } : { y: g.Y + s0, d: s1 - s0, x: g.neg ? g.X + g.len - a1 : g.X + a0, w: a1 - a0 };
-        b.z = g.z0 + z; b.h = h; b.col = col; b.tex = tex || null; b.grp = grp; bxs.push(b);
+        b.z = g.z0 + z; b.h = h; b.col = col; b.tex = tex || null; b.grp = grp;
+        b.si = Math.min(N - 1, Math.floor((a0 + 1e-6) / run));                    // 몇 번째 디딤의 부품인지
+        b.side = s1 - s0 >= T / 2 ? 'c' : (s0 < T / 2 ? 'l' : 'r');               // 디딤판(c) · 뒤쪽 난간(l) · 앞쪽 난간(r)
+        bxs.push(b);
       };
-      var N = Math.max(2, Math.round(g.rise / 4)), run = g.len / N, st = g.rise / N, sides = [[0, .7], [T - .7, T]], i;
+      var N = g.N, run = g.run, st = g.st, sides = [[0, .7], [T - .7, T]], i;
       var hi = mix(c, [255, 255, 255], .25), sh = mul(c, .9), RH = 7;   // 난간 높이 (울타리와 같게)
       // 가로대: 디딤판 앞 끝을 잇는 경사선을 따라 잘게 나눠 올림 (비스듬한 한 줄로 보이게)
       var rail = function (z, h, col, th) {
@@ -1026,8 +1062,23 @@
           posts(.8, RH + .6, lat);
         }
       }
-      var gp = {};
-      depthSort(bxs).forEach(function (b) { var p = pidN++; if (b.grp && !gp[b.grp]) gp[b.grp] = p; self.box(b, b.col, { item: id, part: p, grp: b.grp ? gp[b.grp] : p }, dy, b.tex); });
+      // 디딤마다 정렬 상자 셋: 디딤 기둥(가운데, 캐릭터와는 stepHides 로 가림) · 뒤쪽 난간 · 앞쪽 난간 (얇고 높은 상자 — 캐릭터 앞뒤는 보통 규칙으로)
+      var pieces = [], gp = {};
+      for (i = 0; i < N; i++) ['c', 'l', 'r'].forEach(function (side) {
+        var mine = depthSort(bxs.filter(function (b) { return b.si === i && b.side === side; }));
+        if (!mine.length) return;
+        var s0 = side === 'c' ? 0 : side === 'l' ? 0 : T - .7, sw = side === 'c' ? T : .7, a0 = g.neg ? g.len - (i + 1) * run : i * run;
+        var box = g.ax === 'y' ? { x: g.X + s0, w: sw, y: g.Y + a0, d: run } : { y: g.Y + s0, d: sw, x: g.X + a0, w: run };
+        box.z = g.z0; box.h = (i + 1) * st + (side === 'c' ? 0 : 9);
+        if (side === 'c') box.stepTop = g.z0 + (i + 1) * st;
+        box.it = fp.it; box.m = fp.m; box.lv = 1; box.layer = fp.layer; box.i = fp.i;
+        box.pseudo = function () {
+          var id = fp.i === -2 ? -1 : fp.i + 1, dy = -(self.lift[fp.i] || 0);
+          mine.forEach(function (b) { var p = pidN++; if (b.grp && !gp[b.grp]) gp[b.grp] = p; self.box(b, b.col, { item: id, part: p, grp: b.grp ? gp[b.grp] : p }, dy, b.tex); });
+        };
+        pieces.push(box);
+      });
+      return pieces;
     }
     // 층마다 따로: 아래층을 다 그린 뒤 위층 (위층 바닥판은 아래층 무엇보다 위 → 아래층 벽 가구가 위층 바닥을 침범하지 않음)
     queue.sort(function (a, b) { return a[1] - b[1] || a[0] - b[0] || a[2] - b[2]; });
@@ -1725,8 +1776,8 @@
 
   /* ---------- 방 캐릭터: 혼자 돌아다님 (room.char — 관리자가 그림 12장을 올림) ----------
      - 앞(f) · 뒤(b) · 왼쪽(l) · 오른쪽(r) × [서 있기, 걷기1, 걷기2]. 빠진 그림은 같은 방향 서 있기 → 반대쪽 좌우 뒤집기 → 앞으로 채움
-     - 1층 바닥 위를 걸음: 벽 · 울타리는 넘지 않고, 가구에 막히고, 높이 차이가 6단위보다 큰 단차는 오르지 않음. 물에서는 아래가 잠김
-     - 가구 · 비치는 벽과 같은 상자 정렬로 앞뒤가 정해짐 (charBox) */
+     - 높이가 이어지는 바닥을 따라 걸음(어느 층이든 · 계단으로 층 사이): 벽 · 울타리는 넘지 않고, 가구에 막히고, 6단위보다 큰 단차는 오르지 않음. 물에서는 아래가 잠김
+     - 가구 · 비치는 벽 · 계단 디딤과 같은 상자 정렬로 앞뒤가 정해짐 (charBoxes). 깔개 위에 서면 깔개 뒤에 */
   var CHIMG = {};
   function charImg(f) {
     if (!f) return null;
@@ -1766,6 +1817,19 @@
     var R = this.room, nL = Math.min(R.floors, R.levels.length);
     return (this._st = (R.items || []).filter(function (it) { return /^s:/.test(it.m || '') && stairModel(it.m) && (it.f || 0) < nL; }).map(function (it) { return stairGeo(it, R); }));
   };
+  /** 화면 점이 계단(it) 위라면 경사 위의 그 자리 → { wx, wy, g } (경사를 따라가며 화면에서 가장 가까운 점) */
+  Room.prototype.stairPoint = function (it, e) {
+    var g = this.stairs().filter(function (o) { return o.it === it; })[0], p = this.toPx(e), best = null;
+    if (!g) return null;
+    for (var a = 0; a <= g.len; a += .5) {
+      var wx = g.ax === 'y' ? g.X + T / 2 : (g.neg ? g.X + g.len - a : g.X + a), wy = g.ax === 'y' ? (g.neg ? g.Y + g.len - a : g.Y + a) : g.Y + T / 2;
+      var q = this.P(wx, wy, stairZ(g, a)), d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (!best || d < best.d) best = { d: d, wx: wx, wy: wy };
+    }
+    if (best.d > 8 * this.k) return null;
+    var gs = this.grounds(best.wx, best.wy).filter(function (o) { return o.st === g; })[0];
+    return gs ? { wx: best.wx, wy: best.wy, g: gs } : null;
+  };
   /** 그 자리(x, y)에서 설 수 있는 바닥들: 층마다 바닥 칸 + 계단 위 (계단이 덮은 바닥 칸은 빼고)
      → [{ z, L(그릴 층), wL(부딪히는 벽의 층), sink, st(계단이면) }] */
   Room.prototype.grounds = function (x, y) {
@@ -1775,8 +1839,9 @@
       var p = stairProg(g, x, y);
       if (p == null) return;
       under[g.L] = 1;
-      var up = p > .5 && g.L + 1 < nL ? g.L + 1 : g.L;   // 반 넘게 오르면 위층과 함께 그리고 위층 벽에 부딪힘
-      out.push({ z: g.z0 + g.rise * p, L: up, wL: up, sink: 0, st: g });
+      // 반 넘게 오르면 위층 벽에 부딪힘. 그리는 층: 뒤로 오르는 계단은 위층 바닥판이 뒤에 있어 위층과 함께, 앞으로 오르는 계단은 앞 디딤이 가려야 하므로 그 층에서
+      var up = p > .5 && g.L + 1 < nL ? g.L + 1 : g.L;
+      out.push({ z: stairZ(g, p * g.len), L: g.neg ? up : g.L, wL: up, sink: 0, st: g });
     });
     for (var L = 0; L < nL; L++) {
       if (under[L]) continue;
@@ -1835,17 +1900,19 @@
     var sx = Math.floor(ch.x / T), sy = Math.floor(ch.y / T), sz = this.charWalk(ch.x, ch.y, ch.z, sx * T + T / 2, sy * T + T / 2);
     if (sz == null) return null;
     var start = { cx: sx, cy: sy, z: sz, k: key(sx, sy, sz), from: null }, seen = {}, q = [start], all = [];
+    var nav = this._nav || (this._nav = {});   // 칸(높이)마다 갈 수 있는 이웃 — 한 번 구하면 다음 그리기까지 그대로 씀
     seen[start.k] = start;
     while (q.length && all.length < 400) {
       var a = q.shift(); all.push(a);
-      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+      if (!nav[a.k]) nav[a.k] = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(function (d) {
         var nx = a.cx + d[0], ny = a.cy + d[1];
-        if (nx < 0 || ny < 0 || nx >= R.w || ny >= R.d) return;
+        if (nx < 0 || ny < 0 || nx >= R.w || ny >= R.d) return null;
         var z = self.charWalk(a.cx * T + T / 2, a.cy * T + T / 2, a.z, nx * T + T / 2, ny * T + T / 2);
-        if (z == null) return;
-        var k = key(nx, ny, z);
-        if (seen[k]) return;
-        seen[k] = { cx: nx, cy: ny, z: z, k: k, from: a }; q.push(seen[k]);
+        return z == null ? null : { cx: nx, cy: ny, z: z, k: key(nx, ny, z) };
+      }).filter(Boolean);
+      nav[a.k].forEach(function (nb) {
+        if (seen[nb.k]) return;
+        seen[nb.k] = { cx: nb.cx, cy: nb.cy, z: nb.z, k: nb.k, from: a }; q.push(seen[nb.k]);
       });
     }
     if (all.length < 2) return null;
@@ -2067,8 +2134,10 @@
     }
     /** 화면 점에 보이는 바닥 윗면이 몇 층의 어느 자리인지 (위층부터) → 걸을 수 있으면 { wx, wy, g } */
     function pointFloor(ch, x, y) {
+      var e = { clientX: x, clientY: y }, hi = room.hit(e), it = hi >= 0 ? room.room.items[hi] : null;
+      if (it && /^s:/.test(it.m || '')) { var sp = room.stairPoint(it, e); if (sp) return sp; }   // 계단 위
       for (var L = room.room.levels.length - 1; L >= 0; L--) {
-        var c = room.cellAt({ clientX: x, clientY: y }, L);
+        var c = room.cellAt(e, L);
         if (!c.has) continue;
         var wx = (c.x + c.fx) * T, wy = (c.y + c.fy) * T, g = room.grounds(wx, wy).filter(function (o) { return !o.st && o.L === L; })[0];
         return g && room.charStep(wx, wy, g.z, wx, wy, ch) ? { wx: wx, wy: wy, g: g } : null;
