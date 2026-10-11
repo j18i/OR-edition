@@ -446,7 +446,7 @@ html.or-loading body{overflow:hidden}
   background:color-mix(in srgb,var(--on-point) 25%,transparent)}
 .or-boot-bar i{display:block;width:0;height:100%;background:var(--on-point);transition:width var(--ani) var(--ease)}
 /* 원룸 홈: 내 정보 상자는 확대·축소 단추 바로 위 (머리글의 사용자 칸 대신) */
-.home-room .top .userbox{display:none}
+.home-room .top .userbox,.home-grid .top .userbox{display:none}   /* 홈은 아래 단추 줄의 프로필 카드가 맡음 */
 .room-me{position:absolute;z-index:2;left:max(var(--s4),calc(50% - var(--appw-c,100vw) / 2 + var(--s4)));bottom:calc(var(--s4) + 38px + var(--s2));
   display:flex;align-items:center;gap:var(--s2);max-width:calc(100% - 16px);padding:var(--s1) var(--s1) var(--s1) var(--s1);color:var(--text);
   background:var(--pn-bg);backdrop-filter:var(--pn-blur);-webkit-backdrop-filter:var(--pn-blur);border:1px solid var(--text);border-radius:var(--r2);animation:ui-in var(--ani) var(--ease) both}
