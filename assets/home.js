@@ -1,8 +1,7 @@
 /* 그리드 메인 — 시계(1초마다), 캘린더, 디데이, 슬라이더, 이미지 띠 효과 */
 (function () {
   'use strict';
-  // 홈 앱(React)은 블록 HTML 을 넣은 뒤 ORHome.init(그 상자) 를 부름. 예전 화면은 처음에 문서 전체로
-  function init(root) {
+  // 홈 앱(React)은 블록 HTML 을 넣은 뒤 ORHome.init(그 상자) 를 부름 (편집으로 판을 다시 그리면 또 부름). 예전 화면은 처음에 문서 전체로
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   var DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
@@ -10,7 +9,7 @@
   /* ---------- 좁은 화면에서 넘치는 블록은 아래로 ----------
      한 칸이 너무 좁아지면(90px 미만) 들어가는 열 수로 다시 배치: 블록 폭은 그 열 수까지, 위→아래·왼→오른 순서로 채움 */
   // 보기: 0 = 설정한 배치, 1 = 가로로 펼침(화면 폭 전체, 아래 블록이 옆으로), -1 = 좁게(모바일처럼 2열)
-  var GZ = 0;
+  var GZ = 0, started = false;
   try { GZ = +(sessionStorage.getItem('or-gz') || 0) || 0; } catch (e) {}
   function setGz(z) {
     GZ = Math.max(-1, Math.min(1, z));
@@ -20,8 +19,10 @@
     flow();
   }
   function flow() {
-    root.querySelectorAll('.bento-wrap').forEach(function (w) {
+    document.querySelectorAll('.bento-wrap').forEach(function (w) {
       var g = w.querySelector('.bento'); if (!g) return;
+      // 배치 편집 중에는 설정한 배치 그대로 (홈 앱의 그리드 편집기)
+      if (w.classList.contains('gl-on')) { w.classList.remove('bento-flow'); return; }
       var cs = getComputedStyle(g), cols = parseInt(cs.getPropertyValue('--cols'), 10) || 4, gap = parseFloat(cs.getPropertyValue('--gap')) || 0;
       var fit = Math.max(2, Math.floor((w.clientWidth + gap) / (90 + gap)));
       var on = fit < cols && window.innerWidth > 640;   // 640 이하는 CSS 가 2열로 따로 처리
@@ -32,23 +33,11 @@
       g.querySelectorAll('.blk').forEach(function (b) { b.style.setProperty('--wf', Math.min(parseInt(b.style.getPropertyValue('--w'), 10) || 1, fit)); });
     });
   }
-  document.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('[data-gz]');
-    if (!b) return;
-    var z = b.dataset.gz;
-    if (z === 'in') setGz(GZ + 1);
-    else if (z === 'out') setGz(GZ - 1);
-    else if (z === 'home') setGz(0);
-    else if (z === 'admin') { if (window.ORSheet) ORSheet.open(b.dataset.href, '관리', true); else location.href = b.dataset.href; }
-  });
-  setGz(GZ);
-  window.addEventListener('resize', flow);
 
-  /* ---------- 시계: 눈금자 / 아날로그 / 디지털 ---------- */
-  var clocks = root.querySelectorAll('.blk-clock');
+  /* ---------- 시계: 눈금자 / 아날로그 / 디지털 (문서 안의 시계를 1초마다 한꺼번에) ---------- */
   function tick() {
     var d = new Date(), h = d.getHours(), m = d.getMinutes(), s = d.getSeconds();
-    clocks.forEach(function (c) {
+    document.querySelectorAll('.blk-clock').forEach(function (c) {
       var t = c.querySelector('.clk-t');
       var dig = c.querySelector('.clk-s');
       if (t) t.innerHTML = (h % 12 || 12) + '<span class="clk-colon">:</span>' + pad(m) + (dig ? '<small>' + pad(s) + '</small>' : '') + '<small>' + (h < 12 ? 'AM' : 'PM') + '</small>';
@@ -70,11 +59,30 @@
       if (dig) dig.style.setProperty('--p', (s / 59).toFixed(3));
     });
   }
-  if (clocks.length) {
-    tick();
+
+  // 처음 한 번: 보기 단추 · 화면 크기 · 시계 타이머
+  function start() {
+    if (started) return;
+    started = true;
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-gz]');
+      if (!b) return;
+      var z = b.dataset.gz;
+      if (z === 'in') setGz(GZ + 1);
+      else if (z === 'out') setGz(GZ - 1);
+      else if (z === 'home') setGz(0);
+      else if (z === 'admin') { if (window.ORSheet) ORSheet.open(b.dataset.href, '관리', true); else location.href = b.dataset.href; }
+    });
+    window.addEventListener('resize', flow);
+    setGz(GZ);
     // 다음 정각 초에 맞춰 1초마다
     setTimeout(function () { tick(); setInterval(tick, 1000); }, 1000 - new Date().getMilliseconds());
   }
+
+  function init(root) {
+  start();
+  flow();
+  tick();
 
   /* ---------- 캘린더: 이번 달 + 일정 점, 앞뒤 달 넘기기 ---------- */
   root.querySelectorAll('.blk-calendar').forEach(function (blk) {
@@ -232,6 +240,6 @@
     }
   });
   }
-  window.ORHome = { init: init };
+  window.ORHome = { init: init, flow: flow };
   if (!document.getElementById('or-app')) init(document);
 })();

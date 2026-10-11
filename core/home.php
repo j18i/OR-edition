@@ -358,8 +358,8 @@ function room_html(array $room, bool $menu): Html
     }
     $scripts = '<script src="' . h(asset_url('assets/room-models.js')) . '" defer></script>'
         . '<script src="' . h(asset_url('assets/room.js')) . '" defer></script>'
-        . (can(LV_ADMIN) ? '<link rel="stylesheet" href="' . h(asset_url('assets/room-edit.css')) . '"><script src="' . h(asset_url('assets/room-edit.js')) . '" defer></script>' : '');
-    // 홈 앱(React)이 있으면 방은 앱이 그림 (처음 데이터로 넘김)
+        . (can(LV_ADMIN) ? '<link rel="stylesheet" href="' . h(asset_url('assets/room-edit.css')) . '">' . (app_build() ? '' : '<script src="' . h(asset_url('assets/room-edit.js')) . '" defer></script>') : '');
+    // 홈 앱(React)이 있으면 방은 앱이 그림 (처음 데이터로 넘김). 편집도 앱이 맡음
     if (app_build()) {
         $links = [];
         foreach ($room['items'] as $i => $it) if ($it['link'] !== '') $links[] = ['i' => $i, 'href' => $it['link'], 'label' => $it['label'] !== '' ? $it['label'] : $it['m']];
@@ -527,26 +527,15 @@ function grid_lines(string $s): array
     return $s === '' ? [] : explode("\n", $s);
 }
 
-/** 그리드 HTML: 각 블록은 스킨 템플릿으로, 감싸는 틀은 엔진이 만듦 */
-function grid_html(Tpl $T, array $grid, array $ctx): Html
+/** 그리드 판(.bento-wrap): 각 블록은 스킨 템플릿으로, 감싸는 틀은 엔진이 만듦. data-bi = 저장된 순서 (바로 편집용) */
+function grid_bento(Tpl $T, array $grid, array $ctx, string $attr = ''): string
 {
     $blocks = $grid['blocks'];
-    foreach ($blocks as $k => &$b) $b['_i'] = $k; // 저장된 순서 (메인 화면 바로 편집용)
+    foreach ($blocks as $k => &$b) $b['_i'] = $k;
     unset($b);
-    usort($blocks, fn($a, $b) => [$a['y'], $a['x']] <=> [$b['y'], $b['x']]); // 모바일 순서 = 위→아래, 왼→오른
+    usort($blocks, fn($a, $b) => [$a['y'], $a['x'], $a['_i']] <=> [$b['y'], $b['x'], $b['_i']]); // 모바일 순서 = 위→아래, 왼→오른
     $titles = $grid['titles'] === 'auto' ? GRID_THEME_TITLES[$grid['theme']] : $grid['titles'] === 'show';
-    $edit = can(LV_ADMIN) && !isset($GLOBALS['home_preview']);
-    $data = '';
-    if ($edit) {
-        $data = json_encode([
-            'action' => url('admin', ['a' => 'main']), 'csrf' => csrf_token(),
-            'blocks' => array_map(fn($b) => ['type' => $b['type'], 'opt' => (object)$b['opt']], $grid['blocks']),
-            'labels' => GRID_BLOCKS,
-            'boards' => array_map(fn($r) => ['value' => $r['slug'], 'label' => $r['name']], qall('SELECT slug, name FROM {boards} ORDER BY sort, id')),
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-    }
-    $h = '<div class="bento-wrap th-' . $grid['theme'] . ($grid['square'] ? ' sq-cells' : '') . ($titles ? '' : ' no-h') . ' hv-' . $grid['hover'] . ' or-' . $grid['orient'] . '"'
-        . ($edit ? ' data-grid-edit="' . h($data) . '"' : '')
+    $h = '<div class="bento-wrap th-' . $grid['theme'] . ($grid['square'] ? ' sq-cells' : '') . ($titles ? '' : ' no-h') . ' hv-' . $grid['hover'] . ' or-' . $grid['orient'] . '"' . $attr
         . '><section class="bento" style="--cols:' . $grid['cols'] . ';--row:' . $grid['row'] . 'px;--gap:' . $grid['gap'] . 'px;--bpad:' . $grid['pad'] . 'px">';
     foreach ($blocks as $i => $b) {
         $inner = $T->render('block_' . $b['type'], grid_block_ctx($b) + $ctx);
@@ -556,21 +545,47 @@ function grid_html(Tpl $T, array $grid, array $ctx): Html
         $h .= '<article class="blk blk-' . $b['type'] . $cls . ' reveal"' . ($grid['hover'] === 'lift' ? ' data-tilt="2"' : '') . ' data-bi="' . $b['_i'] . '" style="--x:' . $b['x'] . ';--y:' . $b['y'] . ';--w:' . $b['w'] . ';--h:' . $b['h']
             . ';--mw:' . min($b['w'], 2) . ';--i:' . $i . '">' . $inner . '</article>';
     }
-    $h .= '</section></div>';
+    return $h . '</section></div>';
+}
+
+/** 홈 앱 API: 스킨 템플릿으로 그리드 판만 다시 그림 (바로 편집 미리보기 · 저장 뒤) */
+function grid_bento_html(array $grid): string
+{
+    return grid_bento(new Tpl(skin_dirs()), $grid, common_ctx());
+}
+
+/** 그리드 HTML: 판 + 왼쪽 아래 단추 줄 */
+function grid_html(Tpl $T, array $grid, array $ctx): Html
+{
+    $edit = can(LV_ADMIN) && !isset($GLOBALS['home_preview']);
+    $app = app_build() && !isset($GLOBALS['home_preview']);
+    $data = '';
+    if ($edit && !$app) {
+        // 예전 화면(앱 빌드 없음): grid-edit.js 가 읽는 편집 자료
+        $data = json_encode([
+            'action' => url('admin', ['a' => 'main']), 'csrf' => csrf_token(),
+            'blocks' => array_map(fn($b) => ['type' => $b['type'], 'opt' => (object)$b['opt']], $grid['blocks']),
+            'labels' => GRID_BLOCKS,
+            'boards' => array_map(fn($r) => ['value' => $r['slug'], 'label' => $r['name']], qall('SELECT slug, name FROM {boards} ORDER BY sort, id')),
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+    $bento = grid_bento($T, $grid, $ctx, $data !== '' ? ' data-grid-edit="' . h($data) . '"' : '');
     // 왼쪽 아래: 내 정보 상자 + 단추 줄 (확대 = 가로로 펼침 · 축소 = 모바일처럼 좁게 · 처음 / 관리자: 블록 편집 · 관리)
+    $dock = '';
     if (!isset($GLOBALS['home_preview'])) {
         $b = fn($z, $ic, $t) => '<button type="button" class="sq" data-gz="' . $z . '" title="' . $t . '"><i class="ph ph-' . $ic . '"></i><span class="sr">' . $t . '</span></button>';
-        $h .= '<div class="gz-dock">' . room_me_html() . '<div class="room-zoom gz-bar" role="toolbar" aria-label="그리드 보기">'
+        $dock = '<div class="gz-dock">' . room_me_html() . '<div class="room-zoom gz-bar" role="toolbar" aria-label="그리드 보기">'
             . $b('in', 'arrows-out-line-horizontal', '가로로 펼치기') . $b('out', 'device-mobile', '좁게 (모바일처럼)') . $b('home', 'arrows-in-simple', '처음 크기')
-            . ($edit ? '<span class="room-zoom-sep" aria-hidden="true"></span>' . $b('edit', 'pencil-simple', '블록 편집')
+            . ($edit ? '<span class="room-zoom-sep" aria-hidden="true"></span>' . $b('edit', 'pencil-simple', '메인 화면 편집')
                 . '<button type="button" class="sq" data-gz="admin" data-href="' . h(url('admin', ['a' => 'main'])) . '" title="관리"><i class="ph ph-gear-six"></i><span class="sr">관리</span></button>' : '')
             . '</div></div>';
     }
     $scripts = '<script src="' . h(asset_url('assets/home.js')) . '" defer></script>'
-        . ($edit ? '<script src="' . h(asset_url('assets/grid-fields.js')) . '" defer></script><script src="' . h(asset_url('assets/grid-edit.js')) . '" defer></script>' : '');
-    // 홈 앱(React)이 있으면: 블록(스킨 템플릿으로 서버가 만든 HTML)을 앱이 받아 띄움. 관리자 미리보기는 예전처럼
-    if (app_build() && !isset($GLOBALS['home_preview'])) return new Html($scripts . app_shell(['view' => 'grid', 'grid' => ['html' => $h]]));
-    return new Html($h . $scripts . app_shell());
+        . ($edit ? '<script src="' . h(asset_url('assets/grid-fields.js')) . '" defer></script>'
+            . ($app ? '<link rel="stylesheet" href="' . h(asset_url('assets/room-edit.css')) . '">' : '<script src="' . h(asset_url('assets/grid-edit.js')) . '" defer></script>') : '');
+    // 홈 앱(React)이 있으면: 판(스킨 템플릿으로 서버가 만든 HTML)과 단추 줄을 앱이 받아 띄움. 편집도 앱이 맡음
+    if ($app) return new Html($scripts . app_shell(['view' => 'grid', 'grid' => ['html' => $bento, 'dock' => $dock, 'edit' => $edit]]));
+    return new Html($bento . $dock . $scripts . app_shell());
 }
 
 function page_home(): void

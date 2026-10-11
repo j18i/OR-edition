@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Api } from '../api';
 
 /* 게시판 화면 공용 — 서버(page_board · page_post)가 화면에 넘기던 데이터를 그대로 받아 같은 클래스로 그림 (스킨 CSS 가 그대로 적용됨) */
@@ -16,10 +16,12 @@ export interface Nav {
   api: Api;
 }
 
-/** 서버가 만든 HTML (본문 등 — 서버에서 이미 안전하게 거른 것만) */
+/** 서버가 만든 HTML (본문 등 — 서버에서 이미 안전하게 거른 것만).
+ *  React 19 는 dangerouslySetInnerHTML 객체가 바뀌면 같은 내용이어도 다시 넣으므로, 내용이 바뀔 때만 새 객체 */
+export function useInner(html: string) { return useMemo(() => ({ __html: html || '' }), [html]); }
 export function Html({ html, className, tag = 'div' }: { html: string; className?: string; tag?: 'div' | 'span' }) {
-  const T = tag;
-  return <T className={className} dangerouslySetInnerHTML={{ __html: html || '' }} />;
+  const T = tag, inner = useInner(html);
+  return <T className={className} dangerouslySetInnerHTML={inner} />;
 }
 
 /** 게시판 유형별 CSS (스킨의 boards/<유형>/style.css) 를 한 번만 */

@@ -11,7 +11,7 @@ export interface Boot {
   me: MeInfo;
   view?: 'room' | 'grid';
   room?: RoomBoot;
-  grid?: { html: string };
+  grid?: { html: string; dock: string; edit: boolean };   // html = 판(.bento-wrap), dock = 왼쪽 아래 단추 줄, edit = 관리자 바로 편집
 }
 
 export interface MusicCfg {
@@ -59,7 +59,7 @@ declare global {
     ORApp?: { boot: Boot };
     ORMusic?: { cover?(on: boolean): void; gesture?(): void };
     OrRoom?: { mount(sec: HTMLElement): void };
-    ORHome?: { init(root: ParentNode): void };
+    ORHome?: { init(root: ParentNode): void; flow?(): void };
     ORGridEdit?: { init(root: ParentNode): void };
     ORMusicBlocks?(root: ParentNode): void;
     UI?: { nav?(el: Element): void; toast?(m: string, ok?: boolean): void };

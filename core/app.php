@@ -103,6 +103,16 @@ function board_css_url(string $type): ?string
     return null;
 }
 
+/** 관리자만 (post = POST + CSRF 확인까지) */
+function api_admin(bool $post): void
+{
+    if (!can(LV_ADMIN)) deny();
+    if ($post) {
+        if (!is_post()) throw new HttpError('잘못된 요청입니다.', 405);
+        csrf_check();
+    }
+}
+
 /** JSON API */
 function page_api(): void
 {
@@ -173,6 +183,54 @@ function page_api(): void
                 if (!can_edit_post($p)) deny();
                 post_delete($p);
                 $out(true, '글을 삭제했습니다.', ['board' => url('board', ['b' => $p['board_slug']])]);
+                return;
+            /* ---------- 메인 화면 바로 편집 (관리자) ---------- */
+            case 'room_data':
+                // 원룸 편집에 필요한 자료: 전체 팩 가구·재질·연결할 곳·방 설정 선택지 (처음 한 번)
+                api_admin(false);
+                $opts = [];
+                foreach (ROOM_OPTS as $k => [$label, $opt]) $opts[$k] = ['label' => $label, 'opt' => $opt];
+                $out(true, '', ['packs' => room_packs(), 'links' => room_links(), 'assets' => room_assets(), 'opts' => $opts]);
+                return;
+            case 'room_save':
+                api_admin(true);
+                $room = room_normalize(json_decode((string)($_POST['room_json'] ?? ''), true));
+                setting_set('home_room', json_encode($room, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+                $links = [];
+                foreach ($room['items'] as $i => $it) if ($it['link'] !== '') $links[] = ['i' => $i, 'href' => $it['link'], 'label' => $it['label'] !== '' ? $it['label'] : $it['m']];
+                $out(true, '방을 저장했습니다.', ['links' => $links]);
+                return;
+            case 'grid_data':
+                // 그리드 편집 자료: 지금 그리드 · 블록 종류 · 게시판 · 테마 · 그림 올릴 곳
+                api_admin(false);
+                $blocks = [];
+                foreach (GRID_BLOCKS as $k => [$label, $icon]) $blocks[$k] = ['label' => $label, 'icon' => $icon];
+                $out(true, '', [
+                    'grid' => grid_get(), 'blocks' => $blocks, 'themes' => GRID_THEMES, 'hovers' => GRID_HOVERS, 'max' => GRID_BLOCK_MAX,
+                    'boards' => array_map(fn($r) => ['value' => $r['slug'], 'label' => $r['name']], qall('SELECT slug, name FROM {boards} ORDER BY sort, id')),
+                    'upload' => url('admin', ['a' => 'main']),
+                ]);
+                return;
+            case 'grid_render':
+            case 'grid_save':
+                // 편집 중인 그리드를 스킨 템플릿으로 다시 그림 (저장은 grid_save 만)
+                api_admin(true);
+                $grid = grid_normalize(json_decode((string)($_POST['grid_json'] ?? ''), true));
+                if ($a === 'grid_save') setting_set('home_grid', json_encode($grid, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+                $out(true, $a === 'grid_save' ? '메인 화면을 저장했습니다.' : '', ['grid' => $grid, 'html' => grid_bento_html($grid)]);
+                return;
+            case 'block_save':
+                // 편집을 켜지 않고 바로: 할 일 끝냄·추가, 일정 추가 (블록 하나의 옵션만)
+                api_admin(true);
+                $grid = grid_get();
+                $bi = post_int('bi', 0, GRID_BLOCK_MAX, -1);
+                if (!isset($grid['blocks'][$bi])) throw new FormError('블록을 찾을 수 없습니다. 새로 고친 뒤 다시 해 주세요.');
+                $opt = json_decode((string)($_POST['opt'] ?? ''), true);
+                if (!is_array($opt)) throw new FormError('내용이 올바르지 않습니다.');
+                $grid['blocks'][$bi]['opt'] = $opt;
+                $grid = grid_normalize($grid);
+                setting_set('home_grid', json_encode($grid, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+                $out(true, '블록을 저장했습니다.', ['grid' => $grid, 'html' => grid_bento_html($grid)]);
                 return;
             case 'logout':
                 if (!is_post()) throw new HttpError('잘못된 요청입니다.', 405);

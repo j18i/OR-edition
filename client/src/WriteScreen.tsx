@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Api } from './api';
 import { forget } from './api';
-import type { Any } from './boards/common';
+import { useInner, type Any } from './boards/common';
 
 /*
  * 글쓰기 · 수정 (앱 화면). 서버의 write_form 이 화면에 넘기던 데이터를 받아 그대로 그리고, 저장은 같은 함수에 보냄 (이미지 파일도 함께).
@@ -37,6 +37,7 @@ export function WriteScreen({ url, api, nav }: Props) {
   const [urls, setUrls] = useState('');
   const [added, setAdded] = useState<NewImg[]>([]);
   const [pv, setPv] = useState<string | null>(null);
+  const pvInner = useInner(pv || '');
   const [busy, setBusy] = useState(false);
   const [drag, setDrag] = useState(false);
   const ta = useRef<HTMLTextAreaElement>(null);
@@ -230,7 +231,7 @@ export function WriteScreen({ url, api, nav }: Props) {
             </div>
             <textarea ref={ta} name="content" rows={16} required defaultValue={d.form.content} hidden={pv !== null} onKeyDown={keys}
               onPaste={(e) => { const f = e.clipboardData?.files; if (f && f.length && d.allow_images) { e.preventDefault(); addFiles(f); } }} {...(d.allow_images ? dropZone : {})} />
-            {pv !== null && <div className="ed-pv post" dangerouslySetInnerHTML={{ __html: pv }} />}
+            {pv !== null && <div className="ed-pv post" dangerouslySetInnerHTML={pvInner} />}
           </div>
         </div>
 

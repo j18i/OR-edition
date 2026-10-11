@@ -55,3 +55,52 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
 .as-page{display:flex;flex-direction:column;gap:var(--s4);padding:var(--s4) var(--s4) 96px;animation:as-in calc(var(--ani) * 1.2) var(--ease) both}
 @keyframes as-in{from{opacity:0;transform:translateY(6px)}}
 .as-page .bd-write{position:sticky;bottom:var(--s4);left:auto;align-self:center;margin-top:auto;translate:none}
+
+/* 그리드: 판과 왼쪽 아래 단추 줄은 서버 HTML 을 그대로 (감싸는 상자는 자리를 차지하지 않음) */
+.app-bento,.app-dock{display:contents}
+
+/* 메인 화면 편집 (원룸 · 그리드 공용 위 줄은 room-edit.css 의 .re-top) — 끝낼 때 위로 사라짐 */
+.re-top.out{animation:ui-out var(--ani) var(--ease) both;pointer-events:none}
+.re-top .sq:disabled{opacity:.35;transform:none}
+.grid-editing .gz-dock .room-me{display:none}
+
+/* 그리드 배치 편집: 설정한 배치 그대로 (좁은 화면에서도 열 수 그대로) + 위에 손잡이 층 */
+.grid-editing .bento-wrap.gl-on{margin-top:48px}
+.gl-on .bento{grid-template-columns:repeat(var(--cols),minmax(0,1fr)) !important;grid-auto-rows:var(--row) !important;grid-auto-flow:row !important;transform:none !important}
+.gl-on.sq-cells .bento{grid-auto-rows:calc((100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols)) !important}
+.gl-on .blk{grid-column:var(--x) / span var(--w) !important;grid-row:var(--y) / span var(--h) !important;pointer-events:none;
+  transition:opacity var(--ani) var(--ease)}
+.gl-on .blk.gl-gone{opacity:0}
+.gl-layer{position:absolute;z-index:30;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-rows:var(--row);gap:var(--gap);pointer-events:none}
+.gl-on.sq-cells .gl-layer{grid-auto-rows:calc((100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols))}
+.gl-b{position:relative;min-width:0;min-height:0;pointer-events:auto;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  border:1px dashed color-mix(in srgb,var(--point) 75%,transparent);border-radius:var(--r2);background:color-mix(in srgb,var(--point) 5%,transparent);
+  transition:background var(--ani-fast) var(--ease),box-shadow var(--ani-fast) var(--ease),transform var(--ani-fast) var(--ease)}
+.gl-b:hover{background:color-mix(in srgb,var(--point) 10%,transparent)}
+.gl-b:focus-visible{outline:2px solid var(--point);outline-offset:2px}
+.gl-b.on{border:2px solid var(--point);background:color-mix(in srgb,var(--point) 10%,transparent)}
+.gl-b.lift{transform:scale(1.02);box-shadow:var(--hover-shadow)}
+.gl-b.drag{cursor:grabbing;background:color-mix(in srgb,var(--point) 18%,transparent);box-shadow:var(--hover-shadow)}
+.gl-b.bad{border-color:#D7261E;background:color-mix(in srgb,#D7261E 10%,transparent)}
+.gl-layer.dragging .gl-b:not(.drag){opacity:.6}
+.gl-name{position:absolute;left:var(--s1);bottom:var(--s1);display:flex;align-items:center;gap:var(--s1);max-width:calc(100% - 28px);padding:0 var(--s2);height:20px;
+  font:600 var(--fs-xs) var(--f-sans);color:var(--text);background:var(--pn-bg);border:1px solid var(--line);border-radius:var(--r1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gl-name small{font:var(--fs-xs) var(--f-mono);color:var(--text-sub)}
+.gl-tools{position:absolute;top:var(--s1);right:var(--s1);display:flex;gap:2px;opacity:0;transform:translateY(-2px);
+  transition:opacity var(--ani-fast) var(--ease),transform var(--ani-fast) var(--ease)}
+.gl-b:hover .gl-tools,.gl-b.on .gl-tools,.gl-b:focus-within .gl-tools{opacity:1;transform:none}
+.gl-tools .sq{width:26px;height:26px;min-height:0;min-width:0;padding:0;border-radius:50%;--bg:var(--pn-bg);--bd:var(--text);box-shadow:none}
+.gl-tools .gl-del:hover{color:#D7261E}
+.gl-rz{position:absolute;right:0;bottom:0;width:24px;height:24px;cursor:nwse-resize;touch-action:none}
+.gl-rz::after{content:"";position:absolute;right:5px;bottom:5px;width:8px;height:8px;border-right:2px solid var(--point);border-bottom:2px solid var(--point)}
+@media (pointer:coarse){ .gl-tools{opacity:1;transform:none} .gl-b:not(.on) .gl-tools{opacity:0;pointer-events:none} }
+.gl-add{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:var(--s1)}
+.gl-add button{justify-content:flex-start;gap:var(--s2);height:32px;padding:0 var(--s3);font-weight:500}
+.gl-fields{display:grid;grid-template-columns:1fr;gap:var(--s3)}
+.gl-fields .field{display:flex;flex-direction:column;gap:var(--s1)}
+.re-pb .cluster .field{flex:1;min-width:72px}
+/* 그리드 편집 중 안내는 아래 단추 줄 위에 */
+.gl-hint{position:fixed;bottom:64px}
+/* 편집하는 동안에는 화면 효과(눈·꽃잎·비)를 숨김 */
+.snow-layer,.rain-cv{transition:opacity var(--ani) var(--ease)}
+body.or-editing .snow-layer,body.or-editing .rain-cv{opacity:0}

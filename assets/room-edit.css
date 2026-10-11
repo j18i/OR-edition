@@ -76,3 +76,6 @@
 .re-pb .seg input{position:absolute;opacity:0;pointer-events:none}
 .re-pb .seg label:has(input:checked){background:var(--text);color:var(--base);border-color:var(--text)}
 .re-pb .seg label:has(input:focus-visible){outline:2px solid var(--point);outline-offset:1px}
+/* 홈 앱(React) 편집기: 끝낼 때 사라짐 · 되돌리기 단추가 쓸 수 없으면 흐리게 */
+.re-top.out{animation:ui-out var(--ani) var(--ease) both;pointer-events:none}
+.re-top .sq:disabled{opacity:.35;transform:none}

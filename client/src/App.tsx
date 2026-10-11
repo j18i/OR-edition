@@ -199,7 +199,7 @@ export function App({ boot }: { boot: Boot }) {
 
   return (
     <>
-    <Home boot={boot} />
+    <Home boot={boot} api={api} />
     {boot.music && <Player m={boot.music} />}
     <div className="as-stack">
       <div className="as-scrim" data-on={anyOpen ? '1' : '0'} onClick={() => closeTop()} />

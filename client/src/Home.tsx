@@ -1,5 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Boot, MeInfo, RoomBoot } from './types';
+import type { Api } from './api';
+import { RoomEditor, type RoomLink } from './edit/RoomEditor';
+import { GridEditor, type GridData } from './edit/GridEditor';
+import { useInner } from './boards/common';
 
 /** 예전 스크립트가 아직 안 불렸으면 잠깐 기다렸다가 (defer 스크립트 → 앱 순서라 보통 바로 있음) */
 function whenReady(test: () => boolean, run: () => void) {
@@ -9,24 +13,33 @@ function whenReady(test: () => boolean, run: () => void) {
 }
 
 /** 홈 화면: 원룸 또는 그리드 + 왼쪽 아래 내 정보 */
-export function Home({ boot }: { boot: Boot }) {
-  if (boot.view === 'room' && boot.room) return <RoomView room={boot.room} me={boot.me} />;
-  if (boot.view === 'grid' && boot.grid) return <GridView html={boot.grid.html} />;
+export function Home({ boot, api }: { boot: Boot; api: Api }) {
+  if (boot.view === 'room' && boot.room) return <RoomView room={boot.room} me={boot.me} api={api} />;
+  if (boot.view === 'grid' && boot.grid) return <GridView grid={boot.grid} api={api} csrf={boot.csrf} />;
   return null;
 }
 
-/** 원룸: 방 그림·확대·편집은 room.js (캔버스 렌더러) 가 맡고, 자리와 데이터는 앱이 줌 */
-function RoomView({ room, me }: { room: RoomBoot; me: MeInfo }) {
+/** 원룸: 방 그림·확대는 room.js (캔버스 렌더러), 편집 모드는 앱(RoomEditor)이 맡음 */
+function RoomView({ room, me, api }: { room: RoomBoot; me: MeInfo; api: Api }) {
   const sec = useRef<HTMLElement>(null);
+  const [editing, setEditing] = useState(false);
+  const [paint, setPaint] = useState(false);
+  const [links, setLinks] = useState<RoomLink[]>(room.links);
+  const on = useRef(false); on.current = editing;
   useEffect(() => {
     const el = sec.current;
     if (!el) return;
     whenReady(() => !!window.OrRoom?.mount, () => window.OrRoom!.mount(el));
+    // 확대 단추 줄의 연필 → 편집 시작 (편집 중에는 편집기가 받아서 끝냄)
+    const f = () => { if (!on.current && (el as unknown as { _or?: unknown })._or) setEditing(true); };
+    el.addEventListener('room:edit', f);
+    return () => el.removeEventListener('room:edit', f);
   }, []);
+  const done = useCallback(() => { setEditing(false); setPaint(false); }, []);
   const a = room.admin;
   return (
-    <section ref={sec} className={'room' + (room.menu ? '' : ' no-menu')} data-room={JSON.stringify(room.data)} aria-label="방"
-      {...(a ? { 'data-admin': a.admin, 'data-edit': a.edit, 'data-csrf': a.csrf } : {})}>
+    <section ref={sec} className={'room' + (room.menu ? '' : ' no-menu') + (editing ? ' room-editing' : '') + (paint ? ' re-painting' : '')} data-room={JSON.stringify(room.data)} aria-label="방"
+      {...(a ? { 'data-admin': a.admin, 'data-edit': a.edit, 'data-csrf': a.csrf, 'data-app-edit': '1' } : {})}>
       <div className="room-stage">
         <div className="room-view"><canvas className="room-cv" role="img" aria-label="픽셀아트로 그린 공간. 가구를 누르면 메뉴가 열립니다" /></div>
         <span className="room-tip" hidden />
@@ -36,11 +49,12 @@ function RoomView({ room, me }: { room: RoomBoot; me: MeInfo }) {
             <button type="button" className="sq room-pop-x" title="닫기 (Esc)"><i className="ph ph-x" /><span className="sr">닫기</span></button></div>
           <div className="room-pop-body" />
         </div>
+        {editing && sec.current && <RoomEditor sec={sec.current} api={api} onClose={done} onSaved={setLinks} onPaint={setPaint} />}
       </div>
       <MeCard me={me} />
-      {room.links.length > 0 && (
+      {links.length > 0 && (
         <nav className="room-list il-wrap" aria-label="방 메뉴">
-          {room.links.map((l) => (
+          {links.map((l) => (
             <a key={l.i} className="room-link il" href={l.href} data-item={l.i}><i className="ph ph-arrow-elbow-down-right" /><span className="t">{l.label}</span></a>
           ))}
         </nav>
@@ -49,21 +63,122 @@ function RoomView({ room, me }: { room: RoomBoot; me: MeInfo }) {
   );
 }
 
-/** 그리드: 블록은 스킨 템플릿으로 서버가 만든 HTML 그대로 (판매 스킨이 그대로 적용되게), 움직임은 home.js · grid-edit.js */
-function GridView({ html }: { html: string }) {
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type Any = any;
+const today = () => { const d = new Date(), p = (n: number) => (n < 10 ? '0' : '') + n; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
+const lines = (v: unknown) => String(v || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+
+/** 그리드: 블록은 스킨 템플릿으로 서버가 만든 HTML 그대로 (판매 스킨이 그대로 적용되게), 움직임은 home.js. 편집 모드는 앱(GridEditor) */
+function GridView({ grid, api, csrf }: { grid: NonNullable<Boot['grid']>; api: Api; csrf: string }) {
   const box = useRef<HTMLDivElement>(null);
+  const [html, setHtml] = useState(grid.html);
+  const [wrap, setWrap] = useState<HTMLElement | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [data, setData] = useState<GridData | null>(null);
+  const on = useRef(false); on.current = editing;
+  const bento = useInner(html), dock = useInner(grid.dock);
+  const load = useCallback(async () => {
+    if (data) return data;
+    const d = await api<GridData>('grid_data');
+    setData(d);
+    return d;
+  }, [api, data]);
+  const loadRef = useRef(load); loadRef.current = load;
+
+  // 판(HTML)이 바뀔 때마다: 블록 움직임 붙이기 · 나타나기 · (관리자) 할 일·일정 바로 추가
   useEffect(() => {
     const el = box.current;
     if (!el) return;
+    setWrap(el.querySelector<HTMLElement>('.bento-wrap'));
     whenReady(() => !!window.ORHome, () => {
       window.ORHome!.init(el);
-      window.ORGridEdit?.init(el);
       window.ORMusicBlocks?.(el);
-      // 새로 들어온 블록의 '나타나기' (ui.js 는 처음 문서만 봄)
       el.querySelectorAll('.reveal').forEach((r) => r.classList.add('in'));
     });
-  }, []);
-  return <div ref={box} className="app-grid" dangerouslySetInnerHTML={{ __html: html }} />;
+    if (!grid.edit) return;
+    return live(el, api, () => loadRef.current(), () => on.current, (h) => { setHtml(h); setData(null); });
+  }, [html, grid.edit, api]);
+
+  // 왼쪽 아래 연필 → 편집 시작 (편집 중에는 편집기가 받아서 끝냄)
+  useEffect(() => {
+    if (!grid.edit) return;
+    const f = async (e: MouseEvent) => {
+      if (on.current || !(e.target as Element).closest?.('[data-gz=edit]')) return;
+      try { await loadRef.current(); setEditing(true); } catch (x) { window.UI?.toast?.(String((x as Error).message), false); }
+    };
+    document.addEventListener('click', f);
+    return () => document.removeEventListener('click', f);
+  }, [grid.edit]);
+  useEffect(() => {
+    document.querySelectorAll('[data-gz=edit]').forEach((b) => b.setAttribute('aria-pressed', editing ? 'true' : 'false'));
+    document.body.classList.toggle('grid-editing', editing);
+  }, [editing]);
+
+  return (
+    <div className="app-grid">
+      <div ref={box} className="app-bento" dangerouslySetInnerHTML={bento} />
+      <div className="app-dock" dangerouslySetInnerHTML={dock} />
+      {editing && data && <GridEditor data={data} wrap={wrap} api={api} csrf={csrf} html={html}
+        onHtml={setHtml} onClose={() => { setEditing(false); setData(null); }} />}
+    </div>
+  );
+}
+
+/** 편집을 켜지 않고 바로 (관리자): 할 일·일정 + 로 추가, 할 일은 눌러서 끝남·안 끝남 */
+function live(el: HTMLElement, api: Api, load: () => Promise<GridData>, editing: () => boolean, done: (h: string) => void) {
+  const offs: (() => void)[] = [];
+  const save = async (bi: number, opt: Any) => {
+    try { const r = await api<{ html: string }>('block_save', { bi: String(bi), opt: JSON.stringify(opt) }); done(r.html); }
+    catch (e) { window.UI?.toast?.(String((e as Error).message || '저장하지 못했습니다.'), false); }
+  };
+  const optOf = async (bi: number) => JSON.parse(JSON.stringify((await load()).grid.blocks[bi]?.opt || {}));
+  el.querySelectorAll<HTMLElement>('.blk-todo[data-bi], .blk-calendar[data-bi]').forEach((b) => {
+    const bi = +b.dataset.bi!, todo = b.classList.contains('blk-todo'), name = todo ? '할 일' : '일정';
+    b.classList.add('ge-live');
+    const add = document.createElement('button');
+    add.type = 'button'; add.className = 'ge-add sq pt'; add.title = name + ' 추가';
+    add.innerHTML = '<i class="ph ph-plus"></i><span class="sr"></span>';
+    add.querySelector('.sr')!.textContent = name + ' 추가';
+    b.appendChild(add);
+    const onAdd = (e: Event) => {
+      e.preventDefault(); e.stopPropagation();
+      if (editing()) return;
+      const old = b.querySelector('.ge-qf'); if (old) { old.remove(); return; }
+      const f = document.createElement('form'); f.className = 'ge-qf';
+      if (!todo) { const d = document.createElement('input'); d.type = 'date'; d.value = today(); d.setAttribute('aria-label', '날짜'); f.appendChild(d); }
+      const txt = document.createElement('input'); txt.placeholder = name; txt.maxLength = 60; txt.setAttribute('aria-label', name); f.appendChild(txt);
+      const ok = document.createElement('button'); ok.type = 'submit'; ok.className = 'pt sq'; ok.title = '추가'; ok.innerHTML = '<i class="ph ph-check"></i><span class="sr">추가</span>'; f.appendChild(ok);
+      f.addEventListener('click', (ev) => ev.stopPropagation());
+      f.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const t = txt.value.trim(); if (!t) { txt.focus(); return; }
+        ok.disabled = true;
+        const o = await optOf(bi);
+        if (todo) o.items = lines(o.items).concat(['[ ] ' + t]).join('\n');
+        else o.events = lines(o.events).concat([((f.querySelector('input[type=date]') as HTMLInputElement)?.value || today()) + ' | ' + t]).join('\n');
+        await save(bi, o);
+      });
+      b.appendChild(f);
+      txt.focus();
+    };
+    add.addEventListener('click', onAdd);
+    offs.push(() => add.removeEventListener('click', onAdd));
+    if (todo) b.querySelectorAll('.td-l li').forEach((li, i) => {
+      const t = async (e: Event) => {
+        if (editing()) return;
+        e.preventDefault();
+        li.classList.toggle('done');
+        const o = await optOf(bi), L = lines(o.items);
+        if (!L[i]) return;
+        L[i] = /^\[[xXvV✓]\]/.test(L[i]) ? L[i].replace(/^\[[^\]]?\]\s*/, '[ ] ') : (/^\[[^\]]?\]/.test(L[i]) ? L[i].replace(/^\[[^\]]?\]\s*/, '[x] ') : '[x] ' + L[i]);
+        o.items = L.join('\n');
+        await save(bi, o);
+      };
+      li.addEventListener('click', t);
+      offs.push(() => li.removeEventListener('click', t));
+    });
+  });
+  return () => offs.forEach((f) => f());
 }
 
 /** 내 정보 상자 (프사 · 이름 · 권한 · 로그아웃) / 손님은 로그인·가입 */
