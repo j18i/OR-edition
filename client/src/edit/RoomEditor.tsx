@@ -118,7 +118,11 @@ class Core {
     this.before();
     const m = this.model(it.m);
     if (m.wall) it.wall = it.wall === 'l' ? 'r' : 'l';
-    else if (m.pack && m.pack.rot) {
+    else if (m.stair) {   // 계단: 오르는 방향 네 가지 (홀수면 가로 · 세로가 바뀜)
+      it.v = (((it.v || 0) + dir) % 4 + 4) % 4; it.flip = it.v % 2 === 1;
+      if (!it.v) delete it.v;
+      if (!it.flip) delete it.flip;
+    } else if (m.pack && m.pack.rot) {
       const n = m.pack.vars.length;
       if (m.pack.mir) {
         const seq: [number, boolean][] = n === 2 ? [[0, false], [1, true], [1, false], [0, true]] : [];
@@ -861,7 +865,8 @@ function AddList({ c }: { c: Core }) {
   const [q, setQ] = useState(lastQuery);
   const [cat, setCat] = useState<string | null>(openCat);
   if (!c.info) return <p className="lbl">LOADING<span className="blink">_</span></p>;
-  const all: Any[] = c.info.packs.items || [];
+  const st = OR().STAIRS || {};
+  const all: Any[] = (c.info.packs.items || []).concat(Object.keys(st).map((k) => ({ id: 's:' + k, name: st[k], cat: 'stair', builtin: true })));
   const cats: Any[] = (((window as Any).ROOM_CATS || []) as Any[]).concat(c.info.packs.cats || []).filter((x: Any) => all.some((e) => e.cat === x.id));
   const cur = cat && cats.some((x) => x.id === cat) ? cat : cats[0]?.id ?? null;
   const qq = q.trim().toLowerCase();
@@ -893,6 +898,11 @@ function Thumb({ e }: { e: Any }) {
   useEffect(() => {
     const cv = ref.current; if (!cv) return;
     let live = true;
+    if (e.builtin) {   // 코드로 그리는 가구(계단): 작은 방에 하나만 그린 그림
+      const t = OR().thumb(e.id, [], null, 'natural');
+      if (t) { cv.width = t.width; cv.height = t.height; cv.getContext('2d')!.drawImage(t, 0, 0); }
+      return;
+    }
     const look: string[] = e.vars[0].f[0];
     Promise.all(look.map(OR().loadImg)).then((ims: Any[]) => {
       if (!live) return;

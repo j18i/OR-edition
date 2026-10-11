@@ -169,8 +169,8 @@ function room_normalize($in): array
     foreach (array_slice($list, 0, ROOM_CHAR_MAX) as $c) if (is_array($c)) $out['chars'][] = room_char_clean($c);
     if (!isset($in['items']) || !is_array($in['items'])) return ['items' => $d['items']] + $out;
     foreach (array_slice($in['items'], 0, ROOM_ITEM_MAX) as $it) {
-        // 코드로 그린 기본 가구는 빠짐 → 올린 그림(u:)·에셋 팩(p:)만 남김
-        if (!is_array($it) || !preg_match('/^(u:[a-z0-9\-]{1,30}|p:[a-z0-9_\-]{1,30}\/[a-z0-9\-]{1,60})$/', (string)($it['m'] ?? ''))) continue;
+        // 코드로 그린 기본 가구는 빠짐 → 올린 그림(u:)·에셋 팩(p:)·계단(s:, 코드로 그림)만 남김
+        if (!is_array($it) || !preg_match('/^(u:[a-z0-9\-]{1,30}|p:[a-z0-9_\-]{1,30}\/[a-z0-9\-]{1,60}|s:[fjkl])$/', (string)($it['m'] ?? ''))) continue;
         $o = ['m' => (string)$it['m'], 'label' => str_opt($it['label'] ?? '', 30), 'link' => home_link($it['link'] ?? '')];
         if (in_array($it['wall'] ?? '', ['l', 'r'], true)) {
             $o['wall'] = $it['wall'];

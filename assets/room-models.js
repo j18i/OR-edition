@@ -8,6 +8,7 @@ window.ROOM_CATS = [
   { id: 'storage', name: '수납', icon: 'books' },
   { id: 'device', name: '가전·조명', icon: 'lamp' },
   { id: 'deco', name: '소품', icon: 'plant' },
+  { id: 'stair', name: '계단', icon: 'stairs' },
   { id: 'wall', name: '벽', icon: 'frame-corners' }
 ];
 window.ROOM_MODELS = {};
