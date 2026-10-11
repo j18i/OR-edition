@@ -744,10 +744,11 @@
               // 기둥은 이어진 같은 울타리의 시작 · 끝에만, 가운데는 가로대 · 살 · 격자로 채움 (칸끼리 끊김 없이)
               var head = !same(-1), tail = !same(1);
               if (M === 'f') {                                   // 나무: 목장 울타리 (가로 널 세 줄)
-                // 칸마다 기둥 하나 (울타리와 같은 색, 머리가 살짝 솟음) + 끊긴 끝에도 기둥
-                post(0, 1.2, FENCE + .8, c);
-                if (tail) post(T - 1.2, 1.2, FENCE + .8, c);
+                // 가로 널 세 줄 먼저, 기둥은 그 위에 (널을 감싸는 두께) → 칸마다 · 끊긴 양 끝마다 기둥이 또렷이 (칸 하나짜리도 양쪽에)
                 [1.5, 3.8, 6.1].forEach(function (z) { self.box({ x: isL ? bx - .3 : bx, y: isL ? by : by - .3, z: gz + z, w: isL ? .5 : T, d: isL ? T : .5, h: 1.2 }, c, ids, 0, 'wood'); });
+                var wp = function (o) { self.box({ x: isL ? bx - .6 : bx + o, y: isL ? by + o : by - .6, z: gz, w: isL ? 1.4 : 1.2, d: isL ? 1.2 : 1.4, h: FENCE + .8 }, mul(c, .94), ids, 0, null); };
+                wp(0);
+                if (tail) wp(T - 1.2);
               } else if (M === 'j') {                            // 철제: 세로 막대만 (위아래 가는 가로대로 묶음)
                 var hi = mix(c, [255, 255, 255], .25), H = FENCE + 2;
                 seg(0, 1, T, .5, .5, c); seg(0, H - 1.5, T, .5, .5, c);
