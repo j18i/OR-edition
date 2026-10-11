@@ -112,7 +112,9 @@ function board_ctx(array $b, int $total = 0): array
         'is_slide' => $opt['mode'] === 'slide',
         'tl_big' => $opt['tl_big'], 'tl_side' => $opt['tl_side'],   // 로드비 그림 배치
         // 창 도구 줄 (글쓰기 · 게시판 설정): 권한이 없으면 빈 값 → 버튼을 숨김
-        'tool_write' => isset($b['write_level']) && can((int)$b['write_level']) ? url('write', ['b' => $b['slug']]) : '',
+        'write_ok' => isset($b['write_level']) && can((int)$b['write_level']),
+        // 팩이 자기 화면에서 쓰게 한 유형(own_write: 일정 관리 · 캐릭터 시트)은 도구 줄 글쓰기를 숨김
+        'tool_write' => isset($b['write_level']) && can((int)$b['write_level']) && !board_own_write($type) ? url('write', ['b' => $b['slug']]) : '',
         'tool_admin' => can(LV_ADMIN) ? url('admin', ['a' => 'boards', 'bo' => $b['slug']]) : '',
     ];
 }
@@ -160,7 +162,6 @@ function page_board(): void
     $b = board_by_slug(input_get('b'));
     if (!can((int)$b['read_level'])) deny();
     $type = board_type($b);
-    if ($type === 'character') { page_character($b, null); return; }
     $opt = board_opt($b);
     $per = $type === 'timeline' ? min(10, (int)$b['per_page']) : clamp((int)$b['per_page'], 5, 100);
     $opt['_comment_level'] = (int)$b['comment_level']; $opt['_slug'] = $b['slug'];
@@ -201,7 +202,6 @@ function page_post(): void
         else { $seen[$p['id']] = 1; $_SESSION['seen'] = array_slice($seen, -200, null, true); }
     }
     if ($count) q('UPDATE {posts} SET views = views + 1 WHERE id = ?', [$p['id']]);
-    if ($type === 'character') { page_character($b, $p); return; }
 
     $text = content_load((int)$p['id']);
     $imgs = post_images($p);
@@ -225,44 +225,6 @@ function page_post(): void
         'csrf' => can_edit_post($p) ? csrf_token() : '',
         'comments' => comments_ctx($p, ['comment_level' => $p['comment_level']]),
     ], $p['title']);
-}
-
-/** 캐릭터 게시판: 목록과 글 보기가 같은 화면 (비주얼노벨). $p 가 없으면 첫 캐릭터 */
-function page_character(array $b, ?array $p): void
-{
-    $opt = board_opt($b);
-    $rows = qall('SELECT id, title, author_name, user_id, created_at, views, excerpt, content_bytes, images, meta
-                  FROM {posts} WHERE board_id = ? ORDER BY id ASC LIMIT 120', [$b['id']]);
-    $chars = [];
-    $cur = null;
-    foreach ($rows as $n => $r) {
-        $full = $p ? (int)$r['id'] === (int)$p['id'] : $cur === null;
-        $c = character_ctx($r, $opt, $full);
-        if ($full) $cur = $c + ['no' => sprintf('%02d', $n + 1)];
-        $chars[] = ['id' => $c['id'], 'name' => $c['name'], 'sub' => $c['sub'], 'face' => $c['face'], 'url' => $c['url'], 'on' => $full, 'color' => $c['color']];
-    }
-    // 화면을 새로 고치지 않고 캐릭터를 바꿀 수 있게 전부 넘김 (소개는 요약만, 전체는 글 주소로)
-    $js = [];
-    foreach ($rows as $n => $r) {
-        $c = character_ctx($r, $opt, false);
-        $js[] = ['id' => $c['id'], 'name' => $c['name'], 'sub' => $c['sub'], 'quotes' => array_column($c['quotes'], 'q'), 'tags' => array_column($c['tags'], 't'),
-                 'fields' => $c['fields'], 'stand' => $c['stand'], 'face' => $c['face'], 'color' => $c['color'], 'url' => $c['url'], 'excerpt' => $c['excerpt'],
-                 'no' => sprintf('%02d', $n + 1), 'edit' => can_edit_post($r + ['user_id' => $r['user_id']]) ? url('edit', ['id' => $r['id']]) : '',
-                 'del' => can_edit_post($r + ['user_id' => $r['user_id']]) ? url('delete', ['id' => $r['id']]) : ''];
-    }
-    render_page(board_tpl('character', 'list'), [
-        'board' => board_ctx($b, count($rows)),
-        'cur' => $cur,
-        'chars' => $chars,
-        'js_chars' => json_encode($js, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-        'posts' => [],
-        'can_write' => can((int)$b['write_level']),
-        'write_url' => url('write', ['b' => $b['slug']]),
-        'can_edit' => $cur ? (bool)(array_values(array_filter($js, fn($x) => $x['id'] === $cur['id']))[0]['edit'] ?? '') : false,
-        'edit_url' => $cur ? url('edit', ['id' => $cur['id']]) : '',
-        'delete_url' => $cur ? url('delete', ['id' => $cur['id']]) : '',
-        'csrf' => array_filter(array_column($js, 'edit')) ? csrf_token() : '',
-    ], $cur ? $cur['name'] . ' · ' . $b['name'] : $b['name']);
 }
 
 /** 글 입력 검사. 문제 있으면 메시지 */
@@ -307,6 +269,8 @@ function write_form(array $board, ?array $post): void
 {
     $guest = !current_user();
     $type = board_type($board);
+    // 팩이 자기 화면에서 쓰는 유형(일정 관리 · 캐릭터 시트): 일반 글쓰기로 고치면 팩 자료(meta)가 지워지므로 막음
+    if (board_own_write($type)) throw new HttpError('이 게시판은 게시판 화면 안에서 씁니다.', 400);
     $opt = board_opt($board);
     $f = ['title' => $post['title'] ?? '', 'content' => '', 'author_name' => ''];
     if ($post) $f['content'] = content_load((int)$post['id']);
@@ -332,7 +296,7 @@ function write_form(array $board, ?array $post): void
                 $images = $old;
             }
         }
-        if (!$error && in_array($type, ['gallery', 'character'], true) && !$images) $error = '이 게시판은 이미지가 한 장 이상 필요합니다.';
+        if (!$error && $type === 'gallery' && !$images) $error = '이 게시판은 이미지가 한 장 이상 필요합니다.';
         if (!$error) {
             $id = post_save($post, $board, $f, $images, $meta);
             post_images_cleanup($old, $images);
@@ -341,8 +305,6 @@ function write_form(array $board, ?array $post): void
             redirect(url('post', ['id' => $id]));
         }
     }
-    $fields = [];
-    foreach ($opt['fields'] as $fd) $fields[] = ['k' => $fd['k'], 'l' => $fd['l'], 'v' => (string)($meta['fields'][$fd['k']] ?? '')];
     $styles = [['value' => 'auto', 'label' => '자동 (글마다 다르게)', 'selected' => ($meta['style'] ?? 'auto') === 'auto']];
     foreach (CARD_STYLES as $k => $l) $styles[] = ['value' => $k, 'label' => $l, 'selected' => ($meta['style'] ?? '') === $k];
     $tones = [['value' => 'auto', 'label' => '자동', 'selected' => ($meta['tone'] ?? 'auto') === 'auto']];
@@ -357,21 +319,16 @@ function write_form(array $board, ?array $post): void
         'max_size' => fmt_bytes(max_post_bytes()),
         'csrf' => csrf_token(),
         'allow_images' => $opt['img'], 'img_max' => $opt['img_max'], 'img_kb' => $opt['img_kb'],
-        'images_required' => in_array($type, ['gallery', 'character'], true),
+        'images_required' => $type === 'gallery',
         'old_images' => images_ctx($images),
         'is_card' => $type === 'card', 'card_styles' => $styles, 'card_tones' => $tones,
-        'is_character' => $type === 'character',
         'is_timeline' => $type === 'timeline',
         'js_fonts' => json_encode(array_values(array_map(fn($id, $f) => ['id' => $id, 'name' => $f['name'], 'family' => $f['family'], 'langs' => $f['langs'], 'cat' => $f['cat']], array_keys(font_library()), font_library())), JSON_UNESCAPED_UNICODE),
         // 에디터 글꼴 고르기 · 글 블록에서 글꼴이 바로 보이게: 모든 글꼴의 CSS (unicode-range 로 쓰는 글자만 받음)
         'font_assets' => (function () { [$l, $f] = font_preview_assets(); return ['links' => $l, 'faces' => $f]; })(),
         'preview_url' => url('preview'),
         'editor_js' => asset_url('assets/editor.js'),
-        'ch' => [
-            'sub' => (string)($meta['sub'] ?? ''), 'quotes' => implode("\n", $meta['quotes'] ?? []), 'tags' => implode(', ', $meta['tags'] ?? []),
-            'stand' => (int)($meta['stand'] ?? 1), 'face' => (int)($meta['face'] ?? 2), 'color' => (string)($meta['color'] ?? ''), 'fields' => $fields,
-        ],
-    ], $post ? '글 수정' : '글쓰기');
+    ],$post ? '글 수정' : '글쓰기');
 }
 function page_write(): void
 {

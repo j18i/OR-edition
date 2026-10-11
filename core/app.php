@@ -184,6 +184,20 @@ function page_api(): void
                 if ($a === 'widget_save') setting_set('home_widgets', json_encode(['list' => $list], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
                 $out(true, $a === 'widget_save' ? '위젯을 저장했습니다.' : '', ['list' => $list, 'html' => widgets_html($list)]);
                 return;
+            case 'oc_data':
+                // 캐릭터 시트 (D 팩 화면)
+                $out(true, '', oc_data((string)input_get('b')));
+                return;
+            case 'oc_save':
+            case 'oc_del':
+                if (!is_post()) throw new HttpError('잘못된 요청입니다.', 405);
+                csrf_check();
+                if ($a === 'oc_save') { $out(true, '저장했습니다.', oc_save((string)($_POST['b'] ?? ''), (int)($_POST['id'] ?? 0), json_decode((string)($_POST['sheet'] ?? ''), true), (string)($_POST['name'] ?? ''))); return; }
+                $p = post_by_id((int)($_POST['id'] ?? 0));
+                if (($p['board_type'] ?? '') !== 'character' || !can_edit_post($p)) deny();
+                post_delete($p);
+                $out(true, '캐릭터를 지웠습니다.', oc_data((string)$p['board_slug']));
+                return;
             case 'todo_data':
                 // 일정 관리 게시판: 목표 전부 (게시판 팩의 화면 · 그리드 체크리스트 블록)
                 $out(true, '', todo_data((string)input_get('b')));

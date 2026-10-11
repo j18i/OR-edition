@@ -112,27 +112,36 @@ function post_images_from_input(array $opt, array $existing, ?string &$error): a
     // 파일
     $f = $_FILES['img_files'] ?? null;
     if ($f && is_array($f['name'] ?? null)) {
-        $types = [IMAGETYPE_PNG => 'png', IMAGETYPE_JPEG => 'jpg', IMAGETYPE_GIF => 'gif', IMAGETYPE_WEBP => 'webp'];
         foreach ($f['name'] as $i => $name) {
-            $err = $f['error'][$i] ?? UPLOAD_ERR_NO_FILE;
-            if ($err === UPLOAD_ERR_NO_FILE) continue;
-            if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) { $error = "'$name' 이(가) 너무 큽니다."; return $out; }
-            if ($err !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'][$i])) { $error = "'$name' 을(를) 올리지 못했습니다."; return $out; }
-            if ($f['size'][$i] > $opt['img_kb'] * 1024) { $error = "'$name' 은(는) {$opt['img_kb']}KB 를 넘습니다."; return $out; }
-            $info = @getimagesize($f['tmp_name'][$i]);
-            $ext = $types[$info[2] ?? 0] ?? null;
-            if (!$ext) { $error = "'$name' 은(는) PNG·JPG·GIF·WebP 그림이 아닙니다."; return $out; }
-            $dir = ROOT . '/assets/uploads/post/' . date('Ym');
-            if (!is_dir($dir) && !@mkdir($dir, 0755, true)) { $error = 'assets/uploads 폴더에 쓸 수 없습니다. 권한(707)을 확인해 주세요.'; return $out; }
-            $ht = ROOT . '/assets/uploads/.htaccess';
-            if (!is_file($ht)) @file_put_contents($ht, "Options -Indexes -ExecCGI\nRemoveHandler .php .phtml .phar .cgi .pl\n<FilesMatch \"\\.(php\\d?|phtml|phar|cgi|pl)$\">\n  Require all denied\n</FilesMatch>\n");
-            $file = bin2hex(random_bytes(6)) . '.' . $ext;
-            if (!move_uploaded_file($f['tmp_name'][$i], "$dir/$file")) { $error = '파일을 저장하지 못했습니다.'; return $out; }
-            $out[] = ['src' => 'assets/uploads/post/' . date('Ym') . '/' . $file, 'w' => (int)$info[0], 'h' => (int)$info[1]];
+            $im = post_image_store(['name' => $name, 'tmp_name' => $f['tmp_name'][$i] ?? '', 'error' => $f['error'][$i] ?? UPLOAD_ERR_NO_FILE, 'size' => $f['size'][$i] ?? 0], $opt, $error);
+            if ($error) return $out;
+            if ($im) $out[] = $im;
         }
     }
     if (count($out) > $opt['img_max']) { $error = "이미지는 {$opt['img_max']}장까지 넣을 수 있습니다."; return array_slice($out, 0, $opt['img_max']); }
     return $out;
+}
+
+/** 올린 그림 한 장 저장 → ['src','w','h'] (파일이 없으면 null, 문제가 있으면 $error) — 글쓰기 · 캐릭터 시트 공용 */
+function post_image_store(array $f, array $opt, ?string &$error): ?array
+{
+    $error = null;
+    $name = str_opt((string)($f['name'] ?? ''), 60);
+    $err = $f['error'] ?? UPLOAD_ERR_NO_FILE;
+    if ($err === UPLOAD_ERR_NO_FILE) return null;
+    if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) { $error = "'$name' 이(가) 너무 큽니다."; return null; }
+    if ($err !== UPLOAD_ERR_OK || !is_uploaded_file((string)$f['tmp_name'])) { $error = "'$name' 을(를) 올리지 못했습니다."; return null; }
+    if ($f['size'] > $opt['img_kb'] * 1024) { $error = "'$name' 은(는) {$opt['img_kb']}KB 를 넘습니다."; return null; }
+    $info = @getimagesize($f['tmp_name']);
+    $ext = [IMAGETYPE_PNG => 'png', IMAGETYPE_JPEG => 'jpg', IMAGETYPE_GIF => 'gif', IMAGETYPE_WEBP => 'webp'][$info[2] ?? 0] ?? null;
+    if (!$ext) { $error = "'$name' 은(는) PNG·JPG·GIF·WebP 그림이 아닙니다."; return null; }
+    $dir = ROOT . '/assets/uploads/post/' . date('Ym');
+    if (!is_dir($dir) && !@mkdir($dir, 0755, true)) { $error = 'assets/uploads 폴더에 쓸 수 없습니다. 권한(707)을 확인해 주세요.'; return null; }
+    $ht = ROOT . '/assets/uploads/.htaccess';
+    if (!is_file($ht)) @file_put_contents($ht, "Options -Indexes -ExecCGI\nRemoveHandler .php .phtml .phar .cgi .pl\n<FilesMatch \"\\.(php\\d?|phtml|phar|cgi|pl)$\">\n  Require all denied\n</FilesMatch>\n");
+    $file = bin2hex(random_bytes(6)) . '.' . $ext;
+    if (!move_uploaded_file($f['tmp_name'], "$dir/$file")) { $error = '파일을 저장하지 못했습니다.'; return null; }
+    return ['src' => 'assets/uploads/post/' . date('Ym') . '/' . $file, 'w' => (int)$info[0], 'h' => (int)$info[1]];
 }
 
 /** 지운 이미지 파일 정리 (우리 폴더의 것만) */
@@ -152,19 +161,6 @@ function post_meta_from_input(string $type, array $opt): array
         $m['style'] = isset(CARD_STYLES[$_POST['card_style'] ?? '']) ? $_POST['card_style'] : 'auto';
         $m['tone'] = isset(CARD_TONES[$_POST['card_tone'] ?? '']) ? $_POST['card_tone'] : 'auto';
     }
-    if ($type === 'character') {
-        $m['sub'] = mb_substr(input('ch_sub'), 0, 60);
-        $m['quotes'] = array_values(array_filter(array_map(fn($l) => mb_substr(trim($l), 0, 200), preg_split('/\r?\n/', (string)($_POST['ch_quotes'] ?? ''))), fn($l) => $l !== ''));
-        $m['quotes'] = array_slice($m['quotes'], 0, 20);
-        $m['tags'] = array_slice(array_values(array_filter(array_map(fn($t) => mb_substr(trim($t), 0, 20), explode(',', (string)($_POST['ch_tags'] ?? ''))), fn($t) => $t !== '')), 0, 12);
-        $m['stand'] = clamp((int)($_POST['ch_stand'] ?? 1), 1, 30);
-        $m['face'] = clamp((int)($_POST['ch_face'] ?? 2), 1, 30);
-        $m['color'] = design_hex((string)($_POST['ch_color'] ?? '')) ?? '';
-        $fields = [];
-        $in = (array)($_POST['ch_f'] ?? []);
-        foreach ($opt['fields'] as $f) $fields[$f['k']] = mb_substr(trim((string)($in[$f['k']] ?? '')), 0, 60);
-        $m['fields'] = $fields;
-    }
     return $m;
 }
 
@@ -178,25 +174,3 @@ function card_look(int $id, array $meta): array
     return ['style' => $style, 'tone' => $tone, 'rot' => (($id * 37) % 9) - 4, 'code' => sprintf('%03d', $id % 1000)];
 }
 
-/** 캐릭터 한 명 → 화면용 */
-function character_ctx(array $p, array $opt, bool $full): array
-{
-    $m = post_meta($p);
-    $imgs = post_images($p);
-    $stand = $imgs[($m['stand'] ?? 1) - 1] ?? $imgs[0] ?? null;
-    $face = $imgs[($m['face'] ?? 2) - 1] ?? $stand;
-    $fields = [];
-    foreach ($opt['fields'] as $f) {
-        $v = (string)($m['fields'][$f['k']] ?? '');
-        if ($v !== '') $fields[] = ['label' => $f['l'], 'value' => $v];
-    }
-    $c = [
-        'id' => (int)$p['id'], 'name' => $p['title'], 'sub' => (string)($m['sub'] ?? ''),
-        'quotes' => array_map(fn($q) => ['q' => $q], $m['quotes'] ?? []) ?: [['q' => '…']],
-        'tags' => array_map(fn($t) => ['t' => $t], $m['tags'] ?? []), 'fields' => $fields,
-        'stand' => $stand['src'] ?? '', 'face' => $face['src'] ?? '', 'color' => (string)($m['color'] ?? '') ?: 'var(--point)',
-        'url' => url('post', ['id' => $p['id']]), 'excerpt' => $p['excerpt'],
-    ];
-    if ($full) $c['intro'] = render_body(content_load((int)$p['id']), $imgs);
-    return $c;
-}

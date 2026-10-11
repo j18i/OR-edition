@@ -1,10 +1,10 @@
 <?php
 /**
- * 대문 비밀번호: 켜면 비밀번호를 넣어야 사이트에 들어옴 (관리자는 그냥 통과)
+ * 대문 비밀번호: 켜면 비밀번호를 넣어야 사이트에 들어옴 (로그인한 회원은 그냥 통과)
  * - setting gate = {on, hash(password_hash), hint}. 비밀번호 자체는 어디에도 저장하지 않고, 화면 · API 로도 보내지 않음
  *   (관리 화면에는 '저장됨' 여부만, 대문 화면은 서버가 그린 HTML 이라 앱 데이터에 없음)
  * - 통과 표시는 세션에 해시로부터 만든 값 → 비밀번호를 바꾸면 이미 들어온 사람도 다시 넣어야 함
- * - 대문은 스킨 · 앱을 거치지 않은 단독 화면 (메뉴 · 글 제목 등이 새어 나가지 않게). 관리자 로그인도 대문 안에서
+ * - 대문은 스킨 · 앱을 거치지 않은 단독 화면 (메뉴 · 글 제목 등이 새어 나가지 않게). 회원 로그인도 대문 안에서
  * - 틀린 시도는 IP 마다 15분에 10번까지
  * PHP 8.0
  */
@@ -32,7 +32,7 @@ function gate_token(string $hash): string
 function gate_passed(): bool
 {
     $g = gate_get();
-    if (!$g['on'] || can(LV_ADMIN)) return true;
+    if (!$g['on'] || current_user()) return true;   // 로그인한 회원(승인 · 차단 아닌)은 통과
     return session_boot(false) && is_string($_SESSION['gate'] ?? null) && hash_equals(gate_token($g['hash']), $_SESSION['gate']);
 }
 
@@ -59,7 +59,6 @@ function page_gate(): void
         csrf_check();
         if ($mode === 'login') {
             $err = auth_login(input('username'), (string)($_POST['password'] ?? '')) ?? '';
-            if (!$err && !can(LV_ADMIN)) $err = '대문은 관리자만 그냥 지나갈 수 있어요. 비밀번호를 넣어 주세요.';
         } else {
             $key = 'gate:ip:' . client_ip();
             if (rate_count($key, 900) >= 10) $err = '시도가 너무 많아요. 15분 뒤에 다시 해 주세요.';
@@ -100,7 +99,7 @@ function page_gate(): void
             . ($g['hint'] !== '' ? '<p class="gate-hint"><i class="ph ph-lightbulb"></i> ' . h($g['hint']) . '</p>' : '')
             . ($err ? '<p class="gate-err" role="alert">' . h($err) . '</p>' : '')
             . '</form>'
-            . '<a class="gate-adm lbl" href="' . h(url('home', ['mode' => 'login'])) . '">관리자 로그인</a>'
+            . '<a class="gate-adm lbl" href="' . h(url('home', ['mode' => 'login'])) . '">회원 로그인</a>'
         ) : (
             '<form class="gate-f gate-login" method="post" action="' . h(url('home', ['mode' => 'login'])) . '">'
             . '<input type="hidden" name="csrf" value="' . h($csrf) . '"><input type="hidden" name="back" value="">'

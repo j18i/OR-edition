@@ -1,0 +1,166 @@
+<?php
+/**
+ * 캐릭터 시트 (게시판 유형 character — 화면 · 편집기는 D 팩 '오타쿠' 의 view.js)
+ * 글 하나 = 캐릭터 한 명. 제목 = 이름, meta.oc = 시트, images = 올린 그림 (자리 = imgs 의 번호)
+ *   oc = {
+ *     en 영문 이름 · 부제, short 짧은 문구(한 자씩 꾸밈), long 긴 문구(코드네임 · 캐치프레이즈), quote 한마디,
+ *     keywords [], fields {k: v} (게시판 설정의 '캐릭터 항목'), theme(noir · paper · mono · site), color(#RRGGBB), fx(전환 효과),
+ *     imgs {full 전신 · bust 흉상 · head 두상 · i1 · i2 · i3 소지품 → images 번호},
+ *     items [{n 이름, d 설명} × 3],
+ *     pages [{id, layout(OC_LAYOUTS), t 제목, s 부제, paras [{t 제목, s 부제, b 내용}]}]   ← 긴 글: 쪽마다 레이아웃을 고르고 문단을 더함
+ *   }
+ * API: oc_data(b) · oc_save(b, id, sheet, 그림 파일 f_<자리>, del 자리들) · oc_del(id)
+ * 예전 캐릭터 글(sub · quotes · tags · stand · face · fields)은 읽을 때 시트로 바꿔 보여 줌
+ * PHP 8.0
+ */
+
+const OC_SLOTS = ['full', 'bust', 'head', 'i1', 'i2', 'i3'];
+const OC_LAYOUTS = ['dossier', 'column', 'center', 'diagonal', 'grid', 'log'];
+const OC_THEMES = ['noir', 'paper', 'mono', 'site'];
+const OC_FX = ['wipe', 'glitch', 'slide', 'fade'];
+const OC_PAGES = 8;
+const OC_PARAS = 16;
+
+function oc_board(string $slug): array
+{
+    $b = board_by_slug($slug);
+    if (board_type($b) !== 'character') throw new FormError('캐릭터 게시판이 아닙니다.');
+    if (!can((int)$b['read_level'])) deny();
+    return $b;
+}
+
+function oc_s($v, int $n): string
+{
+    return mb_substr(trim(str_replace("\0", '', is_scalar($v) ? (string)$v : '')), 0, $n);
+}
+/** 여러 줄 글 (줄바꿈은 남김) */
+function oc_text($v, int $n): string
+{
+    $t = str_replace(["\r\n", "\r", "\0"], ["\n", "\n", ''], is_scalar($v) ? (string)$v : '');
+    return mb_substr(rtrim(preg_replace("/\n{4,}/", "\n\n\n", $t)), 0, $n);
+}
+
+/** 시트 검사 (모르는 키는 버림, 길이 제한). $nimg = 이 글의 그림 수 */
+function oc_clean($in, array $opt, int $nimg): array
+{
+    $in = is_array($in) ? $in : [];
+    $o = [
+        'en' => oc_s($in['en'] ?? '', 60), 'short' => oc_s($in['short'] ?? '', 24), 'long' => oc_s($in['long'] ?? '', 200), 'quote' => oc_s($in['quote'] ?? '', 200),
+        'keywords' => array_values(array_filter(array_map(fn($k) => oc_s($k, 20), array_slice((array)($in['keywords'] ?? []), 0, 6)), 'strlen')),
+        'theme' => in_array($in['theme'] ?? '', OC_THEMES, true) ? $in['theme'] : 'noir',
+        'color' => design_hex((string)($in['color'] ?? '')) ?? '',
+        'fx' => in_array($in['fx'] ?? '', OC_FX, true) ? $in['fx'] : 'wipe',
+        'fields' => [], 'imgs' => [], 'items' => [], 'pages' => [],
+    ];
+    foreach ($opt['fields'] as $f) $o['fields'][$f['k']] = oc_s($in['fields'][$f['k']] ?? '', 60);
+    foreach (OC_SLOTS as $k) {
+        $v = $in['imgs'][$k] ?? null;
+        if (is_int($v) || (is_string($v) && ctype_digit($v))) { $v = (int)$v; if ($v >= 0 && $v < $nimg) $o['imgs'][$k] = $v; }
+    }
+    for ($i = 0; $i < 3; $i++) {
+        $it = $in['items'][$i] ?? [];
+        $o['items'][] = ['n' => oc_s($it['n'] ?? '', 40), 'd' => oc_text($it['d'] ?? '', 400)];
+    }
+    foreach (array_slice((array)($in['pages'] ?? []), 0, OC_PAGES) as $pg) {
+        if (!is_array($pg)) continue;
+        $paras = [];
+        foreach (array_slice((array)($pg['paras'] ?? []), 0, OC_PARAS) as $p) {
+            if (!is_array($p)) continue;
+            $paras[] = ['t' => oc_s($p['t'] ?? '', 80), 's' => oc_s($p['s'] ?? '', 120), 'b' => oc_text($p['b'] ?? '', 8000)];
+        }
+        $o['pages'][] = [
+            'id' => preg_match('/^[a-z0-9]{1,12}$/', (string)($pg['id'] ?? '')) ? $pg['id'] : bin2hex(random_bytes(4)),
+            'layout' => in_array($pg['layout'] ?? '', OC_LAYOUTS, true) ? $pg['layout'] : 'column',
+            't' => oc_s($pg['t'] ?? '', 60), 's' => oc_s($pg['s'] ?? '', 120), 'paras' => $paras,
+        ];
+    }
+    return $o;
+}
+
+/** 글 → 시트 (예전 캐릭터 글은 바꿔서) */
+function oc_sheet(array $p, array $opt): array
+{
+    $m = post_meta($p);
+    $n = count(post_images($p));
+    if (isset($m['oc'])) return oc_clean($m['oc'], $opt, $n);
+    $q = (array)($m['quotes'] ?? []);
+    $body = trim(body_plain(content_load((int)$p['id'])));
+    return oc_clean([
+        'en' => $m['sub'] ?? '', 'quote' => $q[0] ?? '', 'long' => $q[1] ?? '', 'keywords' => $m['tags'] ?? [], 'fields' => $m['fields'] ?? [],
+        'color' => $m['color'] ?? '', 'theme' => 'site',
+        'imgs' => ['full' => max(0, (int)($m['stand'] ?? 1) - 1), 'head' => max(0, (int)($m['face'] ?? 2) - 1), 'bust' => max(0, (int)($m['stand'] ?? 1) - 1)],
+        'pages' => $body !== '' ? [['layout' => 'column', 't' => '소개', 'paras' => [['b' => $body]]]] : [],
+    ], $opt, $n);
+}
+
+function oc_data(string $slug): array
+{
+    $b = oc_board($slug);
+    $opt = board_opt($b);
+    $rows = qall('SELECT p.*, b.slug AS board_slug FROM {posts} p JOIN {boards} b ON b.id = p.board_id WHERE p.board_id = ? ORDER BY p.id ASC LIMIT 200', [$b['id']]);
+    $chars = [];
+    foreach ($rows as $r) {
+        $imgs = post_images($r);
+        $chars[] = [
+            'id' => (int)$r['id'], 'name' => $r['title'], 'author' => $r['author_name'], 'at' => fmt_time($r['created_at']),
+            'sheet' => oc_sheet($r, $opt), 'srcs' => array_column($imgs, 'src'),
+            'edit' => can_edit_post($r), 'url' => url('post', ['id' => $r['id']]),
+        ];
+    }
+    return [
+        'board' => ['slug' => $b['slug'], 'name' => $b['name'], 'fields' => $opt['fields'], 'img_kb' => $opt['img_kb']],
+        'write' => can((int)$b['write_level']), 'chars' => $chars,
+        'layouts' => OC_LAYOUTS, 'themes' => OC_THEMES, 'fx' => OC_FX,
+    ];
+}
+
+/** 저장: 새 캐릭터(id 0) 또는 고치기. 그림은 자리마다 f_<자리> 로 새로 올리거나 del 로 빼기 */
+function oc_save(string $slug, int $id, $sheet, string $name): array
+{
+    $b = oc_board($slug);
+    $opt = board_opt($b);
+    $existing = null;
+    if ($id) {
+        $existing = post_by_id($id);
+        if ((int)$existing['board_id'] !== (int)$b['id'] || !can_edit_post($existing)) deny();
+    } elseif (!can((int)$b['write_level'])) deny();
+    if (!can(LV_ADMIN) && !rate_allow('write:' . rate_actor(), 10, 60)) throw new FormError('너무 빠르게 저장하고 있어요. 잠시 뒤에 다시 해 주세요.');
+    $name = oc_s($name, 60);
+    if ($name === '') throw new FormError('캐릭터 이름을 넣어 주세요.');
+
+    // 그림: 지금 있는 것 → 자리별로 남기기 · 바꾸기 · 빼기 (자리가 없는 그림은 정리)
+    $before = $existing ? post_images($existing) : [];
+    $old = $existing ? oc_sheet($existing, $opt)['imgs'] : [];
+    $del = array_flip(array_filter(explode(',', (string)($_POST['del'] ?? ''))));
+    $images = [];
+    $slots = [];
+    foreach (OC_SLOTS as $k) {
+        $im = null;
+        $f = $_FILES['f_' . $k] ?? null;
+        if (is_array($f) && !is_array($f['name'] ?? null)) {
+            $err = null;
+            $im = post_image_store($f, $opt, $err);
+            if ($err) { post_images_cleanup(array_merge($before, $images), array_merge($before)); throw new FormError($err); }
+        }
+        if (!$im && !isset($del[$k]) && isset($old[$k], $before[$old[$k]])) $im = $before[$old[$k]];
+        if ($im) {
+            $at = array_search($im['src'], array_column($images, 'src'), true);
+            if ($at === false) { $images[] = $im; $at = count($images) - 1; }
+            $slots[$k] = $at;
+        }
+    }
+    $in = is_array($sheet) ? $sheet : [];
+    $in['imgs'] = $slots;
+    $oc = oc_clean($in, $opt, count($images));
+    // 검색 · 요약용 본문: 문구 + 문단 글
+    $plain = [];
+    foreach (['short', 'long', 'quote'] as $k) if ($oc[$k] !== '') $plain[] = $oc[$k];
+    foreach ($oc['pages'] as $pg) foreach ($pg['paras'] as $p) $plain[] = trim($p['t'] . ' ' . $p['b']);
+    $content = mb_substr(implode("\n", array_filter($plain, 'strlen')), 0, 60000);
+    $meta = $existing ? post_meta($existing) : [];
+    foreach (['sub', 'quotes', 'tags', 'stand', 'face', 'color', 'fields'] as $k) unset($meta[$k]);   // 예전 형식은 시트로 옮겨짐
+    $meta['oc'] = $oc;
+    $pid = post_save($existing, $b, ['title' => $name, 'content' => $content, 'author_name' => ''], $images, $meta);
+    post_images_cleanup($before, $images);
+    return oc_data($slug) + ['saved' => $pid];
+}

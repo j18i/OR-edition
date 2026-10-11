@@ -173,7 +173,6 @@ export function WriteScreen({ url, api, nav }: Props) {
     } finally { setBusy(false); }
   };
 
-  const ch = d.ch;
   let fonts: Any[] = [];
   try { fonts = JSON.parse(d.js_fonts || '[]'); } catch { /* 무시 */ }
   const look: Look = { fonts: Object.fromEntries(fonts.map((f) => [f.id, f.family || f.name])), emo, on: lookOn };
@@ -184,22 +183,7 @@ export function WriteScreen({ url, api, nav }: Props) {
         <input type="hidden" name="csrf" value={d.csrf} />
         {d.need_name && <label>이름 <input name="author_name" defaultValue={d.form.author_name} maxLength={20} required /></label>}
         {d.is_timeline ? <input type="hidden" name="title" defaultValue={d.form.title} />
-          : <label>{d.is_character ? '캐릭터 이름' : '제목'} <input name="title" defaultValue={d.form.title} maxLength={200} required /></label>}
-
-        {d.is_character && (
-          <section className="wr-box">
-            <span className="lbl">CHARACTER</span>
-            <div className="fields" style={{ ['--col' as string]: '160px' }}>
-              <label className="field"><span>부제 (영문명·한 줄 소개)</span><input name="ch_sub" defaultValue={ch.sub} maxLength={60} /></label>
-              <label className="field"><span>태그 (쉼표로 구분)</span><input name="ch_tags" defaultValue={ch.tags} placeholder="다정함, 고양이, 비" /></label>
-              <label className="field"><span>이름표 색</span><input name="ch_color" defaultValue={ch.color} placeholder="#RRGGBB (비우면 포인트 색)" maxLength={9} /></label>
-              <label className="field"><span>스탠딩 = 이미지 번호</span><input type="number" name="ch_stand" min={1} max={30} defaultValue={ch.stand} /></label>
-              <label className="field"><span>얼굴(목록용) = 이미지 번호</span><input type="number" name="ch_face" min={1} max={30} defaultValue={ch.face} /></label>
-              {ch.fields.map((f: Any) => <label className="field" key={f.k}><span>{f.l}</span><input name={`ch_f[${f.k}]`} defaultValue={f.v} maxLength={60} /></label>)}
-            </div>
-            <label>대사 (한 줄에 하나 · 화면을 누르면 다음 대사)<textarea name="ch_quotes" rows={4} defaultValue={ch.quotes} placeholder={'안녕, 여기까지 와 줬구나.\n오늘은 비가 오네.'} /></label>
-          </section>
-        )}
+          : <label>제목 <input name="title" defaultValue={d.form.title} maxLength={200} required /></label>}
 
         {d.is_card && (
           <section className="wr-box">
@@ -238,7 +222,7 @@ export function WriteScreen({ url, api, nav }: Props) {
           )}
 
           <div className="wr-ed">
-            <label className="wr-ed-l">{d.is_character ? '소개' : '내용'} <small className="muted">최대 {d.max_size}</small></label>
+            <label className="wr-ed-l">내용 <small className="muted">최대 {d.max_size}</small></label>
             <div className="ed-bar" role="toolbar" aria-label="글 꾸미기">
               <B ic="text-b" t="굵게 (Ctrl+B)" on={() => wrap('[b]', '[/b]')} />
               <B ic="text-italic" t="기울임 (Ctrl+I)" on={() => wrap('[i]', '[/i]')} />

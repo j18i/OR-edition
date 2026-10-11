@@ -218,7 +218,11 @@ body.st-active .room-cv,body.st-active .app-bento{pointer-events:none}
 .st-drawer.open>.st-tab{border-top:1px dashed var(--line);color:var(--point)}
 .st-car{font-size:12px;opacity:.6}
 /* 편집기의 가구 · 방 설정 패널이 열려 있으면 책갈피를 숨김 (모바일에선 패널이 화면 전체라 그 위에 뜨면 입력 칸을 가림) */
-.st-panel{transition:opacity var(--ani) var(--ease)}
+.st-panel{transition:opacity var(--ani) var(--ease);transform-origin:50% 0;animation:st-unfold calc(var(--ani) * 1.2) var(--ease) both}
+/* 편집을 끝낼 때: 위 도구 줄(.re-top.out)과 같은 시간에 도구 줄 안으로 접혀 들어감 · 열 때는 도구 줄에서 내려옴 */
+body:has(.re-top.out) .st-panel{animation:st-fold var(--ani) var(--ease) both;pointer-events:none}
+@keyframes st-fold{to{opacity:0;transform:translateY(-12px) scaleY(.15)}}
+@keyframes st-unfold{from{opacity:0;transform:translateY(-12px) scaleY(.15)}}
 body:has(.re-panel) .st-panel{opacity:0;pointer-events:none}
 .st-row{display:flex;align-items:center;gap:var(--s2);justify-content:space-between}
 .st-drawer{flex:none}

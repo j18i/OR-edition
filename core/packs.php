@@ -115,6 +115,17 @@ function board_types(): array
     return $t;
 }
 
+/** 팩이 자기 화면에서 글을 쓰는 유형인지 (pack.json boards[].own_write: true — 일반 글쓰기 단추 · 화면을 쓰지 않음) */
+function board_own_write(string $type): bool
+{
+    static $m = null;
+    if ($m === null) {
+        $m = [];
+        foreach (packs('board') as $p) foreach ((array)($p['j']['boards'] ?? []) as $b) if (!empty($b['own_write']) && is_string($b['type'] ?? null)) $m[$b['type']] = true;
+    }
+    return isset($m[$type]);
+}
+
 /** 팩이 더하는 메인 화면 블록 (그리드 · 방 위젯): type => {name, icon, size[w,h], fields, css[], js[], data, pack}
     pack.json "blocks": [{ "type", "name", "icon", "size": [w, h], "fields": [[키, 이름, 종류(text·board·select·number·check), 옵션…]], "css": [], "js": [], "data": "todo" }]
     템플릿은 팩의 blocks/<type>.html (스킨 dirs 에 팩 폴더가 들어 있어 'blocks/<type>' 로 찾음) */

@@ -396,7 +396,7 @@ function Settings({ d, post, toast, api }: TabProps) {
       <section className="panel">
         <div className="panel-head"><span className="no">E</span> 대문 비밀번호 <span className="lbl">GATE · OPTIONAL</span></div>
         <div className="panel-body set-rows">
-          <p className="sub small"><i className="ph ph-info" /> 켜면 사이트에 들어올 때 로고 아래 비밀번호 칸이 먼저 나옵니다. 관리자는 그냥 지나가고, 대문에서 관리자 로그인도 할 수 있습니다. 비밀번호는 암호화해서 저장하고 화면으로는 보내지 않으므로 여기서도 다시 볼 수 없습니다. 바꾸면 이미 들어온 사람도 다시 넣어야 합니다.</p>
+          <p className="sub small"><i className="ph ph-info" /> 켜면 사이트에 들어올 때 로고 아래 비밀번호 칸이 먼저 나옵니다. 로그인한 회원은 그냥 지나가고, 대문에서 회원 로그인도 할 수 있습니다. 비밀번호는 암호화해서 저장하고 화면으로는 보내지 않으므로 여기서도 다시 볼 수 없습니다. 바꾸면 이미 들어온 사람도 다시 넣어야 합니다.</p>
           <Row k="대문 잠그기"><label className="check"><input type="checkbox" name="gate_on" value="1" defaultChecked={d.gate_on} /> 비밀번호를 넣어야 들어오기</label></Row>
           <Row k="비밀번호" sub={d.gate_set ? '정해져 있음 — 바꿀 때만 새로 입력' : '아직 없음 (4자 이상)'}>
             <div className="stack tight">
