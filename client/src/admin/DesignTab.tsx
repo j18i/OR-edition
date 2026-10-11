@@ -219,7 +219,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
     Object.keys(d.base).forEach((k) => fd.set(`base[${k}]`, String(d.base[k])));
     fd.set('fonts[order]', d.fonts.order);
     Object.keys(d.fonts.roles).forEach((r) => LANGS.forEach((l) => fd.set(`fonts[roles][${r}][${l}]`, d.fonts.roles[r][l] || '')));
-    ['pos', 'mode', 'style', 'round', 'dock'].forEach((k) => fd.set(`theme[menu][${k}]`, d.theme.menu[k] ?? (k === 'dock' ? 'basic' : '3')));
+    ['pos', 'mode', 'style', 'round', 'dock', 'sheet'].forEach((k) => fd.set(`theme[menu][${k}]`, d.theme.menu[k] ?? ({ dock: 'basic', sheet: 'center' } as Record<string, string>)[k] ?? '3'));
     Object.keys(d.theme.main).forEach((k) => fd.set(`theme[main][${k}]`, String(d.theme.main[k])));
     ['motion', 'look', 'panel', 'button', 'pack'].forEach((k) => fd.set(`theme[${k}]`, d.theme[k] || ''));
     const fo = d.theme.fx_opts || {};

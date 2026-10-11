@@ -86,7 +86,8 @@ const DESIGN_MENU = [
     'pos'   => ['위치', ['top' => '위', 'bottom' => '아래', 'left' => '왼쪽', 'right' => '오른쪽'], 'top'],
     'mode'  => ['붙임', ['attach' => '가장자리에 붙임', 'float' => '띄워서'], 'attach'],
     'dock'  => ['홈 배치', ['basic' => '기본', 'hud' => '계기판', 'rail' => '사이드 레일'], 'basic'],   // 메뉴 · 조작 패널 · 플레이어 자리 (assets/docks.css)
-    'round' => ['둥글기', ['0' => '0', '1' => '1', '2' => '2', '3' => '3'], '3'],   // 0 직각 · 1 살짝 · 2 둥글게 · 3 알약 (둥글기 최대값에 비례)
+    'round' => ['둥글기', ['0' => '0', '1' => '1', '2' => '2', '3' => '3'], '3'],
+    'sheet' => ['넓은 화면 창', ['center' => '가운데', 'right' => '우측 (홈을 왼쪽으로 밀기)'], 'center'],   // 1024px 이상에서 게시판 등 창이 열리는 자리 (client/src/app.css)   // 0 직각 · 1 살짝 · 2 둥글게 · 3 알약 (둥글기 최대값에 비례)
     'style' => ['모양', ['bar' => '바', 'tab' => '탭', 'dock' => '도크 (아이콘)', 'index' => '목차', 'pill' => '알약', 'line' => '라인 (대문자)', 'stamp' => '도장'], 'bar'],
 ];
 const DESIGN_MAIN = [
@@ -238,7 +239,7 @@ function design_default(): array
             ],
         ],
         'theme' => [
-            'menu' => ['pos' => 'top', 'mode' => 'attach', 'style' => 'bar', 'round' => '3', 'dock' => 'basic'],
+            'menu' => ['pos' => 'top', 'mode' => 'attach', 'style' => 'bar', 'round' => '3', 'dock' => 'basic', 'sheet' => 'center'],
             'main' => ['type' => 'oneroom', 'room_menu' => '1'],
             'motion' => 'smooth',
             'look' => 'none',

@@ -40,7 +40,7 @@ export function Sheet({ s, depth, onBack, onClose, onFrameBack, onLoaded, onTool
     let y0 = 0, t0 = 0, dy = 0, id = -1;
     const down = (e: PointerEvent) => {
       if ((e.target as HTMLElement).closest('button')) return;
-      if (window.matchMedia('(min-width:1024px)').matches) return;   // 오른쪽 패널은 끌어 닫지 않음
+      if (document.body.classList.contains('sheet-right') && window.matchMedia('(min-width:1024px)').matches) return;   // 오른쪽 패널은 끌어 닫지 않음
       id = e.pointerId; y0 = e.clientY; t0 = performance.now(); dy = 0;
       bar.setPointerCapture(id);
       el.classList.add('drag');
