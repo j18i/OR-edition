@@ -71,11 +71,12 @@ export function Stickers({ kind, init, editing, api, csrf, getHost, room }: {
   useEffect(() => {
     if (!editing) return;
     let ro: ResizeObserver | null = null, el: HTMLElement | null = null, t = 0;
-    const fit = () => { if (el) { const r = el.getBoundingClientRect(); setTabTop(Math.round(r.bottom) - 1); } };
+    // getBoundingClientRect 는 패널이 나타나는 애니메이션(살짝 올라옴) 도중의 자리를 줌 → 틈이 생김. 레이아웃 값(변형 무시)으로
+    const fit = () => { if (el) setTabTop(el.offsetTop + el.offsetHeight - 1); };
     const find = () => {
       el = document.querySelector<HTMLElement>('.re-top');
       if (!el) { t = window.setTimeout(find, 120); return; }
-      fit(); ro = new ResizeObserver(fit); ro.observe(el);
+      fit(); ro = new ResizeObserver(fit); ro.observe(el); el.addEventListener('animationend', fit);
     };
     find(); addEventListener('resize', fit);
     return () => { clearTimeout(t); ro?.disconnect(); removeEventListener('resize', fit); };
