@@ -743,8 +743,16 @@
   /** 그리기. clip = [x0, y0, x1, y1] 이면 그 사각형 안만 다시 그림 (움직이는 가구 둘레만 — 나머지 픽셀은 그대로) */
   Room.prototype.render = function (clip) {
     var R = this.room, self = this, MU = musicApi();
-    var C = clip ? { x0: Math.max(0, clip[0] | 0), y0: Math.max(0, clip[1] | 0), x1: Math.min(this.W - 1, clip[2] | 0), y1: Math.min(this.H - 1, clip[3] | 0) } : null;
-    if (C && (C.x1 < C.x0 || C.y1 < C.y0)) return;
+    var Cin = clip ? { x0: Math.max(0, clip[0] | 0), y0: Math.max(0, clip[1] | 0), x1: Math.min(this.W - 1, clip[2] | 0), y1: Math.min(this.H - 1, clip[3] | 0) } : null;
+    if (Cin && (Cin.x1 < Cin.x0 || Cin.y1 < Cin.y0)) return;
+    // 부분 다시 그리기: 둘레를 조금 넓혀 그린 뒤(테두리 · 둥글리기 · 바깥선이 이웃 픽셀을 새 값과 비교하게) 화면엔 안쪽만 내보내고,
+    // 넓힌 둘레는 그리기 전 상태로 되돌림 (그대로 두면 낡은 이웃과 비교한 가짜 선이 사각형 경계에 남음 — 캐릭터가 지나간 자리의 선)
+    var C = null, snap = null;
+    if (Cin) {
+      var M = 4 * this.k;
+      C = { x0: Math.max(0, Cin.x0 - M), y0: Math.max(0, Cin.y0 - M), x1: Math.min(this.W - 1, Cin.x1 + M), y1: Math.min(this.H - 1, Cin.y1 + M) };
+      snap = this.snapRect(C);
+    }
     this.C = C;
     this._an = {};   // 이번에 그리면서 찾은 '움직이는 가구' (프레임 애니메이션·음악·김·zzz·밤의 반짝임)
     this.musicOn = !!(MU && MU.playing && !this.opt.edit);
@@ -994,7 +1002,7 @@
       var lvWalls = wallList(R, L2).filter(function (w) { return !isFence(w.m); });
       var last = -Infinity, keyed = [], pend = [];
       var extra = (seeWalls[L2] || []).slice();
-      extra = extra.concat(self.charBoxes(L2));   // 그 층에 있는 캐릭터
+      var chars = self.charBoxes(L2);   // 그 층에 있는 캐릭터: 가구 순서를 정한 뒤 그 사이에 끼워 넣음 (아래)
       // 한 층의 가구 · 비치는 벽 · 캐릭터 · 계단 디딤을 한 번에 상자 정렬 → 그 순서 그대로 그림 (순서 값은 뒤로 갈수록 커지게만 맞춤)
       //   계단은 디딤마다 따로 (캐릭터가 중간에 서면 앞 디딤이 가리고 뒤 디딤은 가려지게)
       //   뒤로 오르는 계단이 닿는 위층 칸(층계참)의 바닥판도 이 정렬에 (바닥판 옆면이 계단 꼭대기 · 난간을 덮지 않고, 그 아래 캐릭터는 바닥판에 가려지게)
@@ -1036,17 +1044,29 @@
         }
         key = Math.max(key, last); last = key; fp.key = key; keyed.push(fp);
         // 겹침 순서(편집기 '앞으로 / 뒤로'): 한 단계마다 칸 하나만큼 확실히 앞뒤로 (자동 순서보다 우선) — 단 아래에서 앞에 있는 비치는 벽은 넘지 않음
-        pend.push({ k: key, wall: fp.seeWall ? 1 : 0, layer: fp.seeWall || fp.isChar ? 0 : (fp.layer || 0), pr: 4 + n * 0.0001, fn: fp.pseudo || drawItem(fp) });
+        pend.push({ k: key, fp: fp, wall: fp.seeWall ? 1 : 0, layer: fp.seeWall || fp.isChar ? 0 : (fp.layer || 0), pr: 4 + n * 0.0001, fn: fp.pseudo || drawItem(fp) });
       });
       // 정렬 순서대로 보면서: 뒤에 오는(= 앞에 있는) 비치는 벽 중 가장 작은 값보다 겹침 순서로 앞서지 않게
       var cap = Infinity;
       for (var pi = pend.length - 1; pi >= 0; pi--) {
         var e = pend[pi];
-        if (e.wall) { cap = Math.min(cap, e.k); queue.push([e.k, L2, e.pr, e.fn]); continue; }
+        if (e.wall) { cap = Math.min(cap, e.k); e.fk = e.k; queue.push([e.k, L2, e.pr, e.fn]); continue; }
         var kk2 = e.k + e.layer * 1.01;
         if (e.layer > 0 && kk2 >= cap) kk2 = Math.max(e.k, cap - 0.01);
+        e.fk = kk2;
         queue.push([kk2, L2, e.pr, e.fn]);
       }
+      // 캐릭터 끼워 넣기: 캐릭터보다 뒤인 것들의 마지막 순서 값과 앞인 것들의 첫 순서 값 사이 (가구끼리의 순서는 캐릭터가 어디 있든 그대로
+      //   — 캐릭터를 같은 정렬에 넣으면 순서 값이 앞에서부터 밀려 멀리 있는 가구까지 앞뒤가 바뀌고, 부분 다시 그리기에서 그 자리만 낡아 깜박임)
+      chars.sort(function (a, b) { return (a.x + a.y) - (b.x + b.y); }).forEach(function (cb, ci) {
+        var lo = -Infinity, hi = Infinity;
+        pend.forEach(function (e) {
+          var o = order(e.fp, cb);
+          if (o < 0) lo = Math.max(lo, e.fk); else if (o > 0) hi = Math.min(hi, e.fk);
+        });
+        var ck = lo === -Infinity ? (hi === Infinity ? 0 : hi - 0.002) : hi > lo ? Math.min(lo + 0.002, (lo + hi) / 2) : lo + 0.002;
+        queue.push([ck + ci * 1e-5, L2, 4.5 + ci * 0.0001, cb.pseudo]);
+      });
     }
     function drawItem(fp) {
       return function () {
@@ -1191,12 +1211,38 @@
     else this.lights = [];
     if (this.opt.silhouette) this.silhouette(pal);
     this.effects(list, pal, night, lit);
+    if (snap) { this.restoreRect(snap, C, Cin); this.C = Cin; }
     this.waterIndex();
-    if (C) this.ctx.putImageData(this.img, 0, 0, C.x0, C.y0, C.x1 - C.x0 + 1, C.y1 - C.y0 + 1);
+    if (Cin) this.ctx.putImageData(this.img, 0, 0, Cin.x0, Cin.y0, Cin.x1 - Cin.x0 + 1, Cin.y1 - Cin.y0 + 1);
     else { this.ctx.putImageData(this.img, 0, 0); this.animRects(list); this._full = Date.now(); }
     this.C = null;
     this._pal = pal; this._night = night;
     this.drawSplash(pal, night);
+  };
+  /** 부분 다시 그리기용: 사각형 E 안의 모든 버퍼를 떠 둠 */
+  var SNAP_BUFS = ['px', 'id', 'pid', 'grp', 'face', 'tid', 'wid', 'under', 'uset', 'wF', 'wU', 'wV', 'wS', 'wT', 'dz', 'sz', 'sl'];
+  Room.prototype.snapRect = function (E) {
+    var W = this.W, self = this, w = E.x1 - E.x0 + 1, out = {};
+    SNAP_BUFS.forEach(function (n) {
+      var b = self[n]; if (!b) return;
+      var c = new b.constructor(w * (E.y1 - E.y0 + 1));
+      for (var y = E.y0; y <= E.y1; y++) c.set(b.subarray(y * W + E.x0, y * W + E.x1 + 1), (y - E.y0) * w);
+      out[n] = c;
+    });
+    return out;
+  };
+  /** E 안에서 안쪽 사각형 I 를 뺀 둘레만 떠 둔 값으로 되돌림 */
+  Room.prototype.restoreRect = function (snap, E, I) {
+    var W = this.W, self = this, w = E.x1 - E.x0 + 1;
+    SNAP_BUFS.forEach(function (n) {
+      var b = self[n], c = snap[n]; if (!b || !c) return;
+      for (var y = E.y0; y <= E.y1; y++) {
+        var row = (y - E.y0) * w, base = y * W + E.x0;
+        if (y < I.y0 || y > I.y1) { b.set(c.subarray(row, row + w), base); continue; }
+        if (I.x0 > E.x0) b.set(c.subarray(row, row + (I.x0 - E.x0)), base);
+        if (I.x1 < E.x1) b.set(c.subarray(row + (I.x1 - E.x0 + 1), row + w), y * W + I.x1 + 1);
+      }
+    });
   };
   /** 전체를 그린 뒤: 움직이는 가구마다 차지한 사각형(+ 음표·김이 오르는 위쪽 여유)을 구해 둠 → 평소엔 그 사각형만 다시 그림 */
   Room.prototype.animRects = function (list) {
