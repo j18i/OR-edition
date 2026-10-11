@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { Api } from './api';
+import type { EdHandle, Img } from './write/Blocks';
 import { forget } from './api';
 import { useInner, type Any } from './boards/common';
 
@@ -7,7 +8,10 @@ import { useInner, type Any } from './boards/common';
  * 글쓰기 · 수정 (앱 화면). 서버의 write_form 이 화면에 넘기던 데이터를 받아 그대로 그리고, 저장은 같은 함수에 보냄 (이미지 파일도 함께).
  * 본문은 표기 글자로 저장: [b] [i] [u] [s] [font=id] [fold=제목] [html] [img:n] [imgs:1,2] - 목록 > 인용 ## 소제목 (core/content.php render_body)
  * 이미지 번호는 '남긴 이미지 → 주소 → 새 파일' 순서. 고르거나 끌어다 놓거나 붙여 넣으면 바로 미리보기, 저장할 때 같이 올라감
+ * 본문 칸은 블록 에디터(write/Blocks.tsx): 글 · 이미지 블록을 끌어 옮기고 이미지 크기 · 정렬을 바꿈. 저장할 때 표기 글자로 바꿔 보냄
+ * (에디터는 Motion · Radix 를 쓰므로 글쓰기를 열 때만 따로 불러옴)
  */
+const BlockEditor = lazy(() => import('./write/Blocks'));
 
 interface Props {
   url: string;
@@ -40,7 +44,7 @@ export function WriteScreen({ url, api, nav }: Props) {
   const pvInner = useInner(pv || '');
   const [busy, setBusy] = useState(false);
   const [drag, setDrag] = useState(false);
-  const ta = useRef<HTMLTextAreaElement>(null);
+  const ed = useRef<EdHandle>(null);
   const form = useRef<HTMLFormElement>(null);
   const picker = useRef<HTMLInputElement>(null);
 
@@ -59,13 +63,17 @@ export function WriteScreen({ url, api, nav }: Props) {
   const kept = old.filter((_, i) => keep[i]);
   const urlList = urls.split(/\s+/).filter((u) => /^https:\/\//.test(u));
   const base = kept.length + urlList.length;
+  // 에디터가 이미지를 가리키는 키: 남긴 옛 이미지 o<i> · 주소 u:<주소> · 새 파일 n:<미리보기 주소>. 번호는 지금 순서대로
+  const imgs: Img[] = [...old.map((im, i) => ({ key: 'o' + i, src: im.src, on: !!keep[i] })).filter((x) => x.on), ...urlList.map((u) => ({ key: 'u:' + u, src: u })), ...added.map((a) => ({ key: 'n:' + a.url, src: a.url }))]
+    .map((x, i) => ({ key: x.key, src: x.src, n: i + 1 }));
 
   /* ---------- 글자 다루기 (도구 막대) ---------- */
-  const t = () => ta.current!;
+  const t = () => ed.current!.area()!;
   const sel = () => ({ a: t().selectionStart, b: t().selectionEnd, s: t().value.slice(t().selectionStart, t().selectionEnd) });
   const put = (text: string, a: number, b: number, sa?: number, sb?: number) => {
     const el = t(); el.focus(); el.setRangeText(text, a, b, 'end');
     if (sa != null && sb != null) el.setSelectionRange(a + sa, a + sb);
+    el.dispatchEvent(new Event('input', { bubbles: true }));   // 글 블록 높이 다시 맞춤
   };
   const wrap = (open: string, close: string, hint = '') => { const s = sel(), x = s.s || hint; put(open + x + close, s.a, s.b, open.length, open.length + x.length); };
   const prefix = (mark: string) => {
@@ -83,11 +91,6 @@ export function WriteScreen({ url, api, nav }: Props) {
     const x = s.s || hint;
     put(pre + open + '\n' + x + '\n' + close + post, s.a, s.b, pre.length + open.length + 1, pre.length + open.length + 1 + x.length);
   };
-  const line = (text: string) => {
-    const s = sel(), v = t().value;
-    const pre = s.a > 0 && v[s.a - 1] !== '\n' ? '\n' : '', post = v[s.b] !== '\n' ? '\n' : '';
-    put(pre + text + post, s.a, s.b);
-  };
   const keys = (e: React.KeyboardEvent) => {
     if (!(e.ctrlKey || e.metaKey)) return;
     const k = e.key.toLowerCase();
@@ -101,13 +104,10 @@ export function WriteScreen({ url, api, nav }: Props) {
   const addFiles = (list: FileList | File[]) => {
     const files = Array.from(list).filter((f) => /^image\/(png|jpeg|gif|webp)$/.test(f.type));
     if (!files.length) return;
-    const first = base + added.length + 1;
-    setAdded((x) => [...x, ...files.map((f) => ({ file: f, url: URL.createObjectURL(f) }))]);
-    // 알아서 배치: 일반 게시판은 커서 자리에 (한 장 = 크게, 여러 장 = 묶음). 로드비는 글 아래에 저절로 묶여 나옴
-    if (!d.is_timeline) {
-      const nums = files.map((_, i) => first + i);
-      line(nums.length === 1 ? `[img:${nums[0]}]` : `[imgs:${nums.join(',')}]`);
-    }
+    const add = files.map((f) => ({ file: f, url: URL.createObjectURL(f) }));
+    setAdded((x) => [...x, ...add]);
+    // 일반 게시판은 커서 자리에 한 장씩 이미지 블록 (크기 · 정렬을 따로). 로드비는 글 아래에 저절로 묶여 나옴
+    if (!d.is_timeline) ed.current?.insert(add.map((a) => 'n:' + a.url));
   };
   const dropZone = {
     onDragOver: (e: React.DragEvent) => { if (Array.from(e.dataTransfer.types).includes('Files')) { e.preventDefault(); setDrag(true); } },
@@ -119,7 +119,7 @@ export function WriteScreen({ url, api, nav }: Props) {
   const preview = async () => {
     if (pv !== null) { setPv(null); return; }
     const fd = new FormData();
-    fd.append('csrf', d.csrf); fd.append('content', t().value);
+    fd.append('csrf', d.csrf); fd.append('content', ed.current?.text() || '');
     fd.append('images', JSON.stringify([...kept.map((i) => i.src), ...urlList, ...added.map((_, i) => 'new:' + i)]));
     const html = await fetch(d.preview_url, { method: 'POST', body: fd, credentials: 'same-origin' }).then((r) => r.text()).catch(() => '');
     const box = document.createElement('div'); box.innerHTML = html;
@@ -131,7 +131,10 @@ export function WriteScreen({ url, api, nav }: Props) {
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
+    const body = ed.current?.text() || '';
+    if (!body.trim() && !(d.is_timeline && (kept.length || urlList.length || added.length))) { window.UI?.toast?.('내용을 입력하세요.', false); return; }
     const fd = new FormData(form.current!);
+    fd.set('content', body);
     added.forEach((a) => fd.append('img_files[]', a.file));
     setBusy(true);
     try {
@@ -187,13 +190,13 @@ export function WriteScreen({ url, api, nav }: Props) {
               <div className="wr-thumbs">
                 {old.map((im, i) => (
                   <label className="wr-thumb" key={im.src}>
-                    <img src={im.src} alt="" loading="lazy" title="누르면 글에 넣기" onClick={(e) => { if (!keep[i]) return; e.preventDefault(); line(`[img:${old.slice(0, i + 1).filter((_, j) => keep[j]).length}]`); }} />
+                    <img src={im.src} alt="" loading="lazy" title="누르면 글에 넣기" onClick={(e) => { if (!keep[i] || d.is_timeline) return; e.preventDefault(); ed.current?.insert(['o' + i]); }} />
                     <span className="tag ink wr-no">{keep[i] ? old.slice(0, i + 1).filter((_, j) => keep[j]).length : '–'}</span>
                     <span className="check"><input type="checkbox" name="img_keep[]" value={i} checked={!!keep[i]} onChange={(e) => setKeep((k) => k.map((v, j) => (j === i ? e.target.checked : v)))} /> 남기기</span>
                   </label>
                 ))}
                 {added.map((a, i) => (
-                  <span className="wr-thumb wr-new" key={a.url} title={`${base + i + 1}번 · 누르면 글에 넣기`} onClick={() => line(`[img:${base + i + 1}]`)}>
+                  <span className="wr-thumb wr-new" key={a.url} title={`${base + i + 1}번 · 누르면 글에 넣기`} onClick={() => { if (!d.is_timeline) ed.current?.insert(['n:' + a.url]); }}>
                     <img src={a.url} alt="" /><span className="tag ink wr-no">{base + i + 1}</span>
                     <button type="button" className="sq danger wr-x" title="빼기" onClick={(e) => { e.stopPropagation(); URL.revokeObjectURL(a.url); setAdded((x) => x.filter((_, j) => j !== i)); }}><i className="ph ph-x" /></button>
                   </span>
@@ -229,8 +232,12 @@ export function WriteScreen({ url, api, nav }: Props) {
               {d.allow_images && <><span className="ed-sep" aria-hidden="true" /><B ic="image-square" t="이미지 넣기" label="이미지" on={() => picker.current?.click()} /></>}
               <B ic="eye" t="미리보기" label="미리보기" on={preview} cls={'ed-pvb' + (pv !== null ? ' on' : '')} />
             </div>
-            <textarea ref={ta} name="content" rows={16} required defaultValue={d.form.content} hidden={pv !== null} onKeyDown={keys}
-              onPaste={(e) => { const f = e.clipboardData?.files; if (f && f.length && d.allow_images) { e.preventDefault(); addFiles(f); } }} {...(d.allow_images ? dropZone : {})} />
+            <div hidden={pv !== null}>
+              <Suspense fallback={<div className="be-wait"><i className="ph ph-circle-notch adm-spin" /> 편집기를 불러오는 중…</div>}>
+                <BlockEditor handle={ed} init={d.form.content || ''} imgs={imgs} allowImages={!!d.allow_images && !d.is_timeline} onKeys={keys}
+                  initKeyOf={(n) => (n >= 1 && n <= old.length ? 'o' + (n - 1) : null)} onFiles={(f) => addFiles(f)} />
+              </Suspense>
+            </div>
             {pv !== null && <div className="ed-pv post" dangerouslySetInnerHTML={pvInner} />}
           </div>
         </div>

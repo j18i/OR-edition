@@ -94,9 +94,10 @@ function render_body(string $text, array $images = []): Html
         }
         $t = trim($line);
         if ($t === '[html]') { $close(); $html = []; $para = false; continue; }
-        if (preg_match('/^\[img:(\d{1,2})\]$/', $t, $m)) {
+        // [img:n] 또는 [img:n w=60 a=left] — w 너비(%), a 정렬 center · left · right · wl · wr(글 감싸기 왼쪽 · 오른쪽)
+        if (preg_match('/^\[img:(\d{1,2})((?:\s+[wa]=[a-z0-9]{1,6}){0,2})\]$/', $t, $m)) {
             $close(); $para = false;
-            if (isset($images[$m[1] - 1])) $out .= body_figure($images[$m[1] - 1]);
+            if (isset($images[$m[1] - 1])) $out .= body_figure($images[$m[1] - 1], body_img_opts($m[2] ?? ''));
             continue;
         }
         if (preg_match('/^\[imgs:([\d,\s]{1,80})\]$/', $t, $m)) {
@@ -143,9 +144,20 @@ function render_body(string $text, array $images = []): Html
     return new Html(body_font_css() . $out);
 }
 
-function body_figure(array $im): string
+/** 이미지 줄의 꾸밈 (w=10~100 너비 %, a=정렬) → ['w' => int|null, 'a' => string] */
+function body_img_opts(string $s): array
 {
-    return '<figure class="pimg"><img src="' . h($im['src']) . '" alt="" loading="lazy"' . (!empty($im['w']) ? ' width="' . (int)$im['w'] . '" height="' . (int)$im['h'] . '"' : '') . ' data-zoom></figure>';
+    $o = ['w' => null, 'a' => 'center'];
+    if (preg_match('/\bw=(\d{1,3})\b/', $s, $m)) $o['w'] = max(10, min(100, (int)$m[1]));
+    if (preg_match('/\ba=(center|left|right|wl|wr)\b/', $s, $m)) $o['a'] = $m[1];
+    return $o;
+}
+
+function body_figure(array $im, array $o = []): string
+{
+    $a = $o['a'] ?? 'center';
+    $style = !empty($o['w']) ? ' style="width:' . (int)$o['w'] . '%"' : '';
+    return '<figure class="pimg al-' . $a . '"' . $style . '><img src="' . h($im['src']) . '" alt="" loading="lazy"' . (!empty($im['w']) ? ' width="' . (int)$im['w'] . '" height="' . (int)$im['h'] . '"' : '') . ' data-zoom></figure>';
 }
 
 /** 이미지 묶음: 1장 크게, 2장 반반, 3장 큰 것 하나 + 작은 둘, 4장 2×2, 그 이상은 격자 */
@@ -258,7 +270,7 @@ function body_html_clean(string $src): string
 function body_image_refs(string $text): array
 {
     $out = [];
-    preg_match_all('/^\s*\[img:(\d{1,2})\]\s*$/m', $text, $m);
+    preg_match_all('/^\s*\[img:(\d{1,2})(?:\s+[wa]=[a-z0-9]{1,6}){0,2}\]\s*$/m', $text, $m);
     foreach ($m[1] as $n) $out[] = (int)$n;
     preg_match_all('/^\s*\[imgs:([\d,\s]{1,80})\]\s*$/m', $text, $m);
     foreach ($m[1] as $list) foreach (preg_split('/[,\s]+/', trim($list)) as $n) if ($n !== '') $out[] = (int)$n;
