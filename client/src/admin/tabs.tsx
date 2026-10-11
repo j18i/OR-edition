@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Api } from '../api';
 import type { Any } from '../boards/common';
 import { DesignTab } from './DesignTab';
@@ -14,6 +14,8 @@ export interface TabProps {
   params: Record<string, string>;
   setParams(p: Record<string, string>): void;
   nav: { open(u: string, t?: string): void; editHome?(type: string): void };
+  /** 지금 관리 화면 주소 (탭 안에서 특정 항목을 바로 펼칠 때 — 게시판 ?bo=) */
+  url?: string;
   api: Api;
   toast(m: string, ok?: boolean): void;
 }
@@ -163,13 +165,21 @@ function BoardForm({ b, isNew, d, busy, send, open }: { b: Any; isNew?: boolean;
     </form>
   );
 }
-function Boards({ d, post, toast, nav }: TabProps) {
+function Boards({ d, post, toast, nav, url }: TabProps) {
   const { busy, send } = useSend(post, toast);
+  let focus = '';
+  try { focus = new URL(url || '', location.href).searchParams.get('bo') || ''; } catch { /* 무시 */ }
+  const hasFocus = d.boards.some((b: Any) => b.slug === focus);
+  useEffect(() => {
+    if (!hasFocus) return;
+    const el = document.querySelector<HTMLElement>(`[data-bo="${CSS.escape(focus)}"]`);
+    el?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, [focus, hasFocus]);
   return (
     <div className="stack">
       <p className="sub adm-note"><i className="ph ph-info" /> 등급 0 = 손님(비회원). 설정한 등급 이상만 읽기·쓰기·댓글이 됩니다.</p>
       {d.boards.map((b: Any, i: number) => (
-        <details key={b.id} className="fold" open={i === 0}>
+        <details key={b.id} className="fold" data-bo={b.slug} open={hasFocus ? b.slug === focus : i === 0}>
           <summary><span className="tag ink">{i + 1}</span> <i className={'ph ph-' + b.type_icon} /> {b.name} <span className="lbl">/{b.slug} · {b.type_name}</span> <span className="tag">{b.posts} POSTS</span></summary>
           <div className="fold-body"><BoardForm b={b} d={d} busy={busy} send={send} open={nav.open} /></div>
         </details>

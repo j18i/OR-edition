@@ -726,10 +726,8 @@
             var exL = !upWall('l', x, y) && under.some(function (w) { return !isFence(w.m) && w.s === 'l' && w.x === x && w.y === y; }) ? 2 : 0;
             var exR = !upWall('r', x, y) && under.some(function (w) { return !isFence(w.m) && w.s === 'r' && w.x === x && w.y === y; }) ? 2 : 0;
             // 단차 없는 1층 바닥은 무엇보다 먼저 (겹침 순서를 어떻게 바꿔도 가구를 가리지 않게). 바닥끼리는 앞뒤 순서대로
-            // 위층 바닥판의 앞 가장자리 칸(앞 · 오른쪽 이웃에 바닥이 없음)은 아래층 차례에 끼워 그림 (칸 합 + 0.5: 그 칸 아래 가구 다음, 앞 칸 것보다 먼저)
-            //   → 앞에 선 키 큰 가구 · 계단 꼭대기가 바닥판 옆면 뒤로 잘리지 않음. 나머지 위층 바닥판은 아래층 무엇보다 위 (아래층 벽 가구가 위층 바닥을 침범하지 않게)
-            var edge = L > 0 && !(tileAt(R, x + 1, y, L) && tileAt(R, x, y + 1, L));
-            queue.push([L === 0 && t.h === 0 ? x + y - 1000 : x + y + (edge ? 0.5 : 0), edge ? L - 1 : L, 0, function () {
+            // 위층 바닥판은 아래층 무엇보다 나중에 (아래층 캐릭터 · 가구 · 벽 가구가 위층 바닥을 뚫고 나오지 않게)
+            queue.push([L === 0 && t.h === 0 ? x + y - 1000 : x + y, L, 0, function () {
               var c = dark(pal['f_' + t.m] || pal.f_n), ids = { item: 0, part: pidN++, grp: 800000 + L * 100 + H, tile: L * 4096 + y * R.w + x + 1 };
               var mat = 'f_' + t.m;
               // 팩 바닥: 32px 타일의 윗면 마름모(꼭짓점 16,4)를 칸마다 그대로 이어 붙임, 옆면은 타일 두께 색
@@ -912,6 +910,7 @@
     var overlap = function (a, b) { return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.d && b.y < a.y + a.d; };
     var cellsOf = function (a, o, n) { var s = Math.floor(o / T), e = Math.ceil((o + n) / T - 1e-6) - 1; return [s, Math.max(s, e)]; };
     if (!C) { this._fps = list; this._nav = null; }   // 캐릭터가 부딪히는 가구 · 길 찾기 이웃 (전체를 그릴 때마다 새로)
+    var carry = {};   // 위층 정렬로 넘길 계단 디딤
     for (var L2 = 0; L2 < maxL; L2++) {
       var mine = list.filter(function (f) { return (f.it.f || 0) === L2; });
       // 층 0 (바닥에 까는 것): 겹친 가구보다 언제나 먼저
@@ -923,10 +922,15 @@
       extra = extra.concat(self.charBoxes(L2));   // 그 층에 있는 캐릭터
       // 한 층의 가구 · 비치는 벽 · 캐릭터 · 계단 디딤을 한 번에 상자 정렬 → 그 순서 그대로 그림 (순서 값은 뒤로 갈수록 커지게만 맞춤)
       //   계단은 디딤마다 따로 (캐릭터가 중간에 서면 앞 디딤이 가리고 뒤 디딤은 가려지게)
-      var group = [];
+      //   뒤로 오르는 계단의 윗 절반 디딤은 위층과 함께 (위층 바닥판 옆면 앞에 있으므로 — 아래층 차례면 바닥판이 꼭대기를 덮음)
+      var group = carry[L2] || [];
       mine.forEach(function (f) {
         if (f.lv === 0 && !f.m.wall) return;
-        if (f.m.stair) group = group.concat(stairPieces(f)); else group.push(f);
+        if (!f.m.stair) { group.push(f); return; }
+        var g = stairGeo(f.it, R), upL = L2 + 1 < maxL && g.neg;
+        stairPieces(f).forEach(function (pc) {
+          if (upL && pc.si >= g.N / 2) (carry[L2 + 1] = carry[L2 + 1] || []).push(pc); else group.push(pc);
+        });
       });
       depthSort(group.concat(extra)).forEach(function (fp, n) {
         var key;
@@ -1064,7 +1068,7 @@
         var box = g.ax === 'y' ? { x: g.X + s0, w: sw, y: g.Y + a0, d: run } : { y: g.Y + s0, d: sw, x: g.X + a0, w: run };
         box.z = g.z0; box.h = (i + 1) * st + (side === 'c' ? 0 : 9);
         if (side === 'c') box.stepTop = g.z0 + (i + 1) * st;
-        box.it = fp.it; box.m = fp.m; box.lv = 1; box.layer = fp.layer; box.i = fp.i;
+        box.it = fp.it; box.m = fp.m; box.lv = 1; box.layer = fp.layer; box.i = fp.i; box.si = i;
         box.pseudo = function () {
           var id = fp.i === -2 ? -1 : fp.i + 1, dy = -(self.lift[fp.i] || 0);
           mine.forEach(function (b) { var p = pidN++; if (b.grp && !gp[b.grp]) gp[b.grp] = p; self.box(b, b.col, { item: id, part: p, grp: b.grp ? gp[b.grp] : p }, dy, b.tex); });

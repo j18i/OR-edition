@@ -45,10 +45,9 @@ export function Pager({ p }: { p: Any }) {
   );
 }
 
-/** 글쓰기: 화면 가운데 아래 동그란 떠 있는 단추 */
-export function WriteBtn({ c }: { c: Any }) {
-  if (!c.can_write) return null;
-  return <a className="btn pt bd-write" href={c.write_url} title="글쓰기"><i className="ph ph-pencil-simple" /><span className="sr">글쓰기</span></a>;
+/** 글쓰기: 창 위 도구 줄로 옮김 (Sheet · boardTools). 팩 화면(view.js)이 부르는 이름이라 남겨 둠 */
+export function WriteBtn(_p: { c: Any }) {
+  return null;
 }
 
 /** 글 아래: 목록 · 수정 · 삭제 + 덧글 */

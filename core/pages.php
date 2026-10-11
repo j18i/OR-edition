@@ -110,6 +110,9 @@ function board_ctx(array $b, int $total = 0): array
         'name' => $b['name'], 'slug' => $b['slug'], 'url' => url('board', ['b' => $b['slug']]), 'total' => $total,
         'type' => $type, 'type_name' => board_types()[$type][0], 'mode' => $opt['mode'], 'cols' => $opt['cols'],
         'is_slide' => $opt['mode'] === 'slide',
+        // 창 도구 줄 (글쓰기 · 게시판 설정): 권한이 없으면 빈 값 → 버튼을 숨김
+        'tool_write' => isset($b['write_level']) && can((int)$b['write_level']) ? url('write', ['b' => $b['slug']]) : '',
+        'tool_admin' => can(LV_ADMIN) ? url('admin', ['a' => 'boards', 'bo' => $b['slug']]) : '',
     ];
 }
 

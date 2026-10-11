@@ -33,6 +33,13 @@
 
 /* 본문: 뜰 때까지는 뼈대 모양 */
 .as-body{position:relative;flex:1;min-height:0}
+/* 도구 줄: 제목 막대 바로 아래 (폴더 창의 파일 · 편집 줄처럼). 버튼이 없으면 그리지 않음 */
+.as-tools{display:flex;align-items:center;gap:var(--s1);min-height:32px;padding:var(--s1) var(--s2);border-bottom:1px solid var(--line);flex:none;overflow-x:auto;scrollbar-width:none}
+.as-tools::-webkit-scrollbar{display:none}
+.as-tool{display:inline-flex;align-items:center;gap:var(--s2);height:28px;min-width:0;padding:0 var(--s4);flex:none;font-size:var(--fs-s);font-weight:600;white-space:nowrap;
+  --bg:transparent;--bd:transparent;box-shadow:none;border-radius:var(--r2)}
+.as-tool:hover{--bg:var(--text-op);transform:none;box-shadow:none}
+.as-tool .ph{font-size:15px;color:var(--point)}
 .as-f{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--base);opacity:0;transition:opacity calc(var(--ani) * .8) var(--ease)}
 .as-body[data-loaded="1"] .as-f{opacity:1}
 .as-skel{position:absolute;inset:0;display:flex;flex-direction:column;gap:var(--s3);padding:var(--s4)}

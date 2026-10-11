@@ -71,7 +71,7 @@ export default function AdminScreen({ url, api, nav }: { url: string; api: Api; 
       else document.querySelector('section.room')?.dispatchEvent(new CustomEvent('room:edit', { bubbles: true }));
     }, 420);
   };
-  const props: TabProps = { d: data, post, ver, params, setParams, nav: { ...nav, editHome }, api, toast };
+  const props: TabProps = { d: data, post, ver, params, setParams, nav: { ...nav, editHome }, api, toast, url };
   return (
     <div className="adm-app" style={shell.vars}>
       <nav className="adm-tabs" aria-label="관리 메뉴">

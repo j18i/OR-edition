@@ -45,7 +45,10 @@ export interface Screen {
   kind: 'app' | 'frame';
   /** 늘면 앱 화면이 데이터를 다시 받음 (위에서 글을 쓰거나 지웠을 때) */
   rev: number;
+  /** 제목 막대 아래 도구 줄 (글쓰기 · 설정 등). 비었으면 줄을 그리지 않음 */
+  tools?: SheetTool[];
 }
+export interface SheetTool { icon: string; label: string; href: string; wide?: boolean }
 
 /** 예전 스크립트(room.js · home.js · inpop.js)가 부르는 창 API — window.ORSheet */
 export interface SheetApi {

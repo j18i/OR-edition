@@ -227,7 +227,7 @@ export function App({ boot }: { boot: Boot }) {
     <div className="as-stack">
       <div className="as-scrim" data-on={anyOpen ? '1' : '0'} onClick={() => closeTop()} />
       {stack.map((s, i) => (
-        <Sheet key={s.id} s={s} depth={i} onClose={() => closeTop()} onLoaded={onLoaded}><ErrorBoundary>
+        <Sheet key={s.id} s={s} depth={i} onClose={() => closeTop()} onLoaded={onLoaded} onTool={(t) => open(t.href, t.label, !!t.wide)}><ErrorBoundary>
           {s.kind === 'app' && writeRoute(s.url) && <WriteScreen key={s.url} url={s.url} api={api} nav={{
             close: () => closeTop(),
             refreshBelow: () => setStack((x) => { const k = x.findIndex((y) => y.id === s.id); return x.map((y, j) => (j < k && y.kind === 'app' ? { ...y, rev: y.rev + 1 } : y)); }),
@@ -268,6 +268,7 @@ export function App({ boot }: { boot: Boot }) {
               const su = shownUrl(abs); if (su && history.state?.orSheet) { try { history.replaceState(history.state, '', su); } catch { /* 무시 */ } }
             },
             setTitle: (t) => setStack((x) => x.map((y) => (y.id === s.id ? { ...y, loaded: true, title: t || y.title } : y))),   // 앱 화면은 받은 데이터의 제목 (글 제목 · 게시판 이름)
+            setTools: (tools) => setStack((x) => x.map((y) => (y.id === s.id ? { ...y, tools } : y))),
           }} />}
           </ErrorBoundary>
         </Sheet>

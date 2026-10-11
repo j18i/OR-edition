@@ -1,22 +1,24 @@
 import { useEffect, useMemo, useRef } from 'react';
-import type { Screen } from './types';
+import type { Screen, SheetTool } from './types';
 
 interface Props {
   s: Screen;
   depth: number;
   onClose: () => void;
   onLoaded: (id: number, title: string, href: string) => void;
+  /** 도구 줄의 버튼을 눌렀을 때 (새 창으로 엶) */
+  onTool?: (t: SheetTool) => void;
   /** 앱 화면(게시판·글): 이 창 안에 그릴 것. 없으면 페이지(iframe) */
   children?: React.ReactNode;
 }
 
 /**
- * 창 한 장: 위 막대(제목 · 뒤로 · 닫기) + 내용.
+ * 창 한 장: 위 막대(제목 · 뒤로 · 닫기) + 도구 줄(폴더 창의 파일 · 편집 줄처럼 — 글쓰기 · 설정, 쓸 수 있는 버튼이 없으면 줄째 숨김) + 내용.
  * - 내용: 앱 화면(게시판·글 — React) 또는 아직 옮기지 않은 페이지(글쓰기·관리 등 — iframe)
  * - 아래에서 부드럽게 올라오고, 막대를 아래로 끌면 따라 내려가다 놓으면 닫힘(충분히 끌었거나 빠르게 내렸을 때) / 아니면 제자리로
  * - 내용이 뜰 때까지는 뼈대 모양만
  */
-export function Sheet({ s, depth, onClose, onLoaded, children }: Props) {
+export function Sheet({ s, depth, onClose, onLoaded, onTool, children }: Props) {
   const card = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -88,6 +90,15 @@ export function Sheet({ s, depth, onClose, onLoaded, children }: Props) {
           <button type="button" className="sq as-b" title="뒤로" onClick={back}><i className="ph ph-arrow-left" /><span className="sr">뒤로</span></button>
           <button type="button" className="sq as-b" title="닫기 (Esc)" onClick={onClose}><i className="ph ph-x" /><span className="sr">닫기</span></button>
         </div>
+        {!!s.tools?.length && (
+          <div className="as-tools" role="toolbar" aria-label="도구">
+            {s.tools.map((t) => (
+              <button key={t.href} type="button" className="as-tool" title={t.label} onClick={() => onTool?.(t)}>
+                <i className={'ph ph-' + t.icon} aria-hidden="true" /><span>{t.label}</span>
+              </button>
+            ))}
+          </div>
+        )}
         <div className={'as-body' + (s.kind === 'app' ? ' as-scroll' : '')} data-loaded={s.loaded ? '1' : '0'} ref={body}>
           <div className="as-skel" aria-hidden="true"><i /><i /><i /><i /><i /></div>
           {s.kind === 'app' ? children

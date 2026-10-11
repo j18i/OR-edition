@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Api } from './api';
+import type { SheetTool } from './types';
 import { cached, forget } from './api';
 import { BOARDS } from './boards/views';
 import { useCss, type Any, type Nav } from './boards/common';
@@ -26,11 +27,20 @@ export function loadBoard(api: Api, url: string, fresh = false) {
   return cached(key, () => api<Any>(r.kind, null, r.params));
 }
 
+/** 창 도구 줄: 서버가 권한이 있을 때만 주소를 줌 (글쓰기 = 쓰기 등급 이상, 설정 = 관리자) */
+function boardTools(b: Any): SheetTool[] {
+  if (!b) return [];
+  const out: SheetTool[] = [];
+  if (b.tool_write) out.push({ icon: 'pencil-simple', label: '글쓰기', href: b.tool_write });
+  if (b.tool_admin) out.push({ icon: 'gear-six', label: '설정', href: b.tool_admin, wide: true });
+  return out;
+}
+
 interface Props {
   url: string;
   rev: number;                 // 바뀌면 다시 받음 (아래에서 글을 지웠을 때 등)
   api: Api;
-  nav: Omit<Nav, 'goto' | 'reload' | 'api'> & { setUrl(url: string): void; setTitle(t: string): void };
+  nav: Omit<Nav, 'goto' | 'reload' | 'api'> & { setUrl(url: string): void; setTitle(t: string): void; setTools?(t: SheetTool[]): void };
 }
 
 /** 앱 안의 게시판 화면 한 장: 데이터를 받아 유형별 화면(기본 board 팩)으로 그림. 안의 링크는 앱이 받아 처리 */
@@ -42,7 +52,7 @@ export function BoardScreen({ url, rev, api, nav }: Props) {
     let alive = true;
     setErr('');
     loadBoard(api, url, r > 0 || rev > 0)
-      .then((x) => { if (alive) { setD(x); nav.setTitle(String(x.title || '').split(' · ')[0]); } })
+      .then((x) => { if (alive) { setD(x); nav.setTitle(String(x.title || '').split(' · ')[0]); nav.setTools?.(boardTools(x?.ctx?.board)); } })
       .catch((e) => { if (alive) setErr(String(e.message || e)); });
     return () => { alive = false; };
   }, [url, rev, r]);   // eslint-disable-line react-hooks/exhaustive-deps
