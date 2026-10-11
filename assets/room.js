@@ -604,9 +604,12 @@
             if (face === 1 && /^f_[wbxh]$/.test(tex.mat)) { var kw = y * this.W + x; this.wF[kw] = 1; this.wU[kw] = u; this.wV[kw] = v; this.wS[kw] = s; this.wT[kw] = tex.mat.charCodeAt(2); isW = true; }
             // 꽃밭: 잔디 사이사이 흰 꽃 (칸마다 정해진 자리 — 다시 그려도 그대로), 가끔 노란 꽃술
             if (tex.mat === 'f_f' && face === 1) {
-              var fu = Math.floor(u * 2), fv = Math.floor(v * 2), fh = hash(fu * 3 + 7, fv * 5 + 1);
-              if (fh > .955) c = hash(fu, fv + 9) > .8 ? [246, 214, 96] : [250, 248, 240];
-              else if (fh > .94 && hash(fu + 1, fv) > .5) c = [236, 238, 226];
+              var fu = Math.floor(u / 1.5), fv = Math.floor(v / 1.5), fh = hash(fu * 3 + 7, fv * 5 + 1);
+              if (fh > .8) {   // 이 칸에 꽃: 꽃잎(마름모) + 가운데 노란 꽃술
+                var lu = u / 1.5 - fu - .5, lv = v / 1.5 - fv - .5, dd = Math.abs(lu) + Math.abs(lv);
+                if (dd < .14) c = [246, 206, 84];
+                else if (dd < .42) c = Math.abs(lu) < .1 || Math.abs(lv) < .1 || dd < .3 ? [252, 250, 244] : c;
+              }
             }
           }
         }
@@ -616,6 +619,7 @@
         // 반투명 면 (유리 벽): 뒤에 이미 그린 것과 섞음, 뒤가 비었으면 반투명 그대로
         if (tex && tex.alpha != null) {
           var al = typeof tex.alpha === 'function' ? tex.alpha(face, u, v) : tex.alpha;
+          if (al <= 0) continue;
           if (al < 1) {
             var o0 = this.px[kk];
             if (o0 >>> 24) c = mix([o0 & 255, o0 >> 8 & 255, o0 >> 16 & 255], c, al);
@@ -726,25 +730,45 @@
           if (wl.x > R.w || wl.y > R.d) return;
           var gz = wallGround(R, L, wl), mat = 'w' + (WALLS[wl.m] ? wl.m : 'a');
           if (isFence(wl.m)) {
-            // 울타리: 나무(f) · 철제(j, 가늘고 촘촘 · 기둥 끝이 살짝 솟음) · 흰 원목(k, 넓은 널빤지) · 정원(l, 낮은 널빤지 + 덩굴 잎)
-            var FS = { f: { m: 'wf', step: 4, pw: 1, h: FENCE, rails: [3, FENCE], tex: 'wood' }, j: { m: 'wj', step: 2, pw: 1, h: FENCE + 1, rails: [1, FENCE - 1] },
-              k: { m: 'wk', step: 3, pw: 2, h: FENCE + 1, rails: [2, FENCE - 2] }, l: { m: 'wl', step: 3, pw: 1, h: FENCE - 2, rails: [1, FENCE - 3], vine: 1 } }[wl.m];
+            // 울타리 (벽 한 칸 = T 단위 길이). 이어진 울타리끼리는 끝 기둥을 한 번만
+            //  f 나무(목장): 굵은 기둥 + 가로 널 세 줄 · j 철제: 가는 세로 살 · 위아래 가로대 · 굵은 기둥 끝 구슬 · 가운데 소용돌이
+            //  k 흰 원목: 끝이 둥근 널빤지 + 가로대 두 줄 · l 정원: 마름모 격자 + 굵은 양 끝 기둥
             queue.push([wl.x + wl.y - 0.5, L, -2, function () {
-              var c = dark(pal[FS.m] || pal.wood), ids = { item: 0, part: pidN++, grp: 700000 + L, wall: L * 4096 + i + 1 }, isL = wl.s === 'l';
+              var M = wl.m, c = dark(pal[{ f: 'wf', j: 'wj', k: 'wk', l: 'wl' }[M]] || pal.wood), ids = { item: 0, part: pidN++, grp: 700000 + L, wall: L * 4096 + i + 1 }, isL = wl.s === 'l';
               var bx = isL ? wl.x * T - 1 : wl.x * T, by = isL ? wl.y * T : wl.y * T - 1;
-              FS.rails.forEach(function (rz, n) { self.box({ x: bx, y: by, z: gz + rz, w: isL ? 1 : T, d: isL ? T : 1, h: 1 }, n ? c : mul(c, .96), ids, 0, n ? FS.tex || null : null); });
-              for (var p = 0; p <= T; p += FS.step) {
-                var q = Math.min(p, T - FS.pw);
-                self.box({ x: isL ? bx : bx + q, y: isL ? by + q : by, z: gz, w: isL ? 1 : FS.pw, d: isL ? FS.pw : 1, h: FS.h }, mul(c, .92), ids, 0, null);
-              }
-              if (FS.vine) {   // 정원 울타리: 가로대를 따라 잎 · 가끔 꽃
-                var leaf = dark(pal.leaf || [134, 180, 106]);
-                for (var vq = 0; vq < T; vq++) {
-                  var hv = hash(wl.x * 31 + vq + L, wl.y * 17 + (isL ? 3 : 7));
-                  if (hv < .45) continue;
-                  var vz = gz + FS.rails[1] + (hv > .8 ? 1 : 0) - (hv < .55 ? 1 : 0);
-                  self.box({ x: isL ? bx - .5 : bx + vq, y: isL ? by + vq : by - .5, z: vz, w: 1, d: 1, h: 1 }, hv > .93 ? dark([245, 170, 190]) : mul(leaf, .9 + hv * .2), ids, 0, null);
+              var seg = function (o, z, len, th, h, col, tex) {   // 울타리 줄을 따라 o 에서 len 길이, 높이 z~z+h
+                self.box({ x: isL ? bx : bx + o, y: isL ? by + o : by, z: gz + z, w: isL ? th : len, d: isL ? len : th, h: h }, col, ids, 0, tex || null);
+              };
+              var same = function (d) { return walls.some(function (o) { return o.m === M && o.s === wl.s && o.x === wl.x + (isL ? 0 : d) && o.y === wl.y + (isL ? d : 0); }); };
+              var post = function (o, w, h, col) { seg(o, 0, w, isL ? 1.5 : 1.5, h, col); };
+              if (M === 'f') {                                   // 목장 울타리
+                var dk = mul(c, .8);
+                post(0, 1, FENCE + .5, dk); post(T / 2, 1, FENCE + .5, dk);   // 기둥 먼저, 가로 널은 기둥 앞에
+                if (!same(1)) post(T - 1, 1, FENCE + .5, dk);
+                [1.5, 3.8, 6.1].forEach(function (z) { self.box({ x: isL ? bx - .5 : bx, y: isL ? by : by - .5, z: gz + z, w: isL ? .5 : T, d: isL ? T : .5, h: 1.2 }, c, ids, 0, 'wood'); });
+              } else if (M === 'j') {                            // 철제
+                var hi = mix(c, [255, 255, 255], .25), H = FENCE + 2;
+                seg(0, 1, T, .6, .6, c); seg(0, H - 1.5, T, .6, .6, c);
+                for (var p = 2; p < T - 1; p += 2) seg(p, 0, .4, .6, H - .5, c);   // 가는 세로 살 (사이로 뒤가 보이게 넓게)
+                // 소용돌이: 가로대 사이 가운데 줄에 작은 고리들
+                for (var q = 2.6; q < T - 1; q += 4) { seg(q, 3.2, 1.2, .6, .4, c); seg(q, 3.6, .4, .6, 1.6, c); seg(q + .8, 3.6, .4, .6, 1.6, c); seg(q, 5.2, 1.2, .6, .4, c); }   // 소용돌이(작은 고리)
+                post(0, 1.5, H + .5, c); seg(.25, H + .5, 1, 1.2, 1, hi);                 // 굵은 기둥 + 구슬
+                if (!same(1)) { post(T - 1.5, 1.5, H + .5, c); seg(T - 1.25, H + .5, 1, 1.2, 1, hi); }
+              } else if (M === 'k') {                            // 흰 원목 (끝이 둥근 널빤지)
+                var sh = mul(c, .9);
+                seg(0, 2, T, 1, 1, sh); seg(0, FENCE - 1.5, T, 1, 1, sh);
+                for (var p2 = .5; p2 < T; p2 += 3) {
+                  seg(p2, 0, 2, 1, FENCE, c);
+                  seg(p2 + .5, FENCE, 1, 1, .8, c);                                    // 둥근 끝 (한 단 좁게)
                 }
+              } else {                                            // 정원 (마름모 격자)
+                var dkw = mul(c, .8), lat = c;
+                post(0, 2, FENCE + 1.5, dkw);
+                if (!same(1)) post(T - 2, 2, FENCE + 1.5, dkw);
+                // 격자판: 얇은 판 하나에 대각선 두 방향 살만 칠하고 사이는 비움 (뒤가 보임)
+                self.box({ x: isL ? bx : bx + 2, y: isL ? by + 2 : by, z: gz + .5, w: isL ? .5 : T - 4, d: isL ? T - 4 : .5, h: FENCE },
+                  lat, ids, 0, { mat: 'lat', sample: function () { return lat; },
+                    alpha: function (face, u, v) { if (face === 1) return 0; var a = mod(u + v * 2, 4), b2 = mod(u - v * 2, 4); return a < .9 || b2 < .9 ? 1 : 0; } });
               }
             }]);
             return;
@@ -789,24 +813,26 @@
               }
             }
             // 유리 벽: 반투명 유리 + 사선 반사, 블라인드는 가로 살(불투명) 사이로 유리
-            if (wl.m === 'g') wm = { mat: 'glass', alpha: .38 };
+            if (wl.m === 'g') { c = mix(c, [235, 248, 252], .35); wm = { mat: 'glass', alpha: .55 }; }
             if (wl.m === 'h') {
               var slat = dark([238, 234, 224]), gl = c;
               wm = { mat: 'wh', sample: function (face, u, v) { return face === 1 ? mix(gl, [255, 255, 255], .2) : (mod(v, 1.5) < .95 ? mul(slat, mod(v, 1.5) < .25 ? .86 : 1) : gl); },
-                alpha: function (face, u, v) { return face === 1 || mod(v, 1.5) < .95 ? 1 : .38; } };
+                alpha: function (face, u, v) { return face === 1 || mod(v, 1.5) < .95 ? 1 : .55; } };
             }
             if (wl.s === 'l') self.box({ x: wl.x * T - 2, y: wl.y * T, z: gz, w: 2, d: T, h: hh }, mul(c, 1.08), ids, 0, wm, { l: nb(0, 1) });
             else {
               if (corner) self.box({ x: wl.x * T - 2, y: wl.y * T - 2, z: gz, w: 2, d: 2, h: hh }, c, ids, 0, wm, { l: true, r: true });
               self.box({ x: wl.x * T, y: wl.y * T - 2, z: gz, w: T, d: 2, h: hh }, c, ids, 0, wm, { r: nb(1, 0) });
             }
-            // 유리 벽 틀: 위 · 아래 가로대와 칸 끝 기둥 (불투명)
+            // 유리 벽 틀: 위 · 아래 가로대는 이어서, 세로 기둥은 이어진 유리 벽의 양 끝에만 (가운데 칸 사이엔 틀 없이)
             if (wl.m === 'g' || wl.m === 'h') {
               var fr = dark(pal.metal || [167, 175, 179]), isLw = wl.s === 'l';
               var fx0 = isLw ? wl.x * T - 2 : wl.x * T, fy0 = isLw ? wl.y * T : wl.y * T - 2, fw = isLw ? 2 : T, fd = isLw ? T : 2;
+              var glassAt = function (d) { return walls.some(function (o) { return (o.m === 'g' || o.m === 'h') && o.s === wl.s && o.x === wl.x + (isLw ? 0 : d) && o.y === wl.y + (isLw ? d : 0); }); };
               self.box({ x: fx0, y: fy0, z: gz, w: fw, d: fd, h: 1 }, fr, ids, 0, null);
               self.box({ x: fx0, y: fy0, z: gz + hh - 1, w: fw, d: fd, h: 1 }, fr, ids, 0, null);
-              self.box({ x: fx0, y: fy0, z: gz, w: isLw ? 2 : 1, d: isLw ? 1 : 2, h: hh }, fr, ids, 0, null);
+              if (!glassAt(-1)) self.box({ x: fx0, y: fy0, z: gz, w: isLw ? 2 : 1, d: isLw ? 1 : 2, h: hh }, fr, ids, 0, null);
+              if (!glassAt(1)) self.box({ x: isLw ? fx0 : fx0 + T - 1, y: isLw ? fy0 + T - 1 : fy0, z: gz, w: isLw ? 2 : 1, d: isLw ? 1 : 2, h: hh }, fr, ids, 0, null);
             }
             // (걸레받이는 그리지 않음 — 바닥이 벽에 바로 붙어 보이게)
           }]);
@@ -1295,7 +1321,7 @@
         var n = rate * list.length / 400;
         while (n > 0) { if (Math.random() < n) { var p = list[(Math.random() * list.length) | 0]; wfx.push({ k: kind, x: p % W, y: (p / W) | 0, t: now, s: Math.random() }); } n--; }
       };
-      if (wfx.length < 160) { spawn(K.b, 'b', .5); spawn(K.x, 'x', .12); spawn(K.h, 'h', .25); }
+      if (wfx.length < 160) { spawn(K.b, 'b', .17); spawn(K.x, 'x', .06); spawn(K.h, 'h', .25); }
       var blk = function (x, y, a, col) { rg.globalAlpha = a; rg.fillStyle = col; rg.fillRect(Math.round(x / k) * k, Math.round(y / k) * k, k, k); };
       wfx = wfx.filter(function (f) {
         var age = now - f.t;
