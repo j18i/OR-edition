@@ -1,0 +1,12 @@
+{
+  "id": "sample-memo",
+  "kind": "board",
+  "name": "견본 게시판: 메모",
+  "version": "1.0.0",
+  "author": "OR-edition",
+  "license": "견본 — 자유롭게 고쳐 쓰세요",
+  "desc": "게시판 팩을 만드는 법을 보여 주는 견본. 글을 붙임쪽지처럼 늘어놓음",
+  "boards": [
+    { "type": "memo", "name": "메모", "icon": "note", "desc": "글을 붙임쪽지처럼 늘어놓는 목록" }
+  ]
+}

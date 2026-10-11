@@ -1,0 +1,11 @@
+/* 견본 효과 팩 — 색은 사이트 토큰만, 위에 덮는 효과의 높이는 var(--fx-z,998) (홈 앱에서는 창 아래로 내려감) */
+.bb-layer{position:fixed;inset:0;z-index:var(--fx-z,998);pointer-events:none;overflow:hidden}
+.bb-layer.in{position:absolute}
+.bb-layer i{position:absolute;left:var(--x);bottom:-40px;width:var(--s);height:var(--s);border-radius:50%;
+  border:1px solid color-mix(in srgb,var(--point) 55%,transparent);
+  background:radial-gradient(circle at 30% 30%,color-mix(in srgb,var(--base) 85%,transparent),transparent 60%);
+  animation:bb-up var(--d) linear infinite}
+@keyframes bb-up{to{transform:translateY(-110vh)}}
+.bb-layer.in i{animation-name:bb-up-in}
+@keyframes bb-up-in{to{transform:translateY(-200px)}}
+@media (prefers-reduced-motion:reduce){.bb-layer i{animation:none}}

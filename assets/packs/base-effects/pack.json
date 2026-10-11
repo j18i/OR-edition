@@ -1,0 +1,19 @@
+{
+  "id": "base-effects",
+  "kind": "effect",
+  "name": "기본 화면 효과",
+  "version": "1.0.0",
+  "author": "OR-edition",
+  "license": "엔진과 같은 조건으로 함께 배포",
+  "desc": "필름 입자 · 나무 그림자 · 눈 · 비 · 반딧불 · 꽃잎 · 스캔라인 · 그라데이션",
+  "effects": [
+    { "key": "grain", "name": "FILM GRAIN", "desc": "필름 입자가 아주 연하게 곱하기로 올라감", "css": ["looks.css"] },
+    { "key": "tree", "name": "TREE SHADOW", "desc": "창밖 나무 그림자가 옅게 드리워 살랑 흔들림", "css": ["looks.css"] },
+    { "key": "snow", "name": "SNOW", "desc": "눈이 천천히 내림", "css": ["looks.css"], "js": ["snow.js"] },
+    { "key": "rain", "name": "RAIN", "desc": "비 오는 날 창문: 유리에 맺힌 물방울과 흘러내리는 빗줄기", "css": ["looks.css"], "js": ["rain.js"] },
+    { "key": "firefly", "name": "FIREFLY", "desc": "반딧불 — 작은 빛이 천천히 떠다니며 깜빡임", "css": ["looks.css"], "js": ["snow.js"] },
+    { "key": "petal", "name": "PETAL", "desc": "꽃잎이 빙글 돌며 흩날려 떨어짐", "css": ["looks.css"], "js": ["snow.js"] },
+    { "key": "scan", "name": "SCANLINE", "desc": "옛 모니터 — 가는 가로줄과 가장자리 그늘이 옅게", "css": ["looks.css"] },
+    { "key": "aura", "name": "GRADIENT", "desc": "마우스를 따라 사이트 색 빛 그라데이션이 배경 위에서 일렁임", "css": ["looks.css"], "js": ["aura.js"] }
+  ]
+}

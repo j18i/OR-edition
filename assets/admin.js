@@ -201,6 +201,7 @@
       Object.keys(d.theme.main || {}).forEach(function (k) { setVal('theme[main][' + k + ']', d.theme.main[k]); });
       setVal('theme[motion]', d.theme.motion);
       setVal('theme[look]', d.theme.look || 'none');
+      setVal('theme[pack]', d.theme.pack || '');   // 디자인 팩 CSS (그 팩의 프리셋일 때)
     }
     paint(); cp.load();
   }
@@ -514,10 +515,8 @@
   function go() {
     document.querySelectorAll('.lk-demo[data-look]').forEach(function (el) {
       if (el._lk) return; el._lk = 1;
-      if (el.dataset.look === 'snow' && window.ORSnow) window.ORSnow(el, 34);
-      if (el.dataset.look === 'firefly' && window.ORSnow) window.ORSnow(el, 10, 'firefly');
-      if (el.dataset.look === 'petal' && window.ORSnow) window.ORSnow(el, 14, 'petal');
-      if (el.dataset.look === 'rain' && window.ORRain) window.ORRain(el, el.dataset.bg || '');
+      // 효과 팩의 스크립트가 ORFx 에 등록한 효과만 (CSS 만 있는 효과는 클래스로 이미 보임)
+      if (window.ORFx && el.dataset.look !== 'none') ORFx.preview(el, el.dataset.look, { bg: el.dataset.bg || '' });
     });
   }
   if (document.readyState === 'complete') go(); else window.addEventListener('load', go);

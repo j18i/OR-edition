@@ -17,4 +17,6 @@
     document.querySelectorAll('.lk-aura').forEach(function (el) { set(el, el.getBoundingClientRect(), x, y); });
   }
   document.addEventListener('pointermove', function (e) { ev = e; if (!raf) raf = requestAnimationFrame(paint); }, { passive: true });
+  // 그리는 일은 CSS(looks.css) 가 하고, 여기서는 마우스 자리만 넘김 → 띄울 것은 없음
+  window.ORFx && ORFx.define('aura', function () {});
 })();

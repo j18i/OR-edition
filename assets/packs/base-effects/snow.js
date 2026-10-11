@@ -1,11 +1,10 @@
 /* 화면 효과 '눈' — 순수 CSS 눈 (codepen alphardex 'Snow (Pure CSS)' 방식을 참고해 직접 작성)
    눈송이마다 시작 자리 · 크기 · 투명도 · 속도 · 늦게 출발을 무작위로 정하고,
    떨어지는 도중 한 번(30~80% 지점) 옆으로 흔들렸다가 반쯤 되돌아가며 바닥까지 내림. 은은하게 빛이 번짐.
-   window.ORSnow(host, 개수) — host 가 없으면 화면 전체(사이트), 있으면 그 상자 안(관리자 미리보기).
+   ORFx 에 snow · petal · firefly 로 등록 (assets/fx.js). host 가 없으면 화면 전체(사이트), 있으면 그 상자 안(관리자 미리보기).
    글 위에 깔리지만 누를 수 없음. 움직임 줄이기 설정이면 멈춘 채로 */
 (function () {
   'use strict';
-  var me = document.currentScript;
   // kind: 'snow' 눈 · 'petal' 꽃잎(빙글 돌며) · 'firefly' 반딧불(떠다니며 깜빡)
   function make(host, n, kind) {
     kind = kind || 'snow';
@@ -39,10 +38,12 @@
     else addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(fill, 200); });
     return layer;
   }
-  window.ORSnow = make;
-  if (me && me.hasAttribute('data-auto') && !document.documentElement.classList.contains('in-sheet')) {   // 홈 위 창 안의 페이지에는 효과 없음
-    var kind = me.getAttribute('data-auto') || 'snow', many = innerWidth < 640;
-    var go = function () { make(null, kind === 'firefly' ? (many ? 18 : 30) : kind === 'petal' ? (many ? 26 : 45) : (many ? 90 : 160), kind); };
-    if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
-  }
+  // 개수: 미리보기 상자는 적게, 좁은 화면은 덜
+  ['snow', 'petal', 'firefly'].forEach(function (kind) {
+    window.ORFx && ORFx.define(kind, function (host, o) {
+      var few = innerWidth < 640;
+      var n = o && o.preview ? { snow: 34, petal: 14, firefly: 10 }[kind] : kind === 'firefly' ? (few ? 18 : 30) : kind === 'petal' ? (few ? 26 : 45) : (few ? 90 : 160);
+      make(host, n, kind);
+    });
+  });
 })();

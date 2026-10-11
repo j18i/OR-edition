@@ -1,0 +1,22 @@
+{
+  "id": "sample-theme",
+  "kind": "design",
+  "name": "견본 디자인: 민트",
+  "version": "1.0.0",
+  "author": "OR-edition",
+  "license": "견본 — 자유롭게 고쳐 쓰세요",
+  "desc": "디자인 팩을 만드는 법을 보여 주는 견본. 프리셋 하나 + 덧입히는 CSS",
+  "css": "mint.css",
+  "presets": [
+    {
+      "key": "mint",
+      "name": "MINT / 박하",
+      "desc": "옅은 박하색 바탕에 짙은 초록 글자, 점선 패널",
+      "design": {
+        "colors": { "base": "#F4FBF7FF", "base-sub": "#DDF0E6FF", "text": "#173B2DFF", "text-sub": "#4F7565FF", "point": "#1F9D6BFF", "point-sub": "#9AD9BBFF", "base-op": "#F4FBF7CC", "text-op": "#173B2D1F" },
+        "base": { "radius": 10 },
+        "theme": { "menu": { "pos": "top", "mode": "float", "style": "tab" }, "motion": "smooth", "look": "none", "panel": "glass" }
+      }
+    }
+  ]
+}

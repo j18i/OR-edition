@@ -2,19 +2,11 @@
 defined('APP') || exit;
 
 /**
- * 게시판 유형 — BBS · 갤러리 · 로드비(타임라인) · 아티클 · 카드스티커 · 캐릭터.
- * 화면은 유형마다 폴더로 나뉨: skins/<스킨>/boards/<유형>/ list.html · post.html · style.css · script.js
+ * 게시판 유형 — 게시판 팩(kind=board)이 정함. 기본 6유형은 assets/packs/base-boards (BBS · 갤러리 · 로드비 · 아티클 · 카드스티커 · 캐릭터).
+ * 화면은 유형마다 폴더: boards/<유형>/ list.html · post.html · style.css · script.js — 스킨에 있으면 스킨 것, 없으면 팩 것 (core/packs.php board_types)
  * (없는 파일은 boards/bbs/ 것을 씀. 유형 CSS·JS 는 그 유형 화면에서만 불러옴)
  * 글 이미지: posts.images = [{src, w, h}] (올린 파일 또는 https 주소), 추가 정보: posts.meta = {…}
  */
-const BOARD_TYPES = [
-    'bbs'       => ['BBS', 'list-dashes', '번호·제목·글쓴이가 줄지어 나오는 표 목록'],
-    'gallery'   => ['갤러리', 'images-square', '이미지 중심. 틈 없이 쌓기(메이슨리) 또는 슬라이드'],
-    'timeline'  => ['로드비', 'chats-teardrop', '글이 흐르듯 이어지고 그 자리에서 읽음 (타임라인)'],
-    'article'   => ['아티클', 'newspaper', '잡지처럼 큰 대표 글과 칼럼'],
-    'card'      => ['카드스티커', 'sticker', '글마다 다른 모양의 스티커 카드'],
-    'character' => ['캐릭터', 'user-circle', '모바일 게임 메인 화면처럼 캐릭터(OC) 소개'],
-];
 const CARD_STYLES = ['ticket' => '티켓', 'label' => '라벨', 'round' => '동그라미', 'receipt' => '영수증', 'polaroid' => '폴라로이드', 'note' => '메모지', 'tag' => '꼬리표', 'stamp' => '우표'];
 const CARD_TONES = ['point' => '메인 포인트', 'sub' => '서브 포인트', 'paper' => '종이', 'ink' => '먹색'];
 
@@ -57,7 +49,7 @@ function board_opt_from_post(): string
 
 function board_type(array $b): string
 {
-    return isset(BOARD_TYPES[$b['type'] ?? '']) ? $b['type'] : 'bbs';
+    return isset(board_types()[$b['type'] ?? '']) ? $b['type'] : 'bbs';
 }
 
 /** 이미지 주소 검사: 우리 업로드 폴더 또는 https */

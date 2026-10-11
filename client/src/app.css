@@ -104,3 +104,6 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
 /* 편집하는 동안에는 화면 효과(눈·꽃잎·비)를 숨김 */
 .snow-layer,.rain-cv{transition:opacity var(--ani) var(--ease)}
 body.or-editing .snow-layer,body.or-editing .rain-cv{opacity:0}
+
+/* 화면 효과 팩: 위에 덮는 효과(눈·꽃잎·입자…)는 홈 위 창보다 아래에 (창 안은 깨끗하게) */
+.or-app{--fx-z:55}

@@ -108,7 +108,7 @@ function board_ctx(array $b, int $total = 0): array
     return [
         'assets' => board_assets($type),
         'name' => $b['name'], 'slug' => $b['slug'], 'url' => url('board', ['b' => $b['slug']]), 'total' => $total,
-        'type' => $type, 'type_name' => BOARD_TYPES[$type][0], 'mode' => $opt['mode'], 'cols' => $opt['cols'],
+        'type' => $type, 'type_name' => board_types()[$type][0], 'mode' => $opt['mode'], 'cols' => $opt['cols'],
         'is_slide' => $opt['mode'] === 'slide',
     ];
 }
@@ -340,7 +340,7 @@ function write_form(array $board, ?array $post): void
         'error' => $error,
         'is_edit' => (bool)$post,
         'need_name' => $guest && !$post,
-        'board' => board_ctx($board) + ['type_icon' => BOARD_TYPES[$type][1]],
+        'board' => board_ctx($board) + ['type_icon' => board_types()[$type][1]],
         'action' => $post ? url('edit', ['id' => $post['id']]) : url('write', ['b' => $board['slug']]),
         'max_size' => fmt_bytes(max_post_bytes()),
         'csrf' => csrf_token(),

@@ -1,8 +1,9 @@
-/* 화면 효과 (관리자 > 디자인 > 테마 > 화면 효과). body.look-<키> 일 때만 적용.
+/* 기본 화면 효과 팩 (관리자 > 디자인 > 테마 > 화면 효과). body.look-<키> 일 때만 적용.
+   위에 덮는 효과(입자·나무·눈·스캔라인)의 높이는 --fx-z: 기본 998, 홈 앱에서는 창 아래(app.css)
    글 읽기를 방해하지 않게 모두 옅게, 누를 수 없게(pointer-events:none). 움직임 줄이기 설정이면 멈춤 */
 
 .look-grain::after,.look-tree::before,.lk-live.lk-grain::after,.lk-live.lk-tree::before{
-  content:"";position:fixed;pointer-events:none;z-index:998}
+  content:"";position:fixed;pointer-events:none;z-index:var(--fx-z,998)}
 /* 관리자 미리보기 상자 안에서는 그 상자에 맞춤 */
 .lk-live.lk-grain::after,.lk-live.lk-tree::before{position:absolute}
 
@@ -22,8 +23,8 @@
   70%{transform:rotate(-.4deg) skewX(.3deg)}
   100%{transform:rotate(1.4deg) skewX(-.8deg) translateY(-2px)}}
 
-/* ---------- 눈: assets/snow.js 가 눈송이를 만듦 (떨어지다 30~80% 지점에서 한 번 흔들림, 은은한 빛) ---------- */
-.snow-layer{position:fixed;inset:0;z-index:998;pointer-events:none;overflow:hidden;filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 1px rgba(0,0,0,.25))}
+/* ---------- 눈: snow.js 가 눈송이를 만듦 (떨어지다 30~80% 지점에서 한 번 흔들림, 은은한 빛) ---------- */
+.snow-layer{position:fixed;inset:0;z-index:var(--fx-z,998);pointer-events:none;overflow:hidden;filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 1px rgba(0,0,0,.25))}
 .snow-layer.in{position:absolute}
 .sn{position:absolute;left:0;top:0;width:10px;height:10px;background:#fff;border-radius:50%;
   transform:translate(var(--x0),-10px) scale(var(--s));animation:sn-50 20s linear infinite}
@@ -35,7 +36,7 @@
 @keyframes sn-70{70%{transform:translate(var(--x1),var(--y1)) scale(var(--s))}to{transform:translate(var(--x2),var(--h)) scale(var(--s))}}
 @keyframes sn-80{80%{transform:translate(var(--x1),var(--y1)) scale(var(--s))}to{transform:translate(var(--x2),var(--h)) scale(var(--s))}}
 
-/* ---------- 그라데이션: 빛 층 여섯 장이 마우스를 따라 서로 반대로 움직이며 섞임 (assets/aura.js 가 --posX/--posY).
+/* ---------- 그라데이션: 빛 층 여섯 장이 마우스를 따라 서로 반대로 움직이며 섞임 (aura.js 가 --posX/--posY).
    색은 사이트 토큰, 배경 설정(색·이미지·무늬) 위에 소프트 라이트로 얹혀 배경이 그대로 비침 ---------- */
 .look-aura::before,.lk-live.lk-aura::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.75;mix-blend-mode:soft-light;
   --x:calc(var(--posX,0) * 1px);--y:calc(var(--posY,0) * 1px);
@@ -50,13 +51,13 @@
 .lk-live.lk-aura::before{position:absolute;z-index:0}
 
 /* ---------- 스캔라인: 옛 모니터의 가는 가로줄 + 가장자리 그늘, 아주 가끔 깜빡 ---------- */
-.look-scan::after,.lk-live.lk-scan::after{content:"";position:fixed;inset:0;z-index:998;pointer-events:none;
+.look-scan::after,.lk-live.lk-scan::after{content:"";position:fixed;inset:0;z-index:var(--fx-z,998);pointer-events:none;
   background:repeating-linear-gradient(to bottom,rgba(0,0,0,.07) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,.18) 100%);
   animation:lk-flick 6s steps(1) infinite}
 .lk-live.lk-scan::after{position:absolute;z-index:3}
 @keyframes lk-flick{0%,96%{opacity:1}97%{opacity:.75}98%{opacity:1}99%{opacity:.85}}
 .in-sheet .look-scan::after{display:none}
-/* ---------- 반딧불 · 꽃잎: assets/snow.js 가 만듦 ---------- */
+/* ---------- 반딧불 · 꽃잎: snow.js 가 만듦 ---------- */
 .ff{position:absolute;left:0;top:0;width:4px;height:4px;border-radius:50%;background:var(--point-sub);
   box-shadow:0 0 6px 2px color-mix(in srgb,var(--point-sub) 70%,transparent);transform:translate(var(--x0),var(--y0));
   animation:ff-move var(--d,14s) ease-in-out infinite alternate,ff-blink var(--b,3s) ease-in-out infinite}
@@ -67,7 +68,7 @@
 .sn.pt b{display:block;width:12px;height:8px;background:color-mix(in srgb,var(--point) 45%,var(--point-sub));border-radius:80% 0 80% 0;animation:pt-spin var(--r,4s) linear infinite}
 @keyframes pt-spin{to{transform:rotate(360deg) scaleY(.5)}}
 @media (prefers-reduced-motion:reduce){.ff,.sn.pt b,.look-scan::after{animation:none}}
-/* ---------- 비: 유리창 물방울은 assets/rain.js가 캔버스로 그림 (글 뒤에 깔림) ---------- */
+/* ---------- 비: 유리창 물방울은 rain.js가 캔버스로 그림 (글 뒤에 깔림) ---------- */
 .rain-cv{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:.72}   /* 배경 설정이 비쳐 보이게 (덮어 가리지 않음) */
 .rain-cv.in{position:absolute;z-index:0}
 

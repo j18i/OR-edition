@@ -8,6 +8,7 @@ const ADMIN_TABS = [
     'menus'    => ['메뉴', 'list-bullets', 'MENUS'],
     'design'   => ['디자인', 'palette', 'DESIGN'],
     'main'     => ['메인 화면', 'house-line', 'HOME'],
+    'packs'    => ['팩', 'package', 'PACKS'],
     'settings' => ['사이트 설정', 'gear-six', 'SETTINGS'],
 ];
 
@@ -130,7 +131,7 @@ function admin_ctx_boards(): array
         $opt = board_opt($b);
         $boards[] = [
             'id' => $b['id'], 'slug' => $b['slug'], 'name' => $b['name'], 'per_page' => $b['per_page'], 'sort' => $b['sort'],
-            'types' => board_type_opts($type), 'type_name' => BOARD_TYPES[$type][0], 'type_icon' => BOARD_TYPES[$type][1],
+            'types' => board_type_opts($type), 'type_name' => board_types()[$type][0], 'type_icon' => board_types()[$type][1],
             'opt' => $opt + ['fields_text' => implode("\n", array_column($opt['fields'], 'l')), 'is_masonry' => $opt['mode'] === 'masonry'],
             'read_levels' => level_options((int)$b['read_level']),
             'write_levels' => level_options((int)$b['write_level']),
@@ -160,7 +161,7 @@ function admin_post_boards(): string
     if ($name === '' || mb_strlen($name) > 60) throw new FormError('이름은 1~60자입니다.');
     $dup = q1('SELECT id FROM {boards} WHERE slug = ? AND id <> ?', [$slug, $id]);
     if ($dup) throw new FormError('이미 있는 주소입니다.');
-    $type = isset(BOARD_TYPES[input('type')]) ? input('type') : 'bbs';
+    $type = isset(board_types()[input('type')]) ? input('type') : 'bbs';
     $vals = [$slug, $name, post_int('read_level', 0, 10), post_int('write_level', 0, 10, 1),
         post_int('comment_level', 0, 10, 1), post_int('per_page', 5, 100, 20), post_int('sort', -9999, 9999), $type, board_opt_from_post()];
     if ($id) {
@@ -174,7 +175,7 @@ function admin_post_boards(): string
 function board_type_opts(string $cur): array
 {
     $out = [];
-    foreach (BOARD_TYPES as $k => [$name, $icon, $desc]) $out[] = ['value' => $k, 'label' => $name, 'icon' => $icon, 'desc' => $desc, 'checked' => $k === $cur];
+    foreach (board_types() as $k => [$name, $icon, $desc, $pack]) $out[] = ['value' => $k, 'label' => $name, 'icon' => $icon, 'desc' => $desc, 'checked' => $k === $cur];
     return $out;
 }
 
@@ -187,7 +188,7 @@ function admin_ctx_menus(): array
         $menus[] = ['id' => $m['id'], 'label' => $m['label'], 'url' => $m['url'], 'sort' => $m['sort'], 'icon' => (string)($m['icon'] ?? ''), 'levels' => level_options((int)$m['min_level'])];
     }
     $boards = [];
-    foreach (qall('SELECT slug, name, type FROM {boards} ORDER BY sort, id') as $b) $boards[] = ['name' => $b['name'], 'url' => url('board', ['b' => $b['slug']]), 'icon' => BOARD_TYPES[board_type($b)][1]];
+    foreach (qall('SELECT slug, name, type FROM {boards} ORDER BY sort, id') as $b) $boards[] = ['name' => $b['name'], 'url' => url('board', ['b' => $b['slug']]), 'icon' => board_types()[board_type($b)][1]];
     return ['menus' => $menus, 'new_levels' => level_options(0), 'board_links' => $boards];
 }
 
@@ -227,11 +228,21 @@ function admin_ctx_settings(): array
         'default_levels' => level_options(clamp((int)setting('default_level', '1'), 1, 9), 1, 9),
         'level_names' => $names,
         'skins' => $skins,
+        'app_icon' => setting('app_icon', '') !== '', 'app_icon_url' => app_icon_url(), 'app_short' => setting('app_short', ''),
+        'live_on' => setting('live_on', '0') === '1', 'live_url' => setting('live_url', ''),
+        'live_key_set' => setting('live_key', '') !== '', 'live_key_mask' => live_key_mask(),
     ];
 }
 
 function admin_post_settings(): string
 {
+    // 라이브 서버 연결 확인: 저장하지 않고 지금 칸의 주소·키(비우면 저장된 키)로
+    if (input('do') === 'live_test') {
+        $url = live_url_clean(input('live_url'));
+        if ($url === null) throw new FormError('서버 주소를 https://… 로 적어 주세요.');
+        $key = (string)($_POST['live_key'] ?? '') !== '' ? (string)$_POST['live_key'] : (string)setting('live_key', '');
+        return live_ping($url, $key);
+    }
     $title = input('site_title');
     if ($title === '' || mb_strlen($title) > 100) throw new FormError('사이트 이름은 1~100자입니다.');
     $names = $_POST['level_names'] ?? [];
@@ -248,6 +259,29 @@ function admin_post_settings(): string
     setting_set('default_level', (string)post_int('default_level', 1, 9, 1));
     setting_set('level_names', json_encode($clean, JSON_UNESCAPED_UNICODE));
     setting_set('skin', $skin);
+
+    // 앱 설치 (PWA): 아이콘 · 짧은 이름
+    if (!empty($_POST['app_icon_del'])) setting_set('app_icon', '');
+    $ic = $_FILES['app_icon'] ?? null;
+    if ($ic && ($ic['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+        $info = @getimagesize($ic['tmp_name']);
+        if (!$info || $info[0] !== $info[1] || $info[0] < 192) throw new FormError('앱 아이콘은 정사각형 PNG, 192px 이상이어야 합니다.');
+        setting_set('app_icon', admin_upload_file($ic, 'app', 1024, 1024, [IMAGETYPE_PNG => 'png']));
+    }
+    setting_set('app_short', mb_substr(input('app_short'), 0, 12));
+
+    // 라이브 서버 (선택): 키는 비워 두면 그대로
+    $lu = trim(input('live_url'));
+    $clean = $lu === '' ? '' : live_url_clean($lu);
+    if ($clean === null) throw new FormError('라이브 서버 주소는 https://… 로 적어 주세요.');
+    setting_set('live_url', $clean);
+    if (!empty($_POST['live_key_del'])) setting_set('live_key', '');
+    $key = (string)($_POST['live_key'] ?? '');
+    if ($key !== '') {
+        if (strlen($key) > 500 || preg_match('/\s/', $key)) throw new FormError('API 키에 공백이 있거나 너무 깁니다.');
+        setting_set('live_key', $key);
+    }
+    setting_set('live_on', !empty($_POST['live_on']) && $clean !== '' ? '1' : '0');
     return '저장했습니다.';
 }
 
@@ -330,7 +364,8 @@ function admin_ctx_design(): array
     }
 
     $themes = [];
-    foreach (design_themes() as $id => [$name, $desc, $data]) {
+    foreach (design_themes() as $id => [$name, $desc, $data, $packId]) {
+        if ($packId !== 'base-design' && ($pk = pack_get($packId))) $desc .= ' · ' . $pk['name'];
         unset($data['theme']['music']);   // 테마 세트를 적용해도 뮤직 플레이어 설정은 그대로
         $themes[] = ['name' => $name, 'desc' => $desc, 'json' => json_encode($data), 'swatches' => array_values($data['colors']), 'mine' => false];
     }
@@ -354,7 +389,11 @@ function admin_ctx_design(): array
     $panels = [];
     foreach (DESIGN_PANELS as $k => [$name, $desc]) $panels[] = ['key' => $k, 'name' => $name, 'desc' => $desc, 'checked' => $k === $d['theme']['panel']];
     $lookBg = $d['base']['bg_img'] !== '' ? 'assets/uploads/bg/' . $d['base']['bg_img'] : '';
-    foreach (DESIGN_LOOKS as $k => [$name, $desc]) $looks[] = ['key' => $k, 'name' => $name, 'desc' => $desc, 'checked' => $k === $d['theme']['look'], 'look_bg' => $lookBg];
+    $fxl = effect_list();
+    foreach (design_looks() as $k => [$name, $desc]) {
+        $pk = isset($fxl[$k]) && $fxl[$k]['pack'] !== 'base-effects' ? pack_get($fxl[$k]['pack']) : null;
+        $looks[] = ['key' => $k, 'cls' => effect_class($k), 'name' => $name, 'desc' => $desc . ($pk ? ' · ' . $pk['name'] : ''), 'checked' => $k === $d['theme']['look'], 'look_bg' => $lookBg];
+    }
     $mu = $d['theme']['music'];
     $music = [
         'on' => $mu['on'] === '1', 'shuffle' => $mu['shuffle'] === '1', 'ambient' => $mu['ambient'] === '1',
@@ -364,10 +403,14 @@ function admin_ctx_design(): array
         'skins' => array_map(fn($k) => ['key' => $k, 'name' => DESIGN_MUSIC[$k][0], 'desc' => DESIGN_MUSIC[$k][1], 'checked' => $k === $mu['skin'], 'face' => new Html(MUSIC_FACES[$k])], array_keys(DESIGN_MUSIC)),
     ];
     $extra_music = '<link rel="stylesheet" href="' . h(asset_url('assets/music.css')) . '">'
-        // 화면 효과 미리보기: 사이트와 같은 효과를 작은 상자 안에서 실제로 돌림
-        . '<link rel="stylesheet" href="' . h(asset_url('assets/looks.css')) . '">'
-        . '<script src="' . h(asset_url('assets/snow.js')) . '" defer></script><script src="' . h(asset_url('assets/rain.js')) . '" defer></script>'
-        . '<script src="' . h(asset_url('assets/aura.js')) . '" defer></script>';
+        // 화면 효과 미리보기: 사이트와 같은 효과(켜진 효과 팩 전부)를 작은 상자 안에서 실제로 돌림
+        . (function () {
+            $css = $js = [];
+            foreach (effect_list() as $e) { $css = array_merge($css, $e['css']); $js = array_merge($js, $e['js']); }
+            return implode('', array_map(fn($u) => '<link rel="stylesheet" href="' . h($u) . '">', array_unique($css)))
+                . '<script src="' . h(asset_url('assets/fx.js')) . '" defer></script>'
+                . implode('', array_map(fn($u) => '<script src="' . h($u) . '" defer></script>', array_unique($js)));
+        })();
     // 로고 (이미지 또는 꾸민 글자)
     $lg = $d['theme']['logo'];
     $logo = $lg + [
@@ -394,6 +437,7 @@ function admin_ctx_design(): array
         'order_opts' => choice_opts(['en-ja-ko' => '영문 → 일문 → 한글', 'en-ko-ja' => '영문 → 한글 → 일문'], $d['fonts']['order']),
         'roles' => $roles, 'font_all' => $all, 'library' => $library, 'library_count' => count($library),
         'font_cats' => choice_opts(FONT_CATS, 'etc'),
+        'design_pack' => $d['theme']['pack'],
         'themes' => $themes, 'menu' => $menu, 'main' => $main, 'motions' => $motions, 'looks' => $looks, 'panels' => $panels, 'music' => $music, 'logo' => $logo,
         'js_current' => json_encode($d), 'js_fonts' => json_encode($fam), 'js_motions' => json_encode($mv),
         'extra_head' => new Html($extra),
@@ -563,6 +607,52 @@ function admin_upload_file(?array $f, string $sub, int $maxKB, int $maxPx, array
     $name = bin2hex(random_bytes(6)) . '.' . $ext;
     if (!move_uploaded_file($f['tmp_name'], "$dir/$name")) throw new FormError('파일을 저장하지 못했습니다.');
     return $name;
+}
+
+// ---------- 팩 ----------
+
+function admin_ctx_packs(): array
+{
+    $kinds = [];
+    $n = 0;
+    $codes = ['room' => 'ROOM', 'design' => 'DESIGN', 'effect' => 'EFFECT', 'board' => 'BOARD'];
+    foreach (PACK_KINDS as $k => [$label, $icon]) {
+        $list = [];
+        foreach (packs_all() as $p) {
+            if ($p['kind'] !== $k) continue;
+            $j = $p['j'];
+            $summary = match ($k) {
+                'room' => count((array)($j['items'] ?? [])) . '개 가구 · 바닥 ' . count((array)($j['mats'] ?? [])) . ' · 벽지 ' . count((array)($j['walls'] ?? [])),
+                'design' => count((array)($j['presets'] ?? [])) . '개 프리셋' . (!empty($j['css']) ? ' + CSS' : ''),
+                'effect' => count((array)($j['effects'] ?? [])) . '개 효과',
+                default => count((array)($j['boards'] ?? [])) . '개 유형: ' . implode(' · ', array_map(fn($b) => (string)($b['name'] ?? $b['type'] ?? ''), (array)($j['boards'] ?? []))),
+            };
+            $list[] = ['id' => $p['id'], 'name' => $p['name'], 'version' => $p['version'], 'author' => $p['author'], 'license' => $p['license'], 'desc' => $p['desc'],
+                'url' => $p['url'], 'base' => $p['base'], 'on' => $p['on'], 'locked' => pack_locked($p['id']), 'summary' => $summary];
+        }
+        $kinds[] = ['no' => chr(65 + $n++), 'label' => $label, 'icon' => $icon, 'code' => $codes[$k], 'count' => count($list), 'packs' => $list];
+    }
+    $ini = fn($k) => (string)ini_get($k);
+    return ['kinds' => $kinds, 'zip' => class_exists('ZipArchive'), 'upload_max' => $ini('upload_max_filesize') . ' (한 번에 ' . $ini('post_max_size') . ')'];
+}
+
+function admin_post_packs(): string
+{
+    $do = input('do');
+    if ($do === 'install') {
+        $f = $_FILES['pack'] ?? null;
+        if (!$f || ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) {
+            if (in_array($f['error'] ?? 0, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) throw new FormError('파일이 서버 업로드 한도보다 큽니다. FTP 로 assets/packs/ 에 폴더째 올려도 됩니다.');
+            throw new FormError('팩 zip 파일을 골라 주세요.');
+        }
+        $p = pack_install_zip($f['tmp_name']);
+        return "'{$p['name']}' 팩을 설치했습니다." . ($p['version'] !== '' ? " (v{$p['version']})" : '');
+    }
+    $id = input('id');
+    if (!pack_get($id)) throw new FormError('없는 팩입니다.');
+    if ($do === 'on' || $do === 'off') { pack_set_on($id, $do === 'on'); return $do === 'on' ? '팩을 켰습니다.' : '팩을 껐습니다.'; }
+    if ($do === 'delete') { pack_delete($id); return '팩을 지웠습니다.'; }
+    throw new FormError('알 수 없는 요청입니다.');
 }
 
 // ---------- 메인 화면 ----------

@@ -8,6 +8,7 @@ export interface Boot {
   appw: number;           // 앱 화면 폭 (0 = 끔)
   music: MusicCfg | null; // 뮤직 플레이어 (꺼져 있으면 null)
   open: string | null;    // 주소창으로 들어온 페이지 → 홈 위 창으로
+  live?: { url: string } | null;   // 라이브 서버 (선택 연결, 관리자 > 사이트 설정). 키는 서버에만
   me: MeInfo;
   view?: 'room' | 'grid';
   room?: RoomBoot;
@@ -56,7 +57,7 @@ export interface SheetApi {
 declare global {
   interface Window {
     ORSheet?: SheetApi;
-    ORApp?: { boot: Boot };
+    ORApp?: { boot?: Boot; [k: string]: unknown };
     ORMusic?: { cover?(on: boolean): void; gesture?(): void };
     OrRoom?: { mount(sec: HTMLElement): void };
     ORHome?: { init(root: ParentNode): void; flow?(): void };

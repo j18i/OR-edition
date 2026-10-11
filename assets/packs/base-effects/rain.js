@@ -7,7 +7,6 @@
    움직임 줄이기 설정이면 한 장면만 그리고 멈춤 */
 (function () {
   'use strict';
-  var me = document.currentScript;
   var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // host 가 없으면 화면 전체(사이트), 있으면 그 상자 안(관리자 미리보기)
@@ -320,6 +319,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
   }
-  window.ORRain = function (host, bg) { make(host || null, bg || ''); };
-  if (me && me.hasAttribute('data-bg') && !document.documentElement.classList.contains('in-sheet')) make(null, me.dataset.bg || '');   // 홈 위 창 안의 페이지에는 효과 없음
+  window.ORFx && ORFx.define('rain', function (host, o) { make(host, (o && o.bg) || ''); });   // assets/fx.js (홈 위 창 안의 페이지에는 fx.js 가 띄우지 않음)
 })();

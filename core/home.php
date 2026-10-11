@@ -91,11 +91,6 @@ function room_auto_walls(int $w, int $d, ?array $rows = null): array
     return $out;
 }
 
-function str_opt($v, int $max): string
-{
-    return is_string($v) || is_numeric($v) ? mb_substr(trim((string)$v), 0, $max) : '';
-}
-
 /** 링크: 내부 상대주소(./?…) 또는 http(s) 만 */
 function home_link($v): string
 {
@@ -293,11 +288,8 @@ function room_packs(?array $used = null): array
     static $all = null;
     if ($all === null) {
         $all = ['items' => [], 'mats' => [], 'walls' => [], 'cats' => []];
-        foreach (glob(ROOT . '/assets/packs/*/pack.json') ?: [] as $f) {
-            $pid = basename(dirname($f));
-            if (!preg_match('/^[a-z0-9_\-]{1,30}$/', $pid)) continue;
-            $p = json_decode((string)file_get_contents($f), true);
-            if (!is_array($p)) continue;
+        foreach (packs('room') as $pid => $pk) {   // 켜진 원룸 팩만 (core/packs.php)
+            $p = $pk['j'];
             $base = 'assets/packs/' . $pid . '/';
             $tile = (int)($p['tile'] ?? 32) === 64 ? 64 : 32; // 바닥·벽 타일 그림 크기
             $path = function ($s) use ($base) { return is_string($s) && preg_match('~^[\w .()\-/]+\.png(#\d+@\d+)?$~', $s) && strpos($s, '..') === false ? $base . $s : null; };

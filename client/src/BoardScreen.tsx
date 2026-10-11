@@ -3,6 +3,7 @@ import type { Api } from './api';
 import { cached, forget } from './api';
 import { BOARDS } from './boards/views';
 import { useCss, type Any, type Nav } from './boards/common';
+import { PackHtml, usePackView } from './boards/packs';
 
 /** 주소 → 게시판 화면 종류 (board / post) 와 API 요청값 */
 export function boardRoute(url: string): null | { kind: 'board' | 'post'; params: Record<string, string> } {
@@ -46,6 +47,7 @@ export function BoardScreen({ url, rev, api, nav }: Props) {
     return () => { alive = false; };
   }, [url, rev, r]);   // eslint-disable-line react-hooks/exhaustive-deps
   useCss(d?.ctx?.board?.css);
+  const packView = usePackView(d?.type || '', d?.view);
 
   const full: Nav = {
     ...nav,
@@ -69,7 +71,9 @@ export function BoardScreen({ url, rev, api, nav }: Props) {
 
   if (err) return <div className="as-page"><p className="flash">{err}</p></div>;
   if (!d) return null;
-  const view = BOARDS[d.type] || BOARDS.bbs;
+  // 기본 6유형은 앱 안의 React 화면, 팩 유형은 팩의 React 화면(view.js) 또는 서버 템플릿 HTML
+  const view = BOARDS[d.type] || packView || (d.html ? null : BOARDS.bbs);
+  if (!view) return <div className={'as-page bt-' + d.type} onClick={onClick}><PackHtml html={d.html} /></div>;
   const C = d.kind === 'board' ? view.List : view.Post;
   return <div className={'as-page bt-' + d.type} onClick={onClick}><C c={d.ctx} nav={full} /></div>;
 }

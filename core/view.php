@@ -10,7 +10,8 @@ function skin_name(): string
 function skin_dirs(): array
 {
     $s = skin_name();
-    return $s === 'default' ? [ROOT . '/skins/default'] : [ROOT . "/skins/$s", ROOT . '/skins/default'];
+    // 게시판 팩 폴더도 뒤에 (팩에는 boards/<유형>/ 만 들어 있음 — zip 설치에서 검사)
+    return array_merge($s === 'default' ? [ROOT . '/skins/default'] : [ROOT . "/skins/$s", ROOT . '/skins/default'], board_pack_dirs());
 }
 
 function menu_items(): array
@@ -88,7 +89,7 @@ function render_page(string $tpl, array $ctx, string $title, ?callable $extra = 
     $ctx = $ctx + common_ctx();
     $ctx['page_title'] = $title;
     // 화면 효과(관리자 > 디자인 > 테마)는 스킨과 상관없이 엔진이 붙임
-    $ctx['body_class'] = trim(($ctx['body_class'] ?? '') . ' look-' . design_get()['theme']['look']
+    $ctx['body_class'] = trim(($ctx['body_class'] ?? '') . ' look-' . effect_class(design_get()['theme']['look'])
         . ((int)design_get()['base']['appw'] > 0 ? ' app-col' : ''));   // 앱 화면 폭: 모든 화면을 가운데 좁은 기둥에
     if ($extra) $ctx = $extra($T, $ctx) + $ctx;
     header('Content-Type: text/html; charset=utf-8');

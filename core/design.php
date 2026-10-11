@@ -128,18 +128,13 @@ const DESIGN_MOTIONS = [
     ]],
 ];
 
-/** 화면 효과: 사이트 전체에 덧입히는 층 (assets/looks.css, body.look-<키>) */
-const DESIGN_LOOKS = [
-    'none'  => ['NONE', '효과 없음'],
-    'grain' => ['FILM GRAIN', '필름 입자가 아주 연하게 곱하기로 올라감'],
-    'tree'  => ['TREE SHADOW', '창밖 나무 그림자가 옅게 드리워 살랑 흔들림'],
-    'snow'  => ['SNOW', '눈이 천천히 내림'],
-    'rain'  => ['RAIN', '비 오는 날 창문: 유리에 맺힌 물방울과 흘러내리는 빗줄기'],
-    'firefly' => ['FIREFLY', '반딧불 — 작은 빛이 천천히 떠다니며 깜빡임'],
-    'petal' => ['PETAL', '꽃잎이 빙글 돌며 흩날려 떨어짐'],
-    'scan'  => ['SCANLINE', '옛 모니터 — 가는 가로줄과 가장자리 그늘이 옅게'],
-    'aura'  => ['GRADIENT', '마우스를 따라 사이트 색 빛 그라데이션이 배경 위에서 일렁임'],
-];
+/** 화면 효과: 효과 팩(kind=effect)이 정함 — id => [이름, 설명] (core/packs.php effect_list). 기본 효과는 assets/packs/base-effects */
+function design_looks(): array
+{
+    $l = ['none' => ['NONE', '효과 없음']];
+    foreach (effect_list() as $id => $e) $l[$id] = [$e['name'], $e['desc']];
+    return $l;
+}
 
 /** 창 · 패널: 홈 위 창, 편집 줄, 옆 창, 말풍선, 알림, 플레이어 패널 같은 떠 있는 것들의 바탕 */
 const DESIGN_PANELS = [
@@ -214,6 +209,7 @@ function design_default(): array
             'motion' => 'smooth',
             'look' => 'none',
             'panel' => 'glass',
+            'pack' => '',   // 디자인 팩 id: 그 팩의 CSS 를 사이트에 덧입힘
             // 로고: 이미지가 있으면 이미지, 없으면 글자 로고 (글자·줄나눔·글꼴·크기·회전·자간·줄 간격)
             'logo' => ['img' => '', 'img_h' => 32, 'text' => '', 'font' => '', 'size' => 18, 'rot' => 0, 'ls' => 0, 'lh' => 1],
             // 뮤직 플레이어: 유튜브 재생목록을 사이트 바깥 틀에서 재생 (페이지를 옮겨도 끊기지 않음)
@@ -222,58 +218,10 @@ function design_default(): array
     ];
 }
 
-/** 전체 테마 (모든 설정을 한 번에 바꾸는 세트). 비어 있는 부분은 기본값 */
+/** 전체 테마 (모든 설정을 한 번에 바꾸는 세트): 디자인 팩의 프리셋 — id => [이름, 설명, 디자인 값, 팩 id]. 기본 세트는 assets/packs/base-design */
 function design_themes(): array
 {
-    $d = design_default();
-    $t = [];
-    $t['hud'] = ['HUD / 계기판', '흑백 계기판. 기본 테마', $d];
-
-    $x = $d;
-    $x['colors'] = DESIGN_PALETTES['library'][1];
-    $x['base'] = ['size' => 13, 'radius' => 16, 'bg' => 'none', 'icon' => 'bold', 'line' => '1', 'button' => 'morph'] + $x['base'];
-    $x['fonts']['roles']['body'] = ['en' => 'freesentation', 'ja' => 'noto-sans-jp', 'ko' => 'freesentation'];
-    $x['fonts']['roles']['head'] = ['en' => 'freesentation', 'ja' => 'noto-sans-jp', 'ko' => 'freesentation'];
-    $x['fonts']['roles']['display'] = ['en' => 'freesentation', 'ja' => 'dela-gothic-one', 'ko' => 'paperlogy'];
-    $x['theme'] = ['menu' => ['pos' => 'left', 'mode' => 'float', 'style' => 'tab'], 'main' => ['type' => 'grid', 'room_menu' => '1'], 'motion' => 'bounce'];
-    $t['library'] = ['LIBRARY / 스티커', '스티커를 붙인 듯 통통 튀는 도서관 톤', $x];
-
-    $x = $d;
-    $x['colors'] = DESIGN_PALETTES['signal'][1];
-    $x['base'] = ['size' => 12, 'radius' => 0, 'bg' => 'grid', 'line' => '2'] + $x['base'];
-    foreach (['body', 'head', 'display'] as $r) $x['fonts']['roles'][$r] = ['en' => 'galmuri11', 'ja' => 'galmuri11', 'ko' => 'galmuri11'];
-    $x['fonts']['roles']['mono'] = ['en' => 'galmuri9', 'ja' => 'galmuri9', 'ko' => 'galmuri9'];
-    $x['theme'] = ['menu' => ['pos' => 'bottom', 'mode' => 'float', 'style' => 'dock'], 'main' => ['type' => 'oneroom', 'room_menu' => '0'], 'motion' => 'retro'];
-    $t['arcade'] = ['ARCADE / 레트로', '도트 글꼴과 계단식 움직임', $x];
-
-    $x = $d;
-    $x['colors'] = DESIGN_PALETTES['cobalt'][1];
-    $x['base'] = ['size' => 13, 'lh' => 1.75, 'radius' => 2, 'bg' => 'lines'] + $x['base'];
-    $x['fonts']['roles']['body'] = ['en' => 'libre-caslon-c', 'ja' => 'noto-serif-jp', 'ko' => 'pretendard'];
-    $x['fonts']['roles']['head'] = ['en' => 'libre-caslon-c', 'ja' => 'hina-mincho', 'ko' => 'pretendard'];
-    $x['fonts']['roles']['display'] = ['en' => 'libre-caslon-c', 'ja' => 'hina-mincho', 'ko' => 'pretendard'];
-    $x['theme'] = ['menu' => ['pos' => 'top', 'mode' => 'float', 'style' => 'index'], 'main' => ['type' => 'grid', 'room_menu' => '1'], 'motion' => 'simple'];
-    $t['paper'] = ['PAPER / 지면', '세리프와 넉넉한 줄 간격의 읽기 중심', $x];
-
-    $x = $d;
-    $x['colors'] = DESIGN_PALETTES['cream'][1];
-    $x['base'] = ['size' => 13, 'radius' => 14, 'bg' => 'dot', 'button' => 'dots', 'hover' => 'fill'] + $x['base'];
-    $x['theme'] = ['menu' => ['pos' => 'top', 'mode' => 'float', 'style' => 'pill'], 'main' => ['type' => 'oneroom', 'room_menu' => '1'], 'motion' => 'float', 'look' => 'grain', 'panel' => 'solid'];
-    $t['cafe'] = ['CAFE / 크림', '따뜻한 크림색, 둥근 알약 메뉴와 느긋한 움직임', $x];
-
-    $x = $d;
-    $x['colors'] = DESIGN_PALETTES['neon'][1];
-    $x['base'] = ['size' => 12, 'radius' => 6, 'bg' => 'grid', 'button' => 'bar', 'hover' => 'ring'] + $x['base'];
-    $x['theme'] = ['menu' => ['pos' => 'bottom', 'mode' => 'float', 'style' => 'dock'], 'main' => ['type' => 'oneroom', 'room_menu' => '1'], 'motion' => 'snappy', 'look' => 'scan', 'panel' => 'tint'];
-    $t['neon'] = ['NEON / 밤거리', '어두운 바탕에 형광 분홍·하늘, 옛 모니터 줄', $x];
-
-    $x = $d;
-    $x['colors'] = DESIGN_PALETTES['pastel'][1];
-    $x['base'] = ['size' => 13, 'radius' => 20, 'bg' => 'wave', 'button' => 'pulse', 'hover' => 'scale'] + $x['base'];
-    $x['theme'] = ['menu' => ['pos' => 'top', 'mode' => 'float', 'style' => 'line'], 'main' => ['type' => 'grid', 'room_menu' => '1'], 'motion' => 'elastic', 'look' => 'petal', 'panel' => 'frost'];
-    $t['pastel'] = ['PASTEL / 마카롱', '연보라·분홍 파스텔, 통통 튀는 움직임과 꽃잎', $x];
-
-    return $t;
+    return pack_design_themes();
 }
 
 /** #RGB, #RRGGBB, #RRGGBBAA → #RRGGBBAA (대문자). 잘못된 값은 null */
@@ -335,7 +283,10 @@ function design_normalize($in, bool $strict = false): array
     $m = (string)($in['theme']['motion'] ?? '');
     if (isset(DESIGN_MOTIONS[$m])) $d['theme']['motion'] = $m;
     $l = (string)($in['theme']['look'] ?? '');
-    if (isset(DESIGN_LOOKS[$l])) $d['theme']['look'] = $l;
+    if (isset(design_looks()[$l])) $d['theme']['look'] = $l;
+    // 디자인 팩의 CSS (그 팩의 프리셋을 고르면 함께 정해짐)
+    $pk = (string)($in['theme']['pack'] ?? '');
+    if ($pk !== '' && ($p = pack_get($pk)) && $p['kind'] === 'design') $d['theme']['pack'] = $pk;
     $pn = (string)($in['theme']['panel'] ?? '');
     if (isset(DESIGN_PANELS[$pn])) $d['theme']['panel'] = $pn;
     $lg = is_array($in['theme']['logo'] ?? null) ? $in['theme']['logo'] : [];
@@ -543,14 +494,17 @@ function head_assets(bool $site): Html
     $h = '';
     $css = ['assets/vendor/phosphor/regular/style.css', 'assets/ui.css'];
     if ($site) { $css[] = 'assets/home.css'; $css[] = 'assets/board.css'; }
-    if ($site && design_get()['theme']['look'] !== 'none') $css[] = 'assets/looks.css';
+    $fx = $site ? (effect_list()[design_get()['theme']['look']] ?? null) : null;
     if (!$site) array_unshift($css, 'assets/vendor/pretendard/pretendard.css', 'assets/vendor/anton/font.css', 'assets/vendor/jetbrains-mono/font.css');
     foreach ($css as $c) $h .= '<link rel="stylesheet" href="' . h(asset_url($c)) . '">' . "\n";
     if ($site) {
         [$links] = font_url_assets(design_font_ids(design_get()));
         foreach ($links as $l) $h .= '<link rel="stylesheet" href="' . h($l) . '">' . "\n";
         $h .= '<link rel="stylesheet" href="' . h(design_css_url()) . '">' . "\n";
+        if ($pc = design_pack_css()) $h .= '<link rel="stylesheet" href="' . h($pc) . '">' . "\n";   // 디자인 팩 CSS (디자인 CSS 다음)
+        foreach (array_unique($fx['css'] ?? []) as $u) $h .= '<link rel="stylesheet" href="' . h($u) . '">' . "\n";   // 화면 효과 팩 CSS
     }
+    if ($site) $h .= app_head_tags();   // 홈 화면에 설치하는 앱 (PWA): manifest · 아이콘 · 색
     // 첫 접속 로딩 화면 (사이트만): 내용이 그려지기 전에 가림 → 로고·로딩 막대
     if ($site) $h .= '<script src="' . h(asset_url('assets/boot.js')) . '" data-logo="' . h(json_encode(design_logo_ctx(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) . '"></script>' . "\n";
     // 홈 위 창 안에서 열렸으면 머리글·바닥글을 숨기고 홈 링크는 창 닫기 (깜빡임 없게 defer 없이)
@@ -560,11 +514,11 @@ function head_assets(bool $site): Html
     // 뮤직 플레이어가 켜져 있으면 안쪽 화면에서 틀의 플레이어와 이어 주는 스크립트 (그리드 블록·원룸 가구·바깥 링크)
     if ($site && music_cfg()['active']) $h .= '<link rel="stylesheet" href="' . h(asset_url('assets/music.css')) . '">' . "\n"
         . '<script src="' . h(asset_url('assets/music-in.js')) . '" defer></script>' . "\n";
-    if ($site && design_get()['theme']['look'] === 'aura') $h .= '<script src="' . h(asset_url('assets/aura.js')) . '" defer></script>' . "\n";
-    if ($site && in_array(design_get()['theme']['look'], ['snow', 'firefly', 'petal'], true)) $h .= '<script src="' . h(asset_url('assets/snow.js')) . '" defer data-auto="' . design_get()['theme']['look'] . '"></script>' . "\n";
-    if ($site && design_get()['theme']['look'] === 'rain') {
+    // 화면 효과: fx.js 다음에 효과 팩 스크립트 → 등록되는 즉시 띄움 (홈 위 창 안의 페이지에는 없음)
+    if ($fx && $fx['js']) {
         $bgi = design_get()['base']['bg_img'];
-        $h .= '<script src="' . h(asset_url('assets/rain.js')) . '" defer data-bg="' . h($bgi !== '' ? 'assets/uploads/bg/' . $bgi : '') . '"></script>' . "\n";
+        $h .= '<script src="' . h(asset_url('assets/fx.js')) . '" defer data-auto="' . h(design_get()['theme']['look']) . '" data-bg="' . h($bgi !== '' ? 'assets/uploads/bg/' . $bgi : '') . '"></script>' . "\n";
+        foreach (array_unique($fx['js']) as $u) $h .= '<script src="' . h($u) . '" defer></script>' . "\n";
     }
     return new Html($h);
 }

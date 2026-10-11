@@ -1,5 +1,7 @@
 <form method="post" action="{{action}}" class="set dz" data-send id="dz" enctype="multipart/form-data"
       data-current="{{js_current}}" data-fonts="{{js_fonts}}" data-motions="{{js_motions}}">
+  {{! 디자인 팩 CSS: 팩의 테마 세트를 불러오면 admin.js 가 채움 }}
+  <input type="hidden" name="theme[pack]" value="{{design_pack}}">
   <input type="hidden" name="csrf" value="{{csrf}}">
   {{! 입력칸에서 Enter 를 누르면 이 버튼(저장)이 눌림 — 목록의 삭제 버튼이 대신 눌리지 않게 맨 앞에 둠 }}
   <button name="do" value="save" class="sr" tabindex="-1" aria-hidden="true">저장</button>
@@ -243,7 +245,7 @@
           <input type="radio" name="theme[look]" value="{{key}}"{{#if checked}} checked{{/if}}>
           <span class="mo-top"><b>{{name}}</b><span class="mo-check"><i class="ph ph-check"></i></span></span>
           <span class="sub small">{{desc}}</span>
-          <span class="lk-demo lk-live lk-{{key}}" data-look="{{key}}" data-bg="{{look_bg}}" aria-hidden="true"><i class="lk-page"><b></b><b></b><b></b><b></b></i></span>
+          <span class="lk-demo lk-live lk-{{cls}}" data-look="{{key}}" data-bg="{{look_bg}}" aria-hidden="true"><i class="lk-page"><b></b><b></b><b></b><b></b></i></span>
         </label>
         {{/each}}
         <p class="sub small set-note"><i class="ph ph-info"></i> 화면 효과는 사이트에서만 보이고, 글 읽기를 방해하지 않게 옅게 깔립니다. 방문자가 '움직임 줄이기'를 켜 두었으면 멈춘 채로 보입니다.</p>

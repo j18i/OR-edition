@@ -169,7 +169,7 @@ export function App({ boot }: { boot: Boot }) {
       changed: () => { dirty.current = true; restyle(); },
       title: () => { /* 제목은 페이지가 뜰 때(onLoaded) 정함 */ },
     };
-    window.ORApp = { boot };
+    window.ORApp = Object.assign(window.ORApp || {}, { boot });   // 팩 스크립트용 React·boards 는 main.tsx 가 먼저 넣어 둠
   }, [open, closeTop, boot]);
 
   // 처음 연 페이지는 누른 메뉴 이름 그대로, 창 안에서 다른 페이지로 가면 그 페이지 제목

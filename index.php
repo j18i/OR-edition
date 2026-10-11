@@ -21,7 +21,7 @@ require __DIR__ . '/core/admin.php';
 
 send_security_headers();
 
-const ROUTES = ['home', 'board', 'post', 'write', 'edit', 'delete', 'comment', 'preview', 'login', 'register', 'logout', 'me', 'admin', 'css', 'api'];
+const ROUTES = ['home', 'board', 'post', 'write', 'edit', 'delete', 'comment', 'preview', 'login', 'register', 'logout', 'me', 'admin', 'css', 'api', 'manifest', 'appicon'];
 
 try {
     $r = input_get('r', 'home');

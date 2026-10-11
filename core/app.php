@@ -41,6 +41,8 @@ function app_boot(array $extra = []): array
         // 게시판 등 주소로 바로 들어왔을 때: 홈 위 창으로 그 페이지를 엶
         'open' => $GLOBALS['app_open'] ?? null,
         'me' => app_me(),
+        // 라이브 서버 (선택 연결): 켜져 있으면 주소만 (키는 서버에만)
+        'live' => setting('live_on', '0') === '1' && setting('live_url', '') !== '' ? ['url' => (string)setting('live_url', '')] : null,
     ] + $extra;
 }
 
@@ -146,7 +148,15 @@ function page_api(): void
                 unset($ctx['assets']);
                 $type = $ctx['board']['type'] ?? 'bbs';
                 $ctx['board']['css'] = board_css_url($type);
-                $out(true, '', ['title' => $cap['title'], 'kind' => $a, 'type' => $type, 'ctx' => $ctx]);
+                $data = ['title' => $cap['title'], 'kind' => $a, 'type' => $type, 'ctx' => $ctx];
+                // 팩이 더한 게시판 유형: 앱에 그 유형의 React 화면이 없으므로 서버 템플릿으로 그린 HTML(+ 팩의 view.js 가 있으면 그 주소)
+                $bt = board_types()[$type] ?? null;
+                if ($bt && $bt[3] !== 'base-boards') {
+                    $data['html'] = (new Tpl(skin_dirs()))->render($cap['tpl'], $cap['ctx'] + common_ctx());
+                    $pk = pack_get($bt[3]);
+                    foreach ((array)($pk['j']['boards'] ?? []) as $b) if (($b['type'] ?? '') === $type && !empty($b['view'])) $data['view'] = pack_file($pk, $b['view']);
+                }
+                $out(true, '', $data);
                 return;
             case 'write':
             case 'edit':
@@ -247,4 +257,109 @@ function page_api(): void
         http_response_code(400);
         $out(false, $e->getMessage());
     }
+}
+
+/* ---------- 앱 설치 (PWA) ---------- */
+
+/** 앱 아이콘 주소: 관리자가 올린 PNG, 없으면 자동 아이콘(SVG) */
+function app_icon_url(): string
+{
+    $f = (string)setting('app_icon', '');
+    return $f !== '' && is_file(ROOT . '/assets/uploads/app/' . $f) ? asset_url('assets/uploads/app/' . $f) : url('appicon');
+}
+
+/** #RRGGBBAA → #RRGGBB */
+function app_hex6(string $c): string
+{
+    return substr($c, 0, 7);
+}
+
+/** ./?r=manifest — 홈 화면에 설치하는 앱 정보 */
+function page_manifest(): void
+{
+    $d = design_get();
+    $title = (string)setting('site_title', '내 홈페이지');
+    $short = (string)setting('app_short', '') ?: mb_substr($title, 0, 12);
+    $icons = [['src' => url('appicon'), 'sizes' => 'any', 'type' => 'image/svg+xml', 'purpose' => 'any']];
+    $f = (string)setting('app_icon', '');
+    if ($f !== '' && ($sz = @getimagesize(ROOT . '/assets/uploads/app/' . $f))) {
+        array_unshift($icons, ['src' => asset_url('assets/uploads/app/' . $f), 'sizes' => $sz[0] . 'x' . $sz[1], 'type' => 'image/png', 'purpose' => 'any']);
+    }
+    header('Content-Type: application/manifest+json; charset=utf-8');
+    header('Cache-Control: no-cache');
+    echo json_encode([
+        'name' => $title, 'short_name' => $short, 'lang' => 'ko',
+        'start_url' => './', 'scope' => './', 'display' => 'standalone', 'orientation' => 'any',
+        'background_color' => app_hex6($d['colors']['base-sub']), 'theme_color' => app_hex6($d['colors']['base']),
+        'icons' => $icons,
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+}
+
+/** ./?r=appicon — 자동 앱 아이콘: 포인트 색 바탕 + 사이트 이름 첫 글자 */
+function page_appicon(): void
+{
+    $d = design_get();
+    $t = (string)setting('site_title', 'OR');
+    $ch = mb_strtoupper(mb_substr(trim($t) ?: 'O', 0, 1));
+    header('Content-Type: image/svg+xml; charset=utf-8');
+    header('Cache-Control: public, max-age=86400');
+    echo '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="' . h(app_hex6($d['colors']['point'])) . '"/>'
+        . '<text x="256" y="256" dy=".35em" text-anchor="middle" font-family="Pretendard,system-ui,sans-serif" font-weight="800" font-size="280" fill="' . h(app_hex6($d['colors']['base'])) . '">' . h($ch) . '</text></svg>';
+}
+
+/** <head> 에 넣는 앱 설치 태그 */
+function app_head_tags(): string
+{
+    $d = design_get();
+    return '<link rel="manifest" href="' . h(url('manifest')) . '">' . "\n"
+        . '<meta name="theme-color" content="' . h(app_hex6($d['colors']['base'])) . '">' . "\n"
+        . '<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">' . "\n"
+        . '<meta name="apple-mobile-web-app-title" content="' . h((string)setting('app_short', '') ?: (string)setting('site_title', '')) . '">' . "\n"
+        . '<link rel="apple-touch-icon" href="' . h(app_icon_url()) . '">' . "\n";
+}
+
+/* ---------- 라이브 서버 (선택 연결) ----------
+   관리자 > 사이트 설정에서 주소 + API 키. 키는 서버에만 두고 방문자에게는 주소만 알림(app_boot live).
+   실제 실시간 기능(채팅·접속자)은 이 연결 위에 나중에 붙임 */
+
+/** 주소 검사: https (로컬 시험은 http://localhost · 127.0.0.1). 끝의 / 는 뺌. 틀리면 null */
+function live_url_clean(string $u): ?string
+{
+    $u = rtrim(trim($u), '/');
+    if (strlen($u) > 300 || !preg_match('#^(https://[a-z0-9.\-]+(:\d+)?|http://(localhost|127\.0\.0\.1)(:\d+)?)(/[\w\-./~%]*)?$#i', $u)) return null;
+    return $u;
+}
+
+/** 관리 화면에 보여 줄 가린 키 (앞 4 · 뒤 4) */
+function live_key_mask(): string
+{
+    $k = (string)setting('live_key', '');
+    return $k === '' ? '' : (strlen($k) <= 10 ? str_repeat('•', strlen($k)) : substr($k, 0, 4) . '••••' . substr($k, -4));
+}
+
+/** 연결 확인: GET <주소>/health, Authorization: Bearer <키> → 결과 문구 (실패하면 FormError) */
+function live_ping(string $url, string $key): string
+{
+    $t = microtime(true);
+    $headers = ['Accept: application/json', 'User-Agent: OR-edition/' . ENGINE_VERSION];
+    if ($key !== '') $headers[] = 'Authorization: Bearer ' . $key;
+    $code = 0; $err = '';
+    if (function_exists('curl_init')) {
+        $c = curl_init($url . '/health');
+        curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 6, CURLOPT_CONNECTTIMEOUT => 4, CURLOPT_HTTPHEADER => $headers, CURLOPT_FOLLOWLOCATION => false]);
+        curl_exec($c);
+        $code = (int)curl_getinfo($c, CURLINFO_RESPONSE_CODE);
+        $err = curl_error($c);
+        curl_close($c);
+    } else {
+        $ctx = stream_context_create(['http' => ['method' => 'GET', 'header' => implode("\r\n", $headers), 'timeout' => 6, 'ignore_errors' => true, 'follow_location' => 0]]);
+        $r = @file_get_contents($url . '/health', false, $ctx);
+        if ($r === false) $err = '응답 없음';
+        foreach ($http_response_header ?? [] as $hl) if (preg_match('~^HTTP/\S+\s+(\d{3})~', $hl, $m)) $code = (int)$m[1];
+    }
+    $ms = (int)round((microtime(true) - $t) * 1000);
+    if ($code >= 200 && $code < 300) return "연결됐습니다. (HTTP $code · {$ms}ms)";
+    if ($code === 401 || $code === 403) throw new FormError("서버에는 닿았지만 키가 맞지 않습니다. (HTTP $code)");
+    if ($code > 0) throw new FormError("서버가 HTTP $code 로 답했습니다. 주소/health 를 확인해 주세요.");
+    throw new FormError('서버에 닿지 못했습니다.' . ($err !== '' ? " ($err)" : ''));
 }

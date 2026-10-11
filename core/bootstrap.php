@@ -19,6 +19,7 @@ require __DIR__ . '/content.php';
 require __DIR__ . '/template.php';
 require __DIR__ . '/fonts.php';
 require __DIR__ . '/design.php';
+require __DIR__ . '/packs.php';
 require __DIR__ . '/view.php';
 
 date_default_timezone_set((string)(config()['timezone'] ?? 'Asia/Seoul'));

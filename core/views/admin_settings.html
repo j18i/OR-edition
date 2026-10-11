@@ -1,10 +1,12 @@
-<form method="post" action="{{action}}" class="set no-pv" data-send>
+<form method="post" action="{{action}}" class="set no-pv" data-send enctype="multipart/form-data">
   <input type="hidden" name="csrf" value="{{csrf}}">
   <nav class="set-toc" aria-label="설정 목차">
     <span class="lbl set-toc-h">INDEX</span>
     <a href="#s-general" class="il"><i class="ph ph-globe-simple"></i><span class="t"><b>A</b> 기본</span></a>
     <a href="#s-join" class="il"><i class="ph ph-user-plus"></i><span class="t"><b>B</b> 회원가입</span></a>
     <a href="#s-levels" class="il"><i class="ph ph-ranking"></i><span class="t"><b>C</b> 등급 이름</span></a>
+    <a href="#s-app" class="il"><i class="ph ph-device-mobile"></i><span class="t"><b>D</b> 앱 설치</span></a>
+    <a href="#s-live" class="il"><i class="ph ph-broadcast"></i><span class="t"><b>E</b> 라이브 서버</span></a>
   </nav>
   <div class="set-body">
     <section class="panel set-sec" id="s-general">
@@ -32,6 +34,35 @@
         <div class="fields" style="--col:110px">
           {{#each level_names}}<label class="field"><span>LV.{{level}}</span><input name="level_names[]" value="{{name}}" maxlength="20"></label>{{/each}}
         </div>
+      </div>
+    </section>
+    <section class="panel set-sec" id="s-app">
+      <div class="panel-head"><span class="no">D</span> 앱 설치 <span class="lbl">PWA · HOME SCREEN</span></div>
+      <div class="panel-body set-rows">
+        <p class="sub small set-note"><i class="ph ph-info"></i> 휴대폰 브라우저의 '홈 화면에 추가'로 앱처럼 설치됩니다 (https 주소에서만). 색은 디자인의 포인트·베이스 색을 씁니다.</p>
+        <div class="set-row"><div class="set-k"><b>앱 아이콘</b><span class="sub small">정사각형 PNG, 192~1024px (512px 권장). 없으면 사이트 이름 첫 글자 + 포인트 색으로 자동</span></div>
+          <div class="set-v stack tight">
+            <span class="cluster"><img class="set-appicon" src="{{app_icon_url}}" alt="지금 앱 아이콘" width="48" height="48"><input type="file" name="app_icon" accept="image/png" aria-label="앱 아이콘 PNG"></span>
+            {{#if app_icon}}<label class="check"><input type="checkbox" name="app_icon_del" value="1"> 올린 아이콘 지우기 (자동 아이콘으로)</label>{{/if}}
+          </div></div>
+        <div class="set-row"><div class="set-k"><b>짧은 이름</b><span class="sub small">홈 화면 아이콘 아래 이름 (12자). 비우면 사이트 이름</span></div>
+          <div class="set-v"><input name="app_short" value="{{app_short}}" maxlength="12" placeholder="{{site_title}}" aria-label="짧은 이름"></div></div>
+      </div>
+    </section>
+    <section class="panel set-sec" id="s-live">
+      <div class="panel-head"><span class="no">E</span> 라이브 서버 <span class="lbl">LIVE · OPTIONAL</span></div>
+      <div class="panel-body set-rows">
+        <p class="sub small set-note"><i class="ph ph-info"></i> 채팅·접속자 같은 실시간 기능을 위한 선택 연결입니다. 꺼 두면 사이트는 지금처럼 동작합니다. 키는 이 서버에만 저장되고 방문자 브라우저로는 보내지 않습니다.</p>
+        <div class="set-row"><div class="set-k"><b>연결</b></div>
+          <div class="set-v"><label class="check"><input type="checkbox" name="live_on" value="1"{{#if live_on}} checked{{/if}}> 라이브 서버 쓰기</label></div></div>
+        <div class="set-row"><div class="set-k"><b>서버 주소</b><span class="sub small">https://… (로컬 시험은 http://localhost 도 됨)</span></div>
+          <div class="set-v"><input name="live_url" value="{{live_url}}" placeholder="https://live.example.com" inputmode="url" aria-label="라이브 서버 주소"></div></div>
+        <div class="set-row"><div class="set-k"><b>API 키</b><span class="sub small">{{#if live_key_set}}저장된 키: {{live_key_mask}} — 바꿀 때만 새로 입력{{else}}아직 없음{{/if}}</span></div>
+          <div class="set-v stack tight">
+            <input type="password" name="live_key" value="" autocomplete="off" placeholder="{{#if live_key_set}}바꿀 때만 입력{{else}}API 키{{/if}}" aria-label="API 키">
+            {{#if live_key_set}}<label class="check"><input type="checkbox" name="live_key_del" value="1"> 저장된 키 지우기</label>{{/if}}
+            <span class="cluster"><button name="do" value="live_test" class="btn-send ghost" title="저장하지 않고 주소/health 에 키를 보내 응답을 확인"><i class="ph ph-plugs-connected"></i>연결 확인</button></span>
+          </div></div>
       </div>
     </section>
   </div>

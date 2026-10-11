@@ -1,0 +1,6 @@
+# 팩 폴더: 그림·CSS·JS 만 내보냄. 서버 스크립트는 실행하지 않음 (zip 설치에서도 받지 않지만 한 번 더 막음)
+Options -Indexes -ExecCGI
+RemoveHandler .php .phtml .phar .cgi .pl
+<FilesMatch "\.(php\d?|phtml|phar|cgi|pl|htaccess)$">
+  Require all denied
+</FilesMatch>

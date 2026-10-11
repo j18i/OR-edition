@@ -1,0 +1,12 @@
+{
+  "id": "sample-fx",
+  "kind": "effect",
+  "name": "견본 효과: 비눗방울",
+  "version": "1.0.0",
+  "author": "OR-edition",
+  "license": "견본 — 자유롭게 고쳐 쓰세요",
+  "desc": "효과 팩을 만드는 법을 보여 주는 견본. 비눗방울이 아래에서 천천히 떠오름",
+  "effects": [
+    { "key": "bubbles", "name": "BUBBLES", "desc": "비눗방울이 천천히 떠오름", "css": ["bubbles.css"], "js": ["bubbles.js"] }
+  ]
+}

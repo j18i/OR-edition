@@ -1,0 +1,3 @@
+/* 견본 디자인 팩 CSS — 이 팩의 프리셋을 고르면 사이트 디자인 CSS 다음에 붙음. 색은 토큰만 */
+.panel{border-style:dashed}
+.panel-head{letter-spacing:.04em}

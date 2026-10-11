@@ -120,3 +120,9 @@ function send_security_headers(): void
         . "style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; "
         . "script-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'");
 }
+
+/** 짧은 글 옵션: 글자·숫자만, 앞뒤 공백 빼고 max 자까지 */
+function str_opt($v, int $max): string
+{
+    return is_string($v) || is_numeric($v) ? mb_substr(trim((string)$v), 0, $max) : '';
+}

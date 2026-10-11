@@ -20,7 +20,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 ENV_FILE = os.path.join(ROOT, '.deploy.env')
 MANIFEST_FILE = os.path.join(ROOT, '.deploy-manifest.json')
 
-SKIP_DIRS = {'.git', '.claude', '__pycache__', 'node_modules', 'uploads', 'client'}  # client = 홈 앱 원본 (빌드 결과 assets/app 만 올림)  # uploads = 서버에서 올린 파일
+SKIP_DIRS = {'.git', '.claude', '__pycache__', 'node_modules', 'uploads', 'client', 'docs'}  # docs = 팩 만들기 안내·견본 팩 (저장소에만)  # client = 홈 앱 원본 (빌드 결과 assets/app 만 올림)  # uploads = 서버에서 올린 파일
 SKIP_FILES = {'.deploy.env', '.deploy-manifest.json', 'deploy.py', '.gitignore', '.gitattributes'}
 SKIP_EXT = {'.md', '.zip'}
 DATA_ALLOW = {'data/.htaccess', 'data/index.php'}
