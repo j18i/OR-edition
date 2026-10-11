@@ -20,6 +20,17 @@
 .room-bloom{mix-blend-mode:screen;filter:blur(3px)}
 .room-rain{image-rendering:pixelated;image-rendering:crisp-edges}
 @keyframes room-in{from{opacity:0}}
+/* 조작 단추 줄 안의 내 정보 (client Home.tsx DockMe): (프사) 닉네임 권한 (로그아웃) | 단추들 — 한 패널 */
+.room-me-slot{display:contents}
+.room-zoom .room-me{position:static;max-width:none;padding:0;border:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;animation:none;gap:var(--s1)}
+.room-zoom.has-me{align-items:center}
+.room-zoom .room-me-a{padding:0 var(--s1) 0 0}
+.room-zoom .room-me-av{width:28px;height:28px}
+.room-zoom .room-me-t b{max-width:120px}
+.room-zoom .room-me .sq{width:28px;height:28px;min-width:0;--bg:transparent;--bd:transparent;border-radius:50%;color:var(--text-sub)}
+.room-zoom .room-me .sq:hover{--bg:var(--text-op);color:var(--text)}
+.room-zoom .room-me.guest .btn{height:28px;padding:0 var(--s2);--bd:transparent}
+@media (max-width:420px){.room-zoom .room-me-t{display:none}}   /* 좁은 화면: 프사 · 로그아웃만 (프사를 누르면 내 정보) */
 /* 확대·축소 단추 */
 .room-zoom{position:absolute;left:max(var(--s4),calc(50% - var(--appw-c,100vw) / 2 + var(--s4)));bottom:var(--s4);z-index:2;display:flex;gap:var(--s1);padding:var(--s1);
   background:var(--pn-bg);backdrop-filter:var(--pn-blur);-webkit-backdrop-filter:var(--pn-blur);border:1px solid var(--text);border-radius:var(--r2)}

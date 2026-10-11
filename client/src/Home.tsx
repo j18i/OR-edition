@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { Boot, MeInfo, RoomBoot } from './types';
 import type { Api } from './api';
 import { RoomEditor, type RoomLink } from './edit/RoomEditor';
@@ -61,7 +62,7 @@ function RoomView({ room, me, api }: { room: RoomBoot; me: MeInfo; api: Api }) {
         </div>
         {editing && sec.current && <RoomEditor sec={sec.current} api={api} onClose={done} onSaved={setLinks} onPaint={setPaint} />}
       </div>
-      <MeCard me={me} />
+      <DockMe me={me} find={() => sec.current?.querySelector<HTMLElement>('.room-zoom') || null} />
       {links.length > 0 && (
         <nav className="room-list il-wrap" aria-label="방 메뉴">
           {links.map((l) => (
@@ -133,7 +134,7 @@ function GridView({ grid, api, csrf, me }: { grid: NonNullable<Boot['grid']>; ap
     <div className="app-grid">
       <div ref={box} className="app-bento" dangerouslySetInnerHTML={bento} />
       {/* 왼쪽 아래: 내 정보 상자(앱) + 보기 단추 줄(서버 HTML) */}
-      <div className="gz-dock"><MeCard me={me} /><div className="app-dock" dangerouslySetInnerHTML={dock} /></div>
+      <div className="gz-dock"><div className="app-dock" dangerouslySetInnerHTML={dock} /><DockMe me={me} find={() => box.current?.parentElement?.querySelector<HTMLElement>('.app-dock .room-zoom') || null} /></div>
       {editing && data && <GridEditor data={data} wrap={wrap} api={api} csrf={csrf} html={html}
         onHtml={setHtml} onClose={() => { setEditing(false); setData(null); }} />}
     </div>
@@ -195,6 +196,34 @@ function live(el: HTMLElement, api: Api, load: () => Promise<GridData>, editing:
     });
   });
   return () => offs.forEach((f) => f());
+}
+
+/**
+ * 왼쪽 아래 패널 하나로: (프사) 닉네임 권한 (로그아웃) | 확대 · 축소 · 편집 …
+ * 조작 단추 줄(.room-zoom)은 room.js · 서버가 그리므로, 그 맨 앞에 칸을 하나 만들어 내 정보 상자를 React 포털로 넣음
+ * (단추 줄이 끝내 없으면 예전처럼 따로 띄움)
+ */
+function DockMe({ me, find }: { me: MeInfo; find: () => HTMLElement | null }) {
+  const [slot, setSlot] = useState<HTMLElement | null | false>(null);   // null = 찾는 중, false = 없음
+  const findRef = useRef(find); findRef.current = find;
+  useEffect(() => {
+    let el: HTMLElement | null = null, n = 0, t = 0;
+    const look = () => {
+      const bar = findRef.current();
+      if (bar) {
+        el = bar.querySelector<HTMLElement>(':scope > .room-me-slot') || document.createElement('span');
+        el.className = 'room-me-slot';
+        bar.prepend(el); bar.classList.add('has-me');
+        setSlot(el);
+        return;
+      }
+      if (++n < 80) t = window.setTimeout(look, 50); else setSlot(false);
+    };
+    look();
+    return () => { clearTimeout(t); if (el) { el.parentElement?.classList.remove('has-me'); el.remove(); } };
+  }, []);
+  if (slot === false) return <MeCard me={me} />;
+  return slot ? createPortal(<><MeCard me={me} /><span className="room-zoom-sep" aria-hidden="true" /></>, slot) : null;
 }
 
 /** 내 정보 상자 (프사 · 이름 · 권한 · 로그아웃) / 손님은 로그인·가입 */
