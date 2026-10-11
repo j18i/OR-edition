@@ -162,6 +162,7 @@ function room_normalize($in): array
         }
         $out['levels'][] = ['tiles' => $rows, 'walls' => array_values(array_unique($walls))];
     }
+    $out['char'] = room_char_clean($in['char'] ?? null);
     if (!isset($in['items']) || !is_array($in['items'])) return ['items' => $d['items']] + $out;
     foreach (array_slice($in['items'], 0, ROOM_ITEM_MAX) as $it) {
         // 코드로 그린 기본 가구는 빠짐 → 올린 그림(u:)·에셋 팩(p:)만 남김
@@ -194,6 +195,26 @@ function room_normalize($in): array
         $out['items'][] = $o;
     }
     return $out;
+}
+
+/**
+ * 방 캐릭터 (혼자 돌아다님): on · 그림 12장 sp = {f 앞 · b 뒤 · l 왼쪽 · r 오른쪽: [서 있기, 걷기1, 걷기2]} · size(%) · speed(%)
+ * 그림은 assets/uploads/char/ (room.js 가 그림)
+ */
+function room_char_clean($c): array
+{
+    $c = is_array($c) ? $c : [];
+    $sp = [];
+    foreach (['f', 'b', 'l', 'r'] as $d) {
+        $row = [];
+        for ($i = 0; $i < 3; $i++) {
+            $f = (string)($c['sp'][$d][$i] ?? '');
+            $row[] = preg_match('/^[a-f0-9]{12}\.(png|gif|webp)$/', $f) && is_file(ROOT . '/assets/uploads/char/' . $f) ? $f : '';
+        }
+        $sp[$d] = $row;
+    }
+    return ['on' => ($c['on'] ?? '0') === '1' ? '1' : '0', 'sp' => $sp,
+        'size' => clamp((int)($c['size'] ?? 100), 30, 300), 'speed' => clamp((int)($c['speed'] ?? 100), 20, 300)];
 }
 
 function grid_normalize($in): array

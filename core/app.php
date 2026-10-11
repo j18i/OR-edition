@@ -262,6 +262,12 @@ function page_api(): void
                 sticker_file_del(input('f'));
                 $out(true, '그림을 지웠습니다.', ['files' => sticker_files(), 'stickers' => stickers_all()]);
                 return;
+            case 'char_upload':
+                // 방 캐릭터 그림 한 장 (편집기의 칸마다)
+                api_admin(true);
+                $name = admin_upload_file($_FILES['file'] ?? null, 'char', 1024, 1024, [IMAGETYPE_PNG => 'png', IMAGETYPE_GIF => 'gif', IMAGETYPE_WEBP => 'webp']);
+                $out(true, '', ['file' => $name, 'src' => 'assets/uploads/char/' . $name]);
+                return;
             case 'room_save':
                 api_admin(true);
                 $room = room_normalize(json_decode((string)($_POST['room_json'] ?? ''), true));

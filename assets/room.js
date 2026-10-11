@@ -867,6 +867,7 @@
     var cellSum = function (fp) { return Math.floor((fp.x + fp.w - 1) / T) + Math.floor((fp.y + fp.d - 1) / T); };
     var overlap = function (a, b) { return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.d && b.y < a.y + a.d; };
     var cellsOf = function (a, o, n) { var s = Math.floor(o / T), e = Math.ceil((o + n) / T - 1e-6) - 1; return [s, Math.max(s, e)]; };
+    if (!C) this._fps = list;   // 캐릭터가 부딪히는 가구 (전체를 그릴 때마다)
     for (var L2 = 0; L2 < maxL; L2++) {
       var mine = list.filter(function (f) { return (f.it.f || 0) === L2; });
       // 층 0 (바닥에 까는 것): 겹친 가구보다 언제나 먼저
@@ -874,8 +875,10 @@
       flat.forEach(function (fp) { fp.key = cellSum(fp); queue.push([fp.key, L2, 1 + fp.layer * 0.01, drawItem(fp)]); });
       var lvWalls = wallList(R, L2).filter(function (w) { return !isFence(w.m); });
       var last = -Infinity, keyed = [], pend = [];
-      depthSort(mine.filter(function (f) { return !(f.lv === 0 && !f.m.wall); }).concat(seeWalls[L2] || [])).forEach(function (fp, n) {
-        if (fp.pseudo) { var wk = Math.max(fp.wkey, last); last = wk; pend.push({ k: wk, wall: 1, pr: 3 + n * 0.001, fn: fp.pseudo }); return; }   // 비치는 벽
+      var extra = (seeWalls[L2] || []).slice(), chb = L2 === 0 ? self.charBox() : null;
+      if (chb) extra.push(chb);
+      depthSort(mine.filter(function (f) { return !(f.lv === 0 && !f.m.wall); }).concat(extra)).forEach(function (fp, n) {
+        if (fp.pseudo) { var wk = Math.max(fp.wkey, last); last = wk; pend.push({ k: wk, wall: fp.isChar ? 0 : 1, layer: 0, pr: (fp.isChar ? 4.5 : 3) + n * 0.001, fn: fp.pseudo }); return; }   // 비치는 벽 · 캐릭터
         var key = fp.m.wall ? Math.floor(fp.x / T) + Math.floor(fp.y / T) - 0.4 : cellSum(fp);
         if (fp.m.wall) {
           // 벽 가구(문·창·액자): 걸린 벽 줄에서 걸친 칸의 벽들과, 그 줄에 이어진 모서리 벽보다 나중에 (바로 붙은 벽에 가려지지 않게).
@@ -1580,6 +1583,8 @@
     var self = this, motion = this.data.motion || 'smooth';
     this.overlays();
     if (motion === 'none' || this.timer) return;
+    var cLast = performance.now();
+    this.ctimer = setInterval(function () { var n = performance.now(), dt = Math.min(.3, (n - cLast) / 1000); cLast = n; if (!document.hidden) self.charTick(dt); }, 110);
     this.timer = setInterval(function () {
       self.t++;
       if (document.hidden) return;
@@ -1636,6 +1641,136 @@
   function internal(href) {
     try { var u = new URL(href, location.href); return u.origin === location.origin ? u : null; } catch (e) { return null; }
   }
+
+  /* ---------- 방 캐릭터: 혼자 돌아다님 (room.char — 관리자가 그림 12장을 올림) ----------
+     - 앞(f) · 뒤(b) · 왼쪽(l) · 오른쪽(r) × [서 있기, 걷기1, 걷기2]. 빠진 그림은 같은 방향 서 있기 → 반대쪽 좌우 뒤집기 → 앞으로 채움
+     - 1층 바닥 위를 걸음: 벽 · 울타리는 넘지 않고, 가구에 막히고, 높이 차이가 6단위보다 큰 단차는 오르지 않음. 물에서는 아래가 잠김
+     - 가구 · 비치는 벽과 같은 상자 정렬로 앞뒤가 정해짐 (charBox) */
+  var CHIMG = {};
+  function charImg(f) {
+    if (!f) return null;
+    var src = 'assets/uploads/char/' + f;
+    if (CHIMG[src] !== undefined) return CHIMG[src];
+    CHIMG[src] = null;
+    var im = new Image();
+    im.onload = function () {
+      var c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+      var g = c.getContext('2d'); g.drawImage(im, 0, 0);
+      var d = g.getImageData(0, 0, im.width, im.height).data, top = im.height;
+      for (var i = 3; i < d.length; i += 4) if (d[i] > 100) { top = Math.min(top, Math.floor((i >> 2) / im.width)); break; }
+      CHIMG[src] = { w: im.width, h: im.height, d: d };
+      CHAR_WAIT.forEach(function (f) { f(); }); CHAR_WAIT.length = 0;
+    };
+    im.src = src;
+    return null;
+  }
+  var CHAR_WAIT = [];
+  Room.prototype.charOn = function () { var c = this.room.char; return !!(c && c.on === '1' && c.sp && ['f', 'b', 'l', 'r'].some(function (d) { return c.sp[d] && c.sp[d].some(Boolean); })); };
+  /** 지금 방향 · 걸음에 맞는 그림 → { img, mirror } */
+  Room.prototype.charFrame = function () {
+    var sp = this.room.char.sp, ch = this.ch, idx = ch.mode === 'walk' ? 1 + (ch.step % 2) : 0;
+    var pick = function (d, i) { var row = sp[d] || []; return row[i] || row[0] || ''; };
+    var opp = { l: 'r', r: 'l' }[ch.dir], f = pick(ch.dir, idx), mirror = false;
+    if (!f && opp) { f = pick(opp, idx); mirror = !!f; }
+    if (!f) f = pick('f', idx) || pick('b', idx) || pick('l', idx) || pick('r', idx);
+    return { img: charImg(f), mirror: mirror };
+  };
+  /** 서 있는 칸의 바닥 높이 · 물이면 잠김 */
+  Room.prototype.charGround = function (x, y) {
+    var R = this.room, cx = Math.floor(x / T), cy = Math.floor(y / T), t = tileAt(R, cx, cy, 0);
+    if (!t) return null;
+    return { z: levelZ(R, 0) + tileLift(t, 0), sink: WATERS.indexOf(t.m) >= 0 ? 6 : 0 };   // 물이면 6단위 잠김
+  };
+  /** a → b 로 한 걸음 갈 수 있는지 (벽 · 울타리 · 가구 · 높은 단차) */
+  Room.prototype.charCan = function (ax, ay, bx, by) {
+    var R = this.room, gb = this.charGround(bx, by), ga = this.charGround(ax, ay);
+    if (!gb || !ga || Math.abs(gb.z - ga.z) > 6) return false;
+    var walls = wallList(R, 0), ca = [Math.floor(ax / T), Math.floor(ay / T)], cb = [Math.floor(bx / T), Math.floor(by / T)];
+    if (ca[0] !== cb[0]) { var X = Math.max(ca[0], cb[0]); if (walls.some(function (w) { return w.s === 'l' && w.x === X && w.y === cb[1]; })) return false; }
+    if (ca[1] !== cb[1]) { var Y = Math.max(ca[1], cb[1]); if (walls.some(function (w) { return w.s === 'r' && w.y === Y && w.x === cb[0]; })) return false; }
+    var r = 1.5;
+    return !(this._fps || []).some(function (fp) {
+      if ((fp.it.f || 0) !== 0 || fp.m.wall || fp.lv === 0 || fp.i < 0) return false;
+      return bx > fp.x - r && bx < fp.x + fp.w + r && by > fp.y - r && by < fp.y + fp.d + r;
+    });
+  };
+  /** 정렬에 넣을 상자 (그리기 함수 포함) */
+  Room.prototype.charBox = function () {
+    if (!this.charOn()) return null;
+    var self = this;
+    if (!this.ch) this.charStart();
+    if (!this.ch) return null;
+    var ch = this.ch;
+    return { x: ch.x - 2, y: ch.y - 2, z: ch.z, w: 4, d: 4, h: 14, isChar: true, wkey: Math.floor(ch.x / T) + Math.floor(ch.y / T), m: {}, it: {}, lv: 1, layer: 0,
+      pseudo: function () { self.charDraw(); } };
+  };
+  Room.prototype.charStart = function () {
+    var R = this.room, cand = [];
+    for (var y = 0; y < R.d; y++) for (var x = 0; x < R.w; x++) if (tileAt(R, x, y, 0) && this.charCan(x * T + T / 2, y * T + T / 2, x * T + T / 2, y * T + T / 2)) cand.push([x, y]);
+    if (!cand.length) return;
+    var c = cand[(Math.random() * cand.length) | 0], g = this.charGround(c[0] * T + T / 2, c[1] * T + T / 2);
+    this.ch = { x: c[0] * T + T / 2, y: c[1] * T + T / 2, z: g.z, sink: g.sink, dir: 'f', mode: 'idle', until: performance.now() + 1500, step: 0, tx: 0, ty: 0 };
+  };
+  /** 캐릭터 그리기: 발(아래 가운데)이 바닥 점에 오게, 원본 64 기준 그림을 화면 배율로. 물이면 수면 아래는 그리지 않음 */
+  Room.prototype.charDraw = function () {
+    var ch = this.ch, fr = this.charFrame(), im = fr.img;
+    if (!im) { var self = this; CHAR_WAIT.push(function () { self.render(); }); return; }
+    var s = this.k * 32 / 64 * (this.room.char.size || 100) / 100, k = this.k;
+    var foot = this.P(ch.x, ch.y, ch.z - ch.sink), water = ch.sink ? this.P(ch.x, ch.y, ch.z)[1] : Infinity;
+    var dw = Math.round(im.w * s), dh = Math.round(im.h * s), x0 = Math.round(foot[0] - dw / 2), y0 = Math.round(foot[1] - dh), W = this.W, H = this.H, C = this.C;
+    var pid = (this._chPid = (this._chPid || 7000000) + 1);
+    for (var yy = 0; yy < dh; yy++) {
+      var Y = y0 + yy;
+      if (Y < 0 || Y >= H || Y >= water - k) continue;
+      if (C && (Y < C.y0 || Y > C.y1)) continue;
+      var sy = Math.min(im.h - 1, Math.floor(yy / s));
+      for (var xx = 0; xx < dw; xx++) {
+        var X = x0 + xx;
+        if (X < 0 || X >= W || (C && (X < C.x0 || X > C.x1))) continue;
+        var sx = Math.min(im.w - 1, Math.floor(xx / s)); if (fr.mirror) sx = im.w - 1 - sx;
+        var o = (sy * im.w + sx) * 4;
+        if (im.d[o + 3] < 128) continue;
+        var kk = Y * W + X;
+        this.px[kk] = (255 << 24) | (im.d[o + 2] << 16) | (im.d[o + 1] << 8) | im.d[o];
+        this.id[kk] = 0; this.pid[kk] = pid; this.grp[kk] = pid; this.face[kk] = 9; this.wF[kk] = 0;
+      }
+    }
+    this._chRect = [x0 - 2 * k, y0 - 2 * k, x0 + dw + 2 * k, y0 + dh + 2 * k];
+  };
+  /** 한 박자: 쉬다가 목표를 골라 걸어감. 막히면 쉬고 다른 목표 */
+  Room.prototype.charTick = function (dt) {
+    if (!this.charOn()) { if (this.ch) { this.ch = null; this.render(); } return; }
+    if (!this.ch) { this.charStart(); if (this.ch) this.render(); return; }
+    var ch = this.ch, R = this.room, now = performance.now(), old = this._chRect;
+    if (ch.mode === 'idle') {
+      if (now < ch.until) return;
+      for (var n = 0; n < 12; n++) {   // 걸을 수 있는 칸 중 하나
+        var tx = Math.floor(Math.random() * R.w), ty = Math.floor(Math.random() * R.d);
+        if (!tileAt(R, tx, ty, 0)) continue;
+        ch.tx = tx * T + 1 + Math.random() * (T - 2); ch.ty = ty * T + 1 + Math.random() * (T - 2);
+        if (Math.hypot(ch.tx - ch.x, ch.ty - ch.y) > 4) { ch.mode = 'walk'; break; }
+      }
+      if (ch.mode !== 'walk') { ch.until = now + 1000; return; }
+    }
+    var dx = ch.tx - ch.x, dy = ch.ty - ch.y, dist = Math.hypot(dx, dy), v = 9 * (R.char.speed || 100) / 100 * dt;
+    if (dist < .5) { ch.mode = 'idle'; ch.until = now + 1200 + Math.random() * 2800; }
+    else {
+      var nx = ch.x + dx / dist * Math.min(v, dist), ny = ch.y + dy / dist * Math.min(v, dist);
+      // 화면에서 움직이는 방향 → 그림 방향 (x 는 오른쪽 아래, y 는 왼쪽 아래로)
+      var vx = dx - dy, vy = dx + dy;
+      ch.dir = Math.abs(vx) > Math.abs(vy) * .8 ? (vx > 0 ? 'r' : 'l') : (vy > 0 ? 'f' : 'b');
+      if (!this.charCan(ch.x, ch.y, nx, ny)) { ch.mode = 'idle'; ch.until = now + 600 + Math.random() * 1200; }
+      else {
+        ch.x = nx; ch.y = ny; ch.step++;
+        var g = this.charGround(nx, ny); ch.z = g.z; ch.sink = g.sink;
+        if (g.sink && Math.random() < .25) this.ripple(nx, ny, .5, 8, .8);   // 물에서 걸으면 잔물결
+      }
+    }
+    // 지난 자리 + 새 자리만 다시 그림
+    if (old) this.render(old);
+    if (this._chRect) this.render(this._chRect);
+  };
+
   /** 메뉴 가구에 마우스를 올렸을 때: 짧고 작은 '똑' (Web Audio, 파일 없음). 페이지를 한 번이라도 누른 뒤부터 들림 (브라우저 자동 재생 규칙) */
   var sndCtx = null, sndLast = 0;
   function hoverSound() {

@@ -79,3 +79,14 @@
 /* 홈 앱(React) 편집기: 끝낼 때 사라짐 · 되돌리기 단추가 쓸 수 없으면 흐리게 */
 .re-top.out{animation:ui-out var(--ani) var(--ease) both;pointer-events:none}
 .re-top .sq:disabled{opacity:.35;transform:none}
+
+/* 방 캐릭터 그림 칸 (RoomEditor CharSettings) */
+.re-char{display:flex;flex-direction:column;gap:var(--s2);border-top:1px dashed var(--line);padding-top:var(--s2)}
+.re-char-grid{display:grid;grid-template-columns:44px repeat(3,minmax(0,1fr));gap:var(--s1);align-items:center}
+.re-char-grid>.lbl{text-align:center}
+.re-char-row{display:contents}
+.re-char-slot{position:relative;display:grid;place-items:center;aspect-ratio:1;border:1px dashed var(--line);border-radius:var(--r1);background:var(--base);cursor:pointer;color:var(--text-sub)}
+.re-char-slot.on{border-style:solid}
+.re-char-slot:hover{border-color:var(--point);color:var(--point)}
+.re-char-slot img{max-width:90%;max-height:90%;image-rendering:pixelated;object-fit:contain}
+.re-char-x{position:absolute;top:-6px;right:-6px;width:20px;height:20px;min-width:0;padding:0;--bg:var(--base)}

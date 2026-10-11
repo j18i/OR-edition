@@ -693,7 +693,56 @@ function RoomSettings({ c }: { c: Core }) {
       ))}
       {!c.info && <p className="lbl">LOADING<span className="blink">_</span></p>}
       <p className="lbl">원본 {R.base} → 화면 {R.cell} = {Math.round(R.cell / R.base)}배 (pixelated)</p>
+      <CharSettings c={c} />
     </>
+  );
+}
+
+/** 방 캐릭터: 혼자 돌아다니는 캐릭터 — 앞 · 뒤 · 왼쪽 · 오른쪽 × 서 있기 · 걷기 2장 (빠진 칸은 room.js 가 비슷한 그림으로 채움) */
+const CH_DIRS: [string, string][] = [['f', '앞'], ['b', '뒤'], ['l', '왼쪽'], ['r', '오른쪽']];
+function CharSettings({ c }: { c: Core }) {
+  const R = c.R;
+  const ch: Any = R.char && R.char.sp ? R.char : { on: '0', sp: { f: ['', '', ''], b: ['', '', ''], l: ['', '', ''], r: ['', '', ''] }, size: 100, speed: 100 };
+  const [busy, setBusy] = useState('');
+  const set = (key: string, fn: (n: Any) => void) => { c.before('char' + key); const n = JSON.parse(JSON.stringify(ch)); fn(n); R.char = n; c.changed(); };
+  const up = async (d: string, i: number, f: File) => {
+    const fd = new FormData(); fd.append('file', f);
+    setBusy(d + i);
+    try { const r = await c.api<{ file: string }>('char_upload', fd); set('sp', (n) => { n.sp[d][i] = r.file; if (n.on !== '1') n.on = '1'; }); }
+    catch (e) { toast(String((e as Error).message), false); }
+    finally { setBusy(''); }
+  };
+  return (
+    <section className="re-char">
+      <Field label="캐릭터 (혼자 돌아다님)">
+        <label className="check"><input type="checkbox" checked={ch.on === '1'} onChange={(e) => set('on', (n) => { n.on = e.target.checked ? '1' : '0'; })} /> 방에 두기</label>
+      </Field>
+      <div className="re-char-grid" role="group" aria-label="캐릭터 그림">
+        <span /><span className="lbl">서기</span><span className="lbl">걷기 1</span><span className="lbl">걷기 2</span>
+        {CH_DIRS.map(([d, name]) => (
+          <div key={d} className="re-char-row">
+            <span className="lbl">{name}</span>
+            {[0, 1, 2].map((i) => {
+              const f = ch.sp[d][i];
+              return (
+                <label key={i} className={'re-char-slot' + (f ? ' on' : '')} title={`${name} · ${i ? '걷기 ' + i : '서 있기'} 그림 올리기`}>
+                  {busy === d + i ? <i className="ph ph-circle-notch adm-spin" /> : f ? <img src={'assets/uploads/char/' + f} alt="" /> : <i className="ph ph-plus" />}
+                  <input type="file" accept="image/png,image/gif,image/webp" hidden onChange={(e) => { const x = e.target.files?.[0]; if (x) up(d, i, x); e.target.value = ''; }} />
+                  {f && <button type="button" className="sq ghost re-char-x" title="빼기" onClick={(e) => { e.preventDefault(); set('sp', (n) => { n.sp[d][i] = ''; }); }}><i className="ph ph-x" /><span className="sr">빼기</span></button>}
+                </label>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+      <Field label="크기">
+        <span className="cluster"><input type="range" min={30} max={300} step={10} value={ch.size} onChange={(e) => set('size', (n) => { n.size = +e.target.value; })} /><output className="lbl">{ch.size}%</output></span>
+      </Field>
+      <Field label="걷는 빠르기">
+        <span className="cluster"><input type="range" min={20} max={300} step={10} value={ch.speed} onChange={(e) => set('speed', (n) => { n.speed = +e.target.value; })} /><output className="lbl">{ch.speed}%</output></span>
+      </Field>
+      <p className="lbl">원본 64 칸 기준으로 그린 PNG · GIF · WEBP (투명 배경). 빠진 칸은 같은 방향 서 있기 → 반대쪽 뒤집기 → 앞 그림으로 채워요. 벽 · 울타리 · 가구에 막히고 물에서는 조금 잠겨요.</p>
+    </section>
   );
 }
 
