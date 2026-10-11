@@ -25,6 +25,7 @@ function takeEditFlag() {
 
 /** 홈 화면: 원룸 또는 그리드 + 왼쪽 아래 내 정보 */
 export function Home({ boot, api, me }: { boot: Boot; api: Api; me: MeInfo }) {
+  useDockTips();
   if (boot.view === 'room' && boot.room) return <RoomView room={boot.room} me={me} api={api} csrf={boot.csrf} stickers={boot.stickers || []} />;
   if (boot.view === 'grid' && boot.grid) return <GridView grid={boot.grid} api={api} csrf={boot.csrf} me={me} stickers={boot.stickers || []} />;
   return null;
@@ -237,20 +238,54 @@ function DockMe({ me, find }: { me: MeInfo; find: () => HTMLElement | null }) {
 
 /** 마우스를 따라다니는 말풍선 (가구 이름표와 같은 모양): 올리면 뜨고 움직이면 따라오고 나가면 사라짐. 터치 · 키보드는 title 로 */
 let tipEl: HTMLSpanElement | null = null, tipRoot: ReturnType<typeof createRoot> | null = null;
+function showTip(content: React.ReactNode, cx: number, cy: number) {
+  if (!tipEl) { tipEl = document.createElement('span'); tipEl.className = 'room-tip or-tip'; document.body.appendChild(tipEl); tipRoot = createRoot(tipEl); }
+  flushSync(() => tipRoot!.render(content));
+  tipEl.hidden = false;
+  // 화면 끝에서 잘리지 않게: 말풍선 반 폭만큼 안쪽으로 (말풍선은 가운데 정렬 · 커서 위)
+  const w = tipEl.offsetWidth || 160, x = Math.max(w / 2 + 8, Math.min(innerWidth - w / 2 - 8, cx));
+  tipEl.style.left = x + 'px'; tipEl.style.top = cy + 'px';
+}
+function hideTip() { if (tipEl) tipEl.hidden = true; }
+
+/** 왼쪽 아래 단추 줄(원룸 · 그리드)의 단추마다 말풍선: 이름 + 짧은 설명. 단추는 room.js · 서버 HTML 이 만들므로 문서에서 한꺼번에 받음 */
+const DOCK_TIPS: Record<string, [string, string]> = {
+  'z:in': ['확대', '휠을 올리거나 두 손가락으로 벌려도 돼요'], 'z:out': ['축소', '휠을 내리거나 두 손가락으로 오므려도 돼요'], 'z:home': ['처음 크기', '확대 · 위치를 처음대로'],
+  'z:edit': ['메인 화면 편집', '가구 · 바닥 · 벽 · 스티커 · 위젯'], 'z:admin': ['관리', '사이트 설정 · 게시판 · 디자인 · 회원'],
+  'gz:in': ['가로로 펼치기', '블록을 넓은 화면에 맞춰 더 많이'], 'gz:out': ['좁게', '모바일처럼 두 줄로'], 'gz:home': ['처음 크기', '설정한 칸 수로'],
+  'gz:edit': ['메인 화면 편집', '블록 · 스티커'], 'gz:admin': ['관리', '사이트 설정 · 게시판 · 디자인 · 회원'],
+  'logout': ['로그아웃', '이 기기에서 나가기'],
+};
+function useDockTips() {
+  useEffect(() => {
+    let on: HTMLElement | null = null;
+    const keyOf = (b: HTMLElement) => (b.dataset.z ? 'z:' + b.dataset.z : b.dataset.gz ? 'gz:' + b.dataset.gz : b.dataset.tip || '');
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      const b = (e.target as Element).closest?.<HTMLElement>('.room-zoom button, .room-zoom a.btn');
+      if (!b || b.closest('.room-me-a')) { if (on) { hideTip(); if (on.dataset.t) on.title = on.dataset.t; on = null; } return; }
+      if (on !== b) {
+        if (on && on.dataset.t) on.title = on.dataset.t;
+        on = b;
+        if (b.title) { b.dataset.t = b.title; b.title = ''; }   // 브라우저 기본 말풍선과 겹치지 않게
+      }
+      const t = DOCK_TIPS[keyOf(b)], name = b.dataset.t || b.textContent?.trim() || '';
+      if (!t && !name) return;
+      showTip(t ? <>{t[0]}<small>{t[1]}</small></> : name, e.clientX, e.clientY);
+    };
+    const out = (e: PointerEvent) => { if (on && !on.contains(e.relatedTarget as Node)) { hideTip(); if (on.dataset.t) on.title = on.dataset.t; on = null; } };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerout', out);
+    return () => { document.removeEventListener('pointermove', move); document.removeEventListener('pointerout', out); hideTip(); };
+  }, []);
+}
+
 function followTip(content: React.ReactNode) {
-  const place = (e: React.PointerEvent) => {
-    if (e.pointerType !== 'mouse') return;
-    if (!tipEl) { tipEl = document.createElement('span'); tipEl.className = 'room-tip or-tip'; document.body.appendChild(tipEl); tipRoot = createRoot(tipEl); }
-    flushSync(() => tipRoot!.render(content));
-    tipEl.hidden = false;
-    // 화면 끝에서 잘리지 않게: 말풍선 반 폭만큼 안쪽으로 (말풍선은 가운데 정렬 · 커서 위)
-    const w = tipEl.offsetWidth || 160, x = Math.max(w / 2 + 8, Math.min(innerWidth - w / 2 - 8, e.clientX));
-    tipEl.style.left = x + 'px'; tipEl.style.top = e.clientY + 'px';
-  };
+  const place = (e: React.PointerEvent) => { if (e.pointerType === 'mouse') showTip(content, e.clientX, e.clientY); };
   return {
     onPointerEnter: (e: React.PointerEvent<HTMLElement>) => { e.currentTarget.dataset.t = e.currentTarget.title; e.currentTarget.title = ''; place(e); },   // 브라우저 기본 말풍선과 겹치지 않게
     onPointerMove: place,
-    onPointerLeave: (e: React.PointerEvent<HTMLElement>) => { if (tipEl) tipEl.hidden = true; e.currentTarget.title = e.currentTarget.dataset.t || ''; },
+    onPointerLeave: (e: React.PointerEvent<HTMLElement>) => { hideTip(); e.currentTarget.title = e.currentTarget.dataset.t || ''; },
   };
 }
 
@@ -272,7 +307,7 @@ export function MeCard({ me }: { me: MeInfo }) {
       </a>
       <form method="post" action={me.logout} className="inline">
         <input type="hidden" name="csrf" value={me.csrf} />
-        <button type="submit" className="ghost sq" title="로그아웃"><i className="ph ph-sign-out" /><span className="sr">로그아웃</span></button>
+        <button type="submit" className="ghost sq" title="로그아웃" data-tip="logout"><i className="ph ph-sign-out" /><span className="sr">로그아웃</span></button>
       </form>
     </div>
   );

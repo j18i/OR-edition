@@ -95,12 +95,13 @@ function oc_clean($in, array $opt, int $nimg): array
             't' => oc_s($pg['t'] ?? '', 60), 's' => oc_s($pg['s'] ?? '', 120), 'paras' => $paras,
         ];
         if ($page['layout'] === 'board') {
+            $page['me'] = oc_text($pg['me'] ?? '', 300);   // 가운데(이 캐릭터) 사진의 설명
             $page['nodes'] = [];
             foreach (array_slice((array)($pg['nodes'] ?? []), 0, OC_NODES) as $n) {
                 if (!is_array($n)) continue;
                 $img = (string)($n['img'] ?? '');
                 $page['nodes'][] = ['ref' => max(0, (int)($n['ref'] ?? 0)), 'img' => preg_match('/^g([1-9]|1\d|2[0-4])$/', $img) ? $img : '',
-                    't' => oc_s($n['t'] ?? '', 30), 's' => oc_s($n['s'] ?? '', 80), 'r' => oc_s($n['r'] ?? '', 20)];   // r = 가운데 캐릭터와의 관계 (끈 위)
+                    't' => oc_s($n['t'] ?? '', 30), 's' => oc_s($n['s'] ?? '', 80), 'r' => oc_s($n['r'] ?? '', 20), 'd' => oc_text($n['d'] ?? '', 300)];   // d = 사진에 마우스를 올리면 뜨는 설명   // r = 가운데 캐릭터와의 관계 (끈 위)
             }
             $page['links'] = [];
             $nn = count($page['nodes']);
