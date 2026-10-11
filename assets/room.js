@@ -741,34 +741,38 @@
               };
               var same = function (d) { return walls.some(function (o) { return o.m === M && o.s === wl.s && o.x === wl.x + (isL ? 0 : d) && o.y === wl.y + (isL ? d : 0); }); };
               var post = function (o, w, h, col) { seg(o, 0, w, isL ? 1.5 : 1.5, h, col); };
-              if (M === 'f') {                                   // 목장 울타리
+              // 기둥은 이어진 같은 울타리의 시작 · 끝에만, 가운데는 가로대 · 살 · 격자로 채움 (칸끼리 끊김 없이)
+              var head = !same(-1), tail = !same(1);
+              if (M === 'f') {                                   // 나무: 목장 울타리 (가로 널 세 줄)
                 var dk = mul(c, .8);
-                post(0, 1, FENCE + .5, dk); post(T / 2, 1, FENCE + .5, dk);   // 기둥 먼저, 가로 널은 기둥 앞에
-                if (!same(1)) post(T - 1, 1, FENCE + .5, dk);
-                [1.5, 3.8, 6.1].forEach(function (z) { self.box({ x: isL ? bx - .5 : bx, y: isL ? by : by - .5, z: gz + z, w: isL ? .5 : T, d: isL ? T : .5, h: 1.2 }, c, ids, 0, 'wood'); });
-              } else if (M === 'j') {                            // 철제
+                if (head) post(0, 1.2, FENCE + .5, dk);
+                if (tail) post(T - 1.2, 1.2, FENCE + .5, dk);
+                [1.5, 3.8, 6.1].forEach(function (z) { self.box({ x: isL ? bx - .3 : bx, y: isL ? by : by - .3, z: gz + z, w: isL ? .5 : T, d: isL ? T : .5, h: 1.2 }, c, ids, 0, 'wood'); });
+              } else if (M === 'j') {                            // 철제: 세로 막대만 (위아래 가는 가로대로 묶음)
                 var hi = mix(c, [255, 255, 255], .25), H = FENCE + 2;
-                seg(0, 1, T, .6, .6, c); seg(0, H - 1.5, T, .6, .6, c);
-                for (var p = 2; p < T - 1; p += 2) seg(p, 0, .4, .6, H - .5, c);   // 가는 세로 살 (사이로 뒤가 보이게 넓게)
-                // 소용돌이: 가로대 사이 가운데 줄에 작은 고리들
-                for (var q = 2.6; q < T - 1; q += 4) { seg(q, 3.2, 1.2, .6, .4, c); seg(q, 3.6, .4, .6, 1.6, c); seg(q + .8, 3.6, .4, .6, 1.6, c); seg(q, 5.2, 1.2, .6, .4, c); }   // 소용돌이(작은 고리)
-                post(0, 1.5, H + .5, c); seg(.25, H + .5, 1, 1.2, 1, hi);                 // 굵은 기둥 + 구슬
-                if (!same(1)) { post(T - 1.5, 1.5, H + .5, c); seg(T - 1.25, H + .5, 1, 1.2, 1, hi); }
-              } else if (M === 'k') {                            // 흰 원목 (끝이 둥근 널빤지)
+                seg(0, 1, T, .5, .5, c); seg(0, H - 1.5, T, .5, .5, c);
+                for (var p = head ? 2 : 0; p < (tail ? T - 1.5 : T); p += 2) seg(p, 0, .4, .5, H - .5, c);
+                if (head) { post(0, 1.2, H + .3, c); seg(.1, H + .3, 1, 1, .9, hi); }       // 끝 기둥 + 구슬
+                if (tail) { post(T - 1.2, 1.2, H + .3, c); seg(T - 1.1, H + .3, 1, 1, .9, hi); }
+              } else if (M === 'k') {                            // 흰 원목: 얇은 널빤지 사이로 틈
                 var sh = mul(c, .9);
-                seg(0, 2, T, 1, 1, sh); seg(0, FENCE - 1.5, T, 1, 1, sh);
-                for (var p2 = .5; p2 < T; p2 += 3) {
-                  seg(p2, 0, 2, 1, FENCE, c);
-                  seg(p2 + .5, FENCE, 1, 1, .8, c);                                    // 둥근 끝 (한 단 좁게)
+                seg(0, 2, T, .5, .8, sh); seg(0, FENCE - 1.5, T, .5, .8, sh);
+                for (var p2 = .5; p2 < T; p2 += 2.5) {
+                  self.box({ x: isL ? bx - .3 : bx + p2, y: isL ? by + p2 : by - .3, z: gz, w: isL ? .5 : 1.4, d: isL ? 1.4 : .5, h: FENCE }, c, ids, 0, null);
+                  self.box({ x: isL ? bx - .3 : bx + p2 + .35, y: isL ? by + p2 + .35 : by - .3, z: gz + FENCE, w: isL ? .5 : .7, d: isL ? .7 : .5, h: .7 }, c, ids, 0, null);   // 둥근 끝
                 }
-              } else {                                            // 정원 (마름모 격자)
+              } else {                                            // 정원: 마름모 격자 (한 겹 · 칸끼리 이어짐)
                 var dkw = mul(c, .8), lat = c;
-                post(0, 2, FENCE + 1.5, dkw);
-                if (!same(1)) post(T - 2, 2, FENCE + 1.5, dkw);
-                // 격자판: 얇은 판 하나에 대각선 두 방향 살만 칠하고 사이는 비움 (뒤가 보임)
-                self.box({ x: isL ? bx : bx + 2, y: isL ? by + 2 : by, z: gz + .5, w: isL ? .5 : T - 4, d: isL ? T - 4 : .5, h: FENCE },
+                self.box({ x: isL ? bx : bx, y: isL ? by : by, z: gz + .5, w: isL ? .3 : T, d: isL ? T : .3, h: FENCE - .5 },
                   lat, ids, 0, { mat: 'lat', sample: function () { return lat; },
-                    alpha: function (face, u, v) { if (face === 1) return 0; var a = mod(u + v * 2, 4), b2 = mod(u - v * 2, 4); return a < .9 || b2 < .9 ? 1 : 0; } });
+                    // 칸 좌표가 아니라 울타리 줄 전체 좌표로 무늬 → 이웃 칸과 이어짐. 옆 · 윗면(두께)은 그리지 않음
+                    alpha: function (face, u, v) {
+                      if (face !== (isL ? 3 : 2)) return 0;
+                      var a = mod(u + v * 1.6, 3), b2 = mod(u - v * 1.6, 3); return a < 1 || b2 < 1 ? 1 : 0;
+                    } });
+                seg(0, FENCE, T, .5, .6, dkw);                                           // 위 테
+                if (head) post(0, 1.5, FENCE + 1.2, dkw);
+                if (tail) post(T - 1.5, 1.5, FENCE + 1.2, dkw);
               }
             }]);
             return;
