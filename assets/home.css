@@ -258,6 +258,19 @@
 .cal-ev li{display:flex;gap:var(--s2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cal-ev b{font:600 var(--fs-xs) var(--f-mono);color:var(--point)}
 .cal-ev:empty{display:none}
+/* 글을 쓴 날: 아래 짧은 막대 (일정 점과 겹치지 않게 아래 양쪽) · 누른 날: 테두리 */
+.cal-g [data-iso]{cursor:pointer}
+.cal-g .wr::before{content:"";position:absolute;bottom:1px;left:22%;right:22%;height:2px;border-radius:1px;background:var(--point-sub)}
+.cal-g .ev.wr::after{bottom:4px}
+.cal-g .on{outline:1px solid var(--point);outline-offset:-1px}
+.cal-g [data-iso]:focus-visible{outline:2px solid var(--point);outline-offset:-2px}
+/* 누른 날의 목록: 그날 일정 · 쓴 글 · 끝낸 할 일 */
+.cal-ev.cal-day{max-height:120px;overflow:auto}
+.cal-ev.cal-day li{align-items:center}
+.cal-ev.cal-day li .ph{flex:none;color:var(--point)}
+.cal-ev.cal-day li a,.cal-ev.cal-day li>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.cal-ev.cal-day li small{margin-left:auto;flex:none;font:var(--fs-xs) var(--f-mono);color:var(--text-sub)}
+.cal-ev .cal-dh{font-weight:700;color:var(--text)}
 
 /* 디데이 */
 .blk-dday{container-type:size}

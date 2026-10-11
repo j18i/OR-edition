@@ -162,6 +162,10 @@ function page_api(): void
                 if ($err) { $out(false, $err); return; }
                 $out(true, '로그인했습니다.', app_boot());
                 return;
+            case 'cal_day':
+                // 캘린더 블록에서 날짜를 누름: 그날 쓴 글 · 끝낸 할 일
+                $out(true, '', cal_day((string)input_get('d')));
+                return;
             case 'board':
             case 'post':
                 // 같은 페이지 함수(page_board · page_post)를 돌려 화면 데이터를 받음 → 앱의 게시판 화면이 그대로 씀

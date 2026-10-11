@@ -88,6 +88,8 @@
   root.querySelectorAll('.blk-calendar').forEach(function (blk) {
     var body = blk.querySelector('[data-events]'), g = blk.querySelector('.cal-g'), list = blk.querySelector('.cal-ev'), title = blk.querySelector('.cal-m');
     var ev; try { ev = JSON.parse(body.dataset.events || '[]'); } catch (e) { ev = []; }
+    var wr; try { wr = JSON.parse(body.dataset.days || '{}') || {}; } catch (e) { wr = {}; }   // 글을 쓴 날 {Y-m-d: 글 수}
+    var picked = '';   // 누른 날 (그날 쓴 글 · 끝낸 할 일 · 일정을 아래 목록에)
     var now = new Date(), cur = new Date(now.getFullYear(), now.getMonth(), 1);
     // "2026-10-12" = 그날 한 번, "10-12" = 매년
     function on(y, mo, day) {
@@ -111,8 +113,14 @@
           c.classList.add('ev'); c.title = es.map(function (e) { return e.t; }).join(', ');
           es.forEach(function (e) { items.push([day, e.t]); });
         }
+        var iso = y + '-' + pad(mo + 1) + '-' + pad(day);
+        if (wr[iso]) { c.classList.add('wr'); c.title = (c.title ? c.title + ' · ' : '') + '글 ' + wr[iso] + '개'; }
+        if (iso === picked) c.classList.add('on');
+        // 날짜 누르기: 그날 쓴 글 · 끝낸 할 일 · 일정 (다시 누르면 이달 일정으로)
+        c.dataset.iso = iso; c.tabIndex = 0; c.setAttribute('role', 'button');
         g.appendChild(c);
       }
+      if (picked && picked.slice(0, 7) === y + '-' + pad(mo + 1)) { showDay(picked); return; }
       list.innerHTML = '';
       items.slice(0, 4).forEach(function (it) {
         var li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span');
@@ -120,6 +128,40 @@
         li.appendChild(b); li.appendChild(s); list.appendChild(li);
       });
     }
+    function li(icon, text, href, sub) {
+      var el = document.createElement('li'), i = document.createElement('i'), t = document.createElement(href ? 'a' : 'span');
+      i.className = 'ph ph-' + icon; t.textContent = text; if (href) t.href = href;
+      el.appendChild(i); el.appendChild(t);
+      if (sub) { var s = document.createElement('small'); s.textContent = sub; el.appendChild(s); }
+      return el;
+    }
+    var seq = 0;
+    function showDay(iso) {
+      var p = iso.split('-').map(Number), mine = ++seq;
+      list.innerHTML = '';
+      list.classList.add('cal-day');
+      var h = document.createElement('li'); h.className = 'cal-dh lbl'; h.textContent = p[1] + '월 ' + p[2] + '일'; list.appendChild(h);
+      on(p[0], p[1] - 1, p[2]).forEach(function (e) { list.appendChild(li('calendar-check', e.t)); });
+      var wait = document.createElement('li'); wait.className = 'sub'; wait.textContent = '불러오는 중…'; list.appendChild(wait);
+      fetch('./?r=api&a=cal_day&d=' + iso, { credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (mine !== seq) return;
+          wait.remove();
+          var d = j && j.ok ? j.data : { posts: [], done: [] };
+          d.posts.forEach(function (x) { list.appendChild(li('note-pencil', x.title, x.url, x.board + ' · ' + x.time)); });
+          (d.done || []).forEach(function (x) { list.appendChild(li('check-square', x.t, x.url, x.path || '')); });
+          if (list.children.length === 1) { var n = document.createElement('li'); n.className = 'sub'; n.textContent = '이날은 기록이 없어요'; list.appendChild(n); }
+        })
+        .catch(function () { if (mine === seq) wait.textContent = '불러오지 못했어요'; });
+    }
+    g.addEventListener('click', function (e) {
+      var c = e.target.closest && e.target.closest('[data-iso]'); if (!c) return;
+      picked = picked === c.dataset.iso ? '' : c.dataset.iso;
+      list.classList.toggle('cal-day', !!picked);
+      draw();
+    });
+    g.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.iso) { e.preventDefault(); e.target.click(); } });
     blk.querySelectorAll('[data-cal]').forEach(function (b) {
       b.addEventListener('click', function () { cur = new Date(cur.getFullYear(), cur.getMonth() + (+b.dataset.cal), 1); draw(); });
     });

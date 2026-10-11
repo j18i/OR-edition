@@ -42,6 +42,27 @@ const GRID_BLOCKS = [
     'music'  => ['뮤직 플레이어', 'music-notes'],
 ];
 const GRID_BLOCK_MAX = 40;
+
+/** 캘린더: 최근 400일 동안 글을 쓴 날 {Y-m-d: 글 수} — 지금 사람이 읽을 수 있는 게시판의 글만 */
+function cal_written_days(): array
+{
+    $rows = qall('SELECT p.created_at FROM {posts} p JOIN {boards} b ON b.id = p.board_id WHERE b.read_level <= ? AND p.created_at >= ? ORDER BY p.id DESC LIMIT 5000',
+        [user_level(), time() - 400 * 86400]);
+    $out = [];
+    foreach ($rows as $r) { $d = date('Y-m-d', (int)$r['created_at']); $out[$d] = ($out[$d] ?? 0) + 1; }
+    return $out;
+}
+/** 캘린더에서 날짜를 눌렀을 때: 그날 쓴 글 + 그날 끝낸 할 일 (일정 관리 팩이 있으면) */
+function cal_day(string $d): array
+{
+    if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $d, $m) || !checkdate((int)$m[2], (int)$m[3], (int)$m[1])) throw new HttpError('날짜가 올바르지 않습니다.', 400);
+    $t0 = strtotime($d . ' 00:00:00');
+    $rows = qall('SELECT p.id, p.title, p.created_at, b.name AS board, b.type FROM {posts} p JOIN {boards} b ON b.id = p.board_id
+                  WHERE b.read_level <= ? AND p.created_at >= ? AND p.created_at < ? ORDER BY p.created_at LIMIT 60', [user_level(), $t0, $t0 + 86400]);
+    $posts = array_map(fn($r) => ['title' => (string)$r['title'], 'url' => url('post', ['id' => $r['id']]), 'board' => (string)$r['board'], 'time' => date('H:i', (int)$r['created_at'])], $rows);
+    $done = function_exists('todo_done_on') ? todo_done_on($d) : [];
+    return ['date' => $d, 'posts' => $posts, 'done' => $done];
+}
 /** 위젯 테마: 블록 모양만 바꿈 (색은 사이트 토큰을 그대로 씀) */
 const GRID_THEMES = ['hud' => 'HUD (선·눈금)', 'glass' => '유리', 'win' => '윈도우 창 (레트로)'];
 /** 테마마다 블록 제목(머리글)을 기본으로 보일지 */
@@ -489,6 +510,7 @@ function grid_block_ctx(array $b): array
                 if (preg_match('/^((?:\d{4}-)?\d{1,2}-\d{1,2})\s*(?:\|\s*)?(.+)$/u', $l, $m)) $ev[] = ['d' => $m[1], 't' => mb_substr(trim($m[2]), 0, 40)];
             }
             $c['events_json'] = json_encode($ev, JSON_UNESCAPED_UNICODE);
+            $c['days_json'] = json_encode(cal_written_days(), JSON_UNESCAPED_UNICODE);   // 글을 쓴 날 {Y-m-d: 글 수} (읽을 수 있는 게시판만)
             $c['month'] = date('Y. m');
             $c['weekdays'] = array_map(fn($d) => ['d' => $d], ['S', 'M', 'T', 'W', 'T', 'F', 'S']);
             break;
