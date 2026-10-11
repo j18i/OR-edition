@@ -88,6 +88,12 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
   const langOf = useMemo(() => Object.fromEntries((lists.library || []).map((f: Any) => [f.id, String(f.langs).toLowerCase().split(/\s*·\s*/).filter(Boolean)])), [lists]);
 
   /** 경로로 값 바꾸기: set(['base','size'], 14) */
+  const setFx = (look: string, key: string, v: string | number) => setD((x: Any) => {
+    const n = clone(x), fo = n.theme.fx_opts && !Array.isArray(n.theme.fx_opts) ? n.theme.fx_opts : {};
+    fo[look] = { ...(fo[look] && !Array.isArray(fo[look]) ? fo[look] : {}), [key]: v };
+    n.theme.fx_opts = fo;
+    return n;
+  });
   const set = (path: (string | number)[], v: unknown) => setD((x: Any) => {
     const n = clone(x); let o = n;
     for (let i = 0; i < path.length - 1; i++) o = o[path[i]];
@@ -201,6 +207,8 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
     ['pos', 'mode', 'style'].forEach((k) => fd.set(`theme[menu][${k}]`, d.theme.menu[k]));
     Object.keys(d.theme.main).forEach((k) => fd.set(`theme[main][${k}]`, String(d.theme.main[k])));
     ['motion', 'look', 'panel', 'pack'].forEach((k) => fd.set(`theme[${k}]`, d.theme[k] || ''));
+    const fo = d.theme.fx_opts || {};
+    Object.keys(fo).forEach((id) => Object.keys(fo[id] || {}).forEach((k) => fd.set(`theme[fx_opts][${id}][${k}]`, String(fo[id][k]))));
     Object.keys(d.theme.logo).forEach((k) => fd.set(`theme[logo][${k}]`, String(d.theme.logo[k])));
     const mu = d.theme.music;
     fd.set('theme[music][on]', mu.on === '1' ? '1' : '0'); fd.set('theme[music][src]', musicSrc);
@@ -489,6 +497,10 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
                 <span className={'lk-demo lk-live lk-' + l.cls} data-look={l.key} data-bg={l.look_bg} aria-hidden="true"><i className="lk-page"><b /><b /><b /><b /></i></span>
               </label>
             ))}
+            {(() => {
+              const l = ctx.looks.find((x: Any) => x.key === d.theme.look);
+              return l && l.options?.length && ready ? <FxTune key={l.key} look={l} vals={(d.theme.fx_opts || {})[l.key] || {}} onSet={(k, v) => setFx(l.key, k, v)} /> : null;
+            })()}
             <p className="sub small set-note"><i className="ph ph-info" /> 화면 효과는 사이트에서만 보이고, 글 읽기를 방해하지 않게 옅게 깔립니다. 방문자가 '움직임 줄이기'를 켜 두었으면 멈춘 채로 보입니다.</p>
           </div>
         </section>
@@ -622,6 +634,37 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
 /** 폰트 고르기 목록: 비움 → 글자별 묶음(이 칸의 언어 묶음이 먼저).
  *  한국어 = 한글이 있는 폰트 · 일본어 = 가나가 있는 폰트 · 영문 전용 · 한국어·일본어 = 둘 다 (영문은 대부분 같이 들어 있음) */
 const LANG_GROUP: Record<string, string> = { ko: '한국어', ja: '일본어', en: '영문 전용', multi: '한국어 · 일본어' };
+/** 고른 화면 효과의 조절 항목 (효과 팩 pack.json options) + 큰 미리보기: 값을 바꾸면 미리보기에 바로 (효과가 set 을 돌려줄 때) */
+function FxTune({ look, vals, onSet }: { look: Any; vals: Any; onSet: (k: string, v: string | number) => void }) {
+  const box = useRef<HTMLSpanElement>(null), h = useRef<Any>(null);
+  const cur: Any = {};
+  look.options.forEach((o: Any) => { cur[o.key] = vals[o.key] ?? o.default; });
+  const json = JSON.stringify(cur);
+  useEffect(() => {
+    const el = box.current; if (!el) return;
+    h.current = (window as Any).ORFx?.preview(el, look.key, { bg: look.look_bg || '', o: JSON.parse(json) });
+    return () => { h.current = null; el.querySelectorAll('canvas').forEach((c) => c.remove()); };
+  }, [look.key]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { h.current?.set?.(JSON.parse(json)); }, [json]);
+  return (
+    <div className="fx-tune">
+      <div className="fx-tune-head"><span className="lbl">TUNE / {look.name}</span>
+        <button type="button" className="ghost" onClick={() => look.options.forEach((o: Any) => onSet(o.key, o.default))}><i className="ph ph-arrow-counter-clockwise" />기본값</button></div>
+      <span className={'lk-demo lk-live fx-tune-pv lk-' + look.cls} aria-hidden="true" ref={box} />
+      <div className="fx-tune-list">
+        {look.options.map((o: Any) => (
+          <label key={o.key} className="field fx-opt" title={o.hint || undefined}>
+            <span>{o.label}{o.type === 'range' && <output>{cur[o.key]}{o.unit}</output>}</span>
+            {o.type === 'select'
+              ? <select value={String(cur[o.key])} onChange={(e) => onSet(o.key, e.target.value)}>{Object.entries(o.options).map(([v, n]) => <option key={v} value={v}>{String(n)}</option>)}</select>
+              : <input type="range" min={o.min} max={o.max} step={o.step} value={Number(cur[o.key])} onChange={(e) => onSet(o.key, Number(e.target.value))} />}
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function FontOptions({ opts, lang, langOf }: { opts: Any[]; lang?: string; langOf: Record<string, string[]> }) {
   const plain = opts.filter((o) => !o.value || o.value === '__keep');
   const order = [lang || 'ko', ...['ko', 'ja', 'en'].filter((l) => l !== lang), 'multi'];

@@ -135,10 +135,53 @@ function effect_list(): array
             if (isset($e[$id]) || $id === 'none') continue;
             $files = fn($k) => array_values(array_filter(array_map(fn($f) => pack_file($p, $f), (array)($x[$k] ?? [])), 'is_string'));
             $e[$id] = ['name' => str_opt($x['name'] ?? '', 30) ?: strtoupper($key), 'desc' => str_opt($x['desc'] ?? '', 120),
-                'css' => $files('css'), 'js' => $files('js'), 'pack' => $p['id']];
+                'css' => $files('css'), 'js' => $files('js'), 'pack' => $p['id'], 'options' => effect_options($x['options'] ?? [])];
         }
     }
     return $e;
+}
+
+/**
+ * 효과 조절 항목 (pack.json effects[].options): [{key, label, type: range|select, min, max, step, unit, default, options:{값:이름}, hint}]
+ * 관리 > 디자인에서 슬라이더·선택으로 바꾸고, 사이트에서는 효과 스크립트의 opts.o 로 받음
+ */
+function effect_options($list): array
+{
+    $out = [];
+    foreach (array_slice(is_array($list) ? $list : [], 0, 16) as $o) {
+        $k = (string)($o['key'] ?? '');
+        if (!preg_match('/^[a-z][a-z0-9_]{0,20}$/', $k)) continue;
+        $type = ($o['type'] ?? '') === 'select' ? 'select' : 'range';
+        $x = ['key' => $k, 'label' => str_opt($o['label'] ?? '', 24) ?: $k, 'type' => $type, 'hint' => str_opt($o['hint'] ?? '', 80)];
+        if ($type === 'select') {
+            $opts = [];
+            foreach ((array)($o['options'] ?? []) as $v => $name) if (preg_match('/^[a-z0-9_\-]{1,20}$/', (string)$v)) $opts[(string)$v] = str_opt($name, 20);
+            if (!$opts) continue;
+            $x['options'] = $opts;
+            $x['default'] = isset($opts[(string)($o['default'] ?? '')]) ? (string)$o['default'] : (string)array_key_first($opts);
+        } else {
+            $mn = (float)($o['min'] ?? 0); $mx = (float)($o['max'] ?? 100);
+            if ($mx <= $mn) $mx = $mn + 1;
+            $x += ['min' => $mn, 'max' => $mx, 'step' => max(0.001, (float)($o['step'] ?? 1)), 'unit' => str_opt($o['unit'] ?? '', 4)];
+            $x['default'] = max($mn, min($mx, (float)($o['default'] ?? $mn)));
+        }
+        $out[] = $x;
+    }
+    return $out;
+}
+
+/** 저장할 효과 설정 값: 정의에 있는 것만, 범위 안으로 */
+function effect_opts_clean(string $id, $in): array
+{
+    $def = effect_list()[$id]['options'] ?? [];
+    $in = is_array($in) ? $in : [];
+    $out = [];
+    foreach ($def as $o) {
+        $v = $in[$o['key']] ?? $o['default'];
+        if ($o['type'] === 'select') $out[$o['key']] = isset($o['options'][(string)$v]) ? (string)$v : $o['default'];
+        else $out[$o['key']] = is_numeric($v) ? max($o['min'], min($o['max'], (float)$v)) : $o['default'];
+    }
+    return $out;
 }
 
 /** body 클래스·미리보기 클래스에 쓰는 효과 이름 (점 → 빼기): look-<이것> · lk-<이것> */

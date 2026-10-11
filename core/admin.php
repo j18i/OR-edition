@@ -425,7 +425,8 @@ function admin_ctx_design(): array
     $fxl = effect_list();
     foreach (design_looks() as $k => [$name, $desc]) {
         $pk = isset($fxl[$k]) && $fxl[$k]['pack'] !== 'base-effects' ? pack_get($fxl[$k]['pack']) : null;
-        $looks[] = ['key' => $k, 'cls' => effect_class($k), 'name' => $name, 'desc' => $desc . ($pk ? ' · ' . $pk['name'] : ''), 'checked' => $k === $d['theme']['look'], 'look_bg' => $lookBg];
+        $looks[] = ['key' => $k, 'cls' => effect_class($k), 'name' => $name, 'desc' => $desc . ($pk ? ' · ' . $pk['name'] : ''), 'checked' => $k === $d['theme']['look'], 'look_bg' => $lookBg,
+            'options' => $fxl[$k]['options'] ?? []];
     }
     $mu = $d['theme']['music'];
     $music = [

@@ -112,3 +112,14 @@
 /* 전송 버튼: 선택지 + 시험 단추 */
 .adm-app .send-v{display:flex;flex-direction:column;gap:var(--s3)}
 .adm-app .send-demo{align-self:flex-start}
+
+/* 화면 효과 조절 (효과 팩 options) */
+.adm-app .fx-tune{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:'head head' 'pv list';gap:var(--s4);border-top:1px dashed var(--line);padding-top:var(--s4)}
+.adm-app .fx-tune-head{grid-area:head;display:flex;justify-content:space-between;align-items:center;gap:var(--s4)}
+.adm-app .fx-tune-pv{grid-area:pv;height:260px;margin:0}
+.adm-app .fx-tune-list{grid-area:list;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:var(--s2) var(--s4);align-content:start}
+.adm-app .fx-opt{display:flex;flex-direction:column;gap:var(--s1);min-width:0}
+.adm-app .fx-opt>span{display:flex;justify-content:space-between;gap:var(--s2)}
+.adm-app .fx-opt output{font-family:var(--f-mono);color:var(--text)}
+.adm-app .fx-opt input[type=range]{width:100%;accent-color:var(--point)}
+@media (max-width:720px){.adm-app .fx-tune{grid-template-columns:minmax(0,1fr);grid-template-areas:'head' 'pv' 'list'}.adm-app .fx-tune-pv{height:180px}}

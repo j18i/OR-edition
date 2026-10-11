@@ -210,6 +210,7 @@ function design_default(): array
             'look' => 'none',
             'panel' => 'glass',
             'pack' => '',   // 디자인 팩 id: 그 팩의 CSS 를 사이트에 덧입힘
+            'fx_opts' => [],   // 화면 효과별 조절 값 {효과 id: {키: 값}} (효과 팩의 options)
             // 로고: 이미지가 있으면 이미지, 없으면 글자 로고 (글자·줄나눔·글꼴·크기·회전·자간·줄 간격)
             'logo' => ['img' => '', 'img_h' => 32, 'text' => '', 'font' => '', 'size' => 18, 'rot' => 0, 'ls' => 0, 'lh' => 1],
             // 뮤직 플레이어: 유튜브 재생목록을 사이트 바깥 틀에서 재생 (페이지를 옮겨도 끊기지 않음)
@@ -287,6 +288,9 @@ function design_normalize($in, bool $strict = false): array
     // 디자인 팩의 CSS (그 팩의 프리셋을 고르면 함께 정해짐)
     $pk = (string)($in['theme']['pack'] ?? '');
     if ($pk !== '' && ($p = pack_get($pk)) && $p['kind'] === 'design') $d['theme']['pack'] = $pk;
+    // 효과 조절 값: 조절 항목이 있는 효과만, 정의대로 검사
+    $fo = is_array($in['theme']['fx_opts'] ?? null) ? $in['theme']['fx_opts'] : [];
+    foreach (effect_list() as $id => $e) if ($e['options'] && isset($fo[$id])) $d['theme']['fx_opts'][$id] = effect_opts_clean($id, $fo[$id]);
     $pn = (string)($in['theme']['panel'] ?? '');
     if (isset(DESIGN_PANELS[$pn])) $d['theme']['panel'] = $pn;
     $lg = is_array($in['theme']['logo'] ?? null) ? $in['theme']['logo'] : [];
@@ -518,7 +522,10 @@ function head_assets(bool $site): Html
     // 화면 효과: fx.js 다음에 효과 팩 스크립트 → 등록되는 즉시 띄움 (홈 위 창 안의 페이지에는 없음)
     if ($fx && $fx['js']) {
         $bgi = design_get()['base']['bg_img'];
-        $h .= '<script src="' . h(asset_url('assets/fx.js')) . '" defer data-auto="' . h(design_get()['theme']['look']) . '" data-bg="' . h($bgi !== '' ? 'assets/uploads/bg/' . $bgi : '') . '"></script>' . "\n";
+        $look = design_get()['theme']['look'];
+        $fo = $fx['options'] ? effect_opts_clean($look, design_get()['theme']['fx_opts'][$look] ?? []) : [];   // 조절 값 (없으면 기본값)
+        $h .= '<script src="' . h(asset_url('assets/fx.js')) . '" defer data-auto="' . h($look) . '" data-bg="' . h($bgi !== '' ? 'assets/uploads/bg/' . $bgi : '') . '"'
+            . ($fo ? ' data-opts="' . h(json_encode($fo)) . '"' : '') . '></script>' . "\n";
         foreach (array_unique($fx['js']) as $u) $h .= '<script src="' . h($u) . '" defer></script>' . "\n";
     }
     return new Html($h);
