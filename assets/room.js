@@ -739,7 +739,8 @@
               var seg = function (o, z, len, th, h, col, tex) {   // 울타리 줄을 따라 o 에서 len 길이, 높이 z~z+h
                 self.box({ x: isL ? bx : bx + o, y: isL ? by + o : by, z: gz + z, w: isL ? th : len, d: isL ? len : th, h: h }, col, ids, 0, tex || null);
               };
-              var same = function (d) { return walls.some(function (o) { return o.m === M && o.s === wl.s && o.x === wl.x + (isL ? 0 : d) && o.y === wl.y + (isL ? d : 0); }); };
+              // 이어진 같은 울타리: 종류 · 방향이 같고 서 있는 높이도 같아야 (단차로 높이가 다르면 끊긴 것 → 양쪽에 기둥)
+              var same = function (d) { return walls.some(function (o) { return o.m === M && o.s === wl.s && o.x === wl.x + (isL ? 0 : d) && o.y === wl.y + (isL ? d : 0) && wallGround(R, L, o) === gz; }); };
               var post = function (o, w, h, col, th) { seg(o, 0, w, th || 1.5, h, col); };
               // 기둥은 이어진 같은 울타리의 시작 · 끝에만, 가운데는 가로대 · 살 · 격자로 채움 (칸끼리 끊김 없이)
               var head = !same(-1), tail = !same(1);
@@ -821,7 +822,7 @@
             //   유리는 뿌옇게 (뒤 가구가 비치되 흐릿하게), 블라인드는 가로 살 사이로 유리
             if (wl.m === 'g' || wl.m === 'h') {
               var isLw = wl.s === 'l', fr = dark(pal.metal || [167, 175, 179]), glc = mix(c, [236, 246, 250], .45), slat = dark([238, 234, 224]);
-              var glassAt = function (d) { return walls.some(function (o) { return (o.m === 'g' || o.m === 'h') && o.s === wl.s && o.x === wl.x + (isLw ? 0 : d) && o.y === wl.y + (isLw ? d : 0); }); };
+              var glassAt = function (d) { return walls.some(function (o) { return (o.m === 'g' || o.m === 'h') && o.s === wl.s && o.x === wl.x + (isLw ? 0 : d) && o.y === wl.y + (isLw ? d : 0) && wallGround(R, L, o) === gz; }); };
               var s0 = (isLw ? wl.y : wl.x) * T, e0 = s0 + T, head = !glassAt(-1), tail = !glassAt(1), main = isLw ? 3 : 2, blind = wl.m === 'h';
               var frameAt = function (face, u, v) {
                 if (face !== main) return true;                                   // 윗면 · 끝면 = 틀
