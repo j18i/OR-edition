@@ -120,6 +120,10 @@ function admin_ctx_users(): array
                   ORDER BY id DESC LIMIT $per OFFSET " . (($page - 1) * $per), $params);
     $me = (int)current_user()['id'];
     $admins = admin_count();
+    // 쓴 글 수: 이 쪽의 회원들만 한 번에 (회원마다 따로 세지 않게)
+    $ids = array_map(fn($r) => (int)$r['id'], $rows);
+    $posts = [];
+    if ($ids) foreach (qall('SELECT user_id, COUNT(*) AS n FROM {posts} WHERE user_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ') GROUP BY user_id', $ids) as $r) $posts[(int)$r['user_id']] = (int)$r['n'];
     $users = [];
     foreach ($rows as $r) {
         $super = (int)$r['level'] >= LV_ADMIN;
@@ -130,7 +134,7 @@ function admin_ctx_users(): array
             'banned' => (int)$r['is_banned'] === 1, 'is_me' => (int)$r['id'] === $me, 'super' => $super, 'last_admin' => $last,
             'lock' => $last ? '최고 관리자가 한 명뿐이라 지울 수 없어요' : ((int)$r['id'] === $me ? '자기 계정은 여기서 지울 수 없어요' : ''),
             'joined' => fmt_time($r['created_at']), 'last_login' => fmt_time($r['last_login_at']),
-            'posts' => (int)qval('SELECT COUNT(*) FROM {posts} WHERE user_id = ?', [$r['id']]),
+            'posts' => $posts[(int)$r['id']] ?? 0,
         ];
     }
     $pending = array_map(fn($r) => ['id' => $r['id'], 'username' => $r['username'], 'nickname' => $r['nickname'], 'joined' => fmt_time($r['created_at'])],

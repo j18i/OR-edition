@@ -319,3 +319,8 @@ body:has(.re-panel) .st-panel{opacity:0;pointer-events:none}
 .emo-add textarea{flex:1 1 160px;min-width:0}
 .emo-add .grow{flex:1}
 .emo-add .danger{color:#D7261E}
+
+/* 가로로 넘기는 줄: 더 넘길 것이 있는 쪽 끝을 흐리게 (scrollHint.ts 가 data-sl · data-sr) */
+[data-sr="1"]{-webkit-mask-image:linear-gradient(to right,black calc(100% - 28px),transparent);mask-image:linear-gradient(to right,black calc(100% - 28px),transparent)}
+[data-sl="1"]{-webkit-mask-image:linear-gradient(to left,black calc(100% - 28px),transparent);mask-image:linear-gradient(to left,black calc(100% - 28px),transparent)}
+[data-sl="1"][data-sr="1"]{-webkit-mask-image:linear-gradient(to right,transparent,black 28px,black calc(100% - 28px),transparent);mask-image:linear-gradient(to right,transparent,black 28px,black calc(100% - 28px),transparent)}

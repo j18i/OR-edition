@@ -3,6 +3,7 @@ import type { Api } from './api';
 import type { EdHandle, Img, Look } from './write/Blocks';
 import { EmojiPalette, loadEmo, type EmoPack } from './write/Emoji';
 import { forget } from './api';
+import { guard } from './guard';
 import { useInner, type Any } from './boards/common';
 
 /*
@@ -77,6 +78,7 @@ export function WriteScreen({ url, api, nav }: Props) {
   }, [url]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { loadEmo(api).then((x) => setEmo(emoMap(x.packs))).catch(() => {}); }, [api]);
   useFontAssets(d?.font_assets);
+  useEffect(() => () => guard.set('write', null), []);   // 창이 닫히면 지킴 풂
   // 새로 고른 그림 미리보기 주소는 화면을 닫을 때 정리
   useEffect(() => () => added.forEach((a) => URL.revokeObjectURL(a.url)), []);   // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -163,6 +165,7 @@ export function WriteScreen({ url, api, nav }: Props) {
     setBusy(true);
     try {
       const r = await api<Any>(route.kind, fd, route.params);
+      guard.set('write', null);
       window.UI?.toast?.('저장했습니다.', true);
       forget('b:');           // 목록·글 기억 지움
       nav.refreshBelow();
@@ -179,7 +182,7 @@ export function WriteScreen({ url, api, nav }: Props) {
   const cat = (f: Any) => (f.langs && !f.langs.includes('ko') ? ' · ' + f.langs.map((l: string) => LANG[l] || l).join('/') + '만' : '');
   return (
     <div className="as-page">
-      <form ref={form} className={'form wr' + (d.is_timeline ? ' wr-tl' : '')} onSubmit={save}>
+      <form ref={form} className={'form wr' + (d.is_timeline ? ' wr-tl' : '')} onSubmit={save} onInput={() => guard.set('write', '쓰던 글이 있어요.')}>
         <input type="hidden" name="csrf" value={d.csrf} />
         {d.need_name && <label>이름 <input name="author_name" defaultValue={d.form.author_name} maxLength={20} required /></label>}
         {d.is_timeline ? <input type="hidden" name="title" defaultValue={d.form.title} />

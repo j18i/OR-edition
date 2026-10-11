@@ -2,6 +2,7 @@ import * as React from 'react';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { Html, Pager, WriteBtn, PostActions, Comments, useInner, type Nav, type Any } from './common';
 import type { BoardView } from './views';
+import { guard } from '../guard';
 
 /* 게시판 팩(kind=board)이 더한 유형을 앱에서 그리기
    1) 팩에 view.js 가 있으면: 그 스크립트가 window.ORApp.boards.register('유형', { List, Post }) 로 React 화면을 등록
@@ -54,6 +55,7 @@ export function exposeForPacks() {
     React,
     boards: packBoards,
     ui: { Html, Pager, WriteBtn, PostActions, Comments },
+    guard,   // 팩 편집 화면: 고친 것이 있으면 닫기 전에 물어보게
   });
 }
 export type { Nav };

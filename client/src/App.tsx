@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { guard } from './guard';
 import type { Boot, Screen } from './types';
 import { Sheet } from './Sheet';
 import { Home } from './Home';
@@ -78,6 +79,7 @@ export function App({ boot }: { boot: Boot }) {
   // (창 안 페이지가 스스로 이동하며 남긴 항목 때문에 popstate 가 안 와도 창은 이미 닫혀 있음)
   const ignorePop = useRef(0);
   const closeTop = useCallback((reload = false) => {
+    if (!guard.ok()) return;   // 고치던 것이 있으면 물어봄
     if (reload) dirty.current = true;
     setStack((st) => {
       const next = pop(st);
@@ -92,6 +94,7 @@ export function App({ boot }: { boot: Boot }) {
 
   /** 창 전체 닫기 (닫기 단추 · 창 바깥): 쌓인 페이지를 한 번에 내리고 history 도 한 번에 */
   const closeAll = useCallback((reload = false) => {
+    if (!guard.ok()) return;
     if (reload) dirty.current = true;
     setStack((st) => {
       const ids = st.filter((s) => s.phase === 'in' || s.phase === 'open').map((s) => s.id);
@@ -123,6 +126,8 @@ export function App({ boot }: { boot: Boot }) {
   useEffect(() => {
     const onPop = () => {
       if (ignorePop.current > 0) { ignorePop.current--; return; }
+      // 고치던 것이 있는데 그대로 두기로 하면: 뒤로 간 걸 되돌려 놓음 (창은 그대로)
+      if (!guard.ok()) { try { history.pushState({ orSheet: 1 }, '', location.href); } catch { /* 무시 */ } return; }
       if (pushed.current > 0) pushed.current--;
       setStack((st) => {
         const next = pop(st);
