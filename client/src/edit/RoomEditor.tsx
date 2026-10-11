@@ -352,9 +352,10 @@ class Core {
     });
     on(cv, 'pointermove', (e) => {
       if (this.stroke) {
-        const ev = pt(e);
+        // 실제로 바뀐 것이 있을 때만 다시 그림 (같은 칸 위에서 움직이는 동안은 그대로)
+        const ev = pt(e), was = JSON.stringify(this.R.levels);
         if (this.stroke.wall) this.wallDrag(ev); else this.applyTile(ev);
-        this.later(() => this.rebuild());
+        if (JSON.stringify(this.R.levels) !== was) this.later(() => this.rebuild());
         return;
       }
       const d = this.drag;

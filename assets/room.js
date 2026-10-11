@@ -363,6 +363,16 @@
     if (c < 0 || c > T || a < 0 || a > g.len) return null;
     return a / g.len;
   }
+  /** 계단이 지나가는 칸의 바로 위층 바닥 = 계단 구멍 (그리지 않고 걷지 않음) → { 'L:x,y': 1 } */
+  function stairHoles(R) {
+    var out = {}, nL = Math.min(R.floors, R.levels.length);
+    (R.items || []).forEach(function (it) {
+      if (!/^s:/.test(it.m || '') || !stairModel(it.m) || (it.f || 0) + 1 >= nL) return;
+      var x0 = it.x || 0, y0 = it.y || 0, L = (it.f || 0) + 1;
+      for (var n = 0; n < STAIR_LEN; n++) out[L + ':' + (it.flip ? x0 + n : x0) + ',' + (it.flip ? y0 : y0 + n)] = 1;
+    });
+    return out;
+  }
   /** 계단 밖 점이 계단의 옆쪽(난간 쪽)인지 — 계단은 아래 · 위 끝으로만 드나듦 */
   function stairSide(g, wx, wy) { var c = g.ax === 'y' ? wx - g.X : wy - g.Y; return c < 0 || c > T; }
   /** 팩 가구의 지금 모양 번호: 바닥 가구는 it.v, 벽 가구는 it.k (it.v 는 벽에서의 높이).
@@ -493,8 +503,12 @@
     var top = (R.wh || 32) * R.floors + STEP[2] + 10, pad = 6;
     this.ox = (R.d * T * 2 + pad + 6) * k;
     this.oy = (top * 2 + pad) * k;
+    var W0 = this.W, H0 = this.H;
     this.W = ((R.w + R.d) * T * 2 + pad * 2 + 12) * k;
     this.H = ((R.w + R.d) * T + top * 2 + 6 * 2 + pad * 2) * k;
+    this._st = null; this._nav = null;
+    // 크기가 그대로면 버퍼를 다시 만들지 않음 (편집기에서 칠하기 · 벽 그리기를 할 때마다 불림 — 매번 만들면 버벅임)
+    if (this.px && W0 === this.W && H0 === this.H) { this.wList = null; this.loadImages(); return; }
     this.cv.width = this.W; this.cv.height = this.H;
     this.img = this.ctx.createImageData(this.W, this.H);
     this.px = new Uint32Array(this.img.data.buffer);
@@ -505,6 +519,7 @@
     this.tid = new Int32Array(this.W * this.H);    // (층×4096 + 칸) + 1 — 타일 칠하기
     this.wid = new Int32Array(this.W * this.H);    // (층×4096 + 벽 번호) + 1 — 벽 고르기
     this.under = new Uint32Array(this.W * this.H); // 벽에 덮이기 전 픽셀 (열린 문 뒤로 벽 너머를 보여 줌)
+    this.dz = new Float32Array(this.W * this.H);    // 깊이 버퍼: 픽셀마다 그려진 면의 x+y+z (클수록 화면 앞). 순서가 틀려도 앞의 것이 덮이지 않게
     this.uset = new Uint8Array(this.W * this.H);
     // 물 픽셀만 따로 다시 칠하기: 칸 좌표(u, v) · 그릴 때 쓴 밝기 배율
     this.wF = new Uint8Array(this.W * this.H); this.wU = new Float32Array(this.W * this.H); this.wV = new Float32Array(this.W * this.H); this.wS = new Float32Array(this.W * this.H); this.wT = new Uint8Array(this.W * this.H);   // wT = 물 종류 (글자 코드)
@@ -611,8 +626,31 @@
     }
   }
 
-  // 볼록 다각형 채우기 (픽셀 중심 판정) + 질감
-  Room.prototype.poly = function (pts, rgb, ids, face, tex) {
+  /* ---------- 깊이 (z-buffer) ----------
+     시선 방향은 (1,1,1): 화면 한 점을 지나는 세계의 직선 위에서 x+y+z 가 클수록 화면 앞.
+     화면 픽셀 (px, py) → A = x − y, B = x + y − 2z (단위 좌표). 직선 위의 점은 s = x + y 로 매기면 깊이 D = 1.5·s − B/2
+     - 상자 면: 면의 평면(z · y · x 가 일정)으로 s 를 구함 (poly 의 pl)
+     - 그림 가구: 차지한 상자에서 시선이 처음 닿는 면 (앞의 세로면 · 윗면), 상자 위로 솟은 부분은 앞 세로면을 위로 늘인 것
+     - 캐릭터: 발 가운데를 지나 화면을 마주 보는 세로판 (x + y 일정)
+     - 일반 벽: '잘라 보이는 벽' 관례(가구 앞의 벽도 가구를 가리지 않음)를 지키려고 깊이를 남기지 않음 → 나중에 그린 것이 덮음 */
+  var DZ_EPS = .6;   // 이만큼 뒤까지는 나중에 그린 것이 이김 (맞닿은 면 · 바닥 위 깔개)
+  Room.prototype.scrAB = function (px, py) { return [(px + .5 - this.ox) / (2 * this.k), (py + .5 - this.oy) / this.k]; };
+  /** 상자 b 의 그림이 픽셀에서 갖는 깊이 */
+  Room.prototype.boxDepth = function (b, px, py) {
+    var q = this.scrAB(px, py), A = q[0], B = q[1];
+    var sv = Math.min(2 * (b.x + b.w) - A, 2 * (b.y + b.d) + A), st = 2 * (b.z + b.h) + B, lo = Math.max(2 * b.x - A, 2 * b.y + A);
+    var s2 = st >= sv ? sv : st >= lo ? st : sv;   // 앞 세로면 · 윗면 · (상자 위로 솟음) 앞 세로면을 위로
+    return 1.5 * s2 - B / 2;
+  };
+  /** 깊이 시험: 앞의 것이 이미 있으면 false. 통과하면 깊이를 남김 (keep = 남기지 않음) */
+  Room.prototype.ztest = function (kk, D, keep) {
+    if (D < this.dz[kk] - DZ_EPS) return false;
+    if (!keep) this.dz[kk] = D;
+    return true;
+  };
+
+  // 볼록 다각형 채우기 (픽셀 중심 판정) + 질감 + 깊이(pl = { f: 1 윗면 z | 2 앞면 y | 3 옆면 x, c: 그 값 }, ids.weak = 깊이 없이 덮어씀)
+  Room.prototype.poly = function (pts, rgb, ids, face, tex, pl) {
     var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, i;
     for (i = 0; i < pts.length; i++) { x0 = Math.min(x0, pts[i][0]); x1 = Math.max(x1, pts[i][0]); y0 = Math.min(y0, pts[i][1]); y1 = Math.max(y1, pts[i][1]); }
     x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(this.W - 1, Math.ceil(x1)); y1 = Math.min(this.H - 1, Math.ceil(y1));
@@ -654,6 +692,13 @@
           }
         }
         var kk = y * this.W + x, A = 255;
+        if (pl && !ids.weak) {
+          var qa = (cx - this.ox) / (2 * k), qb = (cy - this.oy) / k - (pl.dy || 0), D;
+          if (pl.f === 1) D = qb + 3 * pl.c;
+          else if (pl.f === 2) { var xx2 = qa + pl.c; D = xx2 + pl.c + (xx2 + pl.c - qb) / 2; }
+          else { var yy3 = pl.c - qa; D = pl.c + yy3 + (pl.c + yy3 - qb) / 2; }
+          if (!this.ztest(kk, D, tex && tex.alpha != null && typeof tex.alpha !== 'function' && tex.alpha < 1)) continue;
+        } else if (ids.weak) this.dz[kk] = -1e9;
         if (!isW) this.wF[kk] = 0;
         if (ids.wall && !this.uset[kk]) { this.uset[kk] = 1; this.under[kk] = this.px[kk]; }
         // 반투명 면 (유리 벽): 뒤에 이미 그린 것과 섞음, 뒤가 비었으면 반투명 그대로
@@ -677,10 +722,10 @@
     var sh = function (p) { return [p[0], p[1] + (dy || 0) * k]; };
     var tx = function (o) { if (!mat) return null; if (typeof mat === 'object') { o.mat = mat.mat; o.sample = mat.sample; o.alpha = mat.alpha; } else o.mat = mat; o.dy = dy || 0; return o; };
     if (h > 0) {
-      if (!(skip && skip.l)) this.poly([P(x, y + d, z), P(x + w, y + d, z), P(x + w, y + d, z + h), P(x, y + d, z + h)].map(sh), mul(rgb, .88), ids, 2, tx({ y: y + d }));
-      if (!(skip && skip.r)) this.poly([P(x + w, y, z), P(x + w, y + d, z), P(x + w, y + d, z + h), P(x + w, y, z + h)].map(sh), mul(rgb, .76), ids, 3, tx({ x: x + w }));
+      if (!(skip && skip.l)) this.poly([P(x, y + d, z), P(x + w, y + d, z), P(x + w, y + d, z + h), P(x, y + d, z + h)].map(sh), mul(rgb, .88), ids, 2, tx({ y: y + d }), { f: 2, c: y + d, dy: dy || 0 });
+      if (!(skip && skip.r)) this.poly([P(x + w, y, z), P(x + w, y + d, z), P(x + w, y + d, z + h), P(x + w, y, z + h)].map(sh), mul(rgb, .76), ids, 3, tx({ x: x + w }), { f: 3, c: x + w, dy: dy || 0 });
     }
-    this.poly([P(x, y, z + h), P(x + w, y, z + h), P(x + w, y + d, z + h), P(x, y + d, z + h)].map(sh), rgb, ids, 1, tx({ z: z + h, alongY: d > w }));
+    this.poly([P(x, y, z + h), P(x + w, y, z + h), P(x + w, y + d, z + h), P(x, y + d, z + h)].map(sh), rgb, ids, 1, tx({ z: z + h, alongY: d > w }), { f: 1, c: z + h, dy: dy || 0 });
   };
 
   /** 그리기. clip = [x0, y0, x1, y1] 이면 그 사각형 안만 다시 그림 (움직이는 가구 둘레만 — 나머지 픽셀은 그대로) */
@@ -702,16 +747,16 @@
       for (var cy = C.y0; cy <= C.y1; cy++) {
         var a0 = cy * this.W + C.x0, a1 = cy * this.W + C.x1 + 1;
         this.px.fill(0, a0, a1); this.id.fill(0, a0, a1); this.pid.fill(0, a0, a1); this.grp.fill(0, a0, a1); this.face.fill(0, a0, a1);
-        this.tid.fill(0, a0, a1); this.wid.fill(0, a0, a1); this.uset.fill(0, a0, a1); this.wF.fill(0, a0, a1); this.wT.fill(0, a0, a1);
+        this.tid.fill(0, a0, a1); this.wid.fill(0, a0, a1); this.uset.fill(0, a0, a1); this.wF.fill(0, a0, a1); this.wT.fill(0, a0, a1); this.dz.fill(-1e9, a0, a1);
       }
-    } else { this.px.fill(0); this.id.fill(0); this.pid.fill(0); this.grp.fill(0); this.face.fill(0); this.tid.fill(0); this.wid.fill(0); this.uset.fill(0); this.wF.fill(0); this.wT.fill(0); }
+    } else { this.px.fill(0); this.id.fill(0); this.pid.fill(0); this.grp.fill(0); this.face.fill(0); this.tid.fill(0); this.wid.fill(0); this.uset.fill(0); this.wF.fill(0); this.wT.fill(0); this.dz.fill(-1e9); }
     var pidN = 1, WHt = R.wh || 32, maxL = Math.min(R.floors, this.showTo + 1);
     var queue = []; // [칸 합(앞뒤), 층, 순서, 그리기]
     var seeWalls = {};   // 층마다 비치는 벽(유리 · 블라인드 · 반 벽): 가구와 같은 상자 정렬로 앞뒤를 정함 (아래 가구 정렬에 섞음)
 
     if (!C) this._st = null;   // 계단 목록은 전체를 그릴 때마다 새로 (편집기에서 옮긴 직후에도 맞게)
     // 층계참: 뒤로 오르는 계단의 꼭대기가 닿는 위층 칸. 그 바닥판은 아래층 상자 정렬에서 그림 (landBox[계단 층] = 정렬 상자, landFn = 그리기)
-    var landing = {}, landFn = {}, landBox = {}, upPieces = {};   // upPieces[층] = 아래층 계단에서 넘어온 맨 윗 난간
+    var landing = {}, landFn = {}, landBox = {}, upPieces = {}, hole = this.opt.bare ? {} : stairHoles(R);   // upPieces[층] = 아래층 계단에서 넘어온 맨 윗 난간
     // (여기서는 자리 · 방향만 씀 — 높이를 정하는 layout 전이므로 계단 목록 this.stairs() 를 만들지 않음)
     if (!this.opt.bare) (R.items || []).forEach(function (it) {
       if (!/^s:/.test(it.m || '') || !stairModel(it.m)) return;
@@ -732,7 +777,7 @@
         var upWall = function (s, x, y) { return here.some(function (w) { return !isFence(w.m) && w.s === s && w.x === x && w.y === y; }); };
         for (var y = 0; y < R.d; y++) for (var x = 0; x < R.w; x++) {
           var t = tileAt(R, x, y, L);
-          if (!t) continue;
+          if (!t || hole[L + ':' + x + ',' + y]) continue;   // 계단 구멍
           (function (x, y, t) {
             var H = tileLift(t, L);
             // 위층 바닥판은 아래층 벽 두께만큼 넓혀서 벽 윗면을 덮음 (벽이 뚫고 올라와 보이지 않게)
@@ -764,7 +809,7 @@
                 } };
               }
               // 앞쪽에 붙은 칸이 같거나 더 높으면 그쪽 옆면은 그리지 않음 (붙은 바닥 사이에 틈·선이 안 생기게)
-              var nl = tileAt(R, x, y + 1, L), nr = tileAt(R, x + 1, y, L);
+              var nl = hole[L + ':' + x + ',' + (y + 1)] ? null : tileAt(R, x, y + 1, L), nr = hole[L + ':' + (x + 1) + ',' + y] ? null : tileAt(R, x + 1, y, L);
               var sk = { l: !!nl && tileLift(nl, L) >= H, r: !!nr && tileLift(nr, L) >= H };
               if (L === 0) {
                 // 옆면은 앞 칸 바닥 윗면부터만: 단차 타일은 낮은 바닥보다 나중에 그리므로, 땅까지 그리면 앞 칸 바닥을 덮어 앞으로 튀어나와 보임
@@ -854,7 +899,7 @@
           var seeThru = wl.m === 'g' || wl.m === 'h' || wl.m === 'i';
           var wfn = function () {
             // 외곽선 묶음은 재질과 상관없이 층마다 하나 → 재질 경계에 선이 생기지 않음
-            var c = dark(pal[mat] || pal.wa), ids = { item: 0, part: pidN++, grp: 900000 + L * 10, wall: L * 4096 + i + 1 };
+            var c = dark(pal[mat] || pal.wa), ids = { item: 0, part: pidN++, grp: 900000 + L * 10, wall: L * 4096 + i + 1, weak: !seeThru };
             var wm = mat;
             // 팩 벽지: Wall_L/R 32px 타일의 면(한 칸 폭 16px, 높이 20px = 10 단위)을 위에서부터 반복
             var pw = isPackCode(wl.m) ? PACK.walls[R.wmats[wl.m.charCodeAt(0) - 65]] : null;
@@ -880,11 +925,13 @@
             // 유리 벽 · 블라인드: 틀을 따로 세우지 않고 같은 상자의 면에 칠함 → 틀이 유리와 한 면 (앞으로 튀어나오지 않고, 단차에서도 어긋나지 않음)
             //   벽 면 좌표: 가로(u) = 벽을 따라가는 길이, 세로(v) = 높이 z. 위 · 아래 1단위와 이어진 유리 벽의 양 끝 1단위 = 틀
             //   유리는 뿌옇게 (뒤 가구가 비치되 흐릿하게), 블라인드는 가로 살 사이로 유리
+            var glassNext = null;
             if (wl.m === 'g' || wl.m === 'h') {
               var isLw = wl.s === 'l', fr = dark(pal.metal || [167, 175, 179]), glc = mix(c, [236, 246, 250], .45), slat = dark([238, 234, 224]);
-              // 이어진 유리: 같은 방향 · 바로 옆 칸 · 바닥 높이와 천장 높이(2층 아래면 낮아짐)가 같아야 → 아니면 경계에 세로 틀
+              // 이어진 유리: 같은 방향 · 바로 옆 칸 · 천장 높이(2층 아래면 낮아짐)가 같으면 → 바닥 단차가 달라도 틀 없이 이어짐 (아래 틀만 단차를 따라감)
               var topOf = function (o) { return L + 1 < R.floors && !!tileAt(R, o.x, o.y, L + 1) ? ceil - SLAB : ceil; };
-              var glassAt = function (d) { return walls.some(function (o) { return (o.m === 'g' || o.m === 'h') && o.s === wl.s && o.x === wl.x + (isLw ? 0 : d) && o.y === wl.y + (isLw ? d : 0) && wallGround(R, L, o) === gz && topOf(o) === topOf(wl); }); };
+              var glassAt = function (d) { return walls.some(function (o) { return (o.m === 'g' || o.m === 'h') && o.s === wl.s && o.x === wl.x + (isLw ? 0 : d) && o.y === wl.y + (isLw ? d : 0) && topOf(o) === topOf(wl); }); };
+              glassNext = !glassAt(1) ? null : true;
               var s0 = (isLw ? wl.y : wl.x) * T, e0 = s0 + T, head = !glassAt(-1), tail = !glassAt(1), main = isLw ? 3 : 2, blind = wl.m === 'h';
               var frameAt = function (face, u, v) {
                 if (face !== main) return true;                                   // 윗면 · 끝면 = 틀
@@ -898,10 +945,11 @@
                 },
                 alpha: function (face, u, v) { return frameAt(face, u, v) || (blind && mod(v, 1.5) < .95) ? 1 : .64; } };
             }
-            if (wl.s === 'l') self.box({ x: wl.x * T - 2, y: wl.y * T, z: gz, w: 2, d: T, h: hh }, mul(c, 1.08), ids, 0, wm, { l: nb(0, 1) });
+            // 끝면: 이어진 벽(유리는 이어진 유리)이 있으면 그리지 않음
+            if (wl.s === 'l') self.box({ x: wl.x * T - 2, y: wl.y * T, z: gz, w: 2, d: T, h: hh }, mul(c, 1.08), ids, 0, wm, { l: nb(0, 1) || !!glassNext });
             else {
               if (corner) self.box({ x: wl.x * T - 2, y: wl.y * T - 2, z: gz, w: 2, d: 2, h: hh }, c, ids, 0, wm, { l: true, r: true });
-              self.box({ x: wl.x * T, y: wl.y * T - 2, z: gz, w: T, d: 2, h: hh }, c, ids, 0, wm, { r: nb(1, 0) });
+              self.box({ x: wl.x * T, y: wl.y * T - 2, z: gz, w: T, d: 2, h: hh }, c, ids, 0, wm, { r: nb(1, 0) || !!glassNext });
             }
             // (걸레받이는 그리지 않음 — 바닥이 벽에 바로 붙어 보이게)
           };
@@ -1089,8 +1137,10 @@
       var drawRail = function (b, ids, dy) {
         var P = function (a, s, z) { var w = wpt(a, s, z); var q = self.P(w[0], w[1], w[2]); return [q[0], q[1] + dy * self.k]; };
         var z0 = rz(b.a0) + b.zOff, z1 = rz(b.a1) + b.zOff, fc = g.ax === 'y' ? 3 : 2;
-        self.poly([P(b.a0, b.s1, z0), P(b.a1, b.s1, z1), P(b.a1, b.s1, z1 + b.rh), P(b.a0, b.s1, z0 + b.rh)], mul(b.col, fc === 3 ? .76 : .88), ids, fc, null);
-        self.poly([P(b.a0, b.s0, z0 + b.rh), P(b.a1, b.s0, z1 + b.rh), P(b.a1, b.s1, z1 + b.rh), P(b.a0, b.s1, z0 + b.rh)], b.col, ids, 1, null);
+        var sw = wpt(0, b.s1, 0), plS = fc === 3 ? { f: 3, c: sw[0], dy: dy } : { f: 2, c: sw[1], dy: dy };
+        self.poly([P(b.a0, b.s1, z0), P(b.a1, b.s1, z1), P(b.a1, b.s1, z1 + b.rh), P(b.a0, b.s1, z0 + b.rh)], mul(b.col, fc === 3 ? .76 : .88), ids, fc, null, plS);
+        self.poly([P(b.a0, b.s0, z0 + b.rh), P(b.a1, b.s0, z1 + b.rh), P(b.a1, b.s1, z1 + b.rh), P(b.a0, b.s1, z0 + b.rh)], b.col, ids, 1, null,
+          { f: 1, c: g.z0 + (z0 + z1) / 2 + b.rh, dy: dy });
       };
       // 디딤마다 정렬 상자 셋: 디딤 기둥(가운데, 캐릭터와는 stepHides 로 가림) · 뒤쪽 난간 · 앞쪽 난간
       //   기둥 상자는 난간 폭만큼 안쪽으로 → 난간과 가로 축으로 떨어져 뒤 난간 → 기둥 → 앞 난간 순서가 확실
@@ -1333,6 +1383,8 @@
           : sky === 'evening' ? mix([250, 176, 120], [214, 132, 168], band) : mix([156, 166, 182], [184, 192, 204], band / 2);
         a = 255;
       }
+      var Dp = this.boxDepth(fp, X, Y);
+      if (!this.ztest(k2, Dp, a < 250)) continue;
       if (a < 250) {
         // 반투명(그림자 등): 아래 색과 섞고, 누르기·외곽선에는 끼지 않음
         var b = this.px[k2], ba = b >>> 24, t2 = a / 255;
@@ -1364,6 +1416,7 @@
         var r = im.d[o], g = im.d[o + 1], b = im.d[o + 2];
         if (colorize) { var l = (r * .3 + g * .59 + b * .11) / 255; r = tint[0] * l; g = tint[1] * l; b = tint[2] * l; }
         var k = Y * self.W + X;
+        if (!self.ztest(k, self.boxDepth(fp, X, Y))) continue;
         self.px[k] = (255 << 24) | (b << 16) | (g << 8) | r;
         self.id[k] = id; self.pid[k] = pid; self.grp[k] = pid; self.face[k] = 9;
       }
@@ -1852,6 +1905,7 @@
   Room.prototype.stairs = function () {
     if (this._st) return this._st;
     var R = this.room, nL = Math.min(R.floors, R.levels.length);
+    this._holes = stairHoles(R);
     return (this._st = (R.items || []).filter(function (it) { return /^s:/.test(it.m || '') && stairModel(it.m) && (it.f || 0) < nL; }).map(function (it) { return stairGeo(it, R); }));
   };
   /** 화면 점이 계단(it) 위라면 경사 위의 그 자리 → { wx, wy, g } (경사를 따라가며 화면에서 가장 가까운 점) */
@@ -1882,7 +1936,7 @@
     });
     for (var L = 0; L < nL; L++) {
       if (under[L]) continue;
-      var t = tileAt(R, cx, cy, L);
+      var t = this._holes[L + ':' + cx + ',' + cy] ? null : tileAt(R, cx, cy, L);   // 계단 구멍은 바닥 없음
       if (t) out.push({ z: levelZ(R, L) + tileLift(t, L), L: L, wL: L, sink: WATERS.indexOf(t.m) >= 0 ? 6 : 0 });   // 물이면 6단위 잠김
     }
     return out;
@@ -1996,9 +2050,11 @@
     var dw = Math.round(im.w * s), dh = Math.round(im.h * s), x0 = Math.round(foot[0] - dw / 2), y0 = Math.round(foot[1] - dh), W = this.W, H = this.H, C = this.C;
     var pid = (this._chPid = (this._chPid || 7000000) + 1);
     ch.pid = pid;   // 누른 픽셀이 이 캐릭터인지 (charHit)
+    var Sc = ch.x + ch.y + 2;   // 세로판 x + y = Sc (발보다 살짝 앞 — 서 있는 바닥에 묻히지 않게)
     var put = function (X, Y, c) {
       if (X < 0 || X >= W || Y < 0 || Y >= H || (C && (X < C.x0 || X > C.x1 || Y < C.y0 || Y > C.y1))) return false;
       var kk = Y * W + X;
+      if (!this.ztest(kk, 1.5 * Sc - this.scrAB(X, Y)[1] / 2)) return false;
       this.px[kk] = c; this.id[kk] = 0; this.pid[kk] = pid; this.grp[kk] = pid; this.face[kk] = 9; this.wF[kk] = 0;
       return true;
     }.bind(this);
