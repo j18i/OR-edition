@@ -180,8 +180,10 @@
   /** 색 바꾸기: 바꿀 영역(주된 색상 ±30°)의 색상을 tint 로, 채도·명도는 비율로. 결과는 그림별·색별로 기억 */
   function recolor(fr, ti, tintHex) {
     if (!ti || !tintHex) return fr.d;
-    fr._c = fr._c || {};
+    fr._c = fr._c || {}; fr._ck = fr._ck || [];
     if (fr._c[tintHex]) return fr._c[tintHex];
+    // 색을 끌며 고르는 동안 지나간 색이 쌓이지 않게: 그림마다 최근 4색만 기억
+    if (fr._ck.push(tintHex) > 4) delete fr._c[fr._ck.shift()];
     var tq = hsv.apply(null, hex(tintHex)), d = fr.d, o = new Uint8ClampedArray(d);
     for (var i = 0; i < d.length; i += 4) {
       if (!d[i + 3]) continue;

@@ -232,7 +232,7 @@ function CardBoard({ c, nav }: { c: Any; nav: Nav }) {
         {c.posts.length ? c.posts.map((p: Any, i: number) => (
           <div className="cd-cell" key={p.id} style={{ ['--i' as string]: i }}>
             <article className={`cd cd-in cd-${p.card.style} tone-${p.card.tone}`} style={{ ['--rot' as string]: p.card.rot + 'deg' }}
-              tabIndex={0} aria-label={p.title + ' 크게 보기'} data-morph=""
+              tabIndex={0} aria-label={p.title + ' 크게 보기'}
               onClick={(e) => { if (!(e.target as Element).closest('a, button')) open(p, e.currentTarget); }}
               onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); open(p, e.currentTarget); } }}>
               <span className="cd-code lbl">No.{p.card.code}</span>

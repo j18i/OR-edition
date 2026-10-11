@@ -1,6 +1,5 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { Screen } from './types';
-import { takeOrigin, grow, shrink, type Origin } from './morph';
 
 interface Props {
   s: Screen;
@@ -16,34 +15,12 @@ interface Props {
  * - 내용: 앱 화면(게시판·글 — React) 또는 아직 옮기지 않은 페이지(글쓰기·관리 등 — iframe)
  * - 아래에서 부드럽게 올라오고, 막대를 아래로 끌면 따라 내려가다 놓으면 닫힘(충분히 끌었거나 빠르게 내렸을 때) / 아니면 제자리로
  * - 내용이 뜰 때까지는 뼈대 모양만
- * - 모핑: 누른 링크 · 블록 · 가구 자리에서 창이 자라나고, 닫으면 그 자리로 줄어 들어감 (morph.ts). 누른 자리가 없으면 아래에서 올라옴
  */
 export function Sheet({ s, depth, onClose, onLoaded, children }: Props) {
   const card = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const body = useRef<HTMLDivElement>(null);
-  const origin = useRef<Origin | null | undefined>(undefined);   // 처음 그릴 때 누른 자리를 받아 둠
-  if (origin.current === undefined) origin.current = takeOrigin();
-  const grown = useRef(false);
-
-  // 열릴 때: 그리기 전에 (첫 장면부터) 누른 자리 크기로 시작
-  useLayoutEffect(() => {
-    const el = card.current;
-    if (!el || grown.current || (s.phase !== 'in' && s.phase !== 'open')) return;
-    grown.current = true;
-    if (!origin.current) return;
-    el.classList.add('as-morph');
-    if (!grow(el, origin.current, el.children)) { el.classList.remove('as-morph'); return; }
-    // 끝나면 원래 규칙(겹친 창 뒤로 물러나기 등)으로. 단계가 바로 in → open 으로 바뀌어도 취소되지 않게 정리 함수 없이
-    window.setTimeout(() => { if (el.isConnected && !el.closest('[data-phase=out]')) el.classList.remove('as-morph'); }, 700);
-  }, [s.phase]);
-  // 닫힐 때: 누른 자리로 줄어 들어감
-  useLayoutEffect(() => {
-    const el = card.current;
-    if (!el || s.phase !== 'out' || !origin.current) return;
-    el.classList.add('as-morph');
-    shrink(el, origin.current, undefined, el.children);
-  }, [s.phase]);
+  const icon = useMemo(() => iconFor(s.url), [s.url]);
 
   // 막대 끌어 닫기
   useEffect(() => {
@@ -106,7 +83,7 @@ export function Sheet({ s, depth, onClose, onLoaded, children }: Props) {
       <div className="as-card" ref={card}>
         <div className="as-bar">
           <span className="as-grip" aria-hidden="true" />
-          <span className="as-dot" aria-hidden="true" />
+          <i className={'ph ph-' + icon + ' as-ic'} aria-hidden="true" />
           <b className="as-t">{s.title}</b>
           <button type="button" className="sq as-b" title="뒤로" onClick={back}><i className="ph ph-arrow-left" /><span className="sr">뒤로</span></button>
           <button type="button" className="sq as-b" title="닫기 (Esc)" onClick={onClose}><i className="ph ph-x" /><span className="sr">닫기</span></button>
@@ -119,4 +96,19 @@ export function Sheet({ s, depth, onClose, onLoaded, children }: Props) {
       </div>
     </div>
   );
+}
+
+/** 창 왼쪽 위 아이콘: 같은 주소의 메뉴 아이콘이 있으면 그것, 없으면 화면 종류로 */
+function iconFor(url: string): string {
+  try {
+    const u = new URL(url, location.href);
+    for (const a of document.querySelectorAll<HTMLAnchorElement>('.nav-i[href]')) {
+      if (new URL(a.href, location.href).href !== u.href) continue;
+      const m = a.querySelector('i.ph')?.className.match(/\bph-([a-z0-9-]+)/);
+      if (m) return m[1];
+    }
+    const r = u.searchParams.get('r') || '';
+    return ({ board: 'note', post: 'article', write: 'pencil-simple-line', edit: 'pencil-simple-line', admin: 'gear-six', me: 'user-circle', account: 'user-circle',
+      login: 'sign-in', register: 'user-plus' } as Record<string, string>)[r] || 'app-window';
+  } catch { return 'app-window'; }
 }

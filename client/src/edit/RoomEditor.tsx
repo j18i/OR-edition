@@ -710,6 +710,13 @@ function ItemSettings({ c, it, m }: { c: Core; it: Any; m: Any }) {
   const known = links.some((l) => l.url === (it.link || ''));
   const [custom, setCustom] = useState(!known && !!c.info);
   const set = (key: string, fn: () => void, draw = true) => { c.before(key + c.sel); fn(); if (draw) c.changed(); else c.mark(); };
+  // 색 고르기: 끄는 동안 값이 계속 바뀌므로 다시 그리기는 한 장면에 한 번만 (되돌리기는 같은 열쇠라 한 번으로 묶임)
+  const tintRaf = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(tintRaf.current), []);
+  const setTint = (v: string) => {
+    c.before('tint' + c.sel); it.tint = v;
+    if (!tintRaf.current) tintRaf.current = requestAnimationFrame(() => { tintRaf.current = 0; c.changed(); });
+  };
   const looks = !m.pack || m.pack.vars.length < 2 ? 0 : m.pack.rot ? (m.pack.dirs ? m.pack.vars.length / m.pack.dirs : 0) : m.pack.vars.length;
   const lkKey = m.wall ? 'k' : 'v', D = m.pack && m.pack.rot ? m.pack.dirs : 1;
   return (
@@ -763,7 +770,7 @@ function ItemSettings({ c, it, m }: { c: Core; it: Any; m: Any }) {
       {m.tint && (
         <Field label="색 바꾸기">
           <span className="cluster">
-            <input type="color" value={(it.tint || '#E0866A').slice(0, 7)} onChange={(e) => set('tint', () => { it.tint = e.target.value.toUpperCase(); })} />
+            <input type="color" value={(it.tint || '#E0866A').slice(0, 7)} onChange={(e) => setTint(e.target.value.toUpperCase())} />
             <button type="button" className="ghost" onClick={() => set('tint0', () => { delete it.tint; })}>기본 색</button>
           </span>
         </Field>

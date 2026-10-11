@@ -10,7 +10,7 @@
 .as-sheet{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}
 .as-sheet[hidden]{display:flex;visibility:hidden}
 .as-card{position:relative;display:flex;flex-direction:column;width:calc(var(--appw-c,100vw) - var(--s4) * 2);max-width:calc(100vw - var(--s4) * 2);
-  height:calc(100% - var(--s4) * 2 - 24px);margin-bottom:var(--s4);pointer-events:auto;overflow:hidden;
+  height:calc(100% - 48px);margin-bottom:24px;pointer-events:auto;overflow:hidden;   /* 위아래 여백 같게 (24px) */
   background:var(--pn-bg);backdrop-filter:var(--pn-blur);-webkit-backdrop-filter:var(--pn-blur);border:1px solid var(--text);border-radius:var(--r2);
   transform:translateY(calc(100% + 40px));transition:transform calc(var(--ani) * 1.6) cubic-bezier(.16,1,.3,1);will-change:transform}
 .as-sheet.wide .as-card{width:calc(100vw - var(--s4) * 2)}
@@ -21,12 +21,13 @@
 .as-sheet[data-phase="open"]:has(~ .as-sheet[data-phase="open"]) .as-card{transform:translateY(-10px) scale(.96);opacity:.7}
 
 /* 위 막대: 손잡이 · 점 · 제목 · 뒤로 · 닫기. 끌어 내려 닫기 */
-.as-bar{position:relative;display:flex;align-items:center;gap:var(--s2);height:40px;padding:0 var(--s2) 0 var(--s3);border-bottom:1px solid var(--line);flex:none;
+.as-bar{position:relative;display:flex;align-items:center;gap:var(--s3);height:44px;padding:0 var(--s2) 0 var(--s4);border-bottom:1px solid var(--line);flex:none;
   cursor:grab;touch-action:none;user-select:none}
 .as-card.drag .as-bar{cursor:grabbing}
 .as-grip{position:absolute;left:50%;top:4px;width:32px;height:4px;margin-left:-16px;border-radius:2px;background:var(--line)}
-.as-dot{width:8px;height:8px;background:var(--point);border-radius:50%;flex:none}
-.as-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-m);color:var(--text)}
+.as-ic{flex:none;font-size:18px;color:var(--point)}
+.as-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs);font-weight:700;color:var(--text)}
+.as-b{width:30px;height:30px;min-width:0}
 .as-b,.as-b:hover{--bg:transparent;--bd:transparent;border-radius:50%;box-shadow:none;transform:none}
 .as-b:hover{--bg:var(--text-op)}
 
@@ -51,7 +52,7 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
 @media (prefers-reduced-motion:reduce){ .as-skel i{animation:none} }
 
 /* 앱 화면(게시판·글): 창 안에서 스크롤, 아래는 글쓰기 단추 자리만큼 비움 */
-.as-scroll{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--base)}
+.as-scroll{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:transparent}   /* 창 바탕 = 디자인 > 창 · 패널 (.as-card 의 --pn-bg) */
 .as-page{display:flex;flex-direction:column;gap:var(--s4);padding:var(--s4) var(--s4) 96px;animation:as-in calc(var(--ani) * 1.2) var(--ease) both}
 @keyframes as-in{from{opacity:0;transform:translateY(6px)}}
 .as-page .bd-write{position:sticky;bottom:var(--s4);left:auto;align-self:center;margin-top:auto;translate:none}
@@ -107,6 +108,3 @@ body.or-editing .snow-layer,body.or-editing .rain-cv{opacity:0}
 
 /* 화면 효과 팩: 위에 덮는 효과(눈·꽃잎·입자…)는 홈 위 창보다 아래에 (창 안은 깨끗하게) */
 .or-app{--fx-z:55}
-
-/* 모핑으로 열고 닫는 동안: 아래에서 올라오는 움직임 대신 (morph.ts 가 transform 을 직접 움직임) */
-.as-sheet[data-phase] .as-card.as-morph{transform:none;transition:none;opacity:1}
