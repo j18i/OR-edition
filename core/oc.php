@@ -26,7 +26,7 @@ define('OC_SLOTS', array_merge(OC_BASE, array_map(fn($i) => 'e' . $i, range(1, O
 const OC_LAYOUTS = ['dossier', 'column', 'center', 'diagonal', 'grid', 'log', 'board', 'profile'];
 const OC_THEMES = ['noir', 'paper', 'mono', 'site'];
 const OC_FX = ['wipe', 'glitch', 'slide', 'fade'];
-const OC_DECO = ['tile', 'ransom', 'stamp', 'line', 'tape'];   // 짧은 문구 한 자씩 꾸밈
+const OC_DECO = ['tile', 'ransom', 'stamp', 'line', 'tape', 'dots', 'chain', 'bracket'];   // 짧은 문구 한 자씩 꾸밈
 const OC_PAGES = 8;
 const OC_PARAS = 16;
 
