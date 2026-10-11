@@ -238,7 +238,11 @@ function page_api(): void
                 if ($bt && $bt[3] !== 'base-boards') {
                     $data['html'] = (new Tpl(skin_dirs()))->render($cap['tpl'], $cap['ctx'] + common_ctx());
                     $pk = pack_get($bt[3]);
-                    foreach ((array)($pk['j']['boards'] ?? []) as $b) if (($b['type'] ?? '') === $type && !empty($b['view'])) $data['view'] = pack_file($pk, $b['view']);
+                    foreach ((array)($pk['j']['boards'] ?? []) as $b) {
+                        if (($b['type'] ?? '') !== $type) continue;
+                        if (!empty($b['view'])) $data['view'] = pack_file($pk, $b['view']);
+                        if (!empty($b['full'])) $data['full'] = true;   // 꽉 찬 창 (위 막대 없이)
+                    }
                 }
                 $out(true, '', $data);
                 return;

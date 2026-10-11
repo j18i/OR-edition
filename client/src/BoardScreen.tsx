@@ -40,7 +40,7 @@ interface Props {
   url: string;
   rev: number;                 // 바뀌면 다시 받음 (아래에서 글을 지웠을 때 등)
   api: Api;
-  nav: Omit<Nav, 'goto' | 'reload' | 'api'> & { setUrl(url: string): void; setTitle(t: string): void; setTools?(t: SheetTool[]): void };
+  nav: Omit<Nav, 'goto' | 'reload' | 'api'> & { setUrl(url: string): void; setTitle(t: string): void; setTools?(t: SheetTool[]): void; setFull?(on: boolean): void };
 }
 
 /** 앱 안의 게시판 화면 한 장: 데이터를 받아 유형별 화면(기본 board 팩)으로 그림. 안의 링크는 앱이 받아 처리 */
@@ -52,7 +52,7 @@ export function BoardScreen({ url, rev, api, nav }: Props) {
     let alive = true;
     setErr('');
     loadBoard(api, url, r > 0 || rev > 0)
-      .then((x) => { if (alive) { setD(x); nav.setTitle(String(x.title || '').split(' · ')[0]); nav.setTools?.(boardTools(x?.ctx?.board)); } })
+      .then((x) => { if (alive) { setD(x); nav.setTitle(String(x.title || '').split(' · ')[0]); nav.setTools?.(boardTools(x?.ctx?.board)); nav.setFull?.(!!x.full); } })
       .catch((e) => { if (alive) setErr(String(e.message || e)); });
     return () => { alive = false; };
   }, [url, rev, r]);   // eslint-disable-line react-hooks/exhaustive-deps

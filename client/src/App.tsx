@@ -290,6 +290,7 @@ export function App({ boot }: { boot: Boot }) {
             },
             setTitle: (t) => setStack((x) => x.map((y) => (y.id === s.id ? { ...y, loaded: true, title: t || y.title } : y))),   // 앱 화면은 받은 데이터의 제목 (글 제목 · 게시판 이름)
             setTools: (tools) => setStack((x) => x.map((y) => (y.id === s.id ? { ...y, tools } : y))),
+            setFull: (full) => setStack((x) => x.map((y) => (y.id === s.id && !!y.full !== full ? { ...y, full } : y))),
           }} />}
           </ErrorBoundary>
         </Sheet>

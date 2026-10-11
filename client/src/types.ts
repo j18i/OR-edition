@@ -53,6 +53,8 @@ export interface Screen {
   nested?: boolean;
   /** 페이지(iframe) 안에서 다른 페이지로 간 횟수 — 뒤로 단추를 보일지 */
   hops?: number;
+  /** 꽉 찬 창: 위 막대 · 도구 줄 없이 창이 화면을 채움 (팩 게시판 full — 닫기는 그 화면이 그림) */
+  full?: boolean;
 }
 export interface SheetTool { icon: string; label: string; href: string; wide?: boolean }
 

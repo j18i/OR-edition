@@ -93,7 +93,7 @@ export function Sheet({ s, depth, onBack, onClose, onFrameBack, onLoaded, onTool
   };
 
   return (
-    <div className={'as-sheet' + (s.wide ? ' wide' : '') + (s.nested ? ' nest' : '')} data-phase={s.phase} style={{ zIndex: 61 + depth }}
+    <div className={'as-sheet' + (s.wide ? ' wide' : '') + (s.nested ? ' nest' : '') + (s.full ? ' full' : '')} data-phase={s.phase} style={{ zIndex: 61 + depth }}
       role="dialog" aria-modal="true" aria-label={s.title} hidden={s.phase === 'pre'}>
       <div className="as-card" ref={card}>
         <div className="as-bar">
