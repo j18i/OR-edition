@@ -11,6 +11,7 @@ if (!is_installed()) {
 require __DIR__ . '/core/boards.php';
 require __DIR__ . '/core/pages.php';
 require __DIR__ . '/core/home.php';
+require __DIR__ . '/core/stickers.php';
 require __DIR__ . '/core/comments.php';
 require __DIR__ . '/core/account.php';
 require __DIR__ . '/core/music.php';

@@ -108,3 +108,72 @@ body.or-editing .snow-layer,body.or-editing .rain-cv{opacity:0}
 
 /* 화면 효과 팩: 위에 덮는 효과(눈·꽃잎·입자…)는 홈 위 창보다 아래에 (창 안은 깨끗하게) */
 .or-app{--fx-z:55}
+
+/* ---------- 메인 화면 스티커 (edit/Stickers.tsx) ---------- */
+.st-layer{position:absolute;left:0;top:0;pointer-events:none;transform-origin:0 0;max-width:none}
+.room-view .st-layer.room-snap{transition:transform var(--ani) var(--ease)}
+.st-host{position:relative}
+.st-host>.st-layer{right:0;bottom:0;width:auto;height:auto}
+.st-host>.st-back{z-index:0}.st-host>.app-bento{position:relative;z-index:1}.st-host>.st-front{z-index:2}
+.st{position:absolute;pointer-events:none;user-select:none}
+.st img{display:block;width:100%;height:auto;-webkit-user-drag:none}
+.st-mo{position:relative}
+.st.st-edit{pointer-events:auto;cursor:grab}
+.st.st-edit:active{cursor:grabbing}
+.st.on{outline:1.5px dashed var(--point);outline-offset:6px}
+.st-h{position:absolute;width:14px;height:14px;border:2px solid var(--point);background:var(--base);border-radius:50%;pointer-events:auto}
+.st-size{right:-10px;bottom:-10px;cursor:nwse-resize;border-radius:var(--r1)}
+.st-rot{left:50%;top:-30px;margin-left:-7px;cursor:grab}
+.st-rot::after{content:"";position:absolute;left:50%;top:100%;width:1.5px;height:14px;margin-left:-.75px;background:var(--point)}
+/* 스티커 편집 중: 방 · 블록은 마우스를 받지 않음 (뒤 층 스티커도 잡을 수 있게) */
+body.st-active .room-cv,body.st-active .app-bento{pointer-events:none}
+/* 휴대폰에서 보이는 범위 */
+.st-guide{position:absolute;border:2px dashed color-mix(in srgb,var(--point) 80%,transparent);border-radius:var(--r3);pointer-events:none;z-index:9999}
+.st-guide-col{top:0;bottom:0;border-radius:0;border-top:0;border-bottom:0}
+.st-guide .lbl{position:absolute;left:var(--s2);top:var(--s2);padding:0 var(--s1);color:var(--on-point);background:var(--point);border-radius:var(--r1)}
+
+/* 효과 — 진짜 스티커처럼 */
+/* 다이컷: 그림 모양대로 흰 테두리 + 붙인 그림자 */
+.st-fx-die .st-mo{filter:drop-shadow(2px 0 0 white) drop-shadow(-2px 0 0 white) drop-shadow(0 2px 0 white) drop-shadow(0 -2px 0 white)
+  drop-shadow(1px 3px 2px color-mix(in srgb,var(--text) 35%,transparent))}
+/* 홀로그램: 다이컷 + 무지갯빛 반사가 천천히 지나감 (그림 모양으로만) */
+.st-fx-holo .st-mo{filter:drop-shadow(2px 0 0 white) drop-shadow(-2px 0 0 white) drop-shadow(0 2px 0 white) drop-shadow(0 -2px 0 white) drop-shadow(1px 3px 2px color-mix(in srgb,var(--text) 35%,transparent))}
+.st-holo{position:absolute;inset:0;pointer-events:none;mix-blend-mode:color-dodge;opacity:.75;
+  background:linear-gradient(115deg,transparent 20%,hsl(320 100% 70% / .55) 32%,hsl(190 100% 65% / .55) 42%,hsl(60 100% 65% / .5) 52%,hsl(270 100% 70% / .5) 62%,transparent 75%) 0 0/300% 100%;
+  -webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;animation:st-holo calc(var(--ani) * 18) linear infinite}
+@keyframes st-holo{from{background-position:100% 0}to{background-position:-200% 0}}
+/* 종이: 무광 · 살짝 들뜬 모서리(아래쪽 그림자가 더 길고, 위가 살짝 기울어짐) */
+.st-fx-paper .st-mo{filter:saturate(.9) contrast(.96) drop-shadow(0 1px 0 color-mix(in srgb,var(--text) 18%,transparent)) drop-shadow(2px 7px 5px color-mix(in srgb,var(--text) 26%,transparent));
+  transform:perspective(500px) rotateX(7deg) rotateY(-4deg);transform-origin:50% 100%}
+
+/* 움직임 (시간은 --ani 기준, '움직임 줄이기'면 멈춤) */
+.st-mo-float{animation:st-float calc(var(--ani) * 14) ease-in-out infinite}
+@keyframes st-float{50%{translate:0 -8px}}
+.st-mo-sway{animation:st-sway calc(var(--ani) * 12) ease-in-out infinite;transform-origin:50% 0}
+@keyframes st-sway{0%,100%{rotate:-6deg}50%{rotate:6deg}}
+.st-mo-pulse{animation:st-pulse calc(var(--ani) * 10) ease-in-out infinite}
+@keyframes st-pulse{50%{scale:1.07}}
+.st-mo-spin{animation:st-spin calc(var(--ani) * 60) linear infinite}
+@keyframes st-spin{to{rotate:360deg}}
+.st-mo-jelly{animation:st-jelly calc(var(--ani) * 9) ease-in-out infinite;transform-origin:50% 100%}
+@keyframes st-jelly{0%,100%{scale:1 1}30%{scale:1.08 .92}50%{scale:.95 1.06}70%{scale:1.03 .97}}
+@media (prefers-reduced-motion:reduce){.st-mo,.st-holo{animation:none!important}}
+
+/* 스티커 패널 (편집 중, 화면 위 가운데) */
+.st-panel{position:fixed;z-index:96;top:60px;left:50%;translate:-50% 0;display:flex;flex-direction:column;align-items:center;gap:var(--s2);max-width:calc(100vw - 16px)}
+.st-body{display:flex;flex-direction:column;gap:var(--s2);width:min(300px,calc(100vw - 16px));max-height:min(60vh,560px);overflow:auto;padding:var(--s3);
+  background:var(--pn-bg);backdrop-filter:var(--pn-blur);-webkit-backdrop-filter:var(--pn-blur);border:1px solid var(--text);border-radius:var(--r2);animation:ui-in var(--ani) var(--ease) both}
+.st-row{display:flex;align-items:center;gap:var(--s2);justify-content:space-between}
+.st-up{justify-content:center}
+.st-lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:var(--s1)}
+.st-thumb{position:relative;aspect-ratio:1;display:grid;place-items:center;border:1px solid var(--line);border-radius:var(--r1);background:var(--base);cursor:copy}
+.st-thumb img{max-width:85%;max-height:85%;object-fit:contain}
+.st-thumb:hover{border-color:var(--point)}
+.st-del{position:absolute;top:-6px;right:-6px;width:20px;height:20px;min-width:0;padding:0;--bg:var(--base);opacity:0}
+.st-thumb:hover .st-del,.st-thumb:focus-within .st-del{opacity:1}
+@media (hover:none){.st-del{opacity:1}}
+.st-props{display:flex;flex-direction:column;gap:var(--s2);border-top:1px solid var(--line);padding-top:var(--s2)}
+.st-props .field{display:flex;flex-direction:column;gap:var(--s1)}
+.st-seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r2);overflow:hidden}
+.st-seg button{height:28px;border:0;border-radius:0;--bd:transparent;box-shadow:none;transform:none;font-size:var(--fs-s)}
+.st-seg button.on{--bg:var(--text);--fg:var(--base)}

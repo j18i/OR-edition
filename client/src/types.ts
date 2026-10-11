@@ -13,6 +13,7 @@ export interface Boot {
   view?: 'room' | 'grid';
   room?: RoomBoot;
   grid?: { html: string; dock: string; edit: boolean };   // html = 판(.bento-wrap), dock = 왼쪽 아래 단추 줄, edit = 관리자 바로 편집
+  stickers?: import('./edit/Stickers').Sticker[];         // 메인 화면 스티커 (core/stickers.php)
 }
 
 export interface MusicCfg {

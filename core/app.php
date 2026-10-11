@@ -242,6 +242,26 @@ function page_api(): void
                 foreach (ROOM_OPTS as $k => [$label, $opt]) $opts[$k] = ['label' => $label, 'opt' => $opt];
                 $out(true, '', ['packs' => room_packs(), 'links' => room_links(), 'assets' => room_assets(), 'opts' => $opts]);
                 return;
+            case 'sticker_data':
+                // 스티커 편집: 붙인 스티커(원룸 · 그리드) + 올려 둔 그림 + 효과 · 움직임 선택지
+                api_admin(false);
+                $out(true, '', ['stickers' => stickers_all(), 'files' => sticker_files(), 'fx' => STICKER_FX, 'mo' => STICKER_MO, 'dir' => STICKER_DIR]);
+                return;
+            case 'sticker_upload':
+                api_admin(true);
+                $r = sticker_upload();
+                $out(true, $r['warn'] ?: count($r['files']) . '장을 올렸습니다.', ['files' => sticker_files(), 'added' => $r['files']]);
+                return;
+            case 'sticker_save':
+                api_admin(true);
+                $all = stickers_save(input('kind'), json_decode((string)($_POST['list'] ?? ''), true));
+                $out(true, '', ['stickers' => $all]);
+                return;
+            case 'sticker_del':
+                api_admin(true);
+                sticker_file_del(input('f'));
+                $out(true, '그림을 지웠습니다.', ['files' => sticker_files(), 'stickers' => stickers_all()]);
+                return;
             case 'room_save':
                 api_admin(true);
                 $room = room_normalize(json_decode((string)($_POST['room_json'] ?? ''), true));

@@ -7,6 +7,7 @@ import type { Api } from './api';
 import { RoomEditor, type RoomLink } from './edit/RoomEditor';
 import { GridEditor, type GridData } from './edit/GridEditor';
 import { useInner } from './boards/common';
+import { Stickers } from './edit/Stickers';
 
 /** 예전 스크립트가 아직 안 불렸으면 잠깐 기다렸다가 (defer 스크립트 → 앱 순서라 보통 바로 있음) */
 function whenReady(test: () => boolean, run: () => void) {
@@ -23,13 +24,13 @@ function takeEditFlag() {
 
 /** 홈 화면: 원룸 또는 그리드 + 왼쪽 아래 내 정보 */
 export function Home({ boot, api, me }: { boot: Boot; api: Api; me: MeInfo }) {
-  if (boot.view === 'room' && boot.room) return <RoomView room={boot.room} me={me} api={api} />;
-  if (boot.view === 'grid' && boot.grid) return <GridView grid={boot.grid} api={api} csrf={boot.csrf} me={me} />;
+  if (boot.view === 'room' && boot.room) return <RoomView room={boot.room} me={me} api={api} csrf={boot.csrf} stickers={boot.stickers || []} />;
+  if (boot.view === 'grid' && boot.grid) return <GridView grid={boot.grid} api={api} csrf={boot.csrf} me={me} stickers={boot.stickers || []} />;
   return null;
 }
 
 /** 원룸: 방 그림·확대는 room.js (캔버스 렌더러), 편집 모드는 앱(RoomEditor)이 맡음 */
-function RoomView({ room, me, api }: { room: RoomBoot; me: MeInfo; api: Api }) {
+function RoomView({ room, me, api, csrf, stickers }: { room: RoomBoot; me: MeInfo; api: Api; csrf: string; stickers: import('./edit/Stickers').Sticker[] }) {
   const sec = useRef<HTMLElement>(null);
   const [editing, setEditing] = useState(false);
   const [paint, setPaint] = useState(false);
@@ -65,6 +66,8 @@ function RoomView({ room, me, api }: { room: RoomBoot; me: MeInfo; api: Api }) {
         {editing && sec.current && <RoomEditor sec={sec.current} api={api} onClose={done} onSaved={setLinks} onPaint={setPaint} />}
       </div>
       <DockMe me={me} find={() => sec.current?.querySelector<HTMLElement>('.room-zoom') || null} />
+      <Stickers kind="room" init={stickers} editing={editing} api={api} csrf={csrf} getHost={() => sec.current?.querySelector<HTMLElement>('.room-view') || null}
+        room={() => (sec.current as unknown as { _or?: { room: unknown } } | null)?._or?.room} />
       {links.length > 0 && (
         <nav className="room-list il-wrap" aria-label="방 메뉴">
           {links.map((l) => (
@@ -82,7 +85,7 @@ const today = () => { const d = new Date(), p = (n: number) => (n < 10 ? '0' : '
 const lines = (v: unknown) => String(v || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
 
 /** 그리드: 블록은 스킨 템플릿으로 서버가 만든 HTML 그대로 (판매 스킨이 그대로 적용되게), 움직임은 home.js. 편집 모드는 앱(GridEditor) */
-function GridView({ grid, api, csrf, me }: { grid: NonNullable<Boot['grid']>; api: Api; csrf: string; me: MeInfo }) {
+function GridView({ grid, api, csrf, me, stickers }: { grid: NonNullable<Boot['grid']>; api: Api; csrf: string; me: MeInfo; stickers: import('./edit/Stickers').Sticker[] }) {
   const box = useRef<HTMLDivElement>(null);
   const [html, setHtml] = useState(grid.html);
   const [wrap, setWrap] = useState<HTMLElement | null>(null);
@@ -137,6 +140,7 @@ function GridView({ grid, api, csrf, me }: { grid: NonNullable<Boot['grid']>; ap
       <div ref={box} className="app-bento" dangerouslySetInnerHTML={bento} />
       {/* 왼쪽 아래: 내 정보 상자(앱) + 보기 단추 줄(서버 HTML) */}
       <div className="gz-dock"><div className="app-dock" dangerouslySetInnerHTML={dock} /><DockMe me={me} find={() => box.current?.parentElement?.querySelector<HTMLElement>('.app-dock .room-zoom') || null} /></div>
+      <Stickers kind="grid" init={stickers} editing={editing} api={api} csrf={csrf} getHost={() => box.current?.parentElement || null} />
       {editing && data && <GridEditor data={data} wrap={wrap} api={api} csrf={csrf} html={html}
         onHtml={setHtml} onClose={() => { setEditing(false); setData(null); }} />}
     </div>
