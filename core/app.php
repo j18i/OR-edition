@@ -162,6 +162,14 @@ function page_api(): void
                 if ($err) { $out(false, $err); return; }
                 $out(true, '로그인했습니다.', app_boot());
                 return;
+            case 'widget_save':
+            case 'widget_render':
+                // 방 위젯: 저장(widget_save) 또는 미리 그리기(widget_render) → 목록 · 안쪽 HTML
+                api_admin(true);
+                $list = widgets_clean(json_decode((string)($_POST['list'] ?? ''), true));
+                if ($a === 'widget_save') setting_set('home_widgets', json_encode(['list' => $list], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+                $out(true, $a === 'widget_save' ? '위젯을 저장했습니다.' : '', ['list' => $list, 'html' => widgets_html($list)]);
+                return;
             case 'todo_data':
                 // 일정 관리 게시판: 목표 전부 (게시판 팩의 화면 · 그리드 체크리스트 블록)
                 $out(true, '', todo_data((string)input_get('b')));

@@ -8,6 +8,7 @@ import { RoomEditor, type RoomLink } from './edit/RoomEditor';
 import { GridEditor, type GridData } from './edit/GridEditor';
 import { useInner } from './boards/common';
 import { Stickers } from './edit/Stickers';
+import { RoomWidgets } from './edit/Widgets';
 
 /** 예전 스크립트가 아직 안 불렸으면 잠깐 기다렸다가 (defer 스크립트 → 앱 순서라 보통 바로 있음) */
 function whenReady(test: () => boolean, run: () => void) {
@@ -34,6 +35,7 @@ function RoomView({ room, me, api, csrf, stickers }: { room: RoomBoot; me: MeInf
   const sec = useRef<HTMLElement>(null);
   const [editing, setEditing] = useState(false);
   const [paint, setPaint] = useState(false);
+  const [wEdit, setWEdit] = useState(false);
   const [links, setLinks] = useState<RoomLink[]>(room.links);
   const on = useRef(false); on.current = editing;
   useEffect(() => {
@@ -49,7 +51,7 @@ function RoomView({ room, me, api, csrf, stickers }: { room: RoomBoot; me: MeInf
     if ((el as unknown as { _or?: unknown })._or) ready();
     return () => { el.removeEventListener('room:edit', f); el.removeEventListener('room:ready', ready); };
   }, []);
-  const done = useCallback(() => { setEditing(false); setPaint(false); }, []);
+  const done = useCallback(() => { setEditing(false); setPaint(false); setWEdit(false); }, []);
   const a = room.admin;
   return (
     <section ref={sec} className={'room' + (room.menu ? '' : ' no-menu') + (editing ? ' room-editing' : '') + (paint ? ' re-painting' : '')} data-room={JSON.stringify(room.data)} aria-label="방"
@@ -63,7 +65,8 @@ function RoomView({ room, me, api, csrf, stickers }: { room: RoomBoot; me: MeInf
             <button type="button" className="sq room-pop-x" title="닫기 (Esc)"><i className="ph ph-x" /><span className="sr">닫기</span></button></div>
           <div className="room-pop-body" />
         </div>
-        {editing && sec.current && <RoomEditor sec={sec.current} api={api} onClose={done} onSaved={setLinks} onPaint={setPaint} />}
+        {editing && sec.current && <RoomEditor sec={sec.current} api={api} onClose={done} onSaved={setLinks} onPaint={setPaint} onWidgets={room.widgets?.boards ? () => setWEdit(true) : undefined} />}
+        {room.widgets && <RoomWidgets boot={room.widgets} api={api} csrf={csrf} editing={editing && wEdit} onEditEnd={() => setWEdit(false)} />}
       </div>
       <DockMe me={me} find={() => sec.current?.querySelector<HTMLElement>('.room-zoom') || null} />
       <Stickers kind="room" init={stickers} editing={editing} api={api} csrf={csrf} getHost={() => sec.current?.querySelector<HTMLElement>('.room-view') || null}

@@ -13,6 +13,7 @@ require __DIR__ . '/core/pages.php';
 require __DIR__ . '/core/home.php';
 require __DIR__ . '/core/stickers.php';
 require __DIR__ . '/core/todo.php';
+require __DIR__ . '/core/widgets.php';
 require __DIR__ . '/core/comments.php';
 require __DIR__ . '/core/account.php';
 require __DIR__ . '/core/music.php';

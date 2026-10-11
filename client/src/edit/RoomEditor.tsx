@@ -532,7 +532,7 @@ class Core {
 }
 
 /** 원룸 편집기. sec = room.js 가 붙은 방 (sec._or 에 렌더러) */
-export function RoomEditor({ sec, api, onClose, onSaved, onPaint }: { sec: HTMLElement; api: Api; onClose(): void; onSaved(l: RoomLink[]): void; onPaint(on: boolean): void }) {
+export function RoomEditor({ sec, api, onClose, onSaved, onPaint, onWidgets }: { sec: HTMLElement; api: Api; onClose(): void; onSaved(l: RoomLink[]): void; onPaint(on: boolean): void; onWidgets?(): void }) {
   const [c] = useState(() => new Core(sec, api));
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   const [out, setOut] = useState(false);
@@ -570,6 +570,7 @@ export function RoomEditor({ sec, api, onClose, onSaved, onPaint }: { sec: HTMLE
         <div className="re-row">
           <button type="button" className="ghost" title="가구 추가" onClick={() => { c.setTool('item'); c.openPanel('add'); }}><i className="ph ph-plus" /><span>가구</span></button>
           <button type="button" className="ghost" title="방 설정 (크기·층·색·시간대)" onClick={() => c.openPanel('room')}><i className="ph ph-house-line" /><span>방 설정</span></button>
+          {onWidgets && <button type="button" className="ghost" title="위젯 (방 위에 띄우는 블록)" onClick={() => { c.panel = null; c.emit(); onWidgets(); }}><i className="ph ph-squares-four" /><span>위젯</span></button>}
           <span className="grow" />
           <button type="button" className="sq ghost" title="되돌리기 (Ctrl+Z)" disabled={!c.undo.canBack} onClick={() => c.doUndo()}><i className="ph ph-arrow-u-up-left" /><span className="sr">되돌리기</span></button>
           <button type="button" className="sq ghost" title="다시 하기 (Ctrl+Y)" disabled={!c.undo.canFwd} onClick={() => c.doRedo()}><i className="ph ph-arrow-u-up-right" /><span className="sr">다시 하기</span></button>

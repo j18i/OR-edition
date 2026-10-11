@@ -543,3 +543,43 @@ body.home-grid.gz-narrow main.wrap{max-width:400px}
 .cf-sw.on{animation:cf-sweat calc(var(--ani) * 4) ease-in both}
 @keyframes cf-sweat{0%{opacity:0;translate:0 0}20%{opacity:1}100%{opacity:0;translate:3px 14px}}
 @media (prefers-reduced-motion:reduce){.char-fly img,.cf-q.on,.cf-sw.on{animation:none}}
+
+/* =====================================================================
+   방 위젯 (client/src/edit/Widgets.tsx) — 그리드 블록을 방 위에 띄움
+   ===================================================================== */
+.rw-layer{position:absolute;inset:0;z-index:3;pointer-events:none}
+.rw-layer>*{pointer-events:auto}
+.rw-win{position:absolute;left:clamp(0px,calc(var(--x) * 1%),calc(100% - min(var(--w) * 1px,100%)));top:clamp(0px,calc(var(--y) * 1%),calc(100% - min(var(--h) * 1px,100%)));
+  width:min(calc(var(--w) * 1px),100%);height:min(calc(var(--h) * 1px),100%);display:flex;animation:ui-in var(--ani) var(--ease) both}
+.rw-body{flex:1;min-width:0;min-height:0;display:flex}
+.rw-body>.blk{flex:1;min-width:0;min-height:0;grid-column:auto;grid-row:auto}
+.rw-body>.blk:active{transform:none}
+/* 아이콘: 바탕화면 아이콘처럼 그림 + 이름 */
+.rw-ic{position:absolute;left:clamp(0px,calc(var(--x) * 1%),calc(100% - 64px));top:clamp(0px,calc(var(--y) * 1%),calc(100% - 56px));width:64px;height:auto;min-height:0;
+  display:flex;flex-direction:column;align-items:center;gap:2px;padding:var(--s2) var(--s1);background:none;border:0;box-shadow:none;color:var(--text);border-radius:var(--r2)}
+.rw-ic i{display:flex;align-items:center;justify-content:center;width:36px;height:36px;font-size:20px;background:var(--base-op);backdrop-filter:var(--pn-blur);-webkit-backdrop-filter:var(--pn-blur);
+  border:var(--bw) solid var(--line);border-radius:var(--r2);transition:transform var(--ani) var(--ease-back),background var(--ani-fast)}
+.rw-ic .t{max-width:100%;font-size:var(--fs-xs);line-height:1.2;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px;border-radius:var(--r1);background:var(--base-op)}
+.rw-ic:hover i{transform:translateY(var(--lift))}
+.rw-ic.on i{background:var(--point);color:var(--on-point);border-color:var(--point)}
+.rw-ic:hover,.rw-ic:active{background:none;transform:none;box-shadow:none}
+/* 펼친 창 (아이콘을 누름) */
+.rw-pop{position:fixed;z-index:58;width:min(calc(var(--w) * 1px),calc(100vw - 16px));height:min(calc(var(--h) * 1px + 28px),calc(100vh - 16px));display:flex;flex-direction:column;
+  background:var(--base);border:var(--bw) solid var(--text);border-radius:var(--r2);box-shadow:var(--hover-shadow);overflow:hidden;animation:ui-in var(--ani) var(--ease-back) both}
+.rw-pop-h{display:flex;align-items:center;gap:var(--s2);height:28px;padding:0 var(--s1) 0 var(--s3);border-bottom:var(--bw) solid var(--line);flex:none}
+.rw-pop-h .lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rw-pop-h .sq{width:24px;height:24px;min-height:0}
+.rw-pop .rw-body>.blk{border:0;border-radius:0}
+.rw-pop .rw-body>.blk:hover{box-shadow:none}
+.rw-pop-m{left:8px;right:8px;top:50%;width:auto;max-width:calc(var(--w) * 1px + 120px);margin:0 auto;height:min(calc(var(--h) * 1px + 28px),80vh);transform:translateY(-50%);animation-name:ui-in}
+/* 좁은 화면: 모두 아이콘으로 오른쪽 위에 */
+.rw-dock{position:absolute;top:var(--s2);right:var(--s2);bottom:var(--s2);display:flex;flex-direction:column;flex-wrap:wrap-reverse;align-content:flex-start;gap:var(--s1);pointer-events:none}
+.rw-dock .rw-ic{position:static;width:56px;pointer-events:auto}
+/* 편집 중: 끌어 옮기기 */
+.rw-grip{position:absolute;inset:0;z-index:5;cursor:move;border:1px dashed var(--point);border-radius:var(--r3);background:color-mix(in srgb,var(--point) 6%,transparent)}
+.rw-editing .rw-ic{cursor:move;outline:1px dashed var(--point);outline-offset:1px}
+.rw-win.sel .rw-grip{border-style:solid;border-width:2px}
+.rw-ic.sel{outline-style:solid}
+.rw-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.rw-list button{width:100%;justify-content:flex-start;gap:var(--s2)}
+.rw-list .t{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

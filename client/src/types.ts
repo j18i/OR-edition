@@ -30,6 +30,8 @@ export interface RoomBoot {
   menu: boolean;            // 원룸에서 메뉴 따로 출력
   links: { i: number; href: string; label: string }[];
   admin: null | { admin: string; edit: string; csrf: string };
+  /** 방 위젯 (core/widgets.php): 목록 · 안쪽 HTML, 관리자면 블록 종류 · 게시판 · 그림 올릴 곳 */
+  widgets?: import('./edit/Widgets').WidgetBoot;
 }
 
 /** 화면 쌓기의 한 장 (지금은 PHP 페이지를 창 안에 띄움 — 3단계에서 React 화면으로 바뀜) */

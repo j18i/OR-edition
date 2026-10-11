@@ -1,0 +1,270 @@
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import type { Api } from '../api';
+
+/* 방 위젯 (core/widgets.php): 그리드 블록을 방 위에 띄움
+   - 펼친 창(panel): 무대 안 x · y(%) 자리에 w × h 크기로 늘 보임
+   - 아이콘(icon): 바탕화면 아이콘처럼 있다가 누르면 창이 펼쳐짐 (화면 밖으로 나가지 않게 맞춤)
+   - 좁은 화면(640px 이하)은 모두 아이콘으로 오른쪽 위에 줄 세우고, 펼친 창은 화면 가운데
+   - 관리자: 방 편집 > 위젯 → 오른쪽 창에서 추가 · 내용(GridFields) · 모양 · 크기, 무대에서 끌어 옮김. 고치는 대로 저장 */
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type Any = any;
+export interface Widget { id: string; type: string; opt: Record<string, Any>; mode: 'panel' | 'icon'; x: number; y: number; w: number; h: number }
+export interface WidgetType { label: string; icon: string; fields?: Any[] }
+export interface WidgetBoot {
+  list: Widget[]; html: Record<string, string>;
+  types?: Record<string, WidgetType>; boards?: { value: string; label: string }[]; upload?: string;
+}
+
+const GF = (): Any => (window as Any).GridFields;
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+const toast = (m: string, ok?: boolean) => window.UI?.toast?.(m, ok);
+const MAX = 16;
+
+function useNarrow() {
+  const q = '(max-width:640px)';
+  const [on, setOn] = useState(() => window.matchMedia(q).matches);
+  useEffect(() => {
+    const m = window.matchMedia(q), f = () => setOn(m.matches);
+    m.addEventListener('change', f);
+    return () => m.removeEventListener('change', f);
+  }, []);
+  return on;
+}
+
+/** 블록 HTML 을 넣고 그리드와 같은 움직임(home.js)을 붙임. HTML 이 바뀔 때만 다시 넣음 */
+function Body({ html }: { html: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.innerHTML = html;
+    const go = () => window.ORHome?.init(el);
+    if (window.ORHome) go(); else window.addEventListener('load', go, { once: true });
+  }, [html]);
+  return <div ref={ref} className="rw-body" />;
+}
+
+const nameOf = (w: Widget, types: Record<string, WidgetType>) => String(w.opt?.title || '').trim() || types[w.type]?.label || w.type;
+
+/** 방 위 위젯 층 + (관리자) 위젯 설정 창 */
+export function RoomWidgets({ boot, api, csrf, editing, onEditEnd }: { boot: WidgetBoot; api: Api; csrf: string; editing: boolean; onEditEnd(): void }) {
+  const narrow = useNarrow();
+  const [list, setList] = useState<Widget[]>(boot.list || []);
+  const [html, setHtml] = useState<Record<string, string>>(boot.html || {});
+  const [open, setOpen] = useState<string | null>(null);   // 펼친 아이콘 위젯
+  const [sel, setSel] = useState<string | null>(null);     // 편집 중 고른 위젯
+  const types = boot.types || {};
+  const listRef = useRef(list); listRef.current = list;
+  const timer = useRef(0);
+  const layer = useRef<HTMLDivElement>(null);
+
+  // 고친 뒤 잠깐 쉬면 저장 → 서버가 검사한 목록 · 새 HTML
+  const save = (next: Widget[], now = false) => {
+    setList(next);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => {
+      api<{ list: Widget[]; html: Record<string, string> }>('widget_save', { list: JSON.stringify(listRef.current) })
+        .then((d) => {
+          setHtml((old) => { const o: Record<string, string> = {}; Object.keys(d.html).forEach((k) => { o[k] = old[k] === d.html[k] ? old[k] : d.html[k]; }); return o; });
+          // 서버가 고친 값(범위 · 옵션)만 맞춤, 고르는 중인 opt 객체는 그대로 두어 편집 칸이 끊기지 않게
+          setList((cur) => cur.map((w) => { const s = d.list.find((x) => x.id === w.id); return s ? { ...w, x: s.x, y: s.y, w: s.w, h: s.h, mode: s.mode } : w; }));
+        })
+        .catch((e) => toast(String(e.message || e), false));
+    }, now ? 0 : 700);
+  };
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(() => { if (!editing) { setSel(null); } }, [editing]);
+
+  // 아이콘 창: 밖을 누르거나 Esc → 닫기
+  useEffect(() => {
+    if (!open) return;
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(null); };
+    const d = (e: PointerEvent) => { const t = e.target as HTMLElement; if (!t.closest('.rw-pop') && !t.closest('.rw-ic')) setOpen(null); };
+    addEventListener('keydown', k); addEventListener('pointerdown', d, true);
+    return () => { removeEventListener('keydown', k); removeEventListener('pointerdown', d, true); };
+  }, [open]);
+
+  // 무대에서 끌어 옮기기 (편집 중)
+  const drag = (e: React.PointerEvent, w: Widget) => {
+    const stage = layer.current?.parentElement;
+    if (!stage || e.button !== 0) return;
+    e.preventDefault(); e.stopPropagation();
+    setSel(w.id);
+    const r = stage.getBoundingClientRect(), sx = e.clientX, sy = e.clientY, ox = w.x, oy = w.y;
+    const move = (ev: PointerEvent) => {
+      const x = clamp(Math.round((ox + (ev.clientX - sx) / r.width * 100) * 10) / 10, 0, 96);
+      const y = clamp(Math.round((oy + (ev.clientY - sy) / r.height * 100) * 10) / 10, 0, 96);
+      setList((cur) => cur.map((it) => (it.id === w.id ? { ...it, x, y } : it)));
+    };
+    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); save(listRef.current); };
+    addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  };
+
+  const icon = (w: Widget) => (
+    <button key={w.id} type="button" className={'rw-ic' + (open === w.id ? ' on' : '') + (sel === w.id ? ' sel' : '')} aria-expanded={open === w.id}
+      style={narrow ? undefined : { '--x': w.x, '--y': w.y } as React.CSSProperties} title={nameOf(w, types)}
+      onPointerDown={editing && !narrow ? (e) => drag(e, w) : undefined}
+      onClick={() => { if (editing) { setSel(w.id); return; } setOpen(open === w.id ? null : w.id); }}>
+      <i className={'ph ph-' + (types[w.type]?.icon || 'square')} /><span className="t">{nameOf(w, types)}</span>
+    </button>
+  );
+
+  const shown = list.filter((w) => html[w.id] != null);
+  const icons = shown.filter((w) => narrow || w.mode === 'icon');
+  const panels = narrow ? [] : shown.filter((w) => w.mode === 'panel');
+  const ow = open ? list.find((w) => w.id === open) : null;
+
+  return (
+    <>
+      {shown.length > 0 && (
+        <div ref={layer} className={'rw-layer' + (editing ? ' rw-editing' : '')}>
+          {panels.map((w) => (
+            <div key={w.id} className={'rw-win' + (sel === w.id ? ' sel' : '')} style={{ '--x': w.x, '--y': w.y, '--w': w.w, '--h': w.h } as React.CSSProperties}>
+              <Body html={html[w.id]} />
+              {editing && <span className="rw-grip" title="끌어서 옮기기 · 눌러서 고치기" onPointerDown={(e) => drag(e, w)} />}
+            </div>
+          ))}
+          {narrow ? <div className="rw-dock">{icons.map(icon)}</div> : icons.map(icon)}
+        </div>
+      )}
+      {ow && html[ow.id] != null && <Pop w={ow} html={html[ow.id]} narrow={narrow} name={nameOf(ow, types)} onClose={() => setOpen(null)} />}
+      {editing && <WidgetPanel list={list} types={types} boot={boot} csrf={csrf} sel={sel} setSel={setSel} save={save} onClose={onEditEnd} />}
+    </>
+  );
+}
+
+/** 아이콘을 눌러 펼친 창: 아이콘 옆, 화면 밖으로 나가지 않게. 좁은 화면은 가운데 */
+function Pop({ w, html, narrow, name, onClose }: { w: Widget; html: string; narrow: boolean; name: string; onClose(): void }) {
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  useEffect(() => {
+    if (narrow) { setPos(null); return; }
+    const b = document.querySelector<HTMLElement>('.rw-ic.on');
+    if (!b) return;
+    const r = b.getBoundingClientRect(), W = innerWidth, H = innerHeight, pw = Math.min(w.w, W - 16), ph = Math.min(w.h + 28, H - 16);
+    let left = r.right + 4, top = r.top;
+    if (left + pw > W - 8) left = r.left - pw - 4;
+    left = clamp(left, 8, W - pw - 8);
+    top = clamp(top, 8, H - ph - 8);
+    setPos({ left, top });
+  }, [w, narrow]);
+  return createPortal(
+    <div className={'rw-pop' + (narrow ? ' rw-pop-m' : '')} role="dialog" aria-label={name}
+      style={{ '--w': w.w, '--h': w.h, ...(pos ? { left: pos.left, top: pos.top } : narrow ? {} : { visibility: 'hidden' }) } as unknown as React.CSSProperties}>
+      <div className="rw-pop-h"><span className="lbl">{name}</span>
+        <button type="button" className="sq ghost" title="닫기 (Esc)" onClick={onClose}><i className="ph ph-x" /><span className="sr">닫기</span></button></div>
+      <Body html={html} />
+    </div>, document.body);
+}
+
+/** 위젯 설정 창 (방 편집 > 위젯) */
+function WidgetPanel({ list, types, boot, csrf, sel, setSel, save, onClose }: {
+  list: Widget[]; types: Record<string, WidgetType>; boot: WidgetBoot; csrf: string; sel: string | null; setSel(id: string | null): void; save(l: Widget[], now?: boolean): void; onClose(): void;
+}) {
+  const [add, setAdd] = useState(Object.keys(types)[0] || '');
+  const cur = list.find((w) => w.id === sel) || null;
+  useEffect(() => {
+    // 팩 블록의 편집 칸을 GridFields 에 더함
+    const gf = GF();
+    if (gf) Object.entries(types).forEach(([k, v]) => { if (v.fields) { gf.SCHEMA[k] = v.fields; gf.SIZE[k] = gf.SIZE[k] || [1, 1]; } });
+  }, [types]);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && !(e.target as HTMLElement).closest('input,textarea,select')) onClose(); };
+    addEventListener('keydown', k);
+    return () => removeEventListener('keydown', k);
+  }, [onClose]);
+  const set = (id: string, patch: Partial<Widget>, now = false) => save(list.map((w) => (w.id === id ? { ...w, ...patch } : w)), now);
+  const create = () => {
+    if (!add || list.length >= MAX) return;
+    const n = list.length, id = Math.random().toString(36).slice(2, 10);
+    save([...list, { id, type: add, opt: {}, mode: 'panel', x: 4 + (n % 6) * 6, y: 8 + (n % 6) * 6, w: 240, h: 220 }], true);
+    setSel(id);
+  };
+  return (
+    <aside className="re-panel re-right rw-panel" role="dialog" aria-label="위젯" onPointerDown={(e) => e.stopPropagation()}>
+      <div className="re-ph"><b>{cur ? nameOf(cur, types) : '위젯'}</b><span className="grow" />
+        {cur && <button type="button" className="sq ghost" title="목록으로" onClick={() => setSel(null)}><i className="ph ph-list" /><span className="sr">목록으로</span></button>}
+        <button type="button" className="sq ghost" title="닫기 (Esc)" onClick={onClose}><i className="ph ph-x" /><span className="sr">닫기</span></button></div>
+      <div className="re-pb">
+        {!cur && (
+          <>
+            <label className="field"><span>위젯 추가 ({list.length}/{MAX})</span>
+              <span className="cluster">
+                <select aria-label="블록 종류" value={add} onChange={(e) => setAdd(e.target.value)} style={{ flex: 1, minWidth: 0 }}>
+                  {Object.entries(types).map(([k, t]) => <option key={k} value={k}>{t.label}</option>)}
+                </select>
+                <button type="button" className="pt" disabled={list.length >= MAX} onClick={create}><i className="ph ph-plus" />추가</button>
+              </span>
+            </label>
+            <p className="sub small">방 위에 그리드 블록을 띄워요. 펼친 창은 늘 보이고, 아이콘은 눌러야 펼쳐져요. 좁은 화면에서는 모두 아이콘으로 오른쪽 위에 모여요. 무대에서 끌어 옮길 수 있어요.</p>
+            <ol className="rw-list">
+              {list.map((w, i) => (
+                <li key={w.id}>
+                  <button type="button" className="ghost" onClick={() => setSel(w.id)}>
+                    <span className="lbl">{String(i + 1).padStart(2, '0')}</span><i className={'ph ph-' + (types[w.type]?.icon || 'square')} />
+                    <span className="t">{nameOf(w, types)}</span><span className="lbl">{w.mode === 'icon' ? '아이콘' : '창'}</span>
+                  </button>
+                </li>
+              ))}
+              {!list.length && <li className="sub small">아직 위젯이 없어요.</li>}
+            </ol>
+          </>
+        )}
+        {cur && (
+          <>
+            <div className="field"><span>보이는 모양</span>
+              <div className="seg">
+                {([['panel', '펼친 창'], ['icon', '아이콘 (누르면 펼침)']] as const).map(([v, t]) => (
+                  <label key={v}><input type="radio" name="rw-mode" checked={cur.mode === v} onChange={() => set(cur.id, { mode: v }, true)} />{t}</label>
+                ))}
+              </div>
+            </div>
+            <div className="cluster">
+              <NumField label="창 가로 (px)" value={cur.w} min={140} max={520} on={(v) => set(cur.id, { w: v })} />
+              <NumField label="창 세로 (px)" value={cur.h} min={100} max={640} on={(v) => set(cur.id, { h: v })} />
+            </div>
+            <div className="cluster">
+              <NumField label="왼쪽 (%)" value={cur.x} min={0} max={96} on={(v) => set(cur.id, { x: v })} />
+              <NumField label="위 (%)" value={cur.y} min={0} max={96} on={(v) => set(cur.id, { y: v })} />
+            </div>
+            <Fields key={cur.id} w={cur} boot={boot} csrf={csrf} onChange={() => save([...list])} />
+            <div className="cluster re-pf">
+              <span className="lbl">{types[cur.type]?.label || cur.type}</span>
+              <span className="grow" />
+              <button type="button" className="ghost danger" onClick={() => { save(list.filter((w) => w.id !== cur.id), true); setSel(null); }}><i className="ph ph-trash" />삭제</button>
+            </div>
+          </>
+        )}
+      </div>
+    </aside>
+  );
+}
+
+function NumField({ label, value, min, max, on }: { label: string; value: number; min: number; max: number; on(v: number): void }) {
+  const [v, setV] = useState(String(value));
+  useEffect(() => setV(String(value)), [value]);
+  const done = () => { const n = clamp(parseFloat(v) || min, min, max); setV(String(n)); if (n !== value) on(n); };
+  return (
+    <label className="field"><span>{label}</span>
+      <input type="number" min={min} max={max} value={v} onChange={(e) => setV(e.target.value)} onBlur={done} onKeyDown={(e) => { if (e.key === 'Enter') done(); }} /></label>
+  );
+}
+
+/** 블록 내용 칸 (그리드 편집기와 같은 GridFields). opt 를 그 자리에서 고치고 알려 줌 */
+function Fields({ w, boot, csrf, onChange }: { w: Widget; boot: WidgetBoot; csrf: string; onChange(): void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const cb = useRef(onChange); cb.current = onChange;
+  useEffect(() => {
+    const el = box.current, gf = GF();
+    if (!el) return;
+    el.innerHTML = '';
+    if (!gf) { el.textContent = '편집 칸을 불러오지 못했어요.'; return; }
+    if (Array.isArray(w.opt) || !w.opt) w.opt = {};
+    const env = { boards: [{ value: '', label: '전체 게시판' }].concat(boot.boards || []), upload: gf.uploader(boot.upload, csrf) };
+    const kids: HTMLElement[] = gf.build(w.type, w.opt, env, () => cb.current());
+    kids.forEach((k) => el.appendChild(k));
+    if (!kids.length) el.appendChild(gf.h('p', { class: 'sub small', text: '이 블록은 고칠 내용이 없어요.' }));
+  }, [w.id, w.type]);   // eslint-disable-line react-hooks/exhaustive-deps
+  return <div ref={box} className="gl-fields" />;
+}

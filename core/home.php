@@ -436,15 +436,19 @@ function room_html(array $room, bool $menu): Html
         $label = $it['label'] !== '' ? $it['label'] : $it['m'];
         $list .= '<a class="room-link il" href="' . h($it['link']) . '" data-item="' . $i . '"><i class="ph ph-arrow-elbow-down-right"></i><span class="t">' . h($label) . '</span></a>';
     }
+    $wg = function_exists('widgets_boot') ? widgets_boot(can(LV_ADMIN)) : ['list' => [], 'html' => []];
     $scripts = '<script src="' . h(asset_url('assets/room-models.js')) . '" defer></script>'
         . '<script src="' . h(asset_url('assets/room.js')) . '" defer></script>'
+        // 방 위젯: 그리드 블록과 같은 움직임(home.js) · 팩 블록 스크립트, 관리자는 편집 칸(grid-fields.js)
+        . ($wg['list'] || can(LV_ADMIN) ? '<script src="' . h(asset_url('assets/home.js')) . '" defer></script>' . grid_pack_assets() : '')
+        . (can(LV_ADMIN) ? '<script src="' . h(asset_url('assets/grid-fields.js')) . '" defer></script>' : '')
         . (can(LV_ADMIN) ? '<link rel="stylesheet" href="' . h(asset_url('assets/room-edit.css')) . '">' . (app_build() ? '' : '<script src="' . h(asset_url('assets/room-edit.js')) . '" defer></script>') : '');
     // 홈 앱(React)이 있으면 방은 앱이 그림 (처음 데이터로 넘김). 편집도 앱이 맡음
     if (app_build()) {
         $links = [];
         foreach ($room['items'] as $i => $it) if ($it['link'] !== '') $links[] = ['i' => $i, 'href' => $it['link'], 'label' => $it['label'] !== '' ? $it['label'] : $it['m']];
         return new Html($scripts . app_shell(['view' => 'room', 'stickers' => stickers_for('room'), 'room' => [
-            'data' => $data, 'menu' => $menu, 'links' => $links,
+            'data' => $data, 'menu' => $menu, 'links' => $links, 'widgets' => $wg + ['upload' => url('admin', ['a' => 'main'])],
             'admin' => can(LV_ADMIN) ? ['admin' => url('admin'), 'edit' => url('admin', ['a' => 'main']), 'csrf' => csrf_token()] : null,
         ]]));
     }
