@@ -48,6 +48,20 @@ OR-edition 의 추가 디자인 · 화면 효과 · 게시판 유형 · 원룸 �
 - 관리자 > 디자인 > 테마에서 이 프리셋을 불러와 저장하면 `css` 가 사이트에 붙습니다(디자인 CSS 다음).
 - CSS 에서 색은 토큰만 씁니다: `var(--base)` `var(--base-sub)` `var(--text)` `var(--text-sub)` `var(--point)` `var(--point-sub)` `var(--base-op)` `var(--text-op)`. 시간은 `var(--ani)`.
 
+프리셋과 따로 골라 쓰는 부품도 담을 수 있습니다. id 는 `<팩 id>.<key>` 입니다.
+
+```json
+"palettes": [{ "key": "xp", "name": "XP / LUNA", "colors": { … 8색 #RRGGBBAA … } }],
+"panels":   [{ "key": "pixel", "name": "PIXEL WINDOW", "desc": "…", "vars": "--pn-bg:var(--base);--pn-blur:none", "css": "panel.css" }],
+"buttons":  [{ "key": "pixel", "name": "PIXEL BUTTON", "desc": "…", "css": "button.css" }],
+"effects":  [ … 효과 팩과 같은 모양 … ]
+```
+
+- `palettes` 는 관리자 > 디자인 > 컬러의 색 조합에, `panels` 는 테마 > 창 · 패널에, `buttons` 는 테마 > 버튼 모양에 나옵니다.
+- 고른 창 · 버튼 모양은 `<body>` 에 `pn-<팩id>-<key>` · `bt-<팩id>-<key>` 클래스로 붙습니다. `css` 의 선택자는 이 클래스 아래에 씁니다.
+- 관리자 미리보기에서는 `.dz-pv` 와 카드(`.pn-demo` · `.bk-demo`)에 같은 클래스가 붙습니다. 관리 화면 안의 단추는 바꾸지 않도록 `:not(.adm-app *)` 를 붙입니다.
+- 프리셋의 `theme` 에서 `"panel": "<팩id>.<key>"`, `"button": "<팩id>.<key>"`, `"look": "<팩id>.<key>"` 로 함께 고를 수 있습니다.
+
 ## 효과 팩 (`kind: effect`)
 
 ```json
@@ -55,6 +69,8 @@ OR-edition 의 추가 디자인 · 화면 효과 · 게시판 유형 · 원룸 �
   { "key": "bubbles", "name": "BUBBLES", "desc": "…", "css": ["bubbles.css"], "js": ["bubbles.js"] }
 ]
 ```
+
+- `options` 를 적으면 관리자 > 디자인 > 화면 효과에 조절 칸이 생깁니다: `[{ "key": "speed", "label": "속도", "type": "range", "min": 0, "max": 100, "step": 1, "unit": "%", "default": 50, "hint": "…" }]`, 선택이면 `"type": "select", "options": { "값": "이름" }`. 저장한 값은 스크립트의 `opts.o` 로 들어오고, 미리보기에서 값을 바로 바꾸려면 `{ set: function (o) { … } }` 를 돌려줍니다.
 
 - 효과 id 는 `<팩 id>.<key>` 입니다(예: `sample-fx.bubbles`).
 - 사이트에 켜지면 `<body>` 에 `look-<팩id>-<key>` 클래스가 붙고, 관리자 미리보기 상자에는 `lk-<팩id>-<key>` 가 붙습니다. CSS 만으로 되는 효과는 이 클래스로 만듭니다.

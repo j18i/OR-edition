@@ -123,3 +123,7 @@
 .adm-app .fx-opt output{font-family:var(--f-mono);color:var(--text)}
 .adm-app .fx-opt input[type=range]{width:100%;accent-color:var(--point)}
 @media (max-width:720px){.adm-app .fx-tune{grid-template-columns:minmax(0,1fr);grid-template-areas:'head' 'pv' 'list'}.adm-app .fx-tune-pv{height:180px}}
+
+/* 버튼 모양 카드 미리보기 */
+.adm-app .bk-demo{display:flex;align-items:center;justify-content:center;gap:var(--s4);height:72px;margin-top:auto;border-radius:var(--r2);background:var(--base-sub)}
+.adm-app .bk-demo .btn{pointer-events:auto}

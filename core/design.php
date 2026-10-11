@@ -146,6 +146,38 @@ const DESIGN_PANELS = [
     'dots'  => ['DOTS', '모눈 종이 — 단색 면 위에 작은 점 무늬', ':root{--pn-bg:radial-gradient(var(--line) 1px,transparent 1.4px) 0 0/8px 8px,var(--base);--pn-blur:none}'],
 ];
 
+/** 창 · 패널 전부: 엔진 것 + 디자인 팩 것. id => [이름, 설명, ':root{변수}', 덧입히는 CSS 주소|null] */
+function design_panels(): array
+{
+    $l = [];
+    foreach (DESIGN_PANELS as $k => [$n, $ds, $c]) $l[$k] = [$n, $ds, $c, null];
+    foreach (pack_design_parts('panels') as $id => $x) $l[$id] = [$x['name'], $x['desc'], ':root{' . $x['vars'] . '}', $x['css']];
+    return $l;
+}
+
+/** 버튼 모양: 엔진 기본 + 디자인 팩 것 (모양은 팩 CSS 가 .bt-<id> 아래에서 바꿈) */
+function design_buttons(): array
+{
+    $l = ['basic' => ['BASIC', '엔진 기본 버튼 — 선과 둥글기 설정을 따름', ':root{}', null]];
+    foreach (pack_design_parts('buttons') as $id => $x) $l[$id] = [$x['name'], $x['desc'], ':root{' . $x['vars'] . '}', $x['css']];
+    return $l;
+}
+
+/** 색 조합 전부: 엔진 것 + 디자인 팩 것. id => [이름, 색] */
+function design_palettes(): array
+{
+    $l = DESIGN_PALETTES;
+    foreach (pack_design_parts('palettes') as $id => $x) $l[$id] = [$x['name'], $x['colors']];
+    return $l;
+}
+
+/** 고른 창 · 패널 · 버튼 모양의 덧입히는 CSS 주소 (디자인 CSS 다음에 씀) */
+function design_part_css(?array $d = null): array
+{
+    $d = $d ?? design_get();
+    return array_values(array_filter([design_panels()[$d['theme']['panel']][3] ?? null, design_buttons()[$d['theme']['button']][3] ?? null]));
+}
+
 /** 뮤직 플레이어 모양 (assets/music.css .mp-<키>) */
 const DESIGN_MUSIC = [
     'cd'     => ['CD', '재생하는 동안 빙글빙글 도는 CD (가운데 구멍 + 곡 그림)'],
@@ -209,6 +241,7 @@ function design_default(): array
             'motion' => 'smooth',
             'look' => 'none',
             'panel' => 'glass',
+            'button' => 'basic',   // 버튼 모양 (디자인 팩이 더함)
             'pack' => '',   // 디자인 팩 id: 그 팩의 CSS 를 사이트에 덧입힘
             'fx_opts' => [],   // 화면 효과별 조절 값 {효과 id: {키: 값}} (효과 팩의 options)
             // 로고: 이미지가 있으면 이미지, 없으면 글자 로고 (글자·줄나눔·글꼴·크기·회전·자간·줄 간격)
@@ -292,7 +325,9 @@ function design_normalize($in, bool $strict = false): array
     $fo = is_array($in['theme']['fx_opts'] ?? null) ? $in['theme']['fx_opts'] : [];
     foreach (effect_list() as $id => $e) if ($e['options'] && isset($fo[$id])) $d['theme']['fx_opts'][$id] = effect_opts_clean($id, $fo[$id]);
     $pn = (string)($in['theme']['panel'] ?? '');
-    if (isset(DESIGN_PANELS[$pn])) $d['theme']['panel'] = $pn;
+    if (isset(design_panels()[$pn])) $d['theme']['panel'] = $pn;
+    $bt = (string)($in['theme']['button'] ?? '');
+    if (isset(design_buttons()[$bt])) $d['theme']['button'] = $bt;
     $lg = is_array($in['theme']['logo'] ?? null) ? $in['theme']['logo'] : [];
     $L = &$d['theme']['logo'];
     if (isset($lg['img']) && ($lg['img'] === '' || design_logo_ok((string)$lg['img']))) $L['img'] = (string)$lg['img'];
@@ -435,7 +470,7 @@ function design_css(array $d): string
         $blend[] = 'normal';
         $css .= 'body{background:' . implode(',', $layers) . ',var(--base-sub);background-blend-mode:' . implode(',', $blend) . "}\n";
     }
-    $css .= DESIGN_PANELS[$d['theme']['panel'] ?? 'glass'][2] . "\n";
+    $css .= (design_panels()[$d['theme']['panel']] ?? DESIGN_PANELS['glass'])[2] . (design_buttons()[$d['theme']['button']] ?? ['', '', ''])[2] . "\n";
     // 버튼 마우스오버 (애니메이션 설정): 모든 버튼이 같은 변수를 씀. 떠오름은 ui.css 기본 그대로
     if ($b['hover'] === 'underline') $css .= ':root{--bh-tf:none;--bh-sh:inset 0 -2px 0 var(--point)}' . "\n";
     if ($b['hover'] === 'sink') $css .= ':root{--bh-tf:translateY(1px);--bh-sh:inset 0 2px 5px color-mix(in srgb,var(--text) 24%,transparent)}' . "\n";
@@ -507,6 +542,7 @@ function head_assets(bool $site): Html
         foreach ($links as $l) $h .= '<link rel="stylesheet" href="' . h($l) . '">' . "\n";
         $h .= '<link rel="stylesheet" href="' . h(design_css_url()) . '">' . "\n";
         if ($pc = design_pack_css()) $h .= '<link rel="stylesheet" href="' . h($pc) . '">' . "\n";   // 디자인 팩 CSS (디자인 CSS 다음)
+        foreach (design_part_css() as $u) $h .= '<link rel="stylesheet" href="' . h($u) . '">' . "\n";   // 팩의 창 · 패널 · 버튼 모양
         foreach (array_unique($fx['css'] ?? []) as $u) $h .= '<link rel="stylesheet" href="' . h($u) . '">' . "\n";   // 화면 효과 팩 CSS
     }
     if ($site) $h .= app_head_tags();   // 홈 화면에 설치하는 앱 (PWA): manifest · 아이콘 · 색

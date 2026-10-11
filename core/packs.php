@@ -4,7 +4,7 @@ defined('APP') || exit;
 /**
  * 팩 — 판매·배포 단위. assets/packs/<id>/pack.json 하나로 설명함 (docs/PACKS.md)
  *   kind = room   원룸 가구·바닥·벽지 (items · mats · walls · cats)
- *          design 디자인 프리셋 + 덧입히는 CSS (presets · css)
+ *          design 디자인 프리셋 + 덧입히는 CSS (presets · css) + 따로 고르는 컬러 조합 · 창/패널 · 버튼 모양 (palettes · panels · buttons) + 화면 효과 (effects)
  *          effect 화면 효과 (effects: [{key, name, desc, css, js}])
  *          board  게시판 유형 (boards: [{type, name, icon, desc}] + boards/<유형>/ list.html · post.html · style.css · script.js)
  * id 가 base- 로 시작하면 엔진 기본 팩 (지우지 못하고, 올려서 바꾸지도 못함)
@@ -127,7 +127,7 @@ function effect_list(): array
     static $e = null;
     if ($e !== null) return $e;
     $e = [];
-    foreach (packs('effect') as $p) {
+    foreach (array_merge(packs('effect'), packs('design')) as $p) {   // 디자인 팩도 화면 효과를 함께 담을 수 있음
         foreach ((array)($p['j']['effects'] ?? []) as $x) {
             $key = (string)($x['key'] ?? '');
             if (!preg_match('/^[a-z0-9\-]{1,30}$/', $key)) continue;
@@ -206,6 +206,42 @@ function pack_design_themes(): array
         }
     }
     return $t;
+}
+
+/**
+ * 디자인 팩이 따로 더하는 것 (프리셋과 별개로 골라 씀). id = 팩id.key
+ *   palettes: [{key, name, colors:{8색 #RRGGBBAA}}]  → 컬러 > 색 조합
+ *   panels:   [{key, name, desc, vars, css}]          → 테마 > 창 · 패널 (vars = --pn-bg 같은 변수 선언, css = 모양을 더 바꾸는 파일. 선택자는 .pn-<id> 아래)
+ *   buttons:  [{key, name, desc, vars, css}]          → 테마 > 버튼 모양 (선택자는 .bt-<id> 아래)
+ * <id> 는 effect_class() 처럼 점을 빼기로 바꾼 것 (pack-b.pixel → pack-b-pixel)
+ */
+function pack_design_parts(string $part): array
+{
+    static $cache = [];
+    if (isset($cache[$part])) return $cache[$part];
+    $out = [];
+    foreach (packs('design') as $p) {
+        foreach ((array)($p['j'][$part] ?? []) as $x) {
+            $key = (string)($x['key'] ?? '');
+            if (!preg_match('/^[a-z0-9\-]{1,30}$/', $key)) continue;
+            $e = ['name' => str_opt($x['name'] ?? '', 40) ?: strtoupper($key), 'desc' => str_opt($x['desc'] ?? '', 120), 'pack' => $p['id']];
+            if ($part === 'palettes') {
+                $c = [];
+                foreach (array_keys(DESIGN_COLORS) as $k) {
+                    $v = (string)($x['colors'][$k] ?? '');
+                    if (!preg_match('/^#[0-9A-Fa-f]{8}$/', $v)) continue 2;
+                    $c[$k] = strtoupper($v);
+                }
+                $e['colors'] = $c;
+            } else {
+                $vars = (string)($x['vars'] ?? '');
+                $e['vars'] = preg_match('/^[^<>{}\\\\]*$/', $vars) ? $vars : '';   // 변수 선언만 (블록·태그 없이)
+                $e['css'] = pack_file($p, $x['css'] ?? null);
+            }
+            $out[$p['id'] . '.' . $key] = $e;
+        }
+    }
+    return $cache[$part] = $out;
 }
 
 /** 지금 디자인이 쓰는 디자인 팩 CSS 주소 */

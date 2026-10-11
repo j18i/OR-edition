@@ -191,6 +191,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
       Object.assign(n.theme.menu, x.theme.menu || {}); Object.assign(n.theme.main, x.theme.main || {});
       n.theme.motion = x.theme.motion || n.theme.motion; n.theme.look = x.theme.look || 'none';
       if (x.theme.panel) n.theme.panel = x.theme.panel;
+      n.theme.button = x.theme.button || 'basic';
       n.theme.pack = x.theme.pack || '';
     }
     return n;
@@ -206,7 +207,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
     Object.keys(d.fonts.roles).forEach((r) => LANGS.forEach((l) => fd.set(`fonts[roles][${r}][${l}]`, d.fonts.roles[r][l] || '')));
     ['pos', 'mode', 'style'].forEach((k) => fd.set(`theme[menu][${k}]`, d.theme.menu[k]));
     Object.keys(d.theme.main).forEach((k) => fd.set(`theme[main][${k}]`, String(d.theme.main[k])));
-    ['motion', 'look', 'panel', 'pack'].forEach((k) => fd.set(`theme[${k}]`, d.theme[k] || ''));
+    ['motion', 'look', 'panel', 'button', 'pack'].forEach((k) => fd.set(`theme[${k}]`, d.theme[k] || ''));
     const fo = d.theme.fx_opts || {};
     Object.keys(fo).forEach((id) => Object.keys(fo[id] || {}).forEach((k) => fd.set(`theme[fx_opts][${id}][${k}]`, String(fo[id][k]))));
     Object.keys(d.theme.logo).forEach((k) => fd.set(`theme[logo][${k}]`, String(d.theme.logo[k])));
@@ -244,7 +245,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
   /* ---------- 목차 ---------- */
   const TOC: [string, string, string, string?][] = [['d-base', 'frame-corners', '기본 화면', 'A'], ['d-color', 'palette', '컬러', 'B'], ['d-font', 'text-aa', '폰트', 'C'], ['d-theme', 'swatches', '테마', 'D'],
     ['d-theme-menu', 'sidebar-simple', '메뉴'], ['d-theme-main', 'house-line', '메인 화면'], ['d-theme-motion', 'sparkle', '애니메이션'], ['d-theme-look', 'film-strip', '화면 효과'],
-    ['d-theme-panel', 'app-window', '창 · 패널'], ['d-theme-logo', 'signature', '로고'], ['d-theme-music', 'music-notes', '뮤직 플레이어']];
+    ['d-theme-panel', 'app-window', '창 · 패널'], ['d-theme-button', 'cursor-click', '버튼 모양'], ['d-theme-logo', 'signature', '로고'], ['d-theme-music', 'music-notes', '뮤직 플레이어']];
   const [tocOn, setTocOn] = useState('d-base');
   useEffect(() => {
     const root = form.current; if (!root) return;
@@ -499,7 +500,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
             ))}
             {(() => {
               const l = ctx.looks.find((x: Any) => x.key === d.theme.look);
-              return l && l.options?.length && ready ? <FxTune key={l.key} look={l} vals={(d.theme.fx_opts || {})[l.key] || {}} onSet={(k, v) => setFx(l.key, k, v)} /> : null;
+              return l && l.options?.length && ready ? <FxTune key={l.key} look={l} vals={(d.theme.fx_opts || {})[l.key] || {}} onSet={(k, v) => setFx(l.key, k, v)} style={pvStyle} /> : null;
             })()}
             <p className="sub small set-note"><i className="ph ph-info" /> 화면 효과는 사이트에서만 보이고, 글 읽기를 방해하지 않게 옅게 깔립니다. 방문자가 '움직임 줄이기'를 켜 두었으면 멈춘 채로 보입니다.</p>
           </div>
@@ -513,15 +514,30 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
                 <input type="radio" name="theme[panel]" value={p.key} checked={d.theme.panel === p.key} onChange={() => set(['theme', 'panel'], p.key)} />
                 <span className="mo-top"><b>{p.name}</b><span className="mo-check"><i className="ph ph-check" /></span></span>
                 <span className="sub small">{p.desc}</span>
-                <span className={'pn-demo pn-' + p.key} aria-hidden="true"><i className="pn-win"><b /><b /><b /></i></span>
+                <span className={'pn-demo pn-' + (p.cls || p.key)} aria-hidden="true"><i className="pn-win"><b /><b /><b /></i></span>
               </label>
             ))}
             <p className="sub small set-note"><i className="ph ph-info" /> 홈 위에 뜨는 창(게시판·관리), 방 편집 줄과 옆 창, 가구 이름 말풍선, 알림, 내 정보 상자, 확대 단추 줄, 뮤직 플레이어 패널에 같이 적용됩니다.</p>
           </div>
         </section>
 
+        <section className="panel set-sec" id="d-theme-button">
+          <div className="panel-head"><span className="no">D6</span> 버튼 모양 <span className="lbl">BUTTON SKIN</span></div>
+          <div className="panel-body mo-grid">
+            {(ctx.buttons || []).map((b: Any) => (
+              <label key={b.key} className="mo-card bk-card">
+                <input type="radio" name="theme[button]" value={b.key} checked={(d.theme.button || 'basic') === b.key} onChange={() => set(['theme', 'button'], b.key)} />
+                <span className="mo-top"><b>{b.name}</b><span className="mo-check"><i className="ph ph-check" /></span></span>
+                <span className="sub small">{b.desc}</span>
+                <span className={'bk-demo bt-' + b.cls} aria-hidden="true"><span className="btn" tabIndex={-1}>버튼</span><span className="btn pt" tabIndex={-1}>확인</span></span>
+              </label>
+            ))}
+            <p className="sub small set-note"><i className="ph ph-info" /> 사이트의 버튼 전체에 적용됩니다. 아이콘만 있는 단추와 관리 화면 안의 단추는 그대로입니다. 버튼 모양은 디자인 팩이 더합니다.</p>
+          </div>
+        </section>
+
         <section className="panel set-sec" id="d-theme-logo">
-          <div className="panel-head"><span className="no">D6</span> 로고 <span className="lbl">IMAGE · OR STYLED TEXT</span></div>
+          <div className="panel-head"><span className="no">D7</span> 로고 <span className="lbl">IMAGE · OR STYLED TEXT</span></div>
           <div className="panel-body">
             <div className="set-row"><div className="set-k"><b>로고 이미지</b><span className="sub small">올리면 이미지 로고. 없으면 아래 글자 로고</span></div>
               <div className="set-v bgimg">
@@ -553,7 +569,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
         </section>
 
         <section className="panel set-sec" id="d-theme-music">
-          <div className="panel-head"><span className="no">D7</span> 뮤직 플레이어 <span className="lbl">YOUTUBE PLAYLIST · ALWAYS ON</span></div>
+          <div className="panel-head"><span className="no">D8</span> 뮤직 플레이어 <span className="lbl">YOUTUBE PLAYLIST · ALWAYS ON</span></div>
           <div className="panel-body">
             <div className="set-row"><div className="set-k"><b>켜기</b><span className="sub small">재생 목록이나 환경음이 있어야 켜짐</span></div>
               <div className="set-v"><label className="check"><input type="checkbox" checked={d.theme.music.on === '1'} onChange={(e) => set(['theme', 'music', 'on'], e.target.checked ? '1' : '0')} /> 사이트에서 음악을 틉니다</label></div></div>
@@ -584,7 +600,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
       <aside className="panel set-pv" aria-label="미리보기">
         <div className="panel-head"><span className="no">PV</span> 미리보기 <span className="lbl">LIVE</span>
           <button type="button" className="ghost sq set-pv-x" title="미리보기 닫기" onClick={() => setPvOpen(false)}><i className="ph ph-x" /><span className="sr">닫기</span></button></div>
-        <div className="dz-pv" style={pvStyle} data-pos={d.theme.menu.pos} data-mode={d.theme.menu.mode} data-style={d.theme.menu.style}>
+        <div className={'dz-pv pn-' + ((ctx.panels.find((p: Any) => p.key === d.theme.panel) || {}).cls || 'glass') + ' bt-' + ((ctx.buttons || []).find((b: Any) => b.key === d.theme.button) || { cls: 'basic' }).cls} style={pvStyle} data-pos={d.theme.menu.pos} data-mode={d.theme.menu.mode} data-style={d.theme.menu.style}>
           <div className="pv-shell">
             <div className="pv-menu"><b className="pv-logo">{ctx.site_title}</b>
               <nav ref={nav} key={d.theme.menu.style + d.theme.menu.pos + d.theme.menu.mode} className={'nav nav-' + d.theme.menu.style} data-nav={d.theme.menu.style}>
@@ -635,7 +651,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
  *  한국어 = 한글이 있는 폰트 · 일본어 = 가나가 있는 폰트 · 영문 전용 · 한국어·일본어 = 둘 다 (영문은 대부분 같이 들어 있음) */
 const LANG_GROUP: Record<string, string> = { ko: '한국어', ja: '일본어', en: '영문 전용', multi: '한국어 · 일본어' };
 /** 고른 화면 효과의 조절 항목 (효과 팩 pack.json options) + 큰 미리보기: 값을 바꾸면 미리보기에 바로 (효과가 set 을 돌려줄 때) */
-function FxTune({ look, vals, onSet }: { look: Any; vals: Any; onSet: (k: string, v: string | number) => void }) {
+function FxTune({ look, vals, onSet, style }: { look: Any; vals: Any; onSet: (k: string, v: string | number) => void; style?: React.CSSProperties }) {
   const box = useRef<HTMLSpanElement>(null), h = useRef<Any>(null);
   const cur: Any = {};
   look.options.forEach((o: Any) => { cur[o.key] = vals[o.key] ?? o.default; });
@@ -650,7 +666,7 @@ function FxTune({ look, vals, onSet }: { look: Any; vals: Any; onSet: (k: string
     <div className="fx-tune">
       <div className="fx-tune-head"><span className="lbl">TUNE / {look.name}</span>
         <button type="button" className="ghost" onClick={() => look.options.forEach((o: Any) => onSet(o.key, o.default))}><i className="ph ph-arrow-counter-clockwise" />기본값</button></div>
-      <span className={'lk-demo lk-live fx-tune-pv lk-' + look.cls} aria-hidden="true" ref={box} />
+      <span className={'lk-demo lk-live fx-tune-pv lk-' + look.cls} aria-hidden="true" ref={box} style={style} />
       <div className="fx-tune-list">
         {look.options.map((o: Any) => (
           <label key={o.key} className="field fx-opt" title={o.hint || undefined}>

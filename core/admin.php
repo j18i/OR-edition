@@ -351,7 +351,7 @@ function admin_ctx_design(): array
         $colors[] = ['key' => $k, 'label' => $label, 'hint' => $hint, 'value' => $d['colors'][$k], 'no' => sprintf('%02d', ++$n)];
     }
     $palettes = [];
-    foreach (DESIGN_PALETTES as $id => [$name, $c]) {
+    foreach (design_palettes() as $id => [$name, $c]) {
         $palettes[] = ['name' => $name, 'json' => json_encode($c), 'swatches' => array_values($c), 'mine' => false];
     }
     foreach (color_presets() as $p) {
@@ -419,8 +419,18 @@ function admin_ctx_design(): array
 
     $looks = [];
     $panels = [];
-    foreach (DESIGN_PANELS as $k => [$name, $desc, $pcss]) $panels[] = ['key' => $k, 'name' => $name, 'desc' => $desc, 'checked' => $k === $d['theme']['panel'],
-        'vars' => preg_match('/\{(.*)\}/s', $pcss, $pm) ? $pm[1] : ''];   // 미리보기에 그대로 (--pn-bg · --pn-blur)
+    $partCss = [];
+    foreach (design_panels() as $k => [$name, $desc, $pcss, $pu]) {
+        $panels[] = ['key' => $k, 'cls' => effect_class($k), 'name' => $name, 'desc' => $desc, 'checked' => $k === $d['theme']['panel'],
+            'vars' => preg_match('/\{(.*)\}/s', $pcss, $pm) ? $pm[1] : ''];   // 미리보기에 그대로 (--pn-bg · --pn-blur)
+        if ($pu) $partCss[] = $pu;
+    }
+    $buttons = [];
+    foreach (design_buttons() as $k => [$name, $desc, $bcss, $bu]) {
+        $buttons[] = ['key' => $k, 'cls' => effect_class($k), 'name' => $name, 'desc' => $desc, 'checked' => $k === $d['theme']['button'],
+            'vars' => preg_match('/\{(.*)\}/s', $bcss, $pm) ? $pm[1] : ''];
+        if ($bu) $partCss[] = $bu;
+    }
     $lookBg = $d['base']['bg_img'] !== '' ? 'assets/uploads/bg/' . $d['base']['bg_img'] : '';
     $fxl = effect_list();
     foreach (design_looks() as $k => [$name, $desc]) {
@@ -465,7 +475,7 @@ function admin_ctx_design(): array
     foreach (effect_list() as $e) { $fxCss = array_merge($fxCss, $e['css']); $fxJs = array_merge($fxJs, $e['js']); }
     $head = [
         'css' => array_values(array_unique(array_merge($links, array_map(fn($w) => asset_url("assets/vendor/phosphor/$w/style.css"), ['light', 'bold', 'fill']),
-            [asset_url('assets/music.css')], $fxCss))),
+            [asset_url('assets/music.css')], $fxCss, $partCss))),
         'js' => array_values(array_unique(array_merge([asset_url('assets/fx.js')], $fxJs))),
         'style' => $faces,
     ];
@@ -481,7 +491,7 @@ function admin_ctx_design(): array
         'roles' => $roles, 'font_all' => $all, 'library' => $library, 'library_count' => count($library),
         'font_cats' => choice_opts(FONT_CATS, 'etc'),
         'design_pack' => $d['theme']['pack'],
-        'themes' => $themes, 'menu' => $menu, 'main' => $main, 'motions' => $motions, 'looks' => $looks, 'panels' => $panels, 'music' => $music, 'logo' => $logo,
+        'themes' => $themes, 'menu' => $menu, 'main' => $main, 'motions' => $motions, 'looks' => $looks, 'panels' => $panels, 'buttons' => $buttons, 'music' => $music, 'logo' => $logo,
         'js_current' => json_encode($d), 'js_fonts' => json_encode($fam), 'js_motions' => json_encode($mv),
         'current' => $d, 'fams' => $fam, 'motion_vars' => $mv, 'head' => $head, 'site_title' => (string)setting('site_title', ''),
         'extra_head' => new Html($extra),
