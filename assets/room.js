@@ -710,6 +710,20 @@
     var seeWalls = {};   // 층마다 비치는 벽(유리 · 블라인드 · 반 벽): 가구와 같은 상자 정렬로 앞뒤를 정함 (아래 가구 정렬에 섞음)
 
     if (!C) this._st = null;   // 계단 목록은 전체를 그릴 때마다 새로 (편집기에서 옮긴 직후에도 맞게)
+    // 층계참: 뒤로 오르는 계단의 꼭대기가 닿는 위층 칸. 그 바닥판은 아래층 상자 정렬에서 그림 (landBox[계단 층] = 정렬 상자, landFn = 그리기)
+    var landing = {}, landFn = {}, landBox = {}, upPieces = {};   // upPieces[층] = 아래층 계단에서 넘어온 맨 윗 난간
+    // (여기서는 자리 · 방향만 씀 — 높이를 정하는 layout 전이므로 계단 목록 this.stairs() 를 만들지 않음)
+    if (!this.opt.bare) (R.items || []).forEach(function (it) {
+      if (!/^s:/.test(it.m || '') || !stairModel(it.m)) return;
+      var g = stairGeo(it, R);
+      if (!g.neg || g.L + 1 >= maxL) return;
+      var cx = g.X / T - (g.ax === 'x' ? 1 : 0), cy = g.Y / T - (g.ax === 'y' ? 1 : 0), key = (g.L + 1) + ':' + cx + ',' + cy;
+      if (!tileAt(R, cx, cy, g.L + 1) || landing[key]) return;
+      landing[key] = 1;
+      var z1 = levelZ(R, g.L + 1);
+      (landBox[g.L] = landBox[g.L] || []).push({ x: cx * T, y: cy * T, w: T, d: T, z: z1 - SLAB, h: SLAB, m: {}, it: {}, lv: 1, layer: 0, landing: key,
+        pseudo: function () { if (landFn[key]) landFn[key](); } });
+    });
     if (!this.opt.bare) {
       for (var L = 0; L < maxL; L++) (function (L) {
         var base = levelZ(R, L), lvRec = R.levels[L];
@@ -727,7 +741,8 @@
             var exR = !upWall('r', x, y) && under.some(function (w) { return !isFence(w.m) && w.s === 'r' && w.x === x && w.y === y; }) ? 2 : 0;
             // 단차 없는 1층 바닥은 무엇보다 먼저 (겹침 순서를 어떻게 바꿔도 가구를 가리지 않게). 바닥끼리는 앞뒤 순서대로
             // 위층 바닥판은 아래층 무엇보다 나중에 (아래층 캐릭터 · 가구 · 벽 가구가 위층 바닥을 뚫고 나오지 않게)
-            queue.push([L === 0 && t.h === 0 ? x + y - 1000 : x + y, L, 0, function () {
+            var lk = L + ':' + x + ',' + y;
+            (landing[lk] ? function (f) { landFn[lk] = f; } : function (f) { queue.push([L === 0 && t.h === 0 ? x + y - 1000 : x + y, L, 0, f]); })(function () {
               var c = dark(pal['f_' + t.m] || pal.f_n), ids = { item: 0, part: pidN++, grp: 800000 + L * 100 + H, tile: L * 4096 + y * R.w + x + 1 };
               var mat = 'f_' + t.m;
               // 팩 바닥: 32px 타일의 윗면 마름모(꼭짓점 16,4)를 칸마다 그대로 이어 붙임, 옆면은 타일 두께 색
@@ -764,7 +779,7 @@
                 }
               }
               else self.box({ x: x * T - exL, y: y * T - exR, z: base - SLAB, w: T + exL, d: T + exR, h: SLAB + H }, c, ids, 0, mat, sk);
-            }]);
+            });
           })(x, y, t);
         }
         // 벽: 같은 재질·높이가 이어지면 이음 면을 그리지 않음. 울타리는 기둥 + 가로대
@@ -910,7 +925,6 @@
     var overlap = function (a, b) { return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.d && b.y < a.y + a.d; };
     var cellsOf = function (a, o, n) { var s = Math.floor(o / T), e = Math.ceil((o + n) / T - 1e-6) - 1; return [s, Math.max(s, e)]; };
     if (!C) { this._fps = list; this._nav = null; }   // 캐릭터가 부딪히는 가구 · 길 찾기 이웃 (전체를 그릴 때마다 새로)
-    var carry = {};   // 위층 정렬로 넘길 계단 디딤
     for (var L2 = 0; L2 < maxL; L2++) {
       var mine = list.filter(function (f) { return (f.it.f || 0) === L2; });
       // 층 0 (바닥에 까는 것): 겹친 가구보다 언제나 먼저
@@ -922,15 +936,12 @@
       extra = extra.concat(self.charBoxes(L2));   // 그 층에 있는 캐릭터
       // 한 층의 가구 · 비치는 벽 · 캐릭터 · 계단 디딤을 한 번에 상자 정렬 → 그 순서 그대로 그림 (순서 값은 뒤로 갈수록 커지게만 맞춤)
       //   계단은 디딤마다 따로 (캐릭터가 중간에 서면 앞 디딤이 가리고 뒤 디딤은 가려지게)
-      //   뒤로 오르는 계단의 윗 절반 디딤은 위층과 함께 (위층 바닥판 옆면 앞에 있으므로 — 아래층 차례면 바닥판이 꼭대기를 덮음)
-      var group = carry[L2] || [];
+      //   뒤로 오르는 계단이 닿는 위층 칸(층계참)의 바닥판도 이 정렬에 (바닥판 옆면이 계단 꼭대기 · 난간을 덮지 않고, 그 아래 캐릭터는 바닥판에 가려지게)
+      var group = (landBox[L2] || []).concat(upPieces[L2] || []);
       mine.forEach(function (f) {
         if (f.lv === 0 && !f.m.wall) return;
         if (!f.m.stair) { group.push(f); return; }
-        var g = stairGeo(f.it, R), upL = L2 + 1 < maxL && g.neg;
-        stairPieces(f).forEach(function (pc) {
-          if (upL && pc.si >= g.N / 2) (carry[L2 + 1] = carry[L2 + 1] || []).push(pc); else group.push(pc);
-        });
+        stairPieces(f).forEach(function (pc) { if (pc.up) (upPieces[L2 + 1] = upPieces[L2 + 1] || []).push(pc); else group.push(pc); });
       });
       depthSort(group.concat(extra)).forEach(function (fp, n) {
         var key;
@@ -1011,67 +1022,96 @@
       var c = dark(pal[{ f: 'wf', j: 'wj', k: 'wk', l: 'wl' }[M]] || pal.wood);
       if (M === 'l') c = dark([248, 246, 240]);   // 정원: 전부 흰색 (울타리와 같이)
       if (fp.it.tint) c = dark(hex(fp.it.tint));
-      // 계단 좌표 → 상자: a = 오르는 방향 거리(아래 끝 0), s = 가로(0~T), z = 계단 바닥에서 높이
-      var sb = function (a0, a1, s0, s1, z, h, col, tex, grp) {   // grp: 같은 값끼리는 사이에 테두리 없이 한 덩어리
-        var b = g.ax === 'y' ? { x: g.X + s0, w: s1 - s0, y: g.neg ? g.Y + g.len - a1 : g.Y + a0, d: a1 - a0 } : { y: g.Y + s0, d: s1 - s0, x: g.neg ? g.X + g.len - a1 : g.X + a0, w: a1 - a0 };
-        b.z = g.z0 + z; b.h = h; b.col = col; b.tex = tex || null; b.grp = grp;
-        b.si = Math.min(N - 1, Math.floor((a0 + 1e-6) / run));                    // 몇 번째 디딤의 부품인지
-        b.side = s1 - s0 >= T / 2 ? 'c' : (s0 < T / 2 ? 'l' : 'r');               // 디딤판(c) · 뒤쪽 난간(l) · 앞쪽 난간(r)
+      // 계단 좌표 → 세계 좌표: a = 오르는 방향 거리(아래 끝 0), s = 가로(0~T, 큰 쪽이 화면 앞), z = 계단 바닥에서 높이
+      var N = g.N, run = g.run, st = g.st, i;
+      var wpt = function (a, s, z) {
+        var x = g.ax === 'y' ? g.X + s : (g.neg ? g.X + g.len - a : g.X + a), y = g.ax === 'y' ? (g.neg ? g.Y + g.len - a : g.Y + a) : g.Y + s;
+        return [x, y, g.z0 + z];
+      };
+      var side = function (s0, s1) { return s1 - s0 >= T / 2 ? 'c' : (s0 < T / 2 ? 'l' : 'r'); };   // 디딤(c) · 뒤쪽 난간(l) · 앞쪽 난간(r)
+      var sb = function (a0, a1, s0, s1, z, h, col, tex, grp) {   // 상자. grp: 같은 값끼리는 사이에 테두리 없이 한 덩어리
+        var p = wpt(a0, s0, z), q = wpt(a1, s1, z);
+        var b = { x: Math.min(p[0], q[0]), y: Math.min(p[1], q[1]), w: Math.abs(q[0] - p[0]), d: Math.abs(q[1] - p[1]), z: p[2], h: h, col: col, tex: tex || null, grp: grp };
+        b.si = Math.min(N - 1, Math.floor((a0 + 1e-6) / run)); b.side = side(s0, s1);
         bxs.push(b);
       };
-      var N = g.N, run = g.run, st = g.st, sides = [[0, .7], [T - .7, T]], i;
-      var hi = mix(c, [255, 255, 255], .25), sh = mul(c, .9), RH = 7;   // 난간 높이 (울타리와 같게)
-      // 가로대: 디딤판 앞 끝을 잇는 경사선을 따라 잘게 나눠 올림 (비스듬한 한 줄로 보이게)
-      var rail = function (z, h, col, th) {
-        var n = N * 4, sl = g.len / n;
-        sides.forEach(function (sd) { for (var j = 0; j < n; j++) { var a = j * sl; sb(a, a + sl, sd[0], sd[0] + (th || .7), st * (a / run + 1) + z, h, col, null, 1); } });
+      // 난간 가로대: 디딤마다 한 토막씩, 경사를 따라 비스듬한 면으로 (토막끼리 같은 묶음 → 이음매 없이 한 줄)
+      var rz = function (a) { return st + (g.rise - st) * a / g.len; };   // 디딤판 앞 끝을 잇는 경사선 (아래 끝 = 첫 디딤 높이, 위 끝 = 위층 바닥)
+      var rail = function (zOff, h, col, th, key) {
+        [[0, th], [T - th, T]].forEach(function (sd, k) {
+          for (var j = 0; j < N; j++) {
+            var a0 = j * run, a1 = (j + 1) * run, lo = Math.min(rz(a0), rz(a1)) + zOff, p = wpt(a0, sd[0], 0), q = wpt(a1, sd[1], 0);
+            bxs.push({ rail: true, a0: a0, a1: a1, s0: sd[0], s1: sd[1], zOff: zOff, rh: h, col: col, grp: key + k,
+              x: Math.min(p[0], q[0]), y: Math.min(p[1], q[1]), w: Math.abs(q[0] - p[0]), d: Math.abs(q[1] - p[1]), z: g.z0 + lo, h: rz(a1) - rz(a0) + h,
+              si: j, side: k ? 'r' : 'l' });
+          }
+        });
       };
-      var posts = function (w, h, col, ball) {   // 아래 · 위 끝 기둥 (+ 구슬)
-        sides.forEach(function (sd) {
-          [[0, st], [g.len - w, g.rise]].forEach(function (p) {
-            sb(p[0], p[0] + w, sd[0] - .2, sd[0] + .9, 0, p[1] + h, col);
-            if (ball) sb(p[0] + .1, p[0] + w - .1, sd[0] - .1, sd[0] + .8, p[1] + h, .9, hi);
+      var hi = mix(c, [255, 255, 255], .25), sh = mul(c, .9), RH = 7;   // 난간 높이 (울타리와 같게)
+      var posts = function (w, h, col, ball, th) {   // 아래 · 위 끝 기둥 (+ 구슬). 계단 폭 안쪽에
+        th = th || 1;
+        [[0, th], [T - th, T]].forEach(function (sd) {
+          [[0, 0, rz(0)], [g.len - w, g.rise, 0]].forEach(function (p) {   // 아래 끝은 바닥부터, 위 끝은 맨 윗 디딤 위에
+            sb(p[0], p[0] + w, sd[0], sd[1], p[1], p[2] + h, col);
+            p = [p[0], p[1] + p[2]];
+            if (ball) sb(p[0] + .1, p[0] + w - .1, sd[0] + .1, sd[1] - .1, p[1] + h, .9, hi);
           });
         });
       };
-      if (M === 'j') {                                      // 철제: 얇은 디딤판 + 톱니 옆판 + 가는 세로 살
+      if (M === 'j') {                                      // 철제: 얇은 디딤판 + 옆판 + 가는 세로 살
         for (i = 0; i < N; i++) {
-          sb(i * run, (i + 1) * run, .7, T - .7, (i + 1) * st - 1, 1, mix(c, [255, 255, 255], .12));
-          sides.forEach(function (sd) {
-            sb(i * run, (i + 1) * run, sd[0], sd[1], Math.max(0, (i + 1) * st - 3), Math.min(3, (i + 1) * st), c);
-            sb(i * run + run / 2 - .2, i * run + run / 2 + .2, sd[0] + .1, sd[0] + .5, (i + 1) * st, RH + 1.5, c);
+          sb(i * run, (i + 1) * run, .5, T - .5, (i + 1) * st - 1, 1, mix(c, [255, 255, 255], .12), null, 'tread');
+          [[0, .5], [T - .5, T]].forEach(function (sd) {
+            sb(i * run, (i + 1) * run, sd[0], sd[1], Math.max(0, (i + 1) * st - 3), Math.min(3, (i + 1) * st), c, null, 'str' + sd[0]);
+            sb(i * run + run / 2 - .2, i * run + run / 2 + .2, sd[0], sd[1], (i + 1) * st, rz(i * run + run / 2) + RH + 1.5 - (i + 1) * st, c);
           });
         }
-        rail(RH + 1.5, .5, c, .5); posts(1.2, RH + 1.8, c, true);
+        rail(RH + 1.5, .6, c, .5, 'hr'); posts(1.2, RH + 1.8, c, true);
       } else {                                              // 나무 · 흰 원목 · 정원: 꽉 찬 계단 + 난간
-        for (i = 0; i < N; i++) sb(i * run, (i + 1) * run, 0, T, 0, (i + 1) * st, c, M === 'f' ? 'wood' : null, 2);
+        for (i = 0; i < N; i++) sb(i * run, (i + 1) * run, 0, T, 0, (i + 1) * st, c, M === 'f' ? 'wood' : null, 'step');
         if (M === 'f') {                                    // 나무: 가로 널 두 줄 + 굵은 끝 기둥
-          rail(2.5, 1.1, c, .5); rail(RH - .5, 1.2, c, .5); posts(1.2, RH + .8, mul(c, .94));
+          rail(2.5, 1.1, c, .6, 'r1'); rail(RH - .5, 1.2, c, .6, 'r2'); posts(1.2, RH + .8, mul(c, .94));
         } else if (M === 'k') {                             // 흰 원목: 디딤마다 널빤지 + 둥근 끝, 가로대
-          sides.forEach(function (sd) { for (i = 0; i < N; i++) { var m0 = i * run + run / 2 - .6; sb(m0, m0 + 1.2, sd[0], sd[0] + .5, (i + 1) * st, RH, c); sb(m0 + .3, m0 + .9, sd[0], sd[0] + .5, (i + 1) * st + RH, .7, c); } });
-          rail(RH - 1.5, .8, sh, .5);
+          [[0, .5], [T - .5, T]].forEach(function (sd) {
+            for (i = 0; i < N; i++) { var m0 = i * run + run / 2 - .6; sb(m0, m0 + 1.2, sd[0], sd[1], (i + 1) * st, RH, c); sb(m0 + .3, m0 + .9, sd[0], sd[1], (i + 1) * st + RH, .7, c); }
+          });
+          rail(RH - 1.5, .8, sh, .5, 'r1');
         } else {                                            // 정원: 옆에 마름모 격자판 + 얇은 끝 기둥
           var lat = c, face = g.ax === 'y' ? 3 : 2;
-          sides.forEach(function (sd) {
-            for (i = 0; i < N; i++) sb(i * run, (i + 1) * run, sd[0], sd[0] + .3, (i + 1) * st + .5, RH - .5, lat, { mat: 'lat', sample: function () { return lat; },
-              alpha: function (fc, u, v) { if (fc !== face) return 0; var a = mod(u + v * 1.6, 3), b2 = mod(u - v * 1.6, 3); return a < 1 || b2 < 1 ? 1 : 0; } });
+          [[0, .3], [T - .3, T]].forEach(function (sd) {
+            for (i = 0; i < N; i++) sb(i * run, (i + 1) * run, sd[0], sd[1], (i + 1) * st + .5, RH - .5, lat, { mat: 'lat', sample: function () { return lat; },
+              alpha: function (fc, u, v) { if (fc !== face) return 0; var a = mod(u + v * 1.6, 3), b2 = mod(u - v * 1.6, 3); return a < 1 || b2 < 1 ? 1 : 0; } }, 'lat' + sd[0]);
           });
-          posts(.8, RH + .6, lat);
+          rail(RH, .6, lat, .4, 'r1'); posts(.8, RH + .6, lat, false, .6);
         }
       }
-      // 디딤마다 정렬 상자 셋: 디딤 기둥(가운데, 캐릭터와는 stepHides 로 가림) · 뒤쪽 난간 · 앞쪽 난간 (얇고 높은 상자 — 캐릭터 앞뒤는 보통 규칙으로)
+      // 난간 토막 그리기: 바깥 옆면(화면 앞쪽을 보는 면) + 윗면
+      var drawRail = function (b, ids, dy) {
+        var P = function (a, s, z) { var w = wpt(a, s, z); var q = self.P(w[0], w[1], w[2]); return [q[0], q[1] + dy * self.k]; };
+        var z0 = rz(b.a0) + b.zOff, z1 = rz(b.a1) + b.zOff, fc = g.ax === 'y' ? 3 : 2;
+        self.poly([P(b.a0, b.s1, z0), P(b.a1, b.s1, z1), P(b.a1, b.s1, z1 + b.rh), P(b.a0, b.s1, z0 + b.rh)], mul(b.col, fc === 3 ? .76 : .88), ids, fc, null);
+        self.poly([P(b.a0, b.s0, z0 + b.rh), P(b.a1, b.s0, z1 + b.rh), P(b.a1, b.s1, z1 + b.rh), P(b.a0, b.s1, z0 + b.rh)], b.col, ids, 1, null);
+      };
+      // 디딤마다 정렬 상자 셋: 디딤 기둥(가운데, 캐릭터와는 stepHides 로 가림) · 뒤쪽 난간 · 앞쪽 난간
+      //   기둥 상자는 난간 폭만큼 안쪽으로 → 난간과 가로 축으로 떨어져 뒤 난간 → 기둥 → 앞 난간 순서가 확실
       var pieces = [], gp = {};
-      for (i = 0; i < N; i++) ['c', 'l', 'r'].forEach(function (side) {
-        var mine = depthSort(bxs.filter(function (b) { return b.si === i && b.side === side; }));
+      for (i = 0; i < N; i++) ['c', 'l', 'r'].forEach(function (sd) {
+        var mine = depthSort(bxs.filter(function (b) { return b.si === i && b.side === sd; }));
         if (!mine.length) return;
-        var s0 = side === 'c' ? 0 : side === 'l' ? 0 : T - .7, sw = side === 'c' ? T : .7, a0 = g.neg ? g.len - (i + 1) * run : i * run;
-        var box = g.ax === 'y' ? { x: g.X + s0, w: sw, y: g.Y + a0, d: run } : { y: g.Y + s0, d: sw, x: g.X + a0, w: run };
-        box.z = g.z0; box.h = (i + 1) * st + (side === 'c' ? 0 : 9);
-        if (side === 'c') box.stepTop = g.z0 + (i + 1) * st;
-        box.it = fp.it; box.m = fp.m; box.lv = 1; box.layer = fp.layer; box.i = fp.i; box.si = i;
+        var s0 = sd === 'c' ? 1 : sd === 'l' ? 0 : T - 1, s1 = sd === 'c' ? T - 1 : sd === 'l' ? 1 : T;
+        var p = wpt(i * run, s0, 0), q = wpt((i + 1) * run, s1, 0);
+        var box = { x: Math.min(p[0], q[0]), y: Math.min(p[1], q[1]), w: Math.abs(q[0] - p[0]), d: Math.abs(q[1] - p[1]), z: g.z0, h: (i + 1) * st + (sd === 'c' ? 0 : RH + 3) };
+        if (sd === 'c') box.stepTop = g.z0 + (i + 1) * st;
+        box.it = fp.it; box.m = fp.m; box.lv = 1; box.layer = fp.layer; box.i = fp.i; box.si = i; box.side = sd;
+        // 뒤로 오르는 계단의 맨 윗 디딤 난간 · 기둥: 위층 바닥판보다 높이 솟아 뒤의 바닥판에 덮이므로 위층 정렬에서 그림
+        box.up = g.neg && i === N - 1 && sd !== 'c' && g.L + 1 < maxL;
         box.pseudo = function () {
           var id = fp.i === -2 ? -1 : fp.i + 1, dy = -(self.lift[fp.i] || 0);
-          mine.forEach(function (b) { var p = pidN++; if (b.grp && !gp[b.grp]) gp[b.grp] = p; self.box(b, b.col, { item: id, part: p, grp: b.grp ? gp[b.grp] : p }, dy, b.tex); });
+          mine.forEach(function (b) {
+            var pp = pidN++; if (b.grp && !gp[b.grp]) gp[b.grp] = pp;
+            var ids = { item: id, part: pp, grp: b.grp ? gp[b.grp] : pp };
+            if (b.rail) drawRail(b, ids, dy); else self.box(b, b.col, ids, dy, b.tex);
+          });
         };
         pieces.push(box);
       });
