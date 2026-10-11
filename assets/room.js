@@ -623,7 +623,7 @@
     this.ripples = (this.ripples || []).filter(function (r) { return WATER.now - r.t < r.life; });
     WATER.rip = this.ripples;
     var tk = this.opt.tokens ? this.opt.tokens() : {};
-    var pal = palette(R.palette, tk), md = this.mood(), night = md.time === 'night', lit = md.time !== 'day';   // lit = 조명이 켜지는 시간 (저녁 · 밤)
+    var pal = palette(R.palette, tk), md = this.mood(), night = md.time === 'night', lit = md.time !== 'day' || md.weather !== 'clear';   // lit = 조명이 켜짐 (저녁 · 밤 · 흐림 · 비 · 눈)
     // 저녁 · 밤 · 흐림 · 비: 그릴 때는 낮 색 그대로 → 마지막에 색 보정을 씌우고 조명 둘레만 되살림 (gradePass)
     var dark = function (c) { return c; };
     if (C) {
@@ -1151,24 +1151,19 @@
       px[k2] = (255 << 24) | (rgb[2] << 16) | (rgb[1] << 8) | rgb[0];
     }
   };
-  /** 밤: 낮 색으로 다 그린 뒤 어둠을 씌움. 팩 조명 둘레는 원 모양으로 어둠이 걷혀 원래 색이 살아남
-     - 빛 세기는 4단계로 끊고, 단계 사이는 바둑판으로 섞어 도트 느낌
-     - 불빛 안쪽은 따뜻한 색이 살짝 돎 */
-  /** 4×4 순서 망점 문턱값 (조명 둘레의 단계 사이를 성글게 찍음) */
   var LIGHT_R = 104;   // 조명이 밝히는 반경 (원본 단위)
-  var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(function (v) { return (v + .5) / 16; });
   /** 조명 하나의 숨 쉬듯 일렁이는 반경 배수 (t = 박자, j = 조명 번호) — 번짐 층(bloom)도 같은 식 */
   function breath(t, j) { return 1 + .07 * Math.sin(t * .55 + j * 1.9) + .035 * Math.sin(t * 1.37 + j * .7); }
   /**
    * 그린 뒤 한 번 씌우는 색 보정
    * - 날씨: 흐림은 채도를 조금 빼고 살짝 어둡게, 비는 더 차갑고 어둡게
    * - 저녁: 노을빛 (붉은 기 · 보랏빛 그림자), 밤: 채도를 뺀 남색 — 그냥 검게 누르지 않고 밝은 곳은 푸른빛으로 남김
-   * - 저녁 · 밤의 조명: 둘레만 원래 색으로 되살림. 세 단계로 끊고 단계 사이는 4×4 망점(원본 1칸 점)
+   * - 조명(저녁 · 밤 · 흐림 · 비 · 눈): 둘레만 원래 색으로 되살림. 부드러운 그라데이션
    *   반경은 박자(t)에 따라 숨 쉬듯 커졌다 작아짐 → 조명 둘레는 animRects 가 자주 다시 그림
    */
   Room.prototype.gradePass = function (list, md) {
     var self = this, W = this.W, H = this.H, px = this.px, k = this.k, C = this.C, t = this.t, lights = [];
-    var night = md.time === 'night', eve = md.time === 'evening', lit = night || eve, wx = md.weather;
+    var night = md.time === 'night', eve = md.time === 'evening', wx = md.weather, lit = night || eve || wx !== 'clear';
     if (lit) list.forEach(function (fp) {
       var m = fp.m;
       if (!m || !m.pack || !m.pack.glow || fp.i < 0) return;
@@ -1177,7 +1172,7 @@
       self._an[fp.i] = 2;   // 일렁이는 빛: 둘레를 자주 다시 그림
     });
     if (!C) this.lights = lights;   // 번짐 층이 씀
-    var R0 = LIGHT_R * k, rr = lights.map(function (l, j) { return R0 * breath(t, j); }), cell = k;   // 망점 한 칸 = 원본 1칸
+    var R0 = LIGHT_R * k, rr = lights.map(function (l, j) { return R0 * breath(t, j); });
     for (var y = C ? C.y0 : 0; y < (C ? C.y1 + 1 : H); y++) for (var x = C ? C.x0 : 0; x < (C ? C.x1 + 1 : W); x++) {
       var i = y * W + x, o = px[i];
       if (!(o >>> 24)) continue;
@@ -1205,10 +1200,8 @@
         var dx = (x - lights[j][0]) / 1.15, dy = y - lights[j][1], d2 = dx * dx + dy * dy, r = rr[j];
         if (d2 < r * r) L = Math.max(L, 1 - Math.sqrt(d2) / r);
       }
-      if (L > 0) {
-        var q = Math.min(1, L * 1.3) * 3, lv = Math.floor(q);
-        if (q - lv > BAYER[(((y / cell) | 0) & 3) * 4 + (((x / cell) | 0) & 3)]) lv++;
-        L = Math.min(3, lv) / 3 * (eve ? .75 : 1);
+      if (L > 0) {   // 부드러운 그라데이션 (가운데 넓게 밝고 바깥으로 매끄럽게)
+        L = Math.min(1, L * 1.3); L = L * L * (3 - 2 * L) * (night ? 1 : eve ? .75 : .6);   // 낮의 흐림 · 비 · 눈은 은은하게
       }
       var out = L > 0 ? mix(n, base, L) : n;   // 불빛 = 원래 색으로 되살림 (색을 바꾸지 않음)
       px[i] = (o & 0xff000000) | (out[2] << 16) | (out[1] << 8) | out[0];
@@ -1252,7 +1245,7 @@
       self._ov = requestAnimationFrame(loop);
       if (document.hidden || ts - last < 50) return;
       last = ts;
-      var md = self.mood(), lit = md.time !== 'day', W = self.W, H = self.H, k = self.k;
+      var md = self.mood(), lit = md.time !== 'day' || md.weather !== 'clear', W = self.W, H = self.H, k = self.k;
       [bl, rn].forEach(function (o) {   // 방 캔버스와 같은 크기 · 확대 · 이동
         if (o.width !== W || o.height !== H) { o.width = W; o.height = H; }
         o.style.width = cv.style.width; o.style.height = cv.style.height; o.style.transform = cv.style.transform;
@@ -1262,7 +1255,7 @@
       var g = bl.getContext('2d'), L = self.lights || [], tt = ts / 170;   // 170ms = 방 박자 (animate) → 픽셀 빛과 같은 숨
       g.clearRect(0, 0, W, H);
       if (lit && L.length) {
-        var a0 = md.time === 'night' ? .55 : .4;
+        var a0 = md.time === 'night' ? .55 : md.time === 'evening' ? .4 : .3;
         g.globalCompositeOperation = 'source-over';
         L.forEach(function (p, j) {
           var r = LIGHT_R * k * .8 * breath(tt, j), gr = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], r);

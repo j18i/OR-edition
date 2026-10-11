@@ -84,16 +84,34 @@
       burst(out, tt, 0.012, 'highpass', 5000, 0.7, rnd(0.25, 0.45), 0.0005);
     }
   }
+  // 연필 획 하나: 흰 소음을 고역(1.2k↑) · 넓은 대역(Q 낮음)으로 걸러 종이 긁는 소리, 세기는 들어가고-유지-빠지는 모양에 불규칙한 결을 얹음
+  // (같은 간격으로 끊어 치면 '지이잉' 매미 소리처럼 들리므로, 한 덩어리 소리를 주기 없는 결로만 흔듦)
+  function stroke(out, t, dur, f, gain) {
+    var s = ctx.createBufferSource(), hp = filt('highpass', 1200), bp = filt('bandpass', f, 0.7), g = ctx.createGain(), N = 48, cv = new Float32Array(N);
+    for (var i = 0; i < N; i++) {
+      var x = i / (N - 1), env = Math.min(1, x / 0.18) * Math.min(1, (1 - x) / 0.3);
+      cv[i] = Math.max(0.0001, gain * env * (0.55 + 0.45 * Math.random()));
+    }
+    s.buffer = noiseBuf;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.setValueCurveAtTime(cv, t, dur);
+    s.connect(hp); hp.connect(bp); bp.connect(g); g.connect(out);
+    s.start(t, rnd(0, 3.5)); s.stop(t + dur + 0.02);
+  }
   var make = {
     rain: function (c, t) {         // 유리·지붕에 떨어지는 굵은 빗방울 + 가끔 가까운 창에 톡톡
       burst(c.out, t, rnd(0.02, 0.06), 'bandpass', rnd(1800, 5200), 3, rnd(0.08, 0.22));
       if (Math.random() < 0.09) tap(c.out, t + rnd(0, 0.05));
       return t + rnd(0.03, 0.18);
     },
-    pencil: function (c, t) {       // 사각사각: 획 하나(거친 결) → 잠깐 쉼
-      var len = rnd(0.12, 0.45), f = rnd(3200, 5200), n = Math.floor(len / 0.025);
-      for (var i = 0; i < n; i++) burst(c.out, t + i * 0.025 + rnd(0, 0.008), 0.035, 'bandpass', f + rnd(-400, 400), 1.6, rnd(0.18, 0.4), 0.004);
-      return t + len + (Math.random() < 0.2 ? rnd(0.6, 1.6) : rnd(0.08, 0.35));
+    pencil: function (c, t) {       // 사각사각: 짧은 획 2~4번(왕복, 결이 거친 연속 마찰음) → 잠깐 쉼 → 가끔 길게 쉼
+      var n = Math.floor(rnd(2, 5)), tt = t, f = rnd(2600, 3600);
+      for (var i = 0; i < n; i++) {
+        var len = rnd(0.07, 0.15);
+        stroke(c.out, tt, len, i % 2 ? f * 0.82 : f, rnd(0.35, 0.55));   // 올리고 내리는 획은 결이 조금 다름
+        tt += len + rnd(0.02, 0.06);
+      }
+      return tt + (Math.random() < 0.18 ? rnd(0.7, 1.8) : rnd(0.12, 0.45));
     },
     keys: function (c, t) {         // 타닥타닥: 몇 글자 치고 잠깐 멈춤, 가끔 스페이스
       c.k = (c.k || 0) - 1;
