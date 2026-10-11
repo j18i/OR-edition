@@ -100,7 +100,7 @@ function oc_clean($in, array $opt, int $nimg): array
                 if (!is_array($n)) continue;
                 $img = (string)($n['img'] ?? '');
                 $page['nodes'][] = ['ref' => max(0, (int)($n['ref'] ?? 0)), 'img' => preg_match('/^g([1-9]|1\d|2[0-4])$/', $img) ? $img : '',
-                    't' => oc_s($n['t'] ?? '', 30), 's' => oc_s($n['s'] ?? '', 80)];
+                    't' => oc_s($n['t'] ?? '', 30), 's' => oc_s($n['s'] ?? '', 80), 'r' => oc_s($n['r'] ?? '', 20)];   // r = 가운데 캐릭터와의 관계 (끈 위)
             }
             $page['links'] = [];
             $nn = count($page['nodes']);
