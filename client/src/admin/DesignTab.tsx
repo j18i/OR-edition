@@ -116,6 +116,9 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
     Object.assign(s, { '--r-max': r + 'px', '--r1': r * 0.25 + 'px', '--r2': r * 0.5 + 'px', '--r3': r + 'px', '--bw': d.base.line + 'px',
       '--select': 'var(--' + d.base.select + ')', '--btn-style': String(d.base.button) });
     Object.keys(ROLES).forEach((role) => { const st = stackOf(role); if (st) s[ROLES[role]] = st; });
+    // 창 · 패널: 기본(유리) 위에 고른 것의 --pn-bg · --pn-blur
+    s['--pn-bg'] = 'var(--base-op)'; s['--pn-blur'] = 'blur(10px)';
+    Object.assign(s, styleOf((ctx.panels.find((p: Any) => p.key === d.theme.panel) || {}).vars || ''));
     return s as React.CSSProperties;
   }, [d]);   // eslint-disable-line react-hooks/exhaustive-deps
   const pvMain = useMemo(() => {
@@ -320,13 +323,6 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
                       onBlur={(e) => { const v = norm(e.target.value); if (v) set(['colors', c.key], v); }} /></label>
                 </div>
               ))}
-              <div className="dz-row dz-ani">
-                <span className="lbl dz-no">09</span><i className="ph ph-timer dz-ani-ico" />
-                <span className="dz-name"><b>애니메이션 시간</b><span className="sub small">기준 시간. 애니메이션 테마가 이 값에 배수를 곱함</span></span>
-                <code className="dz-var">--ani</code>
-                <label className="dz-hex"><span className="sr">애니메이션 시간(ms)</span><input type="number" min={0} max={ctx.ani_max} step={20} value={d.ani} onChange={(e) => set(['ani'], e.target.value)} /></label>
-                <input type="range" className="dz-ani-range" min={0} max={1000} step={20} value={d.ani} aria-label="애니메이션 시간 조절" onChange={(e) => set(['ani'], e.target.value)} />
-              </div>
             </div>
           </div>
         </section>
@@ -459,6 +455,12 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
             ))}
           </div>
           <div className="panel-body set-rows">
+            <div className="set-row"><div className="set-k"><b>애니메이션 시간</b><span className="sub small">기준 시간(--ani). 고른 애니메이션 테마가 이 값에 배수를 곱함</span></div>
+              <div className="set-v ani-v">
+                <input type="range" min={0} max={1000} step={20} value={d.ani} aria-label="애니메이션 시간 조절" onChange={(e) => set(['ani'], e.target.value)} />
+                <label className="dz-hex"><span className="sr">애니메이션 시간(ms)</span><input type="number" min={0} max={ctx.ani_max} step={20} value={d.ani} onChange={(e) => set(['ani'], e.target.value)} /></label>
+                <span className="lbl">ms</span>
+              </div></div>
             {ctx.btn_rows.map((b: Any) => (
               <div key={b.key} className="set-row"><div className="set-k"><b>{b.label}</b><span className="sub small">{b.hint}</span></div>
                 {seg(`base[${b.key}]`, b.options, d.base[b.key], (v) => set(['base', b.key], v), b.label, 'bh-seg')}</div>

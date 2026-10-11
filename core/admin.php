@@ -419,7 +419,8 @@ function admin_ctx_design(): array
 
     $looks = [];
     $panels = [];
-    foreach (DESIGN_PANELS as $k => [$name, $desc]) $panels[] = ['key' => $k, 'name' => $name, 'desc' => $desc, 'checked' => $k === $d['theme']['panel']];
+    foreach (DESIGN_PANELS as $k => [$name, $desc, $pcss]) $panels[] = ['key' => $k, 'name' => $name, 'desc' => $desc, 'checked' => $k === $d['theme']['panel'],
+        'vars' => preg_match('/\{(.*)\}/s', $pcss, $pm) ? $pm[1] : ''];   // 미리보기에 그대로 (--pn-bg · --pn-blur)
     $lookBg = $d['base']['bg_img'] !== '' ? 'assets/uploads/bg/' . $d['base']['bg_img'] : '';
     $fxl = effect_list();
     foreach (design_looks() as $k => [$name, $desc]) {
