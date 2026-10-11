@@ -492,11 +492,11 @@
     var k = this.k, a = (px - this.ox) / (2 * k), b = (py - this.oy) / k + 2 * (z || 0);
     return { x: (a + b) / 2, y: (b - a) / 2 };
   };
-  /** 시간대(day · evening · night)와 날씨(clear · cloudy · rain). 시간대 auto = 방문자 시각 (17시 저녁, 19시~6시 밤) */
+  /** 시간대(day · evening · night)와 날씨(clear · cloudy · rain · snow). 시간대 auto = 방문자 시각 (17시 저녁, 19시~6시 밤) */
   Room.prototype.mood = function () {
     var R = this.room, t = R.time, h = new Date().getHours();
     var time = t === 'day' || t === 'evening' || t === 'night' ? t : (h >= 19 || h < 6 ? 'night' : h >= 17 ? 'evening' : 'day');
-    return { time: time, weather: R.weather === 'cloudy' || R.weather === 'rain' ? R.weather : 'clear' };
+    return { time: time, weather: R.weather === 'cloudy' || R.weather === 'rain' || R.weather === 'snow' ? R.weather : 'clear' };
   };
   Room.prototype.isNight = function () { return this.mood().time === 'night'; };
   /** 창밖 하늘: night · evening · grey(흐림·비) · null(맑은 낮 = 그림 그대로) */
@@ -826,7 +826,7 @@
           var bb = b;
           if (fxHas(b.fx, 'sway')) { var s = Math.round(Math.sin(self.t / 3 + b.z) * .6); bb = { x: b.x + (it.flip ? 0 : s), y: b.y + (it.flip ? s : 0), z: b.z, w: b.w, d: b.d, h: b.h }; }
           if (!GLOW[b.mat]) c = dark(c);
-          else if (lit) c = mix(c, [255, 236, 170], .25);
+          else if (lit) c = mix(c, [255, 250, 220], .25);
           if (b.mat === 'glass' && night) c = [64, 76, 124];
           var tex = (b.mat === 'wood' || b.mat === 'woodD' || b.mat === 'glass' || b.mat === 'straw') ? b.mat : null, pp = pidN++;
           if (fxHas(b.fx, 'soft') && bb.w >= 3 && bb.d >= 3 && bb.h >= 2) {
@@ -870,7 +870,7 @@
     }
     var rs = [];
     ids.forEach(function (i) {
-      var b = box[i + 1], wide = an[i] === 2 ? 76 * k : 8 * k;   // 2 = 저녁 · 밤의 불빛 (숨 쉬는 빛 반경까지 넓게)
+      var b = box[i + 1], wide = an[i] === 2 ? (LIGHT_R * 1.15 + 8) * k : 8 * k;   // 2 = 저녁 · 밤의 불빛 (숨 쉬는 빛 반경까지 넓게)
       if (b[2] < 0) return;
       rs.push([b[0] - wide, b[1] - Math.max(wide, 34 * k), b[2] + wide, b[3] + Math.max(4 * k, an[i] === 2 ? wide : 0)]);
     });
@@ -948,8 +948,12 @@
     this.wake();
   };
   Room.prototype.drawSplash = function (pal, night) {
+    var g = this.ctx, self = this;
+    // 지난 장면에 찍은 방울 자리를 그림 그대로 되돌림 (물 영역 밖으로 날아간 방울이 픽셀로 남지 않게)
+    (this._spl || []).forEach(function (r) { g.putImageData(self.img, 0, 0, r[0], r[1], r[2], r[2]); });
+    this._spl = [];
     if (!this.drops || !this.drops.length) return;
-    var g = this.ctx, k = this.k, c = mul(pal.f_w || [120, 185, 214], night ? 0.9 : 1.45), self = this, keep = [];
+    var k = this.k, c = mul(pal.f_w || [120, 185, 214], night ? 0.9 : 1.45), keep = [];
     g.fillStyle = 'rgb(' + c.join(',') + ')';
     this.drops.forEach(function (d) {
       d.x += d.vx; d.y += d.vy; d.vy += 0.32 * k;
@@ -960,6 +964,7 @@
       }
       var s = d.size * k;
       g.fillRect(Math.round(d.x), Math.round(d.y), s, s);
+      self._spl.push([Math.round(d.x), Math.round(d.y), s]);
       keep.push(d);
     });
     this.drops = keep;
@@ -970,7 +975,7 @@
     var self = this, last = 0;
     this._wk = requestAnimationFrame(function loop(ts) {
       var busy = (self.ripples && self.ripples.length) || (self.drops && self.drops.length);
-      if (!busy) { self._wk = 0; return; }
+      if (!busy) { self._wk = 0; if (self._spl && self._spl.length && self._pal) self.drawSplash(self._pal, self._night); return; }
       if (ts - last > 40) { last = ts; if (!self.waterTick()) self.render(); }
       self._wk = requestAnimationFrame(loop);
     });
@@ -1150,6 +1155,7 @@
      - 빛 세기는 4단계로 끊고, 단계 사이는 바둑판으로 섞어 도트 느낌
      - 불빛 안쪽은 따뜻한 색이 살짝 돎 */
   /** 4×4 순서 망점 문턱값 (조명 둘레의 단계 사이를 성글게 찍음) */
+  var LIGHT_R = 104;   // 조명이 밝히는 반경 (원본 단위)
   var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(function (v) { return (v + .5) / 16; });
   /** 조명 하나의 숨 쉬듯 일렁이는 반경 배수 (t = 박자, j = 조명 번호) — 번짐 층(bloom)도 같은 식 */
   function breath(t, j) { return 1 + .07 * Math.sin(t * .55 + j * 1.9) + .035 * Math.sin(t * 1.37 + j * .7); }
@@ -1157,7 +1163,7 @@
    * 그린 뒤 한 번 씌우는 색 보정
    * - 날씨: 흐림은 채도를 조금 빼고 살짝 어둡게, 비는 더 차갑고 어둡게
    * - 저녁: 노을빛 (붉은 기 · 보랏빛 그림자), 밤: 채도를 뺀 남색 — 그냥 검게 누르지 않고 밝은 곳은 푸른빛으로 남김
-   * - 저녁 · 밤의 조명: 둘레만 원래 색에 노란빛을 살짝 얹어 되살림. 세 단계로 끊고 단계 사이는 4×4 망점(원본 2칸 크기 점, 간격 넓게)
+   * - 저녁 · 밤의 조명: 둘레만 원래 색으로 되살림. 세 단계로 끊고 단계 사이는 4×4 망점(원본 1칸 점)
    *   반경은 박자(t)에 따라 숨 쉬듯 커졌다 작아짐 → 조명 둘레는 animRects 가 자주 다시 그림
    */
   Room.prototype.gradePass = function (list, md) {
@@ -1171,12 +1177,15 @@
       self._an[fp.i] = 2;   // 일렁이는 빛: 둘레를 자주 다시 그림
     });
     if (!C) this.lights = lights;   // 번짐 층이 씀
-    var R0 = 64 * k, rr = lights.map(function (l, j) { return R0 * breath(t, j); }), warm = [255, 200, 120], cell = 2 * k;   // 망점 한 칸 = 원본 2칸 (간격 넓게)
+    var R0 = LIGHT_R * k, rr = lights.map(function (l, j) { return R0 * breath(t, j); }), cell = k;   // 망점 한 칸 = 원본 1칸
     for (var y = C ? C.y0 : 0; y < (C ? C.y1 + 1 : H); y++) for (var x = C ? C.x0 : 0; x < (C ? C.x1 + 1 : W); x++) {
       var i = y * W + x, o = px[i];
       if (!(o >>> 24)) continue;
       var c = [o & 255, o >> 8 & 255, o >> 16 & 255], g;
-      if (wx !== 'clear') {
+      if (wx === 'snow') {   // 눈: 채도를 조금 빼고 차갑고 희뿌옇게
+        g = c[0] * .3 + c[1] * .59 + c[2] * .11;
+        c = mix(mix(c, [g, g, g], .28), [214, 224, 238], .12);
+      } else if (wx !== 'clear') {
         g = c[0] * .3 + c[1] * .59 + c[2] * .11;
         var rain = wx === 'rain';
         c = mix(mul(mix(c, [g, g, g], rain ? .45 : .3), rain ? .8 : .9), [120, 132, 152], rain ? .12 : .06);
@@ -1201,16 +1210,15 @@
         if (q - lv > BAYER[(((y / cell) | 0) & 3) * 4 + (((x / cell) | 0) & 3)]) lv++;
         L = Math.min(3, lv) / 3 * (eve ? .75 : 1);
       }
-      // 불빛 색: 원래 색에서 푸른 기를 빼고 호박빛을 얹음 (하얗게 바래지 않게)
-      var out = L > 0 ? mix(n, mix([base[0], base[1] * .9, base[2] * .7], warm, .22), L) : n;
+      var out = L > 0 ? mix(n, base, L) : n;   // 불빛 = 원래 색으로 되살림 (색을 바꾸지 않음)
       px[i] = (o & 0xff000000) | (out[2] << 16) | (out[1] << 8) | out[0];
     }
   };
 
   /**
    * 화면 위에 겹치는 두 층 (방 캔버스와 같은 자리·확대·이동을 따라감)
-   * - 번짐(bloom): 저녁 · 밤의 조명마다 부드러운 노란 빛무리를 스크린으로 얹음. 숨 쉬듯 커졌다 작아짐 (도트 위에 뽀얗게 번지는 느낌, 흰빛이 아니라 호박빛이라 바래지 않음)
-   * - 비: 원본 칸 크기 점으로 된 빗줄기. 바닥에 닿으면 작게 튀고, 물에 떨어지면 물결
+   * - 번짐(bloom): 저녁 · 밤의 조명 둘레만 방 그림을 흐리게 한 번 더 스크린으로 얹음. 색은 그대로 밝기만 더해져 뽀얗게 번짐. 숨 쉬듯 커졌다 작아짐
+   * - 비: 원본 칸 크기 점으로 된 빗줄기. 바닥에 닿으면 작게 튀고, 물에 떨어지면 물결 / 눈: 흔들리며 천천히 내리는 눈송이
    */
   Room.prototype.overlays = function () {
     var self = this, cv = this.cv, stage = cv.parentNode;
@@ -1222,7 +1230,22 @@
       return o;
     }
     var bl = this.bloomCv || (this.bloomCv = layer('room-bloom')), rn = this.rainCv || (this.rainCv = layer('room-rain'));
-    var drops = [], hits = [], lastRip = 0, last = 0;
+    var drops = [], hits = [], flakes = [], lastRip = 0, last = 0;
+    // 눈: 원본 2~3칸 크기 눈송이가 좌우로 흔들리며 천천히 내림. 앞쪽(아래) 것일수록 크고 빠름
+    function snow(rg, md, W, H, k) {
+      var want = Math.round(W * H / (k * k * 700)), tt = performance.now() / 1000;
+      if (flakes.length > want) flakes.length = want;
+      while (flakes.length < want) flakes.push({ x: Math.random() * W, y: Math.random() * H, z: Math.random(), ph: Math.random() * 6.28 });   // 처음엔 화면 전체에
+      var fc = md.time === 'night' ? 'rgba(214,222,246,.9)' : 'rgba(255,255,255,.95)', sc = 'rgba(96,112,148,.35)';   // 눈송이 · 오른쪽 아래 옅은 그림자 (밝은 바탕에서도 보이게)
+      flakes.forEach(function (f) {
+        f.y += (.35 + f.z * .6) * k; f.x += Math.sin(tt * 1.3 + f.ph) * .35 * k;
+        if (f.y > H + 4 * k) { f.y = -4 * k; f.x = Math.random() * W; }
+        var sz = f.z > .8 ? 3 * k : 2 * k;   // 원본 2칸, 가까운 것은 3칸
+        var X = Math.round(f.x / k) * k, Y = Math.round(f.y / k) * k;
+        rg.fillStyle = sc; rg.fillRect(X + k, Y + k, sz, sz);
+        rg.fillStyle = fc; rg.fillRect(X, Y, sz, sz);
+      });
+    }
     if (this._ov) return;
     this._ov = requestAnimationFrame(function loop(ts) {
       if (!cv.isConnected) { self._ov = 0; return; }
@@ -1235,20 +1258,26 @@
         o.style.width = cv.style.width; o.style.height = cv.style.height; o.style.transform = cv.style.transform;
         o.classList.toggle('room-snap', cv.classList.contains('room-snap'));
       });
-      // 번짐
+      // 번짐: 방 그림을 조명 둘레만 (가운데 진하고 바깥으로 사라지게) 오려서, 흐리게(CSS blur) 스크린으로 더함 → 색은 그대로, 밝게 뽀얗게
       var g = bl.getContext('2d'), L = self.lights || [], tt = ts / 170;   // 170ms = 방 박자 (animate) → 픽셀 빛과 같은 숨
       g.clearRect(0, 0, W, H);
       if (lit && L.length) {
-        var a0 = md.time === 'night' ? .34 : .22;
+        var a0 = md.time === 'night' ? .55 : .4;
+        g.globalCompositeOperation = 'source-over';
         L.forEach(function (p, j) {
-          var r = 64 * k * 1.15 * breath(tt, j), gr = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], r);
-          gr.addColorStop(0, 'rgba(255,200,110,' + a0 + ')'); gr.addColorStop(.35, 'rgba(255,178,90,' + a0 * .5 + ')'); gr.addColorStop(1, 'rgba(255,160,80,0)');
+          var r = LIGHT_R * k * .8 * breath(tt, j), gr = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], r);
+          gr.addColorStop(0, 'rgba(0,0,0,' + a0 + ')'); gr.addColorStop(.4, 'rgba(0,0,0,' + a0 * .45 + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)');
           g.fillStyle = gr; g.fillRect(p[0] - r, p[1] - r, r * 2, r * 2);
         });
+        g.globalCompositeOperation = 'source-in';   // 위 모양(알파)대로 방 그림을 오림
+        g.drawImage(cv, 0, 0);
+        g.globalCompositeOperation = 'source-over';
       }
       // 비
       var rg = rn.getContext('2d');
       rg.clearRect(0, 0, W, H);
+      if (md.weather === 'snow') { drops.length = 0; snow(rg, md, W, H, k); return; }
+      flakes.length = 0;
       if (md.weather !== 'rain') { drops.length = 0; return; }
       var want = Math.round(W * H / (k * k * 260)), px = self.px;
       while (drops.length < want) drops.push({ x: Math.random() * W, y: -Math.random() * H, v: (5 + Math.random() * 3) * k, n: 3 + (Math.random() * 3 | 0), ty: Math.random() * H * 1.1 });
@@ -1336,7 +1365,7 @@
           var r = Math.sqrt(xx * xx / 4 + yy * yy);
           // 원본 칸 크기 점을 3칸 간격으로 (박자마다 자리를 조금씩 옮겨 반짝임)
           if (r > r0 || (Math.floor((xx + 9999) / k) + Math.floor((yy + 9999) / k) * 2 + (t >> 1)) % 3) continue;
-          self.dot(c[0] + xx, c[1] + yy, [255, 220, 150], .26 * (1 - r / r0));
+          self.dot(c[0] + xx, c[1] + yy, [255, 255, 255], .2 * (1 - r / r0));
         }
       });
     });

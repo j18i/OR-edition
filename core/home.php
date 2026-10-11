@@ -17,7 +17,7 @@ const ROOM_PACK_ID = '/^[a-z0-9_\-]{1,30}\/[a-z0-9\-]{1,60}$/';
 const ROOM_OPTS = [
     'palette' => ['색', ['token' => '사이트 색 따라감', 'natural' => '내추럴 (나무·패브릭)'], 'natural'],
     'time'    => ['시간대', ['auto' => '방문자 시간 따라감', 'day' => '낮', 'evening' => '저녁', 'night' => '밤'], 'auto'],
-    'weather' => ['날씨', ['clear' => '맑음', 'cloudy' => '흐림', 'rain' => '비'], 'clear'],
+    'weather' => ['날씨', ['clear' => '맑음', 'cloudy' => '흐림', 'rain' => '비', 'snow' => '눈'], 'clear'],
     'base'    => ['원본 칸', ['32' => '32 × 32', '64' => '64 × 64 (기본)'], '64'],
     'cell'    => ['화면 칸', ['32' => '32px', '64' => '64px', '128' => '128px'], '64'],
 ];
