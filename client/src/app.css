@@ -62,7 +62,7 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
 /* 메인 화면 편집 (원룸 · 그리드 공용 위 줄은 room-edit.css 의 .re-top) — 끝낼 때 위로 사라짐 */
 .re-top.out{animation:ui-out var(--ani) var(--ease) both;pointer-events:none}
 .re-top .sq:disabled{opacity:.35;transform:none}
-.grid-editing .gz-dock .room-me{display:none}
+.grid-editing .gz-dock .room-me:not(.room-zoom .room-me){display:none}
 
 /* 그리드 배치 편집: 설정한 배치 그대로 (좁은 화면에서도 열 수 그대로) + 위에 손잡이 층 */
 .grid-editing .bento-wrap.gl-on{margin-top:48px}

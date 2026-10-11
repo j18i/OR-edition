@@ -238,10 +238,15 @@ export function MeCard({ me }: { me: MeInfo }) {
   }
   return (
     <div className="room-me">
-      <a className="room-me-a" href={me.me} title="회원정보 수정">
+      <a className="room-me-a" href={me.me} aria-describedby="room-me-pop">
         <span className="room-me-av" aria-hidden="true">{me.avatar ? <img src={me.avatar} alt="" /> : me.initial}</span>
-        <span className="room-me-t"><b>{me.nickname}</b><small className="lbl">{me.levelName}</small></span>
+        <span className="room-me-t"><b>{me.nickname}</b></span>
       </a>
+      {/* 마우스를 올리거나 초점이 오면: 권한 + 회원정보 수정(톱니바퀴) */}
+      <span className="room-me-pop" id="room-me-pop">
+        <span className="lbl">{me.levelName}</span>
+        <a className="sq ghost" href={me.me} title="회원정보 수정"><i className="ph ph-gear-six" /><span className="sr">회원정보 수정</span></a>
+      </span>
       <form method="post" action={me.logout} className="inline">
         <input type="hidden" name="csrf" value={me.csrf} />
         <button type="submit" className="ghost sq" title="로그아웃"><i className="ph ph-sign-out" /><span className="sr">로그아웃</span></button>

@@ -20,16 +20,29 @@
 .room-bloom{mix-blend-mode:screen;filter:blur(3px)}
 .room-rain{image-rendering:pixelated;image-rendering:crisp-edges}
 @keyframes room-in{from{opacity:0}}
-/* 조작 단추 줄 안의 내 정보 (client Home.tsx DockMe): (프사) 닉네임 권한 (로그아웃) | 단추들 — 한 패널 */
+/* 조작 단추 줄 안의 내 정보 (client Home.tsx DockMe): (프사) 닉네임 (로그아웃) | 단추들 — 한 패널. 마우스를 올리면 위로 (권한 · 톱니바퀴) */
 .room-me-slot{display:contents}
-.room-zoom .room-me{position:static;max-width:none;padding:0;border:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;animation:none;gap:var(--s1)}
-.room-zoom.has-me{align-items:center}
-.room-zoom .room-me-a{padding:0 var(--s1) 0 0}
-.room-zoom .room-me-av{width:28px;height:28px}
-.room-zoom .room-me-t b{max-width:120px}
-.room-zoom .room-me .sq{width:28px;height:28px;min-width:0;--bg:transparent;--bd:transparent;border-radius:50%;color:var(--text-sub)}
+.room-zoom.has-me{align-items:center;gap:2px;padding:var(--s2);border-radius:calc(var(--r2) + var(--s2))}   /* 바깥 둥글기 = 안쪽 단추 둥글기 + 여백 */
+.room-zoom .room-me{position:relative;left:auto;bottom:auto;max-width:none;padding:0;border:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;animation:none;gap:2px}
+.room-zoom .room-me-a{display:flex;align-items:center;gap:var(--s2);height:30px;padding:0 var(--s2) 0 0;border-radius:var(--r2);transition:background var(--ani-fast) var(--ease)}
+.room-zoom .room-me-a:hover,.room-zoom .room-me-a:focus-visible{background:var(--text-op)}
+.room-zoom .room-me-av{width:30px;height:30px;border-radius:var(--r2)}
+.room-zoom .room-me-t b{max-width:112px;font-size:var(--fs-m);font-weight:700}
+.room-zoom .room-me .sq,.room-zoom .sq{width:30px;height:30px;min-width:0}
+.room-zoom.has-me .sq,.room-zoom.has-me .sq:hover,.room-zoom.has-me .sq:active{border-radius:var(--r2)}   /* 패널 안 단추는 모두 같은 둥글기 */
+.room-zoom .room-me .sq{--bg:transparent;--bd:transparent;border-radius:var(--r2);color:var(--text-sub);box-shadow:none;transform:none}
 .room-zoom .room-me .sq:hover{--bg:var(--text-op);color:var(--text)}
-.room-zoom .room-me.guest .btn{height:28px;padding:0 var(--s2);--bd:transparent}
+.room-zoom .room-me.guest .btn{height:30px;padding:0 var(--s2);--bd:transparent}
+.room-zoom .room-zoom-sep{align-self:stretch;width:1px;height:auto;margin:var(--s2) var(--s1);background:var(--line)}
+/* 권한 · 톱니바퀴 말풍선 (위로) */
+.room-me-pop{position:absolute;left:0;bottom:calc(100% + var(--s2));z-index:3;display:flex;align-items:center;gap:var(--s2);padding:2px 2px 2px var(--s2);white-space:nowrap;
+  background:var(--pn-bg,var(--base));backdrop-filter:var(--pn-blur);-webkit-backdrop-filter:var(--pn-blur);border:1px solid var(--text);border-radius:var(--r2);
+  opacity:0;transform:translateY(var(--s1));pointer-events:none;transition:opacity var(--ani-fast) var(--ease),transform var(--ani-fast) var(--ease)}
+.room-me-pop::after{content:"";position:absolute;left:0;right:0;top:100%;height:var(--s2)}   /* 프로필 ↔ 말풍선 사이를 지나가도 닫히지 않게 */
+.room-me-pop .lbl{color:var(--text-sub)}
+.room-me-pop .sq{width:26px;height:26px}
+.room-me:hover .room-me-pop,.room-me:focus-within .room-me-pop{opacity:1;transform:none;pointer-events:auto}
+.room-me:not(.room-zoom .room-me) .room-me-pop{display:none}   /* 따로 뜬 상자(예전 자리)에서는 쓰지 않음 */
 @media (max-width:420px){.room-zoom .room-me-t{display:none}}   /* 좁은 화면: 프사 · 로그아웃만 (프사를 누르면 내 정보) */
 /* 확대·축소 단추 */
 .room-zoom{position:absolute;left:max(var(--s4),calc(50% - var(--appw-c,100vw) / 2 + var(--s4)));bottom:var(--s4);z-index:2;display:flex;gap:var(--s1);padding:var(--s1);
@@ -469,7 +482,7 @@ html.or-loading body{overflow:hidden}
 .room-me-t small{color:var(--text-sub)}
 .room-me .sq,.room-me .btn{box-shadow:none;transform:none}
 .room-me.guest{gap:2px}
-.room-editing .room-me{display:none}
+.room-editing .room-me:not(.room-zoom .room-me){display:none}   /* 따로 뜬 상자만 (패널 안 프로필은 편집 중에도 그대로) */
 section.room{position:relative}
 /* 홈 위 창 안에서 열린 페이지: 화면 효과·배경 그림 없이 깔끔한 단색 바탕 (효과는 바탕 화면 하나에만) */
 html.in-sheet body{background:var(--base)}

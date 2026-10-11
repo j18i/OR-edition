@@ -1203,7 +1203,7 @@
         if (d2 < r * r) L = Math.max(L, 1 - Math.sqrt(d2) / r);
       }
       if (L > 0) {   // 부드러운 그라데이션 (가운데 넓게 밝고 바깥으로 매끄럽게)
-        L = Math.min(1, L * 1.3); L = L * L * (3 - 2 * L) * (night ? 1 : eve ? .75 : .6);   // 낮의 흐림 · 비 · 눈은 은은하게
+        L = Math.min(1, L * 1.3); L = L * L * (3 - 2 * L) * (night ? 1 : eve ? .85 : .95);   // 낮의 흐림 · 비 · 눈도 조명 둘레는 거의 원래 색으로
       }
       var out = L > 0 ? mix(n, base, L) : n;   // 불빛 = 원래 색으로 되살림 (색을 바꾸지 않음)
       px[i] = (o & 0xff000000) | (out[2] << 16) | (out[1] << 8) | out[0];
@@ -1257,7 +1257,7 @@
       var g = bl.getContext('2d'), L = self.lights || [], tt = ts / 170;   // 170ms = 방 박자 (animate) → 픽셀 빛과 같은 숨
       g.clearRect(0, 0, W, H);
       if (lit && L.length) {
-        var a0 = md.time === 'night' ? .55 : md.time === 'evening' ? .4 : .3;
+        var a0 = md.time === 'night' ? .55 : md.time === 'evening' ? .42 : .38;
         g.globalCompositeOperation = 'source-over';
         L.forEach(function (p, j) {
           var r = LIGHT_R * k * .8 * breath(tt, j), gr = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], r);
