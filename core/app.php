@@ -162,6 +162,20 @@ function page_api(): void
                 if ($err) { $out(false, $err); return; }
                 $out(true, '로그인했습니다.', app_boot());
                 return;
+            case 'emo_data':
+                // 이모티콘 팔레트 (글쓰기 에디터)
+                $out(true, '', ['packs' => emo_public(), 'sizes' => EMO_SIZES, 'admin' => can(LV_ADMIN)]);
+                return;
+            case 'emo_pack':
+            case 'emo_pack_del':
+            case 'emo_upload':
+            case 'emo_text':
+            case 'emo_item_del':
+            case 'emo_move':
+                api_admin(true);
+                $r = emo_api($a);
+                $out(true, $r['msg'], ['packs' => $r['packs']]);
+                return;
             case 'widget_save':
             case 'widget_render':
                 // 방 위젯: 저장(widget_save) 또는 미리 그리기(widget_render) → 목록 · 안쪽 HTML

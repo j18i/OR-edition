@@ -3,6 +3,7 @@ import type { Api } from '../api';
 import type { Any } from '../boards/common';
 import { DesignTab } from './DesignTab';
 import { MainTab } from './MainTab';
+import { EmojiPalette } from '../write/Emoji';
 
 /* 관리 화면 탭들 (회원 · 게시판 · 메뉴 · 팩 · 사이트 설정). 입력 칸 이름은 서버 admin_post_<탭> 이 받는 이름 그대로.
    저장은 post(FormData) → 서버가 검사하고 새 데이터를 돌려줌 → 다시 그림 */
@@ -296,10 +297,11 @@ function Packs({ d, post, toast }: TabProps) {
 function Row({ k, sub, children }: { k: string; sub?: React.ReactNode; children: React.ReactNode }) {
   return <div className="set-row"><div className="set-k"><b>{k}</b>{sub && <span className="sub small">{sub}</span>}</div><div className="set-v">{children}</div></div>;
 }
-function Settings({ d, post, toast }: TabProps) {
+function Settings({ d, post, toast, api }: TabProps) {
   const { busy, send } = useSend(post, toast);
   const [icon, setIcon] = useState<string | null>(null);
   return (
+    <>
     <form className="stack" onSubmit={submitter(send)}>
       <section className="panel">
         <div className="panel-head"><span className="no">A</span> 기본 <span className="lbl">GENERAL</span></div>
@@ -358,6 +360,14 @@ function Settings({ d, post, toast }: TabProps) {
       </section>
       <div className="adm-bar"><span className="grow lbl">SETTINGS · 저장해야 적용됩니다</span><SaveBtn busy={busy} /></div>
     </form>
+    <section className="panel">
+      <div className="panel-head"><span className="no">F</span> 이모티콘 <span className="lbl">EMOTICON · 바로 저장</span></div>
+      <div className="panel-body stack">
+        <p className="sub small"><i className="ph ph-info" /> 글쓰기 에디터의 이모티콘 팔레트입니다. 그림 팔레트는 본문에 그림으로, 글자 팔레트는 글자 그대로 들어갑니다. 에디터의 팔레트에서도 관리자는 바로 등록할 수 있습니다.</p>
+        <EmojiPalette api={api} manage />
+      </div>
+    </section>
+    </>
   );
 }
 

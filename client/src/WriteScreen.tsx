@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { Api } from './api';
-import type { EdHandle, Img } from './write/Blocks';
+import type { EdHandle, Img, Look } from './write/Blocks';
+import { EmojiPalette, loadEmo, type EmoPack } from './write/Emoji';
 import { forget } from './api';
 import { useInner, type Any } from './boards/common';
 
@@ -8,7 +9,8 @@ import { useInner, type Any } from './boards/common';
  * 글쓰기 · 수정 (앱 화면). 서버의 write_form 이 화면에 넘기던 데이터를 받아 그대로 그리고, 저장은 같은 함수에 보냄 (이미지 파일도 함께).
  * 본문은 표기 글자로 저장: [b] [i] [u] [s] [font=id] [fold=제목] [html] [img:n] [imgs:1,2] - 목록 > 인용 ## 소제목 (core/content.php render_body)
  * 이미지 번호는 '남긴 이미지 → 주소 → 새 파일' 순서. 고르거나 끌어다 놓거나 붙여 넣으면 바로 미리보기, 저장할 때 같이 올라감
- * 본문 칸은 블록 에디터(write/Blocks.tsx): 글 · 이미지 블록을 끌어 옮기고 이미지 크기 · 정렬을 바꿈. 저장할 때 표기 글자로 바꿔 보냄
+ * 본문 칸은 블록 에디터(write/Blocks.tsx): 글 · 이미지 · 단(2~3칸) 블록을 끌어 옮기고 이미지 크기 · 정렬을 바꿈. 저장할 때 표기 글자로 바꿔 보냄
+ * 글 블록은 결과 모양(글꼴 · 이모티콘 · 목록…)으로 보이다가 누르면 표기 글자로 고침 ('모양 보기'로 끔). 이모티콘 팔레트는 write/Emoji.tsx
  * (에디터는 Motion · Radix 를 쓰므로 글쓰기를 열 때만 따로 불러옴)
  */
 const BlockEditor = lazy(() => import('./write/Blocks'));
@@ -33,6 +35,23 @@ export function writeRoute(url: string): null | { kind: 'write' | 'edit'; params
 
 interface NewImg { file: File; url: string }
 
+/** 글꼴 CSS 를 한 번만 붙임 (에디터의 글꼴 고르기 · 결과 모양) */
+function useFontAssets(a: { links: string[]; faces: string } | undefined) {
+  useEffect(() => {
+    if (!a || document.getElementById('or-ed-fonts')) return;
+    const box = document.createElement('div'); box.id = 'or-ed-fonts'; box.hidden = true;
+    a.links.forEach((u) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = u; document.head.appendChild(l); });
+    if (a.faces) { const s = document.createElement('style'); s.textContent = a.faces; document.head.appendChild(s); }
+    document.body.appendChild(box);
+  }, [a]);
+}
+const LANG: Record<string, string> = { en: '영문', ja: '일문', ko: '한글' };
+const emoMap = (packs: EmoPack[]) => {
+  const m: Look['emo'] = {};
+  packs.forEach((p) => { if (p.kind === 'img') p.items.forEach((it) => { if (it.id && it.src) m[it.id] = { src: it.src, size: p.size }; }); });
+  return m;
+};
+
 export function WriteScreen({ url, api, nav }: Props) {
   const route = writeRoute(url)!;
   const [d, setD] = useState<Any>(null);
@@ -44,6 +63,9 @@ export function WriteScreen({ url, api, nav }: Props) {
   const pvInner = useInner(pv || '');
   const [busy, setBusy] = useState(false);
   const [drag, setDrag] = useState(false);
+  const [emo, setEmo] = useState<Look['emo']>({});
+  const [emoOpen, setEmoOpen] = useState(false);
+  const [lookOn, setLookOn] = useState(() => { try { return localStorage.getItem('or-ed-look') !== '0'; } catch { return true; } });
   const ed = useRef<EdHandle>(null);
   const form = useRef<HTMLFormElement>(null);
   const picker = useRef<HTMLInputElement>(null);
@@ -53,6 +75,8 @@ export function WriteScreen({ url, api, nav }: Props) {
       .then((x) => { setD(x.ctx); setKeep((x.ctx.old_images || []).map(() => true)); nav.setTitle(x.ctx.board.name + ' · ' + (x.ctx.is_edit ? '글 수정' : '글쓰기')); })
       .catch((e) => { setErr(String(e.message || e)); nav.setTitle('글쓰기'); });
   }, [url]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { loadEmo(api).then((x) => setEmo(emoMap(x.packs))).catch(() => {}); }, [api]);
+  useFontAssets(d?.font_assets);
   // 새로 고른 그림 미리보기 주소는 화면을 닫을 때 정리
   useEffect(() => () => added.forEach((a) => URL.revokeObjectURL(a.url)), []);   // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -150,6 +174,10 @@ export function WriteScreen({ url, api, nav }: Props) {
   };
 
   const ch = d.ch;
+  let fonts: Any[] = [];
+  try { fonts = JSON.parse(d.js_fonts || '[]'); } catch { /* 무시 */ }
+  const look: Look = { fonts: Object.fromEntries(fonts.map((f) => [f.id, f.family || f.name])), emo, on: lookOn };
+  const cat = (f: Any) => (f.langs && !f.langs.includes('ko') ? ' · ' + f.langs.map((l: string) => LANG[l] || l).join('/') + '만' : '');
   return (
     <div className="as-page">
       <form ref={form} className={'form wr' + (d.is_timeline ? ' wr-tl' : '')} onSubmit={save}>
@@ -216,10 +244,19 @@ export function WriteScreen({ url, api, nav }: Props) {
               <B ic="text-italic" t="기울임 (Ctrl+I)" on={() => wrap('[i]', '[/i]')} />
               <B ic="text-underline" t="밑줄 (Ctrl+U)" on={() => wrap('[u]', '[/u]')} />
               <B ic="text-strikethrough" t="취소선" on={() => wrap('[s]', '[/s]')} />
-              {(() => { try { const fonts = JSON.parse(d.js_fonts || '[]'); return fonts.length > 0 && (
-                <select className="ed-font" aria-label="글꼴" title="글꼴 (고른 글자에)" value="" onChange={(e) => { if (e.target.value) wrap(`[font=${e.target.value}]`, '[/font]'); }}>
-                  <option value="">글꼴</option>{fonts.map((f: Any) => <option key={f.id} value={f.id}>{f.name}</option>)}
-                </select>); } catch { return null; } })()}
+              {fonts.length > 0 && (
+                <select className="ed-font" aria-label="글꼴" title="글꼴 (고른 글자에). 한글이 없는 글꼴은 한글만 본문 글꼴로 나옴" value="" onChange={(e) => { if (e.target.value) wrap(`[font=${e.target.value}]`, '[/font]', '글자'); }}>
+                  <option value="">글꼴</option>{fonts.map((f: Any) => <option key={f.id} value={f.id} style={{ fontFamily: `"${f.family}"` }}>{f.name}{cat(f)}</option>)}
+                </select>)}
+              <span className="ed-pop-wrap">
+                <B ic="smiley" t="이모티콘" on={() => setEmoOpen(!emoOpen)} cls={emoOpen ? 'on' : ''} />
+                {emoOpen && (
+                  <div className="ed-pop" onKeyDown={(e) => { if (e.key === 'Escape') setEmoOpen(false); }}>
+                    <div className="ed-pop-h"><span className="lbl">EMOTICON</span><button type="button" className="sq ghost" title="닫기" onClick={() => setEmoOpen(false)}><i className="ph ph-x" /><span className="sr">닫기</span></button></div>
+                    <EmojiPalette api={api} onPacks={(p) => setEmo(emoMap(p))} onPick={(x) => { const s = sel(); put(x, s.a, s.b); }} />
+                  </div>
+                )}
+              </span>
               <span className="ed-sep" aria-hidden="true" />
               <B ic="list-bullets" t="글머리 목록" on={() => prefix('- ')} />
               <B ic="list-numbers" t="번호 목록" on={() => prefix('1. ')} />
@@ -229,12 +266,16 @@ export function WriteScreen({ url, api, nav }: Props) {
               <B ic="caret-circle-down" t="접기·펼치기" label="접기" on={() => { const x = prompt('접기 제목 (누르면 펼쳐지는 글자)', '더 보기'); if (x !== null) block(`[fold=${x.replace(/[\]\n]/g, '')}]`, '[/fold]', '숨길 내용'); }} />
               <B ic="link-simple" t="링크 (https 주소는 그대로 써도 링크가 됨)" on={() => { const u = prompt('주소 (https://…)', 'https://'); if (u && /^https:\/\//.test(u)) { const s = sel(); put((s.s ? s.s + ' ' : '') + u, s.a, s.b); } }} />
               <B ic="code" t="HTML (허용한 태그만 남음)" label="HTML" on={() => block('[html]', '[/html]', '<p>HTML</p>')} />
+              <span className="ed-sep" aria-hidden="true" />
+              <B ic="columns" t="2단으로 나누기 (고른 글은 첫 칸으로 · 단 안에서 누르면 칸 수만 바뀜)" label="2단" on={() => ed.current?.cols([1, 1])} />
+              <B ic="squares-four" t="3단으로 나누기" label="3단" on={() => ed.current?.cols([1, 1, 1])} />
               {d.allow_images && <><span className="ed-sep" aria-hidden="true" /><B ic="image-square" t="이미지 넣기" label="이미지" on={() => picker.current?.click()} /></>}
+              <B ic="text-aa" t="글 블록을 결과 모양으로 보기 (누르면 표기 글자로 고침)" label="모양" on={() => { const v = !lookOn; setLookOn(v); try { localStorage.setItem('or-ed-look', v ? '1' : '0'); } catch { /* 무시 */ } }} cls={'ed-lookb' + (lookOn ? ' on' : '')} />
               <B ic="eye" t="미리보기" label="미리보기" on={preview} cls={'ed-pvb' + (pv !== null ? ' on' : '')} />
             </div>
             <div hidden={pv !== null}>
               <Suspense fallback={<div className="be-wait"><i className="ph ph-circle-notch adm-spin" /> 편집기를 불러오는 중…</div>}>
-                <BlockEditor handle={ed} init={d.form.content || ''} imgs={imgs} allowImages={!!d.allow_images && !d.is_timeline} onKeys={keys}
+                <BlockEditor handle={ed} look={look} init={d.form.content || ''} imgs={imgs} allowImages={!!d.allow_images && !d.is_timeline} onKeys={keys}
                   initKeyOf={(n) => (n >= 1 && n <= old.length ? 'o' + (n - 1) : null)} onFiles={(f) => addFiles(f)} />
               </Suspense>
             </div>

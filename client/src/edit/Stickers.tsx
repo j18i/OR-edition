@@ -52,8 +52,9 @@ function useLayers(kind: 'room' | 'grid', getHost: () => HTMLElement | null) {
   return layers;
 }
 
-export function Stickers({ kind, init, editing, api, csrf, getHost, room }: {
+export function Stickers({ kind, init, editing, api, csrf, getHost, room, onSlot }: {
   kind: 'room' | 'grid'; init: Sticker[]; editing: boolean; api: Api; csrf: string; getHost: () => HTMLElement | null;
+  onSlot?(el: HTMLElement | null): void;   // 책갈피 옆 자리 (원룸: 위젯 책갈피가 들어옴)
   room?: () => Any;   // 원룸: room.js 의 Room (W · H · px — 휴대폰 범위의 가운데를 구할 때)
 }) {
   const [list, setList] = useState<Sticker[]>(init || []);
@@ -66,6 +67,12 @@ export function Stickers({ kind, init, editing, api, csrf, getHost, room }: {
   const active = editing && on;
 
   useEffect(() => { if (!editing) { setOn(false); setSel(null); } }, [editing]);
+  // 책갈피는 하나만 열림 (위젯 서랍이 열리면 닫힘)
+  useEffect(() => {
+    const f = (e: Event) => { if ((e as CustomEvent).detail !== 'sticker') { setOn(false); setSel(null); } };
+    addEventListener('bm:open', f);
+    return () => removeEventListener('bm:open', f);
+  }, []);
   // 책갈피 자리: 편집 패널(.re-top) 아래 끝에 딱 붙임 (패널 높이는 화면 폭 · 줄 수에 따라 바뀌므로 잼)
   const [tabTop, setTabTop] = useState<number | null>(null);
   useEffect(() => {
@@ -211,7 +218,7 @@ export function Stickers({ kind, init, editing, api, csrf, getHost, room }: {
       {editing && createPortal(
         <div className={'st-panel' + (on ? ' open' : '')} style={tabTop != null ? { top: tabTop } : undefined}>
           {/* 책갈피: 패널 아래에 붙은 탭. 누르면 탭 위로 서랍이 열리듯 길어짐 (탭은 서랍 아래 손잡이) */}
-          <div className="st-drawer">
+          <div className={'st-drawer' + (on ? ' open' : '')}>
             <div className="st-slide" aria-hidden={!on}>
             <div className="st-body">
               <div className="st-row"><span className="lbl">IMAGES · 여러 장 올리기</span><small className="muted">{state}</small></div>
@@ -248,9 +255,10 @@ export function Stickers({ kind, init, editing, api, csrf, getHost, room }: {
               ) : <p className="muted small">그림을 누르면 화면 가운데에 붙습니다. 붙인 스티커를 끌어 옮기고, 모서리로 크기, 위 손잡이로 돌립니다. 점선 안이 휴대폰에서 보이는 곳입니다.</p>}
             </div>
             </div>
-            <button type="button" className="st-tab" onClick={() => { setOn((v) => !v); setSel(null); }} aria-pressed={on} aria-expanded={on}>
+            <button type="button" className="st-tab" onClick={() => { if (!on) dispatchEvent(new CustomEvent('bm:open', { detail: 'sticker' })); setOn((v) => !v); setSel(null); }} aria-pressed={on} aria-expanded={on}>
               <i className="ph ph-sticker" />스티커{on ? ' 편집 중' : ''}<i className={'ph ph-caret-' + (on ? 'up' : 'down') + ' st-car'} /></button>
           </div>
+          {onSlot && <div className="bm-slot" ref={onSlot} />}
         </div>, document.body)}
     </>
   );

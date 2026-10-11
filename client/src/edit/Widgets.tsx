@@ -6,7 +6,7 @@ import type { Api } from '../api';
    - 펼친 창(panel): 무대 안 x · y(%) 자리에 w × h 크기로 늘 보임
    - 아이콘(icon): 바탕화면 아이콘처럼 있다가 누르면 창이 펼쳐짐 (화면 밖으로 나가지 않게 맞춤)
    - 좁은 화면(640px 이하)은 모두 아이콘으로 오른쪽 위에 줄 세우고, 펼친 창은 화면 가운데
-   - 관리자: 방 편집 > 위젯 → 오른쪽 창에서 추가 · 내용(GridFields) · 모양 · 크기, 무대에서 끌어 옮김. 고치는 대로 저장 */
+   - 관리자: 방 편집 중 스티커 책갈피 옆 '위젯' 책갈피 → 서랍에서 추가 · 내용(GridFields) · 모양 · 크기, 무대에서 끌어 옮기고 모서리로 크기. 고치는 대로 저장 */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Any = any;
@@ -21,6 +21,7 @@ const GF = (): Any => (window as Any).GridFields;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const toast = (m: string, ok?: boolean) => window.UI?.toast?.(m, ok);
 const MAX = 16;
+const SIZES: [string, number, number][] = [['작게', 180, 140], ['보통', 240, 220], ['크게', 320, 320], ['넓게', 440, 220], ['길게', 220, 420]];
 
 function useNarrow() {
   const q = '(max-width:640px)';
@@ -49,8 +50,10 @@ function Body({ html }: { html: string }) {
 const nameOf = (w: Widget, types: Record<string, WidgetType>) => String(w.opt?.title || '').trim() || types[w.type]?.label || w.type;
 
 /** 방 위 위젯 층 + (관리자) 위젯 설정 창 */
-export function RoomWidgets({ boot, api, csrf, editing, onEditEnd }: { boot: WidgetBoot; api: Api; csrf: string; editing: boolean; onEditEnd(): void }) {
+export function RoomWidgets({ boot, api, csrf, editing: roomEdit, slot }: { boot: WidgetBoot; api: Api; csrf: string; editing: boolean; slot: HTMLElement | null }) {
   const narrow = useNarrow();
+  const [drawer, setDrawer] = useState(false);              // 위젯 책갈피 서랍 열림 = 위젯 편집 중
+  const editing = roomEdit && drawer && !!boot.boards;
   const [list, setList] = useState<Widget[]>(boot.list || []);
   const [html, setHtml] = useState<Record<string, string>>(boot.html || {});
   const [open, setOpen] = useState<string | null>(null);   // 펼친 아이콘 위젯
@@ -76,6 +79,14 @@ export function RoomWidgets({ boot, api, csrf, editing, onEditEnd }: { boot: Wid
   };
   useEffect(() => () => window.clearTimeout(timer.current), []);
   useEffect(() => { if (!editing) { setSel(null); } }, [editing]);
+  useEffect(() => { if (!roomEdit) setDrawer(false); }, [roomEdit]);
+  // 책갈피는 하나만 열림 (스티커 서랍이 열리면 닫힘)
+  useEffect(() => {
+    const f = (e: Event) => { if ((e as CustomEvent).detail !== 'widget') setDrawer(false); };
+    addEventListener('bm:open', f);
+    return () => removeEventListener('bm:open', f);
+  }, []);
+  const toggle = () => { if (!drawer) dispatchEvent(new CustomEvent('bm:open', { detail: 'widget' })); setDrawer(!drawer); };
 
   // 아이콘 창: 밖을 누르거나 Esc → 닫기
   useEffect(() => {
@@ -85,6 +96,20 @@ export function RoomWidgets({ boot, api, csrf, editing, onEditEnd }: { boot: Wid
     addEventListener('keydown', k); addEventListener('pointerdown', d, true);
     return () => { removeEventListener('keydown', k); removeEventListener('pointerdown', d, true); };
   }, [open]);
+
+  // 모서리 끌기: 창 크기 (편집 중)
+  const resize = (e: React.PointerEvent, w: Widget) => {
+    if (e.button !== 0) return;
+    e.preventDefault(); e.stopPropagation();
+    setSel(w.id);
+    const sx = e.clientX, sy = e.clientY, ow = w.w, oh = w.h;
+    const move = (ev: PointerEvent) => {
+      const nw = clamp(Math.round((ow + ev.clientX - sx) / 4) * 4, 140, 520), nh = clamp(Math.round((oh + ev.clientY - sy) / 4) * 4, 100, 640);
+      setList((cur) => cur.map((it) => (it.id === w.id ? { ...it, w: nw, h: nh } : it)));
+    };
+    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); save(listRef.current); };
+    addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  };
 
   // 무대에서 끌어 옮기기 (편집 중)
   const drag = (e: React.PointerEvent, w: Widget) => {
@@ -115,22 +140,41 @@ export function RoomWidgets({ boot, api, csrf, editing, onEditEnd }: { boot: Wid
   const icons = shown.filter((w) => narrow || w.mode === 'icon');
   const panels = narrow ? [] : shown.filter((w) => w.mode === 'panel');
   const ow = open ? list.find((w) => w.id === open) : null;
+  // 편집 중 고른 아이콘 위젯: 펼쳤을 때 크기를 아이콘 옆에 미리 보여 주고 모서리로 맞춤
+  const prev = editing && !narrow ? shown.find((w) => w.id === sel && w.mode === 'icon') : undefined;
+  // 미리보기 자리: 아이콘 오른쪽, 자리가 모자라면 왼쪽
+  const prevLeft = (w: Widget) => {
+    const W = layer.current?.clientWidth || innerWidth, x = W * w.x / 100;
+    return { left: Math.max(0, x + 68 + w.w <= W ? x + 68 : x - w.w - 4) };
+  };
+  const win = (w: Widget, cls = '') => (
+    <div key={w.id + cls} className={'rw-win' + cls + (sel === w.id ? ' sel' : '')} style={{ '--x': w.x, '--y': w.y, '--w': w.w, '--h': w.h, ...(cls ? prevLeft(w) : {}) } as React.CSSProperties}>
+      <Body html={html[w.id]} />
+      {editing && <span className="rw-grip" title={cls ? '펼쳤을 때 크기 (모서리를 끌어 맞춤)' : '끌어서 옮기기 · 눌러서 고치기'} onPointerDown={cls ? undefined : (e) => drag(e, w)} />}
+      {editing && <span className="rw-rz" title="끌어서 크기 바꾸기" onPointerDown={(e) => resize(e, w)}><span className="lbl">{w.w}×{w.h}</span></span>}
+    </div>
+  );
 
   return (
     <>
       {shown.length > 0 && (
         <div ref={layer} className={'rw-layer' + (editing ? ' rw-editing' : '')}>
-          {panels.map((w) => (
-            <div key={w.id} className={'rw-win' + (sel === w.id ? ' sel' : '')} style={{ '--x': w.x, '--y': w.y, '--w': w.w, '--h': w.h } as React.CSSProperties}>
-              <Body html={html[w.id]} />
-              {editing && <span className="rw-grip" title="끌어서 옮기기 · 눌러서 고치기" onPointerDown={(e) => drag(e, w)} />}
-            </div>
-          ))}
+          {panels.map((w) => win(w))}
+          {prev && win(prev, ' rw-prev')}
           {narrow ? <div className="rw-dock">{icons.map(icon)}</div> : icons.map(icon)}
         </div>
       )}
       {ow && html[ow.id] != null && <Pop w={ow} html={html[ow.id]} narrow={narrow} name={nameOf(ow, types)} onClose={() => setOpen(null)} />}
-      {editing && <WidgetPanel list={list} types={types} boot={boot} csrf={csrf} sel={sel} setSel={setSel} save={save} onClose={onEditEnd} />}
+      {roomEdit && boot.boards && slot && createPortal(
+        <div className={'st-drawer wd-drawer' + (drawer ? ' open' : '')}>
+          <div className="st-slide" aria-hidden={!drawer}>
+            <div className="st-body">
+              {drawer && <WidgetPanel list={list} types={types} boot={boot} csrf={csrf} sel={sel} setSel={setSel} save={save} onClose={() => setDrawer(false)} />}
+            </div>
+          </div>
+          <button type="button" className="st-tab" onClick={toggle} aria-pressed={drawer} aria-expanded={drawer}>
+            <i className="ph ph-squares-four" />위젯{drawer ? ' 편집 중' : ''}<i className={'ph ph-caret-' + (drawer ? 'up' : 'down') + ' st-car'} /></button>
+        </div>, slot)}
     </>
   );
 }
@@ -182,14 +226,13 @@ function WidgetPanel({ list, types, boot, csrf, sel, setSel, save, onClose }: {
     setSel(id);
   };
   return (
-    <aside className="re-panel re-right rw-panel" role="dialog" aria-label="위젯" onPointerDown={(e) => e.stopPropagation()}>
-      <div className="re-ph"><b>{cur ? nameOf(cur, types) : '위젯'}</b><span className="grow" />
-        {cur && <button type="button" className="sq ghost" title="목록으로" onClick={() => setSel(null)}><i className="ph ph-list" /><span className="sr">목록으로</span></button>}
-        <button type="button" className="sq ghost" title="닫기 (Esc)" onClick={onClose}><i className="ph ph-x" /><span className="sr">닫기</span></button></div>
-      <div className="re-pb">
+    <div className="rw-panel" onPointerDown={(e) => e.stopPropagation()}>
+      <div className="st-row"><span className="lbl">{cur ? nameOf(cur, types) : 'WIDGETS · ' + list.length + '/' + MAX}</span>
+        {cur && <button type="button" className="ghost" onClick={() => setSel(null)}><i className="ph ph-caret-left" />목록</button>}</div>
+      <div className="rw-pb">
         {!cur && (
           <>
-            <label className="field"><span>위젯 추가 ({list.length}/{MAX})</span>
+            <label className="field"><span>위젯 추가</span>
               <span className="cluster">
                 <select aria-label="블록 종류" value={add} onChange={(e) => setAdd(e.target.value)} style={{ flex: 1, minWidth: 0 }}>
                   {Object.entries(types).map(([k, t]) => <option key={k} value={k}>{t.label}</option>)}
@@ -197,7 +240,7 @@ function WidgetPanel({ list, types, boot, csrf, sel, setSel, save, onClose }: {
                 <button type="button" className="pt" disabled={list.length >= MAX} onClick={create}><i className="ph ph-plus" />추가</button>
               </span>
             </label>
-            <p className="sub small">방 위에 그리드 블록을 띄워요. 펼친 창은 늘 보이고, 아이콘은 눌러야 펼쳐져요. 좁은 화면에서는 모두 아이콘으로 오른쪽 위에 모여요. 무대에서 끌어 옮길 수 있어요.</p>
+            <p className="muted small">방 위에 그리드 블록을 띄워요. 펼친 창은 늘 보이고, 아이콘은 눌러야 펼쳐져요. 무대에서 끌어 옮기고, 오른쪽 아래 모서리를 끌어 크기를 바꿔요. 좁은 화면에서는 모두 아이콘으로 오른쪽 위에 모여요.</p>
             <ol className="rw-list">
               {list.map((w, i) => (
                 <li key={w.id}>
@@ -220,6 +263,11 @@ function WidgetPanel({ list, types, boot, csrf, sel, setSel, save, onClose }: {
                 ))}
               </div>
             </div>
+            <div className="field"><span>창 크기{cur.mode === 'icon' ? ' (펼쳤을 때)' : ''}</span>
+              <div className="seg rw-sizes">
+                {SIZES.map(([t, w, h]) => <button key={t} type="button" className={cur.w === w && cur.h === h ? 'on' : ''} onClick={() => set(cur.id, { w, h }, true)}>{t}<small>{w}×{h}</small></button>)}
+              </div>
+            </div>
             <div className="cluster">
               <NumField label="창 가로 (px)" value={cur.w} min={140} max={520} on={(v) => set(cur.id, { w: v })} />
               <NumField label="창 세로 (px)" value={cur.h} min={100} max={640} on={(v) => set(cur.id, { h: v })} />
@@ -237,7 +285,7 @@ function WidgetPanel({ list, types, boot, csrf, sel, setSel, save, onClose }: {
           </>
         )}
       </div>
-    </aside>
+    </div>
   );
 }
 

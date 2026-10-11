@@ -362,7 +362,9 @@ function write_form(array $board, ?array $post): void
         'is_card' => $type === 'card', 'card_styles' => $styles, 'card_tones' => $tones,
         'is_character' => $type === 'character',
         'is_timeline' => $type === 'timeline',
-        'js_fonts' => json_encode(array_values(array_map(fn($id, $f) => ['id' => $id, 'name' => $f['name']], array_keys(font_library()), font_library())), JSON_UNESCAPED_UNICODE),
+        'js_fonts' => json_encode(array_values(array_map(fn($id, $f) => ['id' => $id, 'name' => $f['name'], 'family' => $f['family'], 'langs' => $f['langs'], 'cat' => $f['cat']], array_keys(font_library()), font_library())), JSON_UNESCAPED_UNICODE),
+        // 에디터 글꼴 고르기 · 글 블록에서 글꼴이 바로 보이게: 모든 글꼴의 CSS (unicode-range 로 쓰는 글자만 받음)
+        'font_assets' => (function () { [$l, $f] = font_preview_assets(); return ['links' => $l, 'faces' => $f]; })(),
         'preview_url' => url('preview'),
         'editor_js' => asset_url('assets/editor.js'),
         'ch' => [

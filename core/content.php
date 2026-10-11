@@ -71,11 +71,29 @@ function make_excerpt(string $text, int $len = 120): string
  *   [imgs:1,2,3]           한 줄에 이것만 → 이미지 묶음 (트위터처럼 1~4장 배치, 더 많으면 격자)
  *   [fold=제목] … [/fold]   접기·펼치기 (안에 무엇이든, 겹쳐도 됨)
  *   [html] … [/html]       HTML (허용한 태그·속성만 남김)
+ *   [cols=1:2] … [col] … [/cols]   가로로 나눈 단 (2~3단, 숫자 = 폭 비율). 단 안에는 글 · 이미지 (단 안에 단은 없음)
  *   - 항목 / * 항목         글머리 목록      1. 항목  번호 목록
  *   > 인용                  인용             ## 소제목  소제목
- *  글자 단위: [b]굵게[/b] [i]기울임[/i] [u]밑줄[/u] [s]취소선[/s] [font=글꼴id]…[/font], https:// 주소는 자동 링크
+ *  글자 단위: [b]굵게[/b] [i]기울임[/i] [u]밑줄[/u] [s]취소선[/s] [font=글꼴id]…[/font] (겹쳐도 됨), [emo:id] 이모티콘, https:// 주소는 자동 링크
  */
 function render_body(string $text, array $images = []): Html
+{
+    $out = body_blocks($text, $images, true);
+    // 짝이 맞지 않은 접기는 닫아 줌
+    $open = substr_count($out, '<details class="b-fold">') - substr_count($out, '</div></details>');
+    for ($i = 0; $i < $open; $i++) $out .= '</div></details>';
+    return new Html(body_font_css() . $out);
+}
+
+/** [cols=…] 의 비율 → [1, 2] (2~3단, 칸마다 1~4) */
+function body_cols_ratio(string $s): array
+{
+    if (preg_match('/^[1-4](?::[1-4]){1,2}$/', $s)) return array_map('intval', explode(':', $s));
+    return array_fill(0, max(2, min(3, (int)$s ?: 2)), 1);
+}
+
+/** 줄 단위 표기 → HTML ($cols: 단 나누기를 받을지 — 단 안에서는 다시 나누지 않음) */
+function body_blocks(string $text, array $images, bool $cols): string
 {
     $lines = explode("\n", str_replace("\r\n", "\n", $text));
     $out = '';
@@ -87,13 +105,26 @@ function render_body(string $text, array $images = []): Html
         if ($quote) { $out .= '</blockquote>'; $quote = false; }
     };
     $para = false;     // 바로 앞이 글 줄이면 <br>
+    $colBuf = null;    // [cols] 안의 줄
+    $ratio = [];
     foreach ($lines as $line) {
+        if ($colBuf !== null) {
+            if (trim($line) !== '[/cols]') { $colBuf[] = $line; continue; }
+            $cells = preg_split('/^\s*\[col\]\s*$/m', implode("\n", $colBuf));
+            $cells = array_slice(array_pad($cells, count($ratio), ''), 0, count($ratio));
+            $out .= '<div class="b-cols n' . count($ratio) . '" style="grid-template-columns:' . implode(' ', array_map(fn($r) => 'minmax(0,' . $r . 'fr)', $ratio)) . '">';
+            foreach ($cells as $c) $out .= '<div class="b-col">' . body_blocks(trim($c, "\n"), $images, false) . '</div>';
+            $out .= '</div>';
+            $colBuf = null;
+            continue;
+        }
         if ($html !== null) {
             if (trim($line) === '[/html]') { $out .= body_html_clean(implode("\n", $html)); $html = null; continue; }
             $html[] = $line; continue;
         }
         $t = trim($line);
         if ($t === '[html]') { $close(); $html = []; $para = false; continue; }
+        if ($cols && preg_match('/^\[cols(?:=([1-4](?::[1-4]){0,2}))?\]$/', $t, $m)) { $close(); $para = false; $ratio = body_cols_ratio($m[1] ?? '2'); $colBuf = []; continue; }
         // [img:n] 또는 [img:n w=60 a=left] — w 너비(%), a 정렬 center · left · right · wl · wr(글 감싸기 왼쪽 · 오른쪽)
         if (preg_match('/^\[img:(\d{1,2})((?:\s+[wa]=[a-z0-9]{1,6}){0,2})\]$/', $t, $m)) {
             $close(); $para = false;
@@ -137,11 +168,9 @@ function render_body(string $text, array $images = []): Html
         $para = true;
     }
     if ($html !== null) $out .= body_html_clean(implode("\n", $html));
+    if ($colBuf !== null) { $colBuf[] = '[/cols]'; return $out . body_blocks(implode("\n", array_merge(['[cols=' . implode(':', $ratio) . ']'], $colBuf)), $images, $cols); }
     $close();
-    // 짝이 맞지 않은 접기는 닫아 줌
-    $open = substr_count($out, '<details class="b-fold">') - substr_count($out, '</div></details>');
-    for ($i = 0; $i < $open; $i++) $out .= '</div></details>';
-    return new Html(body_font_css() . $out);
+    return $out;
 }
 
 /** 이미지 줄의 꾸밈 (w=10~100 너비 %, a=정렬) → ['w' => int|null, 'a' => string] */
@@ -177,15 +206,24 @@ function body_inline(string $s): string
     $s = h($s);
     // 주소 자동 링크 (이미 이스케이프되어 " 가 없음)
     $s = preg_replace('~(?<![="\w])(https://[^\s<]{3,300})~u', '<a href="$1" rel="nofollow noopener" target="_blank">$1</a>', $s);
+    // 이모티콘 [emo:id]
+    if (str_contains($s, '[emo:')) $s = preg_replace_callback('~\[emo:([a-f0-9]{12})\]~', function ($m) {
+        $e = emo_map()[$m[1]] ?? null;
+        return $e ? '<img class="b-emo b-emo-' . $e['size'] . '" src="' . h($e['src']) . '" alt="" loading="lazy">' : '';
+    }, $s);
+    // 겹친 표기: 안쪽(같은 표기가 다시 열리지 않는 것)부터 차례로 → [font=a]…[font=b]…[/font]…[/font] 도 짝이 맞음
     $pairs = ['b' => 'strong', 'i' => 'em', 'u' => 'u', 's' => 's'];
-    for ($k = 0; $k < 4; $k++) { // 겹친 표기도 바깥부터 차례로
-        foreach ($pairs as $tag => $el) $s = preg_replace('~\[' . $tag . '\](.*?)\[/' . $tag . '\]~su', "<$el>$1</$el>", $s);
-        $s = preg_replace_callback('~\[font=([a-z0-9_\-]{1,40})\](.*?)\[/font\]~su', function ($m) {
+    for ($k = 0; $k < 8; $k++) {
+        $before = $s;
+        foreach ($pairs as $tag => $el) $s = preg_replace('~\[' . $tag . '\]((?:(?!\[' . $tag . '\]).)*?)\[/' . $tag . '\]~su', "<$el>$1</$el>", $s);
+        $s = preg_replace_callback('~\[font=([a-z0-9_:\-]{1,40})\]((?:(?!\[font=).)*?)\[/font\]~su', function ($m) {
             $f = font_library()[$m[1]] ?? null;
             if (!$f || !font_name_ok((string)$f['family'])) return $m[2];
             body_font_css($m[1]);
-            return '<span style="font-family:\'' . $f['family'] . '\',inherit">' . $m[2] . '</span>';
+            // 글꼴에 없는 글자(영문 글꼴의 한글 등)는 본문 글꼴로. inherit 는 목록 안에 쓸 수 없어 선언 전체가 무시되므로 변수로
+            return '<span class="b-font" style="font-family:&quot;' . $f['family'] . '&quot;,var(--f-sans)">' . $m[2] . '</span>';
         }, $s);
+        if ($s === $before) break;
     }
     return $s;
 }
@@ -280,6 +318,6 @@ function body_image_refs(string $text): array
 /** 목록·요약용: 표기를 지운 글 */
 function body_plain(string $text): string
 {
-    $t = preg_replace('~\[(?:/?(?:b|i|u|s|font(?:=[a-z0-9_\-]+)?|fold(?:=[^\]]*)?|html)|imgs?:[\d,\s]+)\]~u', '', $text);
+    $t = preg_replace('~\[(?:/?(?:b|i|u|s|font(?:=[a-z0-9_:\-]+)?|fold(?:=[^\]]*)?|html|cols(?:=[\d:]+)?|col)|imgs?:[\d,\s]+|emo:[a-f0-9]{12})\]~u', '', $text);
     return (string)preg_replace('~<[^>]*>~', '', (string)$t);
 }

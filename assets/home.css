@@ -583,3 +583,10 @@ body.home-grid.gz-narrow main.wrap{max-width:400px}
 .rw-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
 .rw-list button{width:100%;justify-content:flex-start;gap:var(--s2)}
 .rw-list .t{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 편집 중: 오른쪽 아래 모서리로 크기, 아이콘 위젯은 펼쳤을 때 크기를 아이콘 옆에 미리 */
+.rw-rz{position:absolute;right:-2px;bottom:-2px;z-index:6;display:flex;align-items:flex-end;justify-content:flex-end;width:22px;height:22px;cursor:nwse-resize;touch-action:none;
+  background:linear-gradient(135deg,transparent 50%,var(--point) 50%);border-radius:0 0 var(--r3) 0}
+.rw-rz .lbl{position:absolute;right:24px;bottom:2px;padding:0 var(--s1);background:var(--point);color:var(--on-point);border-radius:var(--r1);white-space:nowrap;opacity:0;transition:opacity var(--ani-fast)}
+.rw-win:hover .rw-rz .lbl,.rw-win.sel .rw-rz .lbl{opacity:1}
+.rw-prev{opacity:.92}
+.rw-prev .rw-grip{cursor:default;border-style:dotted}
