@@ -80,6 +80,15 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
   const [pvOpen, setPvOpen] = useState(false);
   const [cp, setCp] = useState<null | { k: string; el: HTMLElement }>(null);
   const [themeOn, setThemeOn] = useState(-1);
+  const [loadOpen, setLoadOpen] = useState(false);   // 아래 바의 '불러오기' 목록
+  const loadBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!loadOpen) return;
+    const away = (e: Event) => { if (!loadBox.current?.contains(e.target as Node)) setLoadOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setLoadOpen(false); };
+    document.addEventListener('pointerdown', away); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc); };
+  }, [loadOpen]);
   const [sendPlay, setSendPlay] = useState(0);   // 전송 버튼 모양을 고르면 시험 단추가 한 번 움직임
   const form = useRef<HTMLFormElement>(null);
   const ready = useHead(ctx.head);
@@ -241,6 +250,13 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
       void send(act, ex, keep, confirmMsg);
     }}>{busy === act ? <i className="ph ph-circle-notch adm-spin" /> : null}{children}</button>
   );
+
+  /** 테마 · 프리셋 불러오기 (D 테마 카드 · 아래 바 목록 공용) */
+  const loadTheme = (i: number) => {
+    const t = lists.themes[i]; if (!t) return;
+    fill(JSON.parse(t.json)); setThemeOn(i); setLoadOpen(false);
+    toast(`"${t.name}" 을(를) 불러왔습니다. 저장해야 사이트에 적용됩니다.`);
+  };
 
   /* ---------- 목차 ---------- */
   const TOC: [string, string, string, string?][] = [['d-base', 'frame-corners', '기본 화면', 'A'], ['d-color', 'palette', '컬러', 'B'], ['d-font', 'text-aa', '폰트', 'C'], ['d-theme', 'swatches', '테마', 'D'],
@@ -422,7 +438,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
               {lists.themes.map((t: Any, i: number) => (
                 <div key={t.name + i} className={'th-card' + (t.mine ? ' mine' : '')}>
                   <button type="button" className={'th-load' + (themeOn === i ? ' on' : '')} title={t.name + ' 불러오기'}
-                    onClick={() => { fill(JSON.parse(t.json)); setThemeOn(i); toast(`"${t.name}" 을(를) 불러왔습니다. 저장해야 사이트에 적용됩니다.`); }}>
+                    onClick={() => loadTheme(i)}>
                     <span className="dz-strip">{t.swatches.map((c: string, j: number) => <i key={j} style={{ ['--c' as string]: c }} />)}</span>
                     <b>{t.name}</b><span className="sub small">{t.desc}</span>
                   </button>
@@ -635,6 +651,27 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
         <label className="set-bar-name"><span className="sr">프리셋 이름</span><i className="ph ph-bookmark-simple" /><input name="preset_name" maxLength={30} placeholder="프리셋 이름"
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (e.currentTarget.closest('.set-bar')?.querySelector('.bar-preset') as HTMLButtonElement)?.click(); } }} /></label>
         <Btn act="preset_save" cls="bar-preset" title="지금 설정을 이 이름으로 저장 (같은 이름이면 덮어씀)" keep extra={() => ({ preset_name: (form.current?.elements.namedItem('preset_name') as HTMLInputElement).value })}><i className="ph ph-plus" />프리셋 저장</Btn>
+        <div className="set-load" ref={loadBox}>
+          <button type="button" className={loadOpen ? 'on' : ''} aria-expanded={loadOpen} title="저장한 프리셋 · 테마 불러오기" onClick={() => setLoadOpen((x) => !x)}><i className="ph ph-folder-open" />불러오기</button>
+          {loadOpen && (
+            <div className="set-load-pop" role="menu">
+              {[['내 프리셋', true], ['테마', false]].map(([label, mine]) => {
+                const items = lists.themes.map((t: Any, i: number) => [t, i]).filter(([t]: Any) => !!t.mine === mine);
+                return (
+                  <div key={String(label)} className="set-load-grp">
+                    <span className="lbl">{String(label)} · {items.length}</span>
+                    {items.length ? items.map(([t, i]: Any) => (
+                      <button key={i} type="button" role="menuitem" className={'ghost' + (themeOn === i ? ' on' : '')} onClick={() => loadTheme(i)}>
+                        <span className="dz-strip">{t.swatches.map((c: string, j: number) => <i key={j} style={{ ['--c' as string]: c }} />)}</span>
+                        <span className="set-load-n">{t.name}</span>
+                      </button>
+                    )) : <span className="sub small">아직 없습니다. 이름을 적고 '프리셋 저장'을 누르세요.</span>}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
         <span className="grow" />
         <button type="button" className="ghost set-pv-btn" title="미리보기" onClick={() => setPvOpen((x) => !x)}><i className="ph ph-eye" /><span className="sr">미리보기</span></button>
         <button type="button" className="ghost" title="마지막으로 저장한 상태로 되돌리기" onClick={() => { setD(clone(ctx.current)); setMusicSrc(ctx.music.list_url); setThemeOn(-1); toast('마지막으로 저장한 상태로 되돌렸습니다.'); }}><i className="ph ph-arrow-counter-clockwise" />리셋</button>
