@@ -20,6 +20,7 @@ const AdminScreen = lazy(() => import('./admin/AdminScreen'));
 const appRoute = (u: string) => !!(boardRoute(u) || writeRoute(u) || accountRoute(u) || adminRoute(u));
 import { makeApi } from './api';
 import { ErrorBoundary } from './ErrorBoundary';
+import { refreshShell, markNav } from './shell';
 
 /** 주소창에 그대로 보여 줄 페이지 (새로 고침하면 서버가 홈 앱 + 그 창으로 다시 엶 — core/app.php APP_HOSTED_ROUTES) */
 const HOSTED = ['board', 'post', 'me', 'login', 'register'];
@@ -165,14 +166,23 @@ export function App({ boot }: { boot: Boot }) {
     });
   };
   const openRef = useRef(anyOpen); openRef.current = anyOpen;
+  // 관리 화면에서 저장하면: 바깥 홈(머리글·메뉴·색·글꼴…)을 바로 새로 맞춤. 바꿔 끼울 수 없는 변경(효과·메인 종류)은 창을 닫을 때 새로 그림
+  // 같은 화면의 관리 창 → 'or-site-changed', 다른 브라우저 탭 → storage 'or-site-ver'
   useEffect(() => {
-    const onStore = (e: StorageEvent) => {
-      if (e.key !== 'or-site-ver') return;
-      if (openRef.current) { dirty.current = true; restyle(); } else location.reload();
+    const apply = () => {
+      if (!openRef.current) { location.reload(); return; }
+      refreshShell().then((reload) => { if (reload) dirty.current = true; markNav(stackRef.current.filter((s) => s.phase !== 'pre' && s.phase !== 'out').map((s) => s.url)); })
+        .catch(() => { dirty.current = true; restyle(); });
     };
+    const onStore = (e: StorageEvent) => { if (e.key === 'or-site-ver') apply(); };
     addEventListener('storage', onStore);
-    return () => removeEventListener('storage', onStore);
+    addEventListener('or-site-changed', apply);
+    return () => { removeEventListener('storage', onStore); removeEventListener('or-site-changed', apply); };
   }, []);
+  // 메뉴로 연 창이 떠 있는 동안 그 메뉴를 활성으로 (닫으면 처음 항목으로)
+  const stackRef = useRef(stack); stackRef.current = stack;
+  const navKey = live.filter((s) => s.phase !== 'out').map((s) => s.url).join('|');
+  useEffect(() => { markNav(navKey ? navKey.split('|') : []); }, [navKey]);
 
   // 예전 스크립트용 창 API
   useEffect(() => {

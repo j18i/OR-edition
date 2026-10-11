@@ -106,3 +106,9 @@
 .adm-app .ani-v input[type=range]{flex:1;min-width:0}
 .adm-app .ani-v input[type=number]{width:80px}
 .adm-app .cp{z-index:120}
+
+/* 화면 효과 · 창 패널 · 애니메이션 · 뮤직 카드: 설명 길이가 달라도 미리보기는 카드 아래에 나란히 */
+.adm-app .mo-card>.lk-demo,.adm-app .mo-card>.pn-demo,.adm-app .mo-card>.mo-demo,.adm-app .mo-card>.mu-demo{margin-top:auto}
+/* 전송 버튼: 선택지 + 시험 단추 */
+.adm-app .send-v{display:flex;flex-direction:column;gap:var(--s3)}
+.adm-app .send-demo{align-self:flex-start}

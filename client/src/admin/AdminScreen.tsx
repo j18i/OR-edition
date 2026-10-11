@@ -52,6 +52,7 @@ export default function AdminScreen({ url, api, nav }: { url: string; api: Api; 
       const r = await api<Any>('admin', body, { t: tab, ...params });
       if (!keep) { setBox({ tab, d: r.ctx }); setVer((v) => v + 1); }   // keep = 저장하지 않는 동작(연결 확인) → 입력해 둔 칸 그대로
       try { localStorage.setItem('or-site-ver', String(Date.now())); } catch { /* 무시 */ }   // 다른 탭의 사이트 화면도 새로
+      if (!keep) window.dispatchEvent(new Event('or-site-changed'));   // 이 화면 바깥(홈)도 바로
       return r;
     } catch (e) { toast(String((e as Error).message || e), false); return null; }
   }, [api, tab, params]);

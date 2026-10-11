@@ -80,6 +80,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
   const [pvOpen, setPvOpen] = useState(false);
   const [cp, setCp] = useState<null | { k: string; el: HTMLElement }>(null);
   const [themeOn, setThemeOn] = useState(-1);
+  const [sendPlay, setSendPlay] = useState(0);   // 전송 버튼 모양을 고르면 시험 단추가 한 번 움직임
   const form = useRef<HTMLFormElement>(null);
   const ready = useHead(ctx.head);
   const FAM: Record<string, string> = ctx.fams || {};
@@ -133,6 +134,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
     return layers.length ? { background: layers.join(',') + ',var(--base-sub)', backgroundBlendMode: blends.concat('normal').join(',') } : {};
   }, [d.base]);
   const icoCls = d.base.icon === 'regular' ? 'ph' : 'ph-' + d.base.icon;
+  const pvSend = useMemo(() => ({ __html: `<button type="button" class="btn-send pt" data-demo title="눌러서 전송 버튼 움직임 보기"><i class="${icoCls} ph-paper-plane-tilt"></i>전송</button>` }), [icoCls]);
 
   // 미리보기 메뉴: 모양·위치가 바뀌면 움직임을 다시 붙임 (ui.js)
   const nav = useRef<HTMLElement>(null);
@@ -463,7 +465,12 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
               </div></div>
             {ctx.btn_rows.map((b: Any) => (
               <div key={b.key} className="set-row"><div className="set-k"><b>{b.label}</b><span className="sub small">{b.hint}</span></div>
-                {seg(`base[${b.key}]`, b.options, d.base[b.key], (v) => set(['base', b.key], v), b.label, 'bh-seg')}</div>
+                {b.key === 'button' ? (
+                  <div className="set-v send-v">
+                    {seg(`base[${b.key}]`, b.options, d.base[b.key], (v) => { set(['base', b.key], v); setSendPlay((n) => n + 1); }, b.label, 'bh-seg')}
+                    <SendDemo style={d.base.button} play={sendPlay} />
+                  </div>
+                ) : seg(`base[${b.key}]`, b.options, d.base[b.key], (v) => set(['base', b.key], v), b.label, 'bh-seg')}</div>
             ))}
             <p className="sub small set-note"><i className="ph ph-info" /> 마우스오버 선택지에 마우스를 올리면 그 효과가 보입니다. 전송 버튼은 미리보기의 '전송'을 눌러 보세요.</p>
           </div>
@@ -584,7 +591,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
                 <div className="panel-body stack tight">
                   <span className="cluster"><span className="tag pt">POINT</span><span className="tag pv-sub">SUB</span><span className="tag">TAG</span></span>
                   <input placeholder="입력칸 Input" />
-                  <span className="cluster"><button type="button" className="btn-send pt" data-demo title="눌러서 전송 버튼 움직임 보기"><i className={icoCls + ' ph-paper-plane-tilt'} />전송</button><button type="button"><i className={icoCls + ' ph-x'} />취소</button></span>
+                  <span className="cluster"><span className="send-demo" dangerouslySetInnerHTML={pvSend} /><button type="button"><i className={icoCls + ' ph-x'} />취소</button></span>
                 </div>
               </div>
               <div className="stripe" /><div className="barcode" />
@@ -608,6 +615,18 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
         all={Object.fromEntries(KEYS.map((k) => [k, norm(d.colors[k]) || '#00000000']))} onChange={(v) => set(['colors', cp.k], v)} onClose={() => setCp(null)} />}
     </form>
   );
+}
+
+/** 전송 버튼 시험: 고른 모양(--btn-style)으로 눌렀을 때 움직임. 단추 안은 ui.js 가 다시 짜므로 React 가 건드리지 않는 HTML 로 */
+function SendDemo({ style, play }: { style: string; play: number }) {
+  const box = useRef<HTMLSpanElement>(null);
+  const html = useMemo(() => ({ __html: '<button type="button" class="btn-send pt" data-demo title="눌러서 전송 움직임 보기"><i class="ph ph-paper-plane-tilt"></i>전송</button>' }), []);
+  useEffect(() => {
+    if (!play) return;
+    const b = box.current?.querySelector<HTMLButtonElement>('button');
+    if (b && !b.dataset.state) window.setTimeout(() => b.click(), 60);   // 고른 모양이 CSS 에 적용된 뒤
+  }, [play]);
+  return <span ref={box} className="send-demo" style={{ ['--btn-style' as string]: style }} dangerouslySetInnerHTML={html} />;
 }
 
 /** 색 고르기: 채도·명도 판 · 색상 띠 · 투명도 띠 · 헥스 · 화면에서 따오기 · 다른 토큰 */

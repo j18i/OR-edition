@@ -92,10 +92,18 @@ function room_auto_walls(int $w, int $d, ?array $rows = null): array
 }
 
 /** 링크: 내부 상대주소(./?…) 또는 http(s) 만 */
+/** 블록·가구 링크: 내부 주소(./?…) 또는 http(s). 'naver.com' 처럼 주소만 적으면 https:// 를 붙여 바깥 주소로 */
 function home_link($v): string
 {
     $v = str_opt($v, 500);
+    if ($v !== '' && !preg_match('~^(\./|/|\?|#|[a-z][a-z0-9+.\-]*:(?!\d))~i', $v) && preg_match('~^(www\.)?[a-z0-9\-]+(\.[a-z0-9\-]+)+(:\d+)?([/?#]\S*)?$~i', $v)) $v = 'https://' . $v;
     return $v !== '' && safe_url($v) !== '#' ? $v : '';
+}
+
+/** 바깥 주소인지 (새 탭으로 엶) */
+function home_ext(string $u): bool
+{
+    return (bool)preg_match('~^https?://~i', $u);
 }
 
 function room_normalize($in): array
@@ -401,7 +409,8 @@ function grid_block_ctx(array $b): array
 {
     $o = $b['opt'] + ['title' => '', 'body' => '', 'text' => '', 'caption' => '', 'label' => '', 'sub' => '', 'url' => '', 'link' => '', 'src' => '',
         'icon' => 'arrow-up-right', 'kind' => 'blob', 'tone' => 'text', 'fx' => 'none', 'size' => 'm', 'align' => 'left', 'img' => '', 'fit' => 'cover'];
-    $c = ['type' => $b['type'], 'opt' => $o, 'is_strips' => $o['fx'] === 'strips', 'anim' => $o['anim'] ?? 'none'];
+    $o['url'] = home_link($o['url']);   // 예전에 'naver.com' 처럼 저장된 것도 바깥 주소로
+    $c = ['type' => $b['type'], 'opt' => $o, 'is_strips' => $o['fx'] === 'strips', 'anim' => $o['anim'] ?? 'none', 'ext' => home_ext($o['url'])];
     switch ($b['type']) {
         case 'music':
             if ($o['title'] === '') $c['opt']['title'] = 'NOW PLAYING';
@@ -507,7 +516,7 @@ function grid_block_ctx(array $b): array
                 $u2 = home_link($p[1] ?? '');
                 if ($u2 === '') continue;
                 $ic = preg_match('/^[a-z0-9\-]{1,40}$/', $p[2] ?? '') ? $p[2] : 'arrow-up-right';
-                $c['links'][] = ['label' => mb_substr($p[0], 0, 20), 'url' => $u2, 'icon' => $ic];
+                $c['links'][] = ['label' => mb_substr($p[0], 0, 20), 'url' => $u2, 'icon' => $ic, 'ext' => home_ext($u2)];
             }
             break;
     }

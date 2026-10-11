@@ -161,6 +161,9 @@
 .shp-asterisk{background:currentColor;clip-path:polygon(50% 0,58% 36%,93% 21%,65% 47%,100% 62%,61% 62%,71% 98%,50% 70%,29% 98%,39% 62%,0 62%,35% 47%,7% 21%,42% 36%);
   animation:shp-spin calc(var(--ani) * 60) linear infinite}
 .shp-halftone{border-radius:50%;background:radial-gradient(currentColor 38%,transparent 42%) 0 0/6px 6px}
+/* 망점원은 home.js 가 캔버스로 그림 (커서 가까이 점이 굵어짐) — 그리기 전에는 위 무늬 */
+.shp-halftone.ht-on{border-radius:0;background:none}
+.shp-halftone canvas{display:block;width:100%;height:100%}
 .shp-ring{border-radius:50%;border:10px solid currentColor;animation:shp-pulse calc(var(--ani) * 10) var(--ease) infinite}
 .shp-cross{background:linear-gradient(currentColor,currentColor) center/26% 100% no-repeat,linear-gradient(currentColor,currentColor) center/100% 26% no-repeat;
   animation:shp-spin calc(var(--ani) * 40) linear infinite}
@@ -370,19 +373,11 @@
   @keyframes ge-up{from{transform:translateY(100%)}}
 }
 
-/* 윈도우 창 (레트로 OS): 보라 격자 바탕 위에 창. 머리글 = 색 제목줄 + □ _ × 단추, 두꺼운 선과 딱딱한 그림자 */
-.th-win{padding:var(--s4);border-radius:var(--r3);
-  background:linear-gradient(color-mix(in srgb,#fff 22%,transparent) 1px,transparent 1px) 0 0/48px 48px,
-    linear-gradient(90deg,color-mix(in srgb,#fff 22%,transparent) 1px,transparent 1px) 0 0/48px 48px,var(--point)}
-.th-win .blk{--wc:var(--point-sub);border:2px solid var(--text);border-radius:calc(var(--r2) + 2px);background:var(--base);box-shadow:5px 5px 0 var(--text)}
-.th-win .blk:nth-child(3n+2){--wc:color-mix(in srgb,var(--point) 70%,var(--base))}
-.th-win .blk:nth-child(3n){--wc:color-mix(in srgb,var(--text-sub) 70%,var(--base))}
-.th-win .blk:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--text)}
-.th-win .blk-h{position:relative;height:26px;padding:0 70px 0 var(--bpad,8px);background:var(--wc);border-bottom:2px solid var(--text);color:var(--text)}
-.th-win .blk-h .lbl{color:inherit;font-weight:800;letter-spacing:.06em}
-.th-win .blk-h::after{content:"";position:absolute;right:6px;top:4px;width:58px;height:16px;
-  /* 위에서부터: × 두 획 · _ · □(안·밖) · 단추 안쪽 바탕 3개 · 단추 테두리 3개 */
-  background:
+/* 윈도우 창 (레트로 OS): 블록마다 창. 제목줄(26px) = 색 띠 + □ _ × 단추, 두꺼운 선과 딱딱한 그림자. 판 바탕은 사이트 배경 그대로
+   제목줄은 모든 블록이 같은 높이 (머리글이 없는 블록도 같은 띠와 단추) */
+.th-win{
+  /* □ _ × 단추 그림 (58×16): 위에서부터 × 두 획 · _ · □(안·밖) · 단추 안쪽 바탕 3개 · 단추 테두리 3개 */
+  --win-btns:
     linear-gradient(45deg,transparent 44%,var(--text) 44% 58%,transparent 58%) 44px 3px/10px 10px no-repeat,
     linear-gradient(-45deg,transparent 44%,var(--text) 44% 58%,transparent 58%) 44px 3px/10px 10px no-repeat,
     linear-gradient(var(--text),var(--text)) 25px 10px/8px 2px no-repeat,
@@ -394,8 +389,20 @@
     linear-gradient(var(--text),var(--text)) 0 0/18px 16px no-repeat,
     linear-gradient(var(--text),var(--text)) 20px 0/18px 16px no-repeat,
     linear-gradient(var(--text),var(--text)) 40px 0/18px 16px no-repeat}
-/* 머리글 없는 블록도 얇은 제목줄 */
-.th-win .blk:not(:has(> .blk-h:not([hidden])))::before,.th-win.no-h .blk::before{content:"";display:block;height:10px;flex:none;background:var(--wc);border-bottom:2px solid var(--text)}
+.th-win .blk{--wc:var(--point-sub);border:2px solid var(--text);border-radius:calc(var(--r2) + 2px);background:var(--base);box-shadow:5px 5px 0 var(--text)}
+.th-win .blk:nth-child(3n+2){--wc:color-mix(in srgb,var(--point) 70%,var(--base))}
+.th-win .blk:nth-child(3n){--wc:color-mix(in srgb,var(--text-sub) 70%,var(--base))}
+.th-win .blk:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--text)}
+/* 제목줄: 글자는 단추 자리(오른쪽 70px) 앞에서 말줄임 — 단추가 글자를 가리지 않게 */
+.th-win .blk-h{position:relative;height:26px;padding:0 70px 0 var(--bpad,8px);background:var(--wc);border-bottom:2px solid var(--text);color:var(--text);overflow:hidden}
+.th-win .blk-h>*{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.th-win .blk-h>.ph{flex:none}
+.th-win .blk-h .lbl{color:inherit;font-weight:800;letter-spacing:.06em}
+.th-win .blk-h::after{content:"";position:absolute;right:6px;top:3px;width:58px;height:16px;background:var(--win-btns)}
+/* 머리글 없는 블록 (또는 제목 숨김): 같은 높이의 띠 + 단추 */
+.th-win .blk:not(:has(> .blk-h:not([hidden])))::before,.th-win.no-h .blk:not(:has(> .blk-h.keep))::before{content:"";display:block;height:26px;flex:none;box-sizing:border-box;
+  background:var(--wc);border-bottom:2px solid var(--text)}
+.th-win .blk:not(:has(> .blk-h:not([hidden])))::after,.th-win.no-h .blk:not(:has(> .blk-h.keep))::after{content:"";position:absolute;z-index:2;right:6px;top:3px;width:58px;height:16px;background:var(--win-btns);pointer-events:none}
 .th-win.no-h .blk-h:not(.keep){display:none}
 
 /* 투명 블록: 테마와 상관없이 바탕·테두리·그림자·제목줄 없이 내용만 (배치용 여백 블록) */

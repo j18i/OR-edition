@@ -228,6 +228,52 @@
     });
   }
 
+  /* ---------- 도형 '망점원': 하프톤 점을 캔버스로. 커서가 가까울수록 점이 굵어지고(어두워지고) 멀어지면 돌아옴.
+     바깥 모양은 조금 일그러진 원 (도형마다 모양이 다름) ---------- */
+  root.querySelectorAll('.shp-halftone').forEach(function (el) {
+    if (el._ht) return; el._ht = 1;
+    var cv = document.createElement('canvas'), g = cv.getContext('2d');
+    if (!g) return;
+    el.appendChild(cv); el.classList.add('ht-on');
+    var blk = el.closest('.blk') || el, dpr = Math.min(2, window.devicePixelRatio || 1);
+    var W = 0, H = 0, mx = -1e4, my = -1e4, heat = 0, want = 0, raf = 0, seed = Math.random() * 6.283;
+    // 각도마다 반지름이 조금씩 다른 원 (낮은 물결 세 겹)
+    function edge(a) { return 0.47 * (0.88 + 0.07 * Math.sin(3 * a + seed) + 0.05 * Math.sin(5 * a + seed * 1.7) + 0.04 * Math.sin(2 * a - seed * 0.6)); }
+    function size() { var r = el.getBoundingClientRect(); W = r.width; H = r.height; cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(H * dpr)); }
+    function draw() {
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, W, H);
+      g.fillStyle = getComputedStyle(el).color;
+      var R = Math.min(W, H), step = Math.max(5, R / 22), cx = W / 2, cy = H / 2, reach = R * 0.5;
+      for (var y = step / 2; y < H; y += step) for (var x = step / 2; x < W; x += step) {
+        var dx = x - cx, dy = y - cy, e = edge(Math.atan2(dy, dx)), d = Math.sqrt(dx * dx + dy * dy) / R;
+        if (d > e) continue;
+        var inner = 1 - d / e;                                   // 가운데일수록 진하게
+        var md = Math.sqrt((x - mx) * (x - mx) + (y - my) * (y - my)) / reach;
+        var near = heat * Math.max(0, 1 - md * md);              // 커서 가까이
+        var r = step * Math.min(0.68, 0.14 + 0.24 * Math.min(1, inner * 1.6) + 0.3 * near);
+        g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fill();
+      }
+    }
+    function loop() {
+      if (raf) return;
+      raf = requestAnimationFrame(function step() {
+        heat += (want - heat) * 0.12;
+        draw();
+        raf = Math.abs(want - heat) > 0.01 || want ? requestAnimationFrame(step) : 0;
+        if (!raf) { heat = want; draw(); }
+      });
+    }
+    function aim(e) { var r = el.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; }
+    size(); draw();
+    if (window.ResizeObserver) new ResizeObserver(function () { size(); draw(); }).observe(el);
+    if (!reduce) {
+      blk.addEventListener('pointerenter', function (e) { aim(e); want = 1; loop(); });
+      blk.addEventListener('pointermove', function (e) { aim(e); want = 1; loop(); });
+      blk.addEventListener('pointerleave', function () { want = 0; loop(); });
+    }
+  });
+
   // 띠 효과: 그림 하나를 5조각으로
   root.querySelectorAll('.fx-strips[data-src]').forEach(function (s) {
     var src = s.dataset.src;

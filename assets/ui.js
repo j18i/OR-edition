@@ -398,6 +398,11 @@
     var onResize = function () { go(st.cur || active(), true); };
     window.addEventListener('resize', onResize);
     nav._nav = {
+      // 활성 항목 바꾸기 (홈 앱: 메뉴로 연 창이 떠 있는 동안 그 메뉴를 활성으로)
+      set: function (el) {
+        items.forEach(function (it) { it.classList.toggle('on', it === el); if (it === el) it.setAttribute('aria-current', 'page'); else it.removeAttribute('aria-current'); });
+        go(el);
+      },
       off: function () {
         items.forEach(function (it) { it.removeEventListener('pointerenter', onEnter); it.removeEventListener('focus', onEnter); it.style.removeProperty('--ds'); it.classList.remove('ind-on'); });
         ['--hx', '--hy', '--heat'].forEach(function (k) { nav.style.removeProperty(k); });
