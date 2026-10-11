@@ -86,10 +86,11 @@ const DESIGN_MENU = [
     'pos'   => ['위치', ['top' => '위', 'bottom' => '아래', 'left' => '왼쪽', 'right' => '오른쪽'], 'top'],
     'mode'  => ['붙임', ['attach' => '가장자리에 붙임', 'float' => '띄워서'], 'attach'],
     'dock'  => ['홈 배치', ['basic' => '기본', 'hud' => '계기판', 'rail' => '사이드 레일'], 'basic'],   // 메뉴 · 조작 패널 · 플레이어 자리 (assets/docks.css)
-    'round' => ['둥글기', ['0' => '0', '1' => '1', '2' => '2', '3' => '3'], '3'],
-    'sheet' => ['넓은 화면 창', ['center' => '가운데', 'right' => '우측 (홈을 왼쪽으로 밀기)'], 'center'],   // 1024px 이상에서 게시판 등 창이 열리는 자리 (client/src/app.css)   // 0 직각 · 1 살짝 · 2 둥글게 · 3 알약 (둥글기 최대값에 비례)
+    'round' => ['둥글기', ['0' => '0', '1' => '1', '2' => '2', '3' => '3'], '3'],   // 0 직각 · 1 살짝 · 2 둥글게 · 3 알약 (둥글기 최대값에 비례)
     'style' => ['모양', ['bar' => '바', 'tab' => '탭', 'dock' => '도크 (아이콘)', 'index' => '목차', 'pill' => '알약', 'line' => '라인 (대문자)', 'stamp' => '도장'], 'bar'],
 ];
+/** 모달: 넓은 화면(1024px~)에서 게시판 등 창이 열리는 방식 (client/src/app.css 의 body.sheet-*) */
+const DESIGN_MODAL = ['center' => '가운데로 열림', 'push' => '밀어내며 열림', 'right' => '우측에 열림'];
 const DESIGN_MAIN = [
     'type'      => ['메인 화면', ['oneroom' => '원룸형 (도트 방)', 'grid' => '그리드형 (블록)'], 'oneroom'],
     'room_menu' => ['원룸에서 메뉴', ['1' => '따로 출력', '0' => '출력 안 함 (가구가 메뉴)'], '1'],
@@ -239,7 +240,9 @@ function design_default(): array
             ],
         ],
         'theme' => [
-            'menu' => ['pos' => 'top', 'mode' => 'attach', 'style' => 'bar', 'round' => '3', 'dock' => 'basic', 'sheet' => 'center'],
+            'menu' => ['pos' => 'top', 'mode' => 'attach', 'style' => 'bar', 'round' => '3', 'dock' => 'basic'],
+            'modal' => 'center',   // 넓은 화면의 창 열림 (DESIGN_MODAL)
+            'cursor' => ['img' => '', 'size' => 32],   // 마우스 커서 그림 (PNG · GIF · WebP — GIF 는 움직임 그대로, assets/cursor.js)
             'main' => ['type' => 'oneroom', 'room_menu' => '1'],
             'motion' => 'smooth',
             'look' => 'none',
@@ -327,6 +330,12 @@ function design_normalize($in, bool $strict = false): array
     // 효과 조절 값: 조절 항목이 있는 효과만, 정의대로 검사
     $fo = is_array($in['theme']['fx_opts'] ?? null) ? $in['theme']['fx_opts'] : [];
     foreach (effect_list() as $id => $e) if ($e['options'] && isset($fo[$id])) $d['theme']['fx_opts'][$id] = effect_opts_clean($id, $fo[$id]);
+    $md = (string)($in['theme']['modal'] ?? '');
+    if (isset(DESIGN_MODAL[$md])) $d['theme']['modal'] = $md;
+    elseif (($in['theme']['menu']['sheet'] ?? '') === 'right') $d['theme']['modal'] = 'push';   // 예전 메뉴 설정 '넓은 화면 창: 우측' → 밀어내며
+    $cu = is_array($in['theme']['cursor'] ?? null) ? $in['theme']['cursor'] : [];
+    if (isset($cu['img']) && ($cu['img'] === '' || design_cursor_ok((string)$cu['img']))) $d['theme']['cursor']['img'] = (string)$cu['img'];
+    if (isset($cu['size']) && is_numeric($cu['size'])) $d['theme']['cursor']['size'] = (int)max(12, min(96, (int)$cu['size']));
     $pn = (string)($in['theme']['panel'] ?? '');
     if (isset(design_panels()[$pn])) $d['theme']['panel'] = $pn;
     $bt = (string)($in['theme']['button'] ?? '');
@@ -355,6 +364,18 @@ function design_normalize($in, bool $strict = false): array
     if (isset(DESIGN_MUSIC[$mu['skin'] ?? ''])) $d['theme']['music']['skin'] = $mu['skin'];
     if (isset(DESIGN_MUSIC_CORNERS[$mu['corner'] ?? ''])) $d['theme']['music']['corner'] = $mu['corner'];
     return $d;
+}
+
+/** 커서 그림 파일 이름 검사 (assets/uploads/cursor/ 안에 실제로 있어야 함) */
+function design_cursor_ok(string $f): bool
+{
+    return (bool)preg_match('/^[a-f0-9]{12}\.(png|gif|webp)$/', $f) && is_file(ROOT . '/assets/uploads/cursor/' . $f);
+}
+/** 넓은 화면의 창 열림 */
+function design_modal(): string
+{
+    $m = (string)(design_get()['theme']['modal'] ?? '');
+    return isset(DESIGN_MODAL[$m]) ? $m : 'center';
 }
 
 /** 로고 이미지 파일 이름 검사 (assets/uploads/logo/ 안에 실제로 있어야 함) */
@@ -550,6 +571,10 @@ function head_assets(bool $site): Html
     $h .= '<script src="' . h(asset_url('assets/inpop.js')) . '"></script>' . "\n";
     $h .= '<script src="' . h(asset_url('assets/ui.js')) . '" defer></script>' . "\n";
     if ($site) $h .= '<script src="' . h(asset_url('assets/board.js')) . '" defer></script>' . "\n";
+    // 마우스 커서 그림: 그림 하나를 마우스에 붙여 따라다니게 (CSS cursor 는 GIF 를 움직이지 않으므로)
+    $cur = design_get()['theme']['cursor'] ?? [];
+    if ($site && ($cur['img'] ?? '') !== '' && design_cursor_ok((string)$cur['img']))
+        $h .= '<script src="' . h(asset_url('assets/cursor.js')) . '" data-src="' . h(asset_url('assets/uploads/cursor/' . $cur['img'])) . '" data-size="' . (int)$cur['size'] . '" defer></script>' . "\n";
     // 뮤직 플레이어가 켜져 있으면 안쪽 화면에서 틀의 플레이어와 이어 주는 스크립트 (그리드 블록·원룸 가구·바깥 링크)
     if ($site && music_cfg()['active']) $h .= '<link rel="stylesheet" href="' . h(asset_url('assets/music.css')) . '">' . "\n"
         . '<script src="' . h(asset_url('assets/music-in.js')) . '" defer></script>' . "\n";

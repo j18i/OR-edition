@@ -408,6 +408,7 @@ function admin_ctx_design(): array
 
     $menu = [];
     foreach (DESIGN_MENU as $k => [$label, $opt]) $menu[] = ['key' => $k, 'label' => $label, 'options' => choice_opts($opt, $d['theme']['menu'][$k])];
+    $modal = choice_opts(DESIGN_MODAL, design_modal());
     $main = [];
     foreach (DESIGN_MAIN as $k => [$label, $opt]) $main[] = ['key' => $k, 'label' => $label, 'options' => choice_opts($opt, $d['theme']['main'][$k])];
     $motions = [];
@@ -491,7 +492,7 @@ function admin_ctx_design(): array
         'roles' => $roles, 'font_all' => $all, 'library' => $library, 'library_count' => count($library),
         'font_cats' => choice_opts(FONT_CATS, 'etc'),
         'design_pack' => $d['theme']['pack'],
-        'themes' => $themes, 'menu' => $menu, 'main' => $main, 'motions' => $motions, 'looks' => $looks, 'panels' => $panels, 'buttons' => $buttons, 'music' => $music, 'logo' => $logo,
+        'themes' => $themes, 'menu' => $menu, 'main' => $main, 'motions' => $motions, 'looks' => $looks, 'panels' => $panels, 'buttons' => $buttons, 'music' => $music, 'logo' => $logo, 'modal' => $modal,
         'js_current' => json_encode($d), 'js_fonts' => json_encode($fam), 'js_motions' => json_encode($mv),
         'current' => $d, 'fams' => $fam, 'motion_vars' => $mv, 'head' => $head, 'site_title' => (string)setting('site_title', ''),
         'extra_head' => new Html($extra),
@@ -613,6 +614,23 @@ function admin_post_design(): string
         setting_set('design', json_encode($d));
         if ($old !== '' && design_logo_ok($old)) @unlink(ROOT . '/assets/uploads/logo/' . $old);
         return '로고를 올리고 저장했습니다.';
+    }
+    // 커서 그림: 올리면 지금 설정과 함께 저장, 예전 그림은 지움. 파일을 그대로 두므로 GIF 의 움직임도 그대로
+    if ($do === 'cursor_upload') {
+        $name = admin_upload_image('cursor_file', 'cursor', 512, 256, [IMAGETYPE_PNG => 'png', IMAGETYPE_GIF => 'gif', IMAGETYPE_WEBP => 'webp']);
+        $d = design_from_post(false);
+        $old = $d['theme']['cursor']['img'] ?? '';
+        $d['theme']['cursor']['img'] = $name;
+        setting_set('design', json_encode($d));
+        if ($old !== '' && design_cursor_ok($old)) @unlink(ROOT . '/assets/uploads/cursor/' . $old);
+        return '커서를 올리고 저장했습니다.';
+    }
+    if ($do === 'cursor_del') {
+        $d = design_get();
+        if (($d['theme']['cursor']['img'] ?? '') !== '' && design_cursor_ok($d['theme']['cursor']['img'])) @unlink(ROOT . '/assets/uploads/cursor/' . $d['theme']['cursor']['img']);
+        $d['theme']['cursor']['img'] = '';
+        setting_set('design', json_encode($d));
+        return '커서 그림을 지웠습니다. 기본 마우스 모양으로 돌아갑니다.';
     }
     if ($do === 'logo_del') {
         $d = design_get();

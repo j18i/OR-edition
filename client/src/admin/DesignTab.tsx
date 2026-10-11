@@ -219,9 +219,10 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
     Object.keys(d.base).forEach((k) => fd.set(`base[${k}]`, String(d.base[k])));
     fd.set('fonts[order]', d.fonts.order);
     Object.keys(d.fonts.roles).forEach((r) => LANGS.forEach((l) => fd.set(`fonts[roles][${r}][${l}]`, d.fonts.roles[r][l] || '')));
-    ['pos', 'mode', 'style', 'round', 'dock', 'sheet'].forEach((k) => fd.set(`theme[menu][${k}]`, d.theme.menu[k] ?? ({ dock: 'basic', sheet: 'center' } as Record<string, string>)[k] ?? '3'));
+    ['pos', 'mode', 'style', 'round', 'dock'].forEach((k) => fd.set(`theme[menu][${k}]`, d.theme.menu[k] ?? (k === 'dock' ? 'basic' : '3')));
     Object.keys(d.theme.main).forEach((k) => fd.set(`theme[main][${k}]`, String(d.theme.main[k])));
-    ['motion', 'look', 'panel', 'button', 'pack'].forEach((k) => fd.set(`theme[${k}]`, d.theme[k] || ''));
+    ['motion', 'look', 'panel', 'button', 'pack', 'modal'].forEach((k) => fd.set(`theme[${k}]`, d.theme[k] || ''));
+    fd.set('theme[cursor][img]', (d.theme.cursor || {}).img || ''); fd.set('theme[cursor][size]', String((d.theme.cursor || {}).size || 32));
     const fo = d.theme.fx_opts || {};
     Object.keys(fo).forEach((id) => Object.keys(fo[id] || {}).forEach((k) => fd.set(`theme[fx_opts][${id}][${k}]`, String(fo[id][k]))));
     Object.keys(d.theme.logo).forEach((k) => fd.set(`theme[logo][${k}]`, String(d.theme.logo[k])));
@@ -264,9 +265,10 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
   };
 
   /* ---------- 목차 ---------- */
-  const TOC: [string, string, string, string?][] = [['d-base', 'frame-corners', '기본 화면', 'A'], ['d-color', 'palette', '컬러', 'B'], ['d-font', 'text-aa', '폰트', 'C'], ['d-theme', 'swatches', '테마', 'D'],
-    ['d-theme-menu', 'sidebar-simple', '메뉴'], ['d-theme-main', 'house-line', '메인 화면'], ['d-theme-motion', 'sparkle', '애니메이션'], ['d-theme-look', 'film-strip', '화면 효과'],
-    ['d-theme-panel', 'app-window', '창 · 패널'], ['d-theme-button', 'cursor-click', '버튼 모양'], ['d-theme-logo', 'signature', '로고'], ['d-theme-music', 'music-notes', '뮤직 플레이어']];
+  const TOC: [string, string, string, string?][] = [['d-base', 'frame-corners', '기본 화면', 'A'], ['d-theme', 'swatches', '테마', 'B'],
+    ['d-color', 'palette', '컬러'], ['d-font', 'text-aa', '폰트'], ['d-theme-menu', 'sidebar-simple', '메뉴'], ['d-theme-main', 'house-line', '메인 화면'],
+    ['d-theme-motion', 'sparkle', '애니메이션'], ['d-theme-look', 'film-strip', '화면 효과'], ['d-theme-panel', 'app-window', '창 · 패널'], ['d-theme-button', 'cursor-click', '버튼 모양'],
+    ['d-theme-cursor', 'cursor', '커서'], ['d-theme-logo', 'signature', '로고'], ['d-theme-music', 'music-notes', '뮤직 플레이어']];
   const [tocOn, setTocOn] = useState('d-base');
   useEffect(() => {
     const root = form.current; if (!root) return;
@@ -287,6 +289,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
   );
 
   const lg = d.theme.logo, logoImg = lg.img ? 'assets/uploads/logo/' + lg.img : '';
+  const cur = d.theme.cursor || { img: '', size: 32 }, curImg = cur.img ? 'assets/uploads/cursor/' + cur.img : '';
   return (
     <form ref={form} className={'set dz' + (pvOpen ? ' pv-open' : '')} onSubmit={(e) => { e.preventDefault(); void send('save'); }} key={ver}>
       <nav className="set-toc" aria-label="디자인 목차">
@@ -321,9 +324,29 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
           </div>
         </section>
 
-        {/* B. 컬러 */}
+        {/* B. 테마 — 컬러 · 폰트 · 메뉴 … 를 한 번에 (아래 B1~ 은 따로) */}
+        <section className="panel set-sec" id="d-theme">
+          <div className="panel-head"><span className="no">B</span> 테마 <span className="lbl">FULL SET · CLICK TO LOAD</span></div>
+          <div className="panel-body stack">
+            <p className="sub small set-note"><i className="ph ph-info" /> 전체 테마는 기본 화면·컬러·폰트·메뉴·메인·애니메이션을 한 번에 바꿉니다. 불러온 뒤 아래 항목을 따로 바꿀 수 있고, 저장을 눌러야 사이트에 적용됩니다. 지금 설정은 아래 바에서 이름을 붙여 프리셋으로 저장하세요.</p>
+            <div className="th-grid">
+              {lists.themes.map((t: Any, i: number) => (
+                <div key={t.name + i} className={'th-card' + (t.mine ? ' mine' : '')}>
+                  <button type="button" className={'th-load' + (themeOn === i ? ' on' : '')} title={t.name + ' 불러오기'}
+                    onClick={() => loadTheme(i)}>
+                    <span className="dz-strip">{t.swatches.map((c: string, j: number) => <i key={j} style={{ ['--c' as string]: c }} />)}</span>
+                    <b>{t.name}</b><span className="sub small">{t.desc}</span>
+                  </button>
+                  {t.mine && <Btn act={t.del} cls="danger sq th-del" title="프리셋 삭제" keep confirmMsg="이 프리셋을 삭제할까요?"><i className="ph ph-trash" /><span className="sr">삭제</span></Btn>}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* B1. 컬러 */}
         <section className="panel set-sec" id="d-color">
-          <div className="panel-head"><span className="no">B</span> 컬러 <span className="lbl">8 TOKENS · #RRGGBBAA</span></div>
+          <div className="panel-head"><span className="no">B1</span> 컬러 <span className="lbl">8 TOKENS · #RRGGBBAA</span></div>
           <div className="panel-body stack">
             <div className="dz-presets">
               {lists.palettes.map((p: Any, i: number) => {
@@ -361,9 +384,9 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
           </div>
         </section>
 
-        {/* C. 폰트 */}
+        {/* B2. 폰트 */}
         <section className="panel set-sec" id="d-font">
-          <div className="panel-head"><span className="no">C</span> 폰트 <span className="lbl">ROLE × LANGUAGE</span></div>
+          <div className="panel-head"><span className="no">B2</span> 폰트 <span className="lbl">ROLE × LANGUAGE</span></div>
           <div className="panel-body stack">
             <p className="sub small set-note"><i className="ph ph-info" /> 역할마다 언어별 폰트를 고릅니다. 한글 폰트에 영문이 들어 있어도 영문은 '영문' 칸의 폰트로, 가나·한자는 '일문' 칸의 폰트로 나뉘어 표시됩니다. 칸을 비우면 순서상 먼저 채워진 폰트를 그대로 씁니다.</p>
             <div className="set-row">
@@ -434,28 +457,8 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
           </div>
         </section>
 
-        {/* D. 테마 */}
-        <section className="panel set-sec" id="d-theme">
-          <div className="panel-head"><span className="no">D</span> 테마 <span className="lbl">FULL SET · CLICK TO LOAD</span></div>
-          <div className="panel-body stack">
-            <p className="sub small set-note"><i className="ph ph-info" /> 전체 테마는 기본 화면·컬러·폰트·메뉴·메인·애니메이션을 한 번에 바꿉니다. 불러온 뒤 아래 항목을 따로 바꿀 수 있고, 저장을 눌러야 사이트에 적용됩니다. 지금 설정은 아래 바에서 이름을 붙여 프리셋으로 저장하세요.</p>
-            <div className="th-grid">
-              {lists.themes.map((t: Any, i: number) => (
-                <div key={t.name + i} className={'th-card' + (t.mine ? ' mine' : '')}>
-                  <button type="button" className={'th-load' + (themeOn === i ? ' on' : '')} title={t.name + ' 불러오기'}
-                    onClick={() => loadTheme(i)}>
-                    <span className="dz-strip">{t.swatches.map((c: string, j: number) => <i key={j} style={{ ['--c' as string]: c }} />)}</span>
-                    <b>{t.name}</b><span className="sub small">{t.desc}</span>
-                  </button>
-                  {t.mine && <Btn act={t.del} cls="danger sq th-del" title="프리셋 삭제" keep confirmMsg="이 프리셋을 삭제할까요?"><i className="ph ph-trash" /><span className="sr">삭제</span></Btn>}
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
         <section className="panel set-sec" id="d-theme-menu">
-          <div className="panel-head"><span className="no">D1</span> 메뉴 테마 <span className="lbl">NAVIGATION</span></div>
+          <div className="panel-head"><span className="no">B3</span> 메뉴 테마 <span className="lbl">NAVIGATION</span></div>
           <div className="panel-body set-rows">
             <div className="mn-demo" aria-hidden="true" data-pos={d.theme.menu.pos} data-mode={d.theme.menu.mode} data-style={d.theme.menu.style}><span className="mn-bar"><i /><i /><i /></span><span className="mn-page" /></div>
             {ctx.menu.map((m: Any) => (
@@ -473,7 +476,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
         </section>
 
         <section className="panel set-sec" id="d-theme-main">
-          <div className="panel-head"><span className="no">D2</span> 메인 화면 테마 <span className="lbl">HOME LAYOUT</span></div>
+          <div className="panel-head"><span className="no">B4</span> 메인 화면 테마 <span className="lbl">HOME LAYOUT</span></div>
           <div className="panel-body set-rows">
             {ctx.main.map((m: Any) => (
               <div key={m.key} className="set-row"><div className="set-k"><b>{m.label}</b></div>
@@ -484,7 +487,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
         </section>
 
         <section className="panel set-sec" id="d-theme-motion">
-          <div className="panel-head"><span className="no">D3</span> 애니메이션 테마 <span className="lbl">MOTION · HOVER TO TRY</span></div>
+          <div className="panel-head"><span className="no">B5</span> 애니메이션 테마 <span className="lbl">MOTION · HOVER TO TRY</span></div>
           <div className="panel-body mo-grid">
             {ctx.motions.map((m: Any) => (
               <label key={m.key} className="mo-card" style={styleOf(m.style)}>
@@ -516,7 +519,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
         </section>
 
         <section className="panel set-sec" id="d-theme-look">
-          <div className="panel-head"><span className="no">D4</span> 화면 효과 <span className="lbl">LOOK · OVERLAY LAYER</span></div>
+          <div className="panel-head"><span className="no">B6</span> 화면 효과 <span className="lbl">LOOK · OVERLAY LAYER</span></div>
           <div className="panel-body mo-grid" ref={lookBox}>
             {ctx.looks.map((l: Any) => (
               <label key={l.key} className="mo-card lk-card">
@@ -535,7 +538,11 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
         </section>
 
         <section className="panel set-sec" id="d-theme-panel">
-          <div className="panel-head"><span className="no">D5</span> 창 · 패널 <span className="lbl">FLOATING SURFACES</span></div>
+          <div className="panel-head"><span className="no">B7</span> 창 · 패널 <span className="lbl">MODAL · FLOATING SURFACES</span></div>
+          <div className="panel-body set-rows">
+            <div className="set-row"><div className="set-k"><b>모달</b><span className="sub small">넓은 화면(1024px 이상)에서 게시판 · 글 · 관리 창이 열리는 방식. 좁은 화면은 늘 아래에서 올라옴</span></div>
+              {seg('theme[modal]', ctx.modal || [], d.theme.modal || 'center', (v) => set(['theme', 'modal'], v), '모달')}</div>
+          </div>
           <div className="panel-body mo-grid">
             {ctx.panels.map((p: Any) => (
               <label key={p.key} className="mo-card pn-card">
@@ -550,7 +557,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
         </section>
 
         <section className="panel set-sec" id="d-theme-button">
-          <div className="panel-head"><span className="no">D6</span> 버튼 모양 <span className="lbl">BUTTON SKIN</span></div>
+          <div className="panel-head"><span className="no">B8</span> 버튼 모양 <span className="lbl">BUTTON SKIN</span></div>
           <div className="panel-body mo-grid">
             {(ctx.buttons || []).map((b: Any) => (
               <label key={b.key} className="mo-card bk-card">
@@ -564,8 +571,24 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
           </div>
         </section>
 
+        <section className="panel set-sec" id="d-theme-cursor">
+          <div className="panel-head"><span className="no">B9</span> 커서 <span className="lbl">MOUSE POINTER · PNG · GIF</span></div>
+          <div className="panel-body">
+            <div className="set-row"><div className="set-k"><b>커서 그림</b><span className="sub small">사이트에서 마우스 대신 보일 그림. GIF 는 움직임 그대로. 그림의 왼쪽 위가 누르는 끝</span></div>
+              <div className="set-v bgimg">
+                {curImg ? <><span className="bgimg-pv cur-pv"><img src={curImg} alt="" style={{ width: (+cur.size || 32) + 'px' }} /></span>
+                  <Btn act="cursor_del" cls="danger" confirmMsg="커서 그림을 지울까요?"><i className="ph ph-trash" />지우기</Btn></>
+                  : <span className="bgimg-pv empty"><i className="ph ph-cursor" /></span>}
+                <input type="file" name="cursor_file" accept="image/png,image/gif,image/webp" aria-label="커서 그림 파일" />
+                <Btn act="cursor_upload" title="지금 설정과 함께 저장됩니다" extra={() => { const f = fileOf('cursor_file'); if (!f) { toast('그림 파일을 골라 주세요.', false); return null; } return { cursor_file: f }; }}><i className="ph ph-upload-simple" />올리기</Btn>
+                <span className="sub small">PNG · GIF · WebP, 512KB · 256×256 이하</span>
+              </div></div>
+            <div className="set-row"><div className="set-k"><b>크기</b><span className="sub small">화면에 보이는 가로 폭 (세로는 비율대로)</span></div>{rng('커서 크기', ['theme', 'cursor', 'size'], cur.size, 12, 96, 2, 'px')}</div>
+          </div>
+        </section>
+
         <section className="panel set-sec" id="d-theme-logo">
-          <div className="panel-head"><span className="no">D7</span> 로고 <span className="lbl">IMAGE · OR STYLED TEXT</span></div>
+          <div className="panel-head"><span className="no">B10</span> 로고 <span className="lbl">IMAGE · OR STYLED TEXT</span></div>
           <div className="panel-body">
             <div className="set-row"><div className="set-k"><b>로고 이미지</b><span className="sub small">올리면 이미지 로고. 없으면 아래 글자 로고</span></div>
               <div className="set-v bgimg">
@@ -597,7 +620,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
         </section>
 
         <section className="panel set-sec" id="d-theme-music">
-          <div className="panel-head"><span className="no">D8</span> 뮤직 플레이어 <span className="lbl">YOUTUBE PLAYLIST · ALWAYS ON</span></div>
+          <div className="panel-head"><span className="no">B11</span> 뮤직 플레이어 <span className="lbl">YOUTUBE PLAYLIST · ALWAYS ON</span></div>
           <div className="panel-body">
             <div className="set-row"><div className="set-k"><b>켜기</b><span className="sub small">재생 목록이나 환경음이 있어야 켜짐</span></div>
               <div className="set-v"><label className="check"><input type="checkbox" checked={d.theme.music.on === '1'} onChange={(e) => set(['theme', 'music', 'on'], e.target.checked ? '1' : '0')} /> 사이트에서 음악을 틉니다</label></div></div>

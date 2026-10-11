@@ -372,3 +372,12 @@ details.fold>.fold-body{padding:var(--s4);border-top:var(--bw) solid var(--line)
 .btn-send[data-keep=dots][data-state=busy]::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:currentColor;
   box-shadow:-10px 0 0 currentColor,10px 0 0 currentColor;animation:bs-dots .9s ease-in-out infinite}
 @keyframes bs-dots{50%{transform:translateY(-3px);box-shadow:-10px 3px 0 currentColor,10px 3px 0 currentColor}}
+
+/* 마우스 커서 그림 (assets/cursor.js — 관리 > 디자인 > 커서). 켜지면 기본 커서를 숨기고 그림이 마우스를 따라다님. 글 입력 칸은 원래 글자 커서 */
+html.or-cur,html.or-cur *{cursor:none !important}
+html.or-cur :is(input:not([type=button]):not([type=submit]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),textarea,select,[contenteditable=""],[contenteditable="true"]){cursor:auto !important}
+html.or-cur iframe{cursor:auto !important}
+.or-cursor{position:fixed;left:0;top:0;z-index:2147483000;height:auto;pointer-events:none;image-rendering:pixelated;opacity:0;transform-origin:0 0;
+  transition:opacity var(--ani-fast) var(--ease),scale var(--ani-fast) var(--ease);will-change:transform}
+.or-cursor.on{opacity:1}
+.or-cursor.down{scale:.88}
