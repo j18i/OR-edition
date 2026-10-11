@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Html, Pager, WriteBtn, PostActions, Comments, type Any, type Nav } from './common';
+import { grow, shrink, originOf, type Origin } from '../morph';
 
 /*
  * 기본 게시판 유형 6가지 (기본 board 팩). 목록 = page_board 데이터, 글 = page_post 데이터.
@@ -217,17 +219,24 @@ function CardBoard({ c, nav }: { c: Any; nav: Nav }) {
   }, [c.posts]);
   const del = async (p: Any) => {
     if (!confirm('이 글을 삭제할까요?')) return;
-    try { await nav.api('delete', { csrf: p.csrf }, { id: String(p.id) }); window.UI?.toast?.('글을 삭제했습니다.', true); nav.reload(); }
+    try { await nav.api('delete', { csrf: p.csrf }, { id: String(p.id) }); window.UI?.toast?.('글을 삭제했습니다.', true); setZoom(null); nav.reload(); }
     catch (e) { window.UI?.toast?.(String((e as Error).message), false); }
   };
+  // 카드 상세: 누른 카드가 그 자리에서 커지며 가운데로 (닫으면 제자리로 줄어 들어감). 원래 카드는 그동안 비워 둠
+  const [zoom, setZoom] = useState<{ p: Any; o: Origin; el: HTMLElement } | null>(null);
+  const open = (p: Any, el: HTMLElement) => { el.style.visibility = 'hidden'; setZoom({ p, o: originOf(el), el }); };
+  const closed = () => { if (zoom) zoom.el.style.visibility = ''; setZoom(null); };
   return (
     <>
       <div className="cd-board" ref={box}>
         {c.posts.length ? c.posts.map((p: Any, i: number) => (
           <div className="cd-cell" key={p.id} style={{ ['--i' as string]: i }}>
-            <article className={`cd cd-in cd-${p.card.style} tone-${p.card.tone}`} style={{ ['--rot' as string]: p.card.rot + 'deg' }}>
+            <article className={`cd cd-in cd-${p.card.style} tone-${p.card.tone}`} style={{ ['--rot' as string]: p.card.rot + 'deg' }}
+              tabIndex={0} aria-label={p.title + ' 크게 보기'} data-morph=""
+              onClick={(e) => { if (!(e.target as Element).closest('a, button')) open(p, e.currentTarget); }}
+              onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); open(p, e.currentTarget); } }}>
               <span className="cd-code lbl">No.{p.card.code}</span>
-              {p.thumb && <span className="cd-img"><img src={p.thumb} alt="" loading="lazy" data-zoom="" /></span>}
+              {p.thumb && <span className="cd-img"><img src={p.thumb} alt="" loading="lazy" /></span>}
               <b className="cd-t">{p.title}</b>
               {p.body ? <Html className="cd-x body" html={p.body} /> : <span className="cd-x">{p.excerpt}</span>}
               <span className="cd-f"><time>{p.date}</time><span>{p.author}</span></span><span className="cd-bar" aria-hidden="true" />
@@ -243,7 +252,46 @@ function CardBoard({ c, nav }: { c: Any; nav: Nav }) {
       </div>
       <Pager p={c.pager} />
       <WriteBtn c={c} />
+      {zoom && <CardZoom z={zoom} onClosed={closed} onDel={del} />}
     </>
+  );
+}
+
+/** 카드 크게 보기: 화면 위에 띄움 (창 안의 transform 에 갇히지 않게 body 로). 바깥 · Esc · 닫기 단추로 닫으면 원래 카드 자리로 줄어 들어감 */
+function CardZoom({ z, onClosed, onDel }: { z: { p: Any; o: Origin }; onClosed(): void; onDel(p: Any): void }) {
+  const card = useRef<HTMLElement>(null), back = useRef<HTMLDivElement>(null), p = z.p;
+  const closing = useRef(false);
+  useLayoutEffect(() => { if (card.current) grow(card.current, z.o, card.current.children); card.current?.focus(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  const close = () => {
+    if (closing.current) return;
+    closing.current = true;
+    back.current?.classList.add('out');
+    if (card.current) shrink(card.current, z.o, onClosed, card.current.children); else onClosed();
+  };
+  useEffect(() => {
+    // 창(Sheet)의 Esc 보다 먼저: 카드만 닫음
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); close(); } };
+    addEventListener('keydown', k, true);
+    return () => removeEventListener('keydown', k, true);
+  });
+  return createPortal(
+    <div className="cd-zoom" ref={back} role="dialog" aria-modal="true" aria-label={p.title} onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
+      <article ref={card} tabIndex={-1} className={`cd cd-big cd-${p.card.style} tone-${p.card.tone}`}>
+        <span className="cd-code lbl">No.{p.card.code}</span>
+        {p.thumb && <span className="cd-img"><img src={p.thumb} alt="" data-zoom="" /></span>}
+        <b className="cd-t">{p.title}</b>
+        {p.body ? <Html className="cd-x body" html={p.body} /> : <span className="cd-x">{p.excerpt}</span>}
+        <span className="cd-f"><time>{p.date}</time><span>{p.author}</span></span><span className="cd-bar" aria-hidden="true" />
+        <span className="cd-zact">
+          {p.can_edit && <>
+            <a className="btn sq" href={p.edit_url} title="수정" onClick={() => close()}><i className="ph ph-pencil-simple" /><span className="sr">수정</span></a>
+            <button type="button" className="sq danger" title="삭제" onClick={() => onDel(p)}><i className="ph ph-trash" /><span className="sr">삭제</span></button>
+          </>}
+          <button type="button" className="sq" title="닫기 (Esc)" onClick={close}><i className="ph ph-x" /><span className="sr">닫기</span></button>
+        </span>
+      </article>
+    </div>,
+    document.body,
   );
 }
 const card: BoardView = {

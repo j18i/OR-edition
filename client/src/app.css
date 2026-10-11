@@ -107,3 +107,6 @@ body.or-editing .snow-layer,body.or-editing .rain-cv{opacity:0}
 
 /* 화면 효과 팩: 위에 덮는 효과(눈·꽃잎·입자…)는 홈 위 창보다 아래에 (창 안은 깨끗하게) */
 .or-app{--fx-z:55}
+
+/* 모핑으로 열고 닫는 동안: 아래에서 올라오는 움직임 대신 (morph.ts 가 transform 을 직접 움직임) */
+.as-sheet[data-phase] .as-card.as-morph{transform:none;transition:none;opacity:1}

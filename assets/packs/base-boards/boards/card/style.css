@@ -60,3 +60,19 @@
 /* 좁은 화면: 한 줄 가득 놓으면 기울어진 카드가 화면 밖으로 나가므로 두 줄로 */
 @media (max-width:480px){.cd-board{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--s4);padding:var(--s4)}.cd-round{padding:var(--s4)}}
 @media (max-width:760px){.cd-post{grid-template-columns:1fr}.cd-big{position:static;max-width:320px;margin:0 auto}}
+
+/* 카드 크게 보기 (누른 카드가 그 자리에서 커지며 가운데로 — client morph.ts) */
+.cd-board .cd-in{cursor:zoom-in}
+.cd-zoom{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:var(--s4);background:color-mix(in srgb,var(--text) 32%,transparent);
+  animation:cd-zbg var(--ani) var(--ease) both}
+.cd-zoom.out{animation:cd-zbg var(--ani-fast) var(--ease) reverse both}
+@keyframes cd-zbg{from{background:transparent}}
+.cd-zoom .cd{width:min(440px,100%);max-height:calc(100dvh - 32px);overflow:auto;transform:none;animation:none;padding-top:40px;box-shadow:0 1px 0 var(--text-op),8px 12px 0 var(--text-op)}
+.cd-zoom .cd:hover{transform:none}
+.cd-zoom .cd:focus{outline:0}
+.cd-zoom .cd-round{aspect-ratio:auto;border-radius:var(--r3);text-align:left;align-items:stretch}
+.cd-zoom .cd-round .cd-img,.cd-zoom .cd-round .cd-x,.cd-zoom .cd-polaroid .cd-x{display:block}
+.cd-zoom .cd-t{font-size:var(--fs-h2)}
+.cd-zoom .cd-x{font-size:var(--fs);opacity:1}
+.cd-zact{position:absolute;top:var(--s2);right:var(--s2);display:flex;gap:var(--s1)}
+.cd-zact .sq{width:28px;height:28px;min-width:0;--bg:var(--base);--fg:var(--text)}
