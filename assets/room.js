@@ -519,7 +519,8 @@
     this.tid = new Int32Array(this.W * this.H);    // (층×4096 + 칸) + 1 — 타일 칠하기
     this.wid = new Int32Array(this.W * this.H);    // (층×4096 + 벽 번호) + 1 — 벽 고르기
     this.under = new Uint32Array(this.W * this.H); // 벽에 덮이기 전 픽셀 (열린 문 뒤로 벽 너머를 보여 줌)
-    this.dz = new Float32Array(this.W * this.H);    // 깊이 버퍼: 픽셀마다 그려진 면의 x+y+z (클수록 화면 앞). 순서가 틀려도 앞의 것이 덮이지 않게
+    this.dz = new Float32Array(this.W * this.H);    // 깊이 버퍼: 픽셀마다 그려진 면(도형)의 x+y+z (클수록 화면 앞). 순서가 틀려도 앞의 것이 덮이지 않게
+    this.sz = new Float32Array(this.W * this.H);    // 그림(가구 그림 · 캐릭터)의 깊이: 도형만 이것을 봄 (그림끼리는 정렬 순서대로 — 그림의 상자는 근사치라서)
     this.uset = new Uint8Array(this.W * this.H);
     // 물 픽셀만 따로 다시 칠하기: 칸 좌표(u, v) · 그릴 때 쓴 밝기 배율
     this.wF = new Uint8Array(this.W * this.H); this.wU = new Float32Array(this.W * this.H); this.wV = new Float32Array(this.W * this.H); this.wS = new Float32Array(this.W * this.H); this.wT = new Uint8Array(this.W * this.H);   // wT = 물 종류 (글자 코드)
@@ -640,12 +641,20 @@
     var q = this.scrAB(px, py), A = q[0], B = q[1];
     var sv = Math.min(2 * (b.x + b.w) - A, 2 * (b.y + b.d) + A), st = 2 * (b.z + b.h) + B, lo = Math.max(2 * b.x - A, 2 * b.y + A);
     var s2 = st >= sv ? sv : st >= lo ? st : sv;   // 앞 세로면 · 윗면 · (상자 위로 솟음) 앞 세로면을 위로
+    // 그림이 상자 아래(앞쪽 바닥 쪽)로 삐져나온 픽셀: 상자 바닥 높이의 면으로 → 받치는 바닥 · 가구 윗면보다 뒤로 가지 않음
+    if ((s2 - B) / 2 < b.z) s2 = 2 * b.z + B;
     return 1.5 * s2 - B / 2;
   };
-  /** 깊이 시험: 앞의 것이 이미 있으면 false. 통과하면 깊이를 남김 (keep = 남기지 않음) */
+  /** 깊이 시험 (도형): 앞에 도형이나 그림이 이미 있으면 false. 통과하면 깊이를 남김 (keep = 남기지 않음) */
   Room.prototype.ztest = function (kk, D, keep) {
+    if (D < Math.max(this.dz[kk], this.sz[kk]) - DZ_EPS) return false;
+    if (!keep) { this.dz[kk] = D; this.sz[kk] = -1e9; }
+    return true;
+  };
+  /** 깊이 시험 (그림): 앞의 도형만 봄 — 그림끼리는 그리는 순서대로 덮음 */
+  Room.prototype.ztestS = function (kk, D, keep) {
     if (D < this.dz[kk] - DZ_EPS) return false;
-    if (!keep) this.dz[kk] = D;
+    if (!keep) this.sz[kk] = D;
     return true;
   };
 
@@ -698,7 +707,7 @@
           else if (pl.f === 2) { var xx2 = qa + pl.c; D = xx2 + pl.c + (xx2 + pl.c - qb) / 2; }
           else { var yy3 = pl.c - qa; D = pl.c + yy3 + (pl.c + yy3 - qb) / 2; }
           if (!this.ztest(kk, D, tex && tex.alpha != null && typeof tex.alpha !== 'function' && tex.alpha < 1)) continue;
-        } else if (ids.weak) this.dz[kk] = -1e9;
+        } else if (ids.weak) { this.dz[kk] = -1e9; this.sz[kk] = -1e9; }
         if (!isW) this.wF[kk] = 0;
         if (ids.wall && !this.uset[kk]) { this.uset[kk] = 1; this.under[kk] = this.px[kk]; }
         // 반투명 면 (유리 벽): 뒤에 이미 그린 것과 섞음, 뒤가 비었으면 반투명 그대로
@@ -747,9 +756,9 @@
       for (var cy = C.y0; cy <= C.y1; cy++) {
         var a0 = cy * this.W + C.x0, a1 = cy * this.W + C.x1 + 1;
         this.px.fill(0, a0, a1); this.id.fill(0, a0, a1); this.pid.fill(0, a0, a1); this.grp.fill(0, a0, a1); this.face.fill(0, a0, a1);
-        this.tid.fill(0, a0, a1); this.wid.fill(0, a0, a1); this.uset.fill(0, a0, a1); this.wF.fill(0, a0, a1); this.wT.fill(0, a0, a1); this.dz.fill(-1e9, a0, a1);
+        this.tid.fill(0, a0, a1); this.wid.fill(0, a0, a1); this.uset.fill(0, a0, a1); this.wF.fill(0, a0, a1); this.wT.fill(0, a0, a1); this.dz.fill(-1e9, a0, a1); this.sz.fill(-1e9, a0, a1);
       }
-    } else { this.px.fill(0); this.id.fill(0); this.pid.fill(0); this.grp.fill(0); this.face.fill(0); this.tid.fill(0); this.wid.fill(0); this.uset.fill(0); this.wF.fill(0); this.wT.fill(0); this.dz.fill(-1e9); }
+    } else { this.px.fill(0); this.id.fill(0); this.pid.fill(0); this.grp.fill(0); this.face.fill(0); this.tid.fill(0); this.wid.fill(0); this.uset.fill(0); this.wF.fill(0); this.wT.fill(0); this.dz.fill(-1e9); this.sz.fill(-1e9); }
     var pidN = 1, WHt = R.wh || 32, maxL = Math.min(R.floors, this.showTo + 1);
     var queue = []; // [칸 합(앞뒤), 층, 순서, 그리기]
     var seeWalls = {};   // 층마다 비치는 벽(유리 · 블라인드 · 반 벽): 가구와 같은 상자 정렬로 앞뒤를 정함 (아래 가구 정렬에 섞음)
@@ -1384,7 +1393,7 @@
         a = 255;
       }
       var Dp = this.boxDepth(fp, X, Y);
-      if (!this.ztest(k2, Dp, a < 250)) continue;
+      if (!this.ztestS(k2, Dp, a < 250)) continue;
       if (a < 250) {
         // 반투명(그림자 등): 아래 색과 섞고, 누르기·외곽선에는 끼지 않음
         var b = this.px[k2], ba = b >>> 24, t2 = a / 255;
@@ -1416,7 +1425,7 @@
         var r = im.d[o], g = im.d[o + 1], b = im.d[o + 2];
         if (colorize) { var l = (r * .3 + g * .59 + b * .11) / 255; r = tint[0] * l; g = tint[1] * l; b = tint[2] * l; }
         var k = Y * self.W + X;
-        if (!self.ztest(k, self.boxDepth(fp, X, Y))) continue;
+        if (!self.ztestS(k, self.boxDepth(fp, X, Y))) continue;
         self.px[k] = (255 << 24) | (b << 16) | (g << 8) | r;
         self.id[k] = id; self.pid[k] = pid; self.grp[k] = pid; self.face[k] = 9;
       }
@@ -2054,7 +2063,7 @@
     var put = function (X, Y, c) {
       if (X < 0 || X >= W || Y < 0 || Y >= H || (C && (X < C.x0 || X > C.x1 || Y < C.y0 || Y > C.y1))) return false;
       var kk = Y * W + X;
-      if (!this.ztest(kk, 1.5 * Sc - this.scrAB(X, Y)[1] / 2)) return false;
+      if (!this.ztestS(kk, 1.5 * Sc - this.scrAB(X, Y)[1] / 2)) return false;
       this.px[kk] = c; this.id[kk] = 0; this.pid[kk] = pid; this.grp[kk] = pid; this.face[kk] = 9; this.wF[kk] = 0;
       return true;
     }.bind(this);
