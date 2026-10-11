@@ -229,7 +229,13 @@
       tex[n] = i;
     });
     uRes = gl.getUniformLocation(prog, 'uRes');
-    cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); gl = null; });
+    if (!cv._lostOn) {   // GPU 가 리셋되거나 오래 숨겨 두면 WebGL 이 끊김 → 빈(하얀) 판이 배경을 덮지 않게 숨기고, 돌아오면 다시 준비
+      cv._lostOn = true;
+      cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); gl = null; cv.style.visibility = 'hidden'; });
+      cv.addEventListener('webglcontextrestored', function () {
+        if (glSetup()) { resize(); cv.style.visibility = ''; if (still) render(); }
+      });
+    }
     return true;
   }
   function upload(n, src) { gl.activeTexture(gl.TEXTURE0 + tex[n]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); }
@@ -260,6 +266,7 @@
   }
 
   function render() {
+    if (!gl && !ctx2) return;   // WebGL 이 끊겨 돌아오기를 기다리는 중
     paintWater();
     if (gl) {
       upload('uWater', water);
@@ -299,7 +306,7 @@
 
   function start() {
     (host || document.body).prepend(cv);
-    if (!glSetup()) { ctx2 = cv.getContext('2d'); shade = shadeSprite(); if (!ctx2) return; }
+    if (!glSetup()) { ctx2 = cv.getContext('2d'); shade = shadeSprite(); if (!ctx2) { cv.remove(); return; } }   // 빈 판이 배경을 덮지 않게
     resize();
     var rt, re = function () { clearTimeout(rt); rt = setTimeout(function () { resize(); if (still) render(); }, 150); };
     if (host && window.ResizeObserver) new ResizeObserver(re).observe(host); else addEventListener('resize', re);
