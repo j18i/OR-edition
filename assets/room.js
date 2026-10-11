@@ -740,13 +740,13 @@
                 self.box({ x: isL ? bx : bx + o, y: isL ? by + o : by, z: gz + z, w: isL ? th : len, d: isL ? len : th, h: h }, col, ids, 0, tex || null);
               };
               var same = function (d) { return walls.some(function (o) { return o.m === M && o.s === wl.s && o.x === wl.x + (isL ? 0 : d) && o.y === wl.y + (isL ? d : 0); }); };
-              var post = function (o, w, h, col) { seg(o, 0, w, isL ? 1.5 : 1.5, h, col); };
+              var post = function (o, w, h, col, th) { seg(o, 0, w, th || 1.5, h, col); };
               // 기둥은 이어진 같은 울타리의 시작 · 끝에만, 가운데는 가로대 · 살 · 격자로 채움 (칸끼리 끊김 없이)
               var head = !same(-1), tail = !same(1);
               if (M === 'f') {                                   // 나무: 목장 울타리 (가로 널 세 줄)
-                var dk = mul(c, .8);
-                if (head) post(0, 1.2, FENCE + .5, dk);
-                if (tail) post(T - 1.2, 1.2, FENCE + .5, dk);
+                // 칸마다 기둥 하나 (울타리와 같은 색, 머리가 살짝 솟음) + 끊긴 끝에도 기둥
+                post(0, 1.2, FENCE + .8, c);
+                if (tail) post(T - 1.2, 1.2, FENCE + .8, c);
                 [1.5, 3.8, 6.1].forEach(function (z) { self.box({ x: isL ? bx - .3 : bx, y: isL ? by : by - .3, z: gz + z, w: isL ? .5 : T, d: isL ? T : .5, h: 1.2 }, c, ids, 0, 'wood'); });
               } else if (M === 'j') {                            // 철제: 세로 막대만 (위아래 가는 가로대로 묶음)
                 var hi = mix(c, [255, 255, 255], .25), H = FENCE + 2;
@@ -762,7 +762,7 @@
                   self.box({ x: isL ? bx - .3 : bx + p2 + .35, y: isL ? by + p2 + .35 : by - .3, z: gz + FENCE, w: isL ? .5 : .7, d: isL ? .7 : .5, h: .7 }, c, ids, 0, null);   // 둥근 끝
                 }
               } else {                                            // 정원: 마름모 격자 (한 겹 · 칸끼리 이어짐)
-                var dkw = mul(c, .8), lat = c;
+                var lat = dark([248, 246, 240]), dkw = lat;   // 정원 울타리: 전부 흰색
                 self.box({ x: isL ? bx : bx, y: isL ? by : by, z: gz + .5, w: isL ? .3 : T, d: isL ? T : .3, h: FENCE - .5 },
                   lat, ids, 0, { mat: 'lat', sample: function () { return lat; },
                     // 칸 좌표가 아니라 울타리 줄 전체 좌표로 무늬 → 이웃 칸과 이어짐. 옆 · 윗면(두께)은 그리지 않음
@@ -770,9 +770,8 @@
                       if (face !== (isL ? 3 : 2)) return 0;
                       var a = mod(u + v * 1.6, 3), b2 = mod(u - v * 1.6, 3); return a < 1 || b2 < 1 ? 1 : 0;
                     } });
-                seg(0, FENCE, T, .5, .6, dkw);                                           // 위 테
-                if (head) post(0, 1.5, FENCE + 1.2, dkw);
-                if (tail) post(T - 1.5, 1.5, FENCE + 1.2, dkw);
+                if (head) post(0, .8, FENCE + .6, dkw, .8);                              // 얇은 양 끝 기둥 (위 막대 없음)
+                if (tail) post(T - .8, .8, FENCE + .6, dkw, .8);
               }
             }]);
             return;
@@ -816,27 +815,29 @@
                 } };
               }
             }
-            // 유리 벽: 반투명 유리 + 사선 반사, 블라인드는 가로 살(불투명) 사이로 유리
-            if (wl.m === 'g') { c = mix(c, [235, 248, 252], .35); wm = { mat: 'glass', alpha: .55 }; }
-            if (wl.m === 'h') {
-              var slat = dark([238, 234, 224]), gl = c;
-              wm = { mat: 'wh', sample: function (face, u, v) { return face === 1 ? mix(gl, [255, 255, 255], .2) : (mod(v, 1.5) < .95 ? mul(slat, mod(v, 1.5) < .25 ? .86 : 1) : gl); },
-                alpha: function (face, u, v) { return face === 1 || mod(v, 1.5) < .95 ? 1 : .55; } };
+            // 유리 벽 · 블라인드: 틀을 따로 세우지 않고 같은 상자의 면에 칠함 → 틀이 유리와 한 면 (앞으로 튀어나오지 않고, 단차에서도 어긋나지 않음)
+            //   벽 면 좌표: 가로(u) = 벽을 따라가는 길이, 세로(v) = 높이 z. 위 · 아래 1단위와 이어진 유리 벽의 양 끝 1단위 = 틀
+            //   유리는 뿌옇게 (뒤 가구가 비치되 흐릿하게), 블라인드는 가로 살 사이로 유리
+            if (wl.m === 'g' || wl.m === 'h') {
+              var isLw = wl.s === 'l', fr = dark(pal.metal || [167, 175, 179]), glc = mix(c, [236, 246, 250], .45), slat = dark([238, 234, 224]);
+              var glassAt = function (d) { return walls.some(function (o) { return (o.m === 'g' || o.m === 'h') && o.s === wl.s && o.x === wl.x + (isLw ? 0 : d) && o.y === wl.y + (isLw ? d : 0); }); };
+              var s0 = (isLw ? wl.y : wl.x) * T, e0 = s0 + T, head = !glassAt(-1), tail = !glassAt(1), main = isLw ? 3 : 2, blind = wl.m === 'h';
+              var frameAt = function (face, u, v) {
+                if (face !== main) return true;                                   // 윗면 · 끝면 = 틀
+                return v < gz + 1 || v > gz + hh - 1 || (head && u < s0 + 1) || (tail && u > e0 - 1);
+              };
+              wm = { mat: 'glass',
+                sample: function (face, u, v) {
+                  if (frameAt(face, u, v)) return face === 1 ? mix(fr, [255, 255, 255], .15) : fr;
+                  if (blind && mod(v, 1.5) < .95) return mul(slat, mod(v, 1.5) < .25 ? .86 : 1);
+                  return mod(u + v, 6) < 1.1 ? mix(glc, [255, 255, 255], .35) : glc;   // 사선 반사
+                },
+                alpha: function (face, u, v) { return frameAt(face, u, v) || (blind && mod(v, 1.5) < .95) ? 1 : .64; } };
             }
             if (wl.s === 'l') self.box({ x: wl.x * T - 2, y: wl.y * T, z: gz, w: 2, d: T, h: hh }, mul(c, 1.08), ids, 0, wm, { l: nb(0, 1) });
             else {
               if (corner) self.box({ x: wl.x * T - 2, y: wl.y * T - 2, z: gz, w: 2, d: 2, h: hh }, c, ids, 0, wm, { l: true, r: true });
               self.box({ x: wl.x * T, y: wl.y * T - 2, z: gz, w: T, d: 2, h: hh }, c, ids, 0, wm, { r: nb(1, 0) });
-            }
-            // 유리 벽 틀: 위 · 아래 가로대는 이어서, 세로 기둥은 이어진 유리 벽의 양 끝에만 (가운데 칸 사이엔 틀 없이)
-            if (wl.m === 'g' || wl.m === 'h') {
-              var fr = dark(pal.metal || [167, 175, 179]), isLw = wl.s === 'l';
-              var fx0 = isLw ? wl.x * T - 2 : wl.x * T, fy0 = isLw ? wl.y * T : wl.y * T - 2, fw = isLw ? 2 : T, fd = isLw ? T : 2;
-              var glassAt = function (d) { return walls.some(function (o) { return (o.m === 'g' || o.m === 'h') && o.s === wl.s && o.x === wl.x + (isLw ? 0 : d) && o.y === wl.y + (isLw ? d : 0); }); };
-              self.box({ x: fx0, y: fy0, z: gz, w: fw, d: fd, h: 1 }, fr, ids, 0, null);
-              self.box({ x: fx0, y: fy0, z: gz + hh - 1, w: fw, d: fd, h: 1 }, fr, ids, 0, null);
-              if (!glassAt(-1)) self.box({ x: fx0, y: fy0, z: gz, w: isLw ? 2 : 1, d: isLw ? 1 : 2, h: hh }, fr, ids, 0, null);
-              if (!glassAt(1)) self.box({ x: isLw ? fx0 : fx0 + T - 1, y: isLw ? fy0 + T - 1 : fy0, z: gz, w: isLw ? 2 : 1, d: isLw ? 1 : 2, h: hh }, fr, ids, 0, null);
             }
             // (걸레받이는 그리지 않음 — 바닥이 벽에 바로 붙어 보이게)
           }]);
@@ -881,9 +882,11 @@
           flat.forEach(function (c) { if (overlap(fp, c)) key = Math.max(key, c.key); });
           // 가구 위 소품(층 2)은 받치는 가구 뒤에
           if (fp.lv === 2) keyed.forEach(function (s) { if (s.lv === 1 && overlap(fp, s)) key = Math.max(key, s.key); });
-          // 가구에 바로 맞닿은 앞쪽 벽(오른쪽 끝 l 벽 · 앞쪽 끝 r 벽)은 가구를 가리지 않게: 벽을 먼저 그림
+          // 가구에 바로 맞닿은 앞쪽 벽(오른쪽 끝 l 벽 · 앞쪽 끝 r 벽)은 가구를 가리지 않게: 벽을 먼저 그림 (앞벽을 잘라 보이는 아이소메트릭 방식)
+          // 단 유리 · 블라인드 · 반 벽은 비치거나 낮으므로 제자리 순서대로 가구 앞에 그림 (가구가 유리 뒤로 흐릿하게 · 반 벽 뒤로 가려짐)
           var xs = cellsOf(fp, fp.x, fp.w), ys = cellsOf(fp, fp.y, fp.d);
           lvWalls.forEach(function (w) {
+            if (w.m === 'g' || w.m === 'h' || w.m === 'i') return;
             var touch = w.s === 'l' ? w.x === xs[1] + 1 && w.y >= ys[0] && w.y <= ys[1] : w.y === ys[1] + 1 && w.x >= xs[0] && w.x <= xs[1];
             if (touch) key = Math.max(key, w.x + w.y - 0.5);
           });
