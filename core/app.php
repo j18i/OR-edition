@@ -120,6 +120,7 @@ function page_api(): void
 {
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
+    // 오류도 HTTP 200 + {ok:false, msg} 로 답함: 일부 호스팅(닷홈 등)은 4xx 응답 내용을 자기 안내 페이지로 바꿔 버려 앱이 문구를 읽지 못함
     $out = function (bool $ok, string $msg = '', $data = null): void {
         echo json_encode(['ok' => $ok, 'msg' => $msg, 'data' => $data], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     };
@@ -138,7 +139,7 @@ function page_api(): void
                 if (!is_post()) throw new HttpError('잘못된 요청입니다.', 405);
                 csrf_check();
                 $err = register_do(['username' => input('username'), 'nickname' => input('nickname')]);
-                if ($err) { http_response_code(400); $out(false, $err); return; }
+                if ($err) { $out(false, $err); return; }
                 $pending = registration_mode() === 'approve';
                 $out(true, $pending ? '가입 신청을 받았습니다. 관리자가 승인하면 로그인할 수 있어요.' : '가입을 환영합니다!', ['pending' => $pending]);
                 return;
@@ -158,7 +159,7 @@ function page_api(): void
                 if (!is_post()) throw new HttpError('잘못된 요청입니다.', 405);
                 csrf_check();
                 $err = auth_login(input('username'), (string)($_POST['password'] ?? ''));
-                if ($err) { http_response_code(400); $out(false, $err); return; }
+                if ($err) { $out(false, $err); return; }
                 $out(true, '로그인했습니다.', app_boot());
                 return;
             case 'board':
@@ -197,7 +198,7 @@ function page_api(): void
                 if (!is_array($cap)) throw new HttpError('화면을 만들지 못했습니다.', 500);
                 $ctx = api_plain($cap['ctx']);
                 unset($ctx['board']['assets']);
-                if (is_post() && ($ctx['error'] ?? '') !== '') { http_response_code(400); $out(false, $ctx['error'], ['title' => $cap['title'], 'ctx' => $ctx]); return; }
+                if (is_post() && ($ctx['error'] ?? '') !== '') { $out(false, $ctx['error'], ['title' => $cap['title'], 'ctx' => $ctx]); return; }
                 $out(true, '', ['title' => $cap['title'], 'kind' => $a, 'ctx' => $ctx]);
                 return;
             case 'comment':
@@ -208,7 +209,7 @@ function page_api(): void
                 $r = comment_do($p, $_POST + ['body' => input_raw('body')]);
                 $back = (string)($_POST['back'] ?? '');
                 $data = ['id' => $r['id'], 'comments' => api_plain(comments_ctx($p, ['comment_level' => $p['comment_level']], $back))];
-                if (!$r['ok']) { http_response_code(400); $out(false, $r['msg'], $data); return; }
+                if (!$r['ok']) { $out(false, $r['msg'], $data); return; }
                 $out(true, $r['msg'], $data);
                 return;
             case 'delete':
@@ -289,10 +290,8 @@ function page_api(): void
         }
         throw new HttpError('없는 요청입니다.', 404);
     } catch (HttpError $e) {
-        http_response_code($e->getCode() ?: 400);
         $out(false, $e->getMessage());
     } catch (FormError $e) {
-        http_response_code(400);
         $out(false, $e->getMessage());
     }
 }
