@@ -968,12 +968,17 @@
     }
     var vv = e._vars[varIndex(it, m)];
     if (!vv || !vv.f.length) return;
-    var hov = idx >= 0 && this.hover === idx && vv.h;
-    if (hov && this._hv !== idx) { this._hv = idx; this.hoverT = this.t; }   // 마우스를 올린 순간부터 재생
-    if (!hov && this._hv === idx) this._hv = -1;
-    var list = hov ? vv.h : vv.f, n = hov ? this.t - this.hoverT : this.t;
-    if (idx >= 0 && list.length > 1) this._an[idx] = this._an[idx] || 1;
-    var fr = vv.once && hov ? list[Math.min(n, list.length - 1)] : list[n % list.length] || list[0]; // 문이 열리는 동작은 끝에서 멈춤
+    // 누르면 움직이는 가구(h 프레임): 누른 순간부터 한 번 재생 → 잠깐 멈춤 → 거꾸로 (this.play = {i, t0})
+    var pl = idx >= 0 && vv.h && vv.h.length && this.play && this.play.i === idx ? this.play : null, fr = null;
+    if (pl) {
+      var L = vv.h.length, HOLD = 4, n = this.t - pl.t0, k = n < L ? n : n < L + HOLD ? L - 1 : 2 * L - 2 + HOLD - n;
+      if (k < 0) { this.play = null; pl = null; } else { fr = vv.h[k]; this._an[idx] = this._an[idx] || 1; }
+    }
+    if (!pl) {
+      var list = vv.f;
+      if (idx >= 0 && list.length > 1) this._an[idx] = this._an[idx] || 1;
+      fr = list[this.t % list.length] || list[0];
+    }
     // 배율: 팩 원본(64 기준) → 이 방의 칸. 원본 칸 64 방이면 1배, 32 방이면 0.5배(한 칸 건너 읽기)
     var s = this.k * 32 / (e.base || 32);
     var p = m.wall ? (it.wall === 'l' ? this.P(fp.x, fp.y + fp.d / 2, fp.z) : this.P(fp.x + fp.w / 2, fp.y, fp.z)) : this.P(fp.x + fp.w, fp.y + fp.d, fp.z);
@@ -1562,13 +1567,19 @@
     cv.addEventListener('pointermove', function (e) {
       if (editing()) { tip.hidden = true; return; }
       var i = room.hit(e);
-      if (i >= 0 && !items[i].link && !musical(i) && !hoverFx(i)) i = -1;
+      var fx = i >= 0 && !items[i].link && !musical(i) && hoverFx(i);   // 누르면 움직이는 가구: 테두리·튀기 없이 손가락 모양만
+      if (i >= 0 && !items[i].link && !musical(i)) i = -1;
       if (i < 0 && room.hover >= 0 && hbox) { var p = room.toPx(e); if (p[0] >= hbox[0] && p[0] <= hbox[2] && p[1] >= hbox[1] && p[1] <= hbox[3]) i = room.hover; }
       if (i >= 0 && i !== room.hover) hbox = boxOf(i);
       if (i < 0) hbox = null;
-      if (i !== room.hover) { var old = room.hover; room.hover = i; if (old >= 0) room.bump(old); if (i >= 0) room.bump(i); room.render(); }
-      var act = i >= 0 && (items[i].link || musical(i));
-      cv.style.cursor = act ? 'pointer' : '';
+      if (i !== room.hover) {
+        var old = room.hover; room.hover = i;
+        if (old >= 0 && items[old].link) room.bump(old);   // 튀어 오르기는 메뉴로 가는 가구만 (음악 가구는 테두리만)
+        if (i >= 0 && items[i].link) room.bump(i);
+        room.render();
+      }
+      var act = i >= 0;
+      cv.style.cursor = act || fx ? 'pointer' : '';
       if (act) {
         var r = stage.getBoundingClientRect();
         tip.hidden = false;
@@ -1577,13 +1588,14 @@
         tip.style.top = (e.clientY - r.top) + 'px';
       } else tip.hidden = true;
     });
-    cv.addEventListener('pointerleave', function () { var old = room.hover; room.hover = -1; tip.hidden = true; if (old >= 0) room.bump(old); else room.render(); });
+    cv.addEventListener('pointerleave', function () { var old = room.hover; room.hover = -1; tip.hidden = true; cv.style.cursor = ''; if (old >= 0 && items[old].link) room.bump(old); room.render(); });
     cv.addEventListener('click', function (e) {
       if (V.dragged() || editing()) return;   // 끌어서 옮긴 직후·편집 중의 클릭은 메뉴를 열지 않음
       var i = room.hit(e);
       if (i < 0 && room.hover >= 0 && hbox) { var hp = room.toPx(e); if (hp[0] >= hbox[0] && hp[0] <= hbox[2] && hp[1] >= hbox[1] && hp[1] <= hbox[3]) i = room.hover; }
       // 물을 누르면 물방울이 튀고 큰 물결
       if (i < 0) { var wv = overWater(e); if (wv) { var px = room.toPx(e); room.ripple(wv.u, wv.v, 2.4, 14, 1.9); room.splash(px[0], px[1], 10); return; } }
+      if (i >= 0 && hoverFx(i) && (data.motion || 'smooth') !== 'none' && !(room.play && room.play.i === i)) { room.play = { i: i, t0: room.t }; room.render(); }
       if (musical(i)) { mu().gesture(); MU.toggle(); return; }
       if (i >= 0 && items[i].link) open(items[i].link, label(i));
     });
