@@ -931,10 +931,7 @@
       depthSort(group.concat(extra)).forEach(function (fp, n) {
         var key;
         if (fp.seeWall) key = fp.wkey;
-        else if (fp.isChar) {
-          key = fp.wkey;
-          flat.forEach(function (c) { if (overlap(fp, c)) key = Math.max(key, c.key); });   // 깔개 위에 선 캐릭터는 깔개 뒤에
-        } else if (fp.m.wall) {
+        else if (fp.m.wall) {
           key = Math.floor(fp.x / T) + Math.floor(fp.y / T) - 0.4;
           // 벽 가구(문·창·액자): 걸린 벽 줄에서 걸친 칸의 벽들과, 그 줄에 이어진 모서리 벽보다 나중에 (바로 붙은 벽에 가려지지 않게).
           // 한 칸 앞에 따로 선 벽은 여기에 들지 않으므로 그대로 가림
@@ -946,18 +943,18 @@
             var cross = w.s !== s && line === P && along >= rg[0] && along <= rg[1] + 1;
             if (same || cross) key = Math.max(key, w.x + w.y - 0.5);
           });
-        } else {
-          key = cellSum(fp);
-          // 깔개 위에 놓인 것은 깔개 뒤에
+        } else {   // 바닥 가구 · 캐릭터
+          key = fp.isChar ? fp.wkey : cellSum(fp);
+          // 깔개 위에 놓인 것 · 깔개 위에 선 캐릭터는 깔개 뒤에
           flat.forEach(function (c) { if (overlap(fp, c)) key = Math.max(key, c.key); });
           // 가구 위 소품(층 2)은 받치는 가구 뒤에
           if (fp.lv === 2) keyed.forEach(function (o) { if (o.lv === 1 && !o.isChar && !o.seeWall && overlap(fp, o)) key = Math.max(key, o.key); });
-          // 가구에 바로 맞닿은 앞쪽 벽(오른쪽 끝 l 벽 · 앞쪽 끝 r 벽)은 가구를 가리지 않게: 벽을 먼저 그림 (앞벽을 잘라 보이는 아이소메트릭 방식)
+          // 가구 · 캐릭터에 바로 맞닿은 앞쪽 벽(오른쪽 끝 l 벽 · 앞쪽 끝 r 벽)은 가리지 않게: 벽을 먼저 그림 (앞벽을 잘라 보이는 아이소메트릭 방식)
           // 단 유리 · 블라인드 · 반 벽은 비치거나 낮으므로 제자리 순서대로 가구 앞에 그림 (가구가 유리 뒤로 흐릿하게 · 반 벽 뒤로 가려짐)
-          var xs = cellsOf(fp, fp.x, fp.w), ys = cellsOf(fp, fp.y, fp.d);
+          var xs = cellsOf(fp, fp.x, fp.w), ys = cellsOf(fp, fp.y, fp.d), mg = fp.isChar ? 1 : 0;   // 캐릭터 그림은 자기 칸보다 넓으므로 양옆 한 칸의 벽 조각까지
           lvWalls.forEach(function (w) {
             if (w.m === 'g' || w.m === 'h' || w.m === 'i') return;
-            var touch = w.s === 'l' ? w.x === xs[1] + 1 && w.y >= ys[0] && w.y <= ys[1] : w.y === ys[1] + 1 && w.x >= xs[0] && w.x <= xs[1];
+            var touch = w.s === 'l' ? w.x === xs[1] + 1 && w.y >= ys[0] - mg && w.y <= ys[1] + mg : w.y === ys[1] + 1 && w.x >= xs[0] - mg && w.x <= xs[1] + mg;
             if (touch) key = Math.max(key, w.x + w.y - 0.5);
           });
         }
