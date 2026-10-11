@@ -709,14 +709,7 @@
     var queue = []; // [칸 합(앞뒤), 층, 순서, 그리기]
     var seeWalls = {};   // 층마다 비치는 벽(유리 · 블라인드 · 반 벽): 가구와 같은 상자 정렬로 앞뒤를 정함 (아래 가구 정렬에 섞음)
 
-    // 뒤로 오르는 계단의 꼭대기가 닿는 위층 칸(층계참): 그 바닥판은 아래층과 함께 그림 (계단 윗부분이 바닥판 옆면 앞에 있으므로 — 위층 바닥판을 아래층보다 나중에 그리면 꼭대기가 가려짐)
-    var landing = {};
     if (!C) this._st = null;   // 계단 목록은 전체를 그릴 때마다 새로 (편집기에서 옮긴 직후에도 맞게)
-    if (!this.opt.bare) this.stairs().forEach(function (g) {
-      if (!g.neg) return;
-      var cx = g.X / T - (g.ax === 'x' ? 1 : 0), cy = g.Y / T - (g.ax === 'y' ? 1 : 0);
-      landing[(g.L + 1) + ':' + cx + ',' + cy] = 1;
-    });
     if (!this.opt.bare) {
       for (var L = 0; L < maxL; L++) (function (L) {
         var base = levelZ(R, L), lvRec = R.levels[L];
@@ -733,7 +726,10 @@
             var exL = !upWall('l', x, y) && under.some(function (w) { return !isFence(w.m) && w.s === 'l' && w.x === x && w.y === y; }) ? 2 : 0;
             var exR = !upWall('r', x, y) && under.some(function (w) { return !isFence(w.m) && w.s === 'r' && w.x === x && w.y === y; }) ? 2 : 0;
             // 단차 없는 1층 바닥은 무엇보다 먼저 (겹침 순서를 어떻게 바꿔도 가구를 가리지 않게). 바닥끼리는 앞뒤 순서대로
-            queue.push([L === 0 && t.h === 0 ? x + y - 1000 : x + y, landing[L + ':' + x + ',' + y] ? L - 1 : L, 0, function () {
+            // 위층 바닥판의 앞 가장자리 칸(앞 · 오른쪽 이웃에 바닥이 없음)은 아래층 차례에 끼워 그림 (칸 합 + 0.5: 그 칸 아래 가구 다음, 앞 칸 것보다 먼저)
+            //   → 앞에 선 키 큰 가구 · 계단 꼭대기가 바닥판 옆면 뒤로 잘리지 않음. 나머지 위층 바닥판은 아래층 무엇보다 위 (아래층 벽 가구가 위층 바닥을 침범하지 않게)
+            var edge = L > 0 && !(tileAt(R, x + 1, y, L) && tileAt(R, x, y + 1, L));
+            queue.push([L === 0 && t.h === 0 ? x + y - 1000 : x + y + (edge ? 0.5 : 0), edge ? L - 1 : L, 0, function () {
               var c = dark(pal['f_' + t.m] || pal.f_n), ids = { item: 0, part: pidN++, grp: 800000 + L * 100 + H, tile: L * 4096 + y * R.w + x + 1 };
               var mat = 'f_' + t.m;
               // 팩 바닥: 32px 타일의 윗면 마름모(꼭짓점 16,4)를 칸마다 그대로 이어 붙임, 옆면은 타일 두께 색
@@ -2025,6 +2021,18 @@
       }
       if (ch.mode === 'idle') {
         if (now < ch.until) { if (moved && old) self.render(old); return; }
+        // 서 있던 자리가 없어졌으면(편집기에서 계단 · 바닥을 치움) 아래 바닥으로 떨어지고, 가구가 덮쳤으면 빈자리로 옮겨 섬
+        var here = self.charGround(ch.x, ch.y, ch.z);
+        if (!here) {
+          var dn = null;
+          self.grounds(ch.x, ch.y).forEach(function (o) { if (o.z < ch.z && (!dn || o.z > dn.z)) dn = o; });
+          if (dn) { ch.fall = { g: dn, v: 0 }; return; }
+        }
+        if (!here || !self.charStep(ch.x, ch.y, ch.z, ch.x, ch.y, ch)) {
+          var fresh = self.charStart(def);
+          if (fresh) { ch.x = fresh.x; ch.y = fresh.y; ch.z = fresh.z; ch.sink = fresh.sink; ch.L = fresh.L; }
+          rest(ch, 600, 600); self.render(); return;
+        }
         ch.path = Math.random() < .7 ? self.charRoute(ch) : null;
         ch.straight = !ch.path;
         if (ch.straight) {   // 곧장: 같은 높이의 아무 칸이나 (가장자리를 만나면 멈추거나 떨어짐)
