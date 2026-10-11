@@ -4,7 +4,7 @@
  * 글 하나 = 캐릭터 한 명. 제목 = 이름, meta.oc = 시트, images = 올린 그림 (자리 = imgs 의 번호)
  *   oc = {
  *     en 영문 이름 · 부제, short 짧은 문구(한 자씩 꾸밈), long 긴 문구(코드네임 · 캐치프레이즈), quote 한마디,
- *     keywords [], fields {k: v} (게시판 설정의 '캐릭터 항목'), theme(noir · paper · mono · site), color(#RRGGBB), fx(전환 효과),
+ *     keywords [], fields {k: v} (게시판 설정의 '캐릭터 항목'), theme(noir · paper · mono · site), color(#RRGGBB), fx(전환 효과), deco(짧은 문구 꾸밈),
  *     imgs {full 전신 · bust 흉상 · head 두상 · i1 · i2 · i3 소지품 → images 번호},
  *     items [{n 이름, d 설명} × 3],
  *     pages [{id, layout(OC_LAYOUTS), t 제목, s 부제, paras [{t 제목, s 부제, b 내용}]}]   ← 긴 글: 쪽마다 레이아웃을 고르고 문단을 더함
@@ -18,6 +18,7 @@ const OC_SLOTS = ['full', 'bust', 'head', 'i1', 'i2', 'i3'];
 const OC_LAYOUTS = ['dossier', 'column', 'center', 'diagonal', 'grid', 'log'];
 const OC_THEMES = ['noir', 'paper', 'mono', 'site'];
 const OC_FX = ['wipe', 'glitch', 'slide', 'fade'];
+const OC_DECO = ['tile', 'ransom', 'stamp', 'line', 'tape'];   // 짧은 문구 한 자씩 꾸밈
 const OC_PAGES = 8;
 const OC_PARAS = 16;
 
@@ -50,6 +51,7 @@ function oc_clean($in, array $opt, int $nimg): array
         'theme' => in_array($in['theme'] ?? '', OC_THEMES, true) ? $in['theme'] : 'noir',
         'color' => design_hex((string)($in['color'] ?? '')) ?? '',
         'fx' => in_array($in['fx'] ?? '', OC_FX, true) ? $in['fx'] : 'wipe',
+        'deco' => in_array($in['deco'] ?? '', OC_DECO, true) ? $in['deco'] : 'tile',
         'fields' => [], 'imgs' => [], 'items' => [], 'pages' => [],
     ];
     foreach ($opt['fields'] as $f) $o['fields'][$f['k']] = oc_s($in['fields'][$f['k']] ?? '', 60);
