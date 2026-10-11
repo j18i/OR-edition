@@ -149,6 +149,11 @@ function BoardForm({ b, isNew, d, busy, send, open }: { b: Any; isNew?: boolean;
             <Field label="갤러리 열 수"><input type="number" name="bo[cols]" min={2} max={6} defaultValue={opt.cols} /></Field>
           </>}
           {type !== 'gallery' && <><input type="hidden" name="bo[mode]" value={opt.mode} /><input type="hidden" name="bo[cols]" value={opt.cols} /></>}
+          {type === 'timeline' ? <>
+            <Field label="큰 그림 가로 기준 (px)"><input type="number" name="bo[tl_big]" min={100} max={4000} step={10} defaultValue={opt.tl_big ?? 600} title="원본 가로가 이 값 이상이면 가로를 꽉 채워 보임" /></Field>
+            <Field label="옆 그림 가로 (px)"><input type="number" name="bo[tl_side]" min={80} max={480} step={10} defaultValue={opt.tl_side ?? 220} title="기준보다 작은 그림은 이 폭으로 왼쪽에 붙고 본문은 오른쪽" /></Field>
+            <p className="sub small adm-wide"><i className="ph ph-info" /> 원본 가로가 '큰 그림 가로 기준' 이상인 그림은 가로를 꽉 채우고, 그보다 작은 그림은 '옆 그림 가로' 폭으로 줄여 왼쪽에 붙이고 본문을 오른쪽에 둡니다. 좁은 화면(560px 이하)에서는 모두 꽉 채웁니다.</p>
+          </> : <><input type="hidden" name="bo[tl_big]" value={opt.tl_big ?? 600} /><input type="hidden" name="bo[tl_side]" value={opt.tl_side ?? 220} /></>}
           {type === 'character' ? <Field label="캐릭터 항목 (한 줄에 하나)" cls="adm-wide"><textarea name="bo[fields]" rows={4} placeholder={'나이\n키\n생일'} defaultValue={opt.fields_text} /></Field>
             : <input type="hidden" name="bo[fields]" value={opt.fields_text} />}
         </div>

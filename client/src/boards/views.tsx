@@ -104,7 +104,7 @@ const gallery: BoardView = {
 };
 
 /* ---------- 로드비: 글이 흐르고 그 자리에서 읽고 덧글. 아래로 내리면 다음 쪽을 이어 붙임 ---------- */
-function TimelineItem({ p, nav }: { p: Any; nav: Nav }) {
+function TimelineItem({ p, nav, b }: { p: Any; nav: Nav; b?: Any }) {
   const [open, setOpen] = useState(p.comments.count > 0);
   const del = async () => {
     if (!confirm('이 글을 삭제할까요?')) return;
@@ -118,8 +118,15 @@ function TimelineItem({ p, nav }: { p: Any; nav: Nav }) {
         <header className="tl-h"><b>{p.author}</b><time>{p.date}</time><a href={p.url} className="lbl tl-link" title="이 글만 보기">#{p.no}</a>
           {p.can_edit && <span className="tl-act"><a className="btn ghost sq" href={p.edit_url} title="수정"><i className="ph ph-pencil-simple" /><span className="sr">수정</span></a>
             <button className="ghost sq danger" type="button" title="삭제" onClick={del}><i className="ph ph-trash" /><span className="sr">삭제</span></button></span>}</header>
-        <Html className="tl-body" html={p.body} />
-        {p.rest_images.length > 0 && <div className={'b-imgs n' + p.img_n}>{p.rest_images.map((i: Any) => <img key={i.no} src={i.src} alt="" loading="lazy" data-zoom="" />)}</div>}
+        {/* 그림 배치: 첫 그림의 원본 가로가 '큰 그림 가로 기준' 이상이면 본문 아래 가로를 꽉 채움, 작으면 '옆 그림 가로' 폭으로 왼쪽에 쌓고 본문은 오른쪽 */}
+        {(() => {
+          const imgs = p.rest_images as Any[], big = +(b?.tl_big || 600), w0 = +(imgs[0]?.w || 0);
+          const side = imgs.length > 0 && w0 > 0 && w0 < big;
+          const pics = imgs.length > 0 && <div className={'b-imgs' + (side ? ' tl-pics' : ' n' + p.img_n)}>{imgs.map((i: Any) => <img key={i.no} src={i.src} alt="" loading="lazy" data-zoom="" />)}</div>;
+          return side
+            ? <div className="tl-split" style={{ ['--tl-side' as string]: (+(b?.tl_side || 220)) + 'px' }}>{pics}<Html className="tl-body" html={p.body} /></div>
+            : <><Html className="tl-body" html={p.body} />{pics}</>;
+        })()}
         {p.is_long && <a href={p.url} className="btn ghost tl-full"><i className="ph ph-article" />전체 읽기</a>}
         <details className="tl-cmt" open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
           <summary className="lbl"><i className="ph ph-chat-circle" /> 덧글 {p.comments.count}<i className="ph ph-caret-down tl-caret" aria-hidden="true" /></summary>
@@ -154,7 +161,7 @@ function TimelineList({ c, nav }: { c: Any; nav: Nav }) {
   });
   return (
     <>
-      <div className="tl">{posts.length ? posts.map((p) => <TimelineItem key={p.id} p={p} nav={nav} />) : <p className="empty">아직 글이 없어요.</p>}</div>
+      <div className="tl">{posts.length ? posts.map((p) => <TimelineItem key={p.id} p={p} nav={nav} b={c.board} />) : <p className="empty">아직 글이 없어요.</p>}</div>
       <div ref={end} />
       {next && <button type="button" className="tl-more" onClick={more} disabled={busy}><i className="ph ph-arrow-down" />더 보기</button>}
       <WriteBtn c={c} />

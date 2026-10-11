@@ -37,3 +37,9 @@
 .tl-caret{transition:transform var(--ani) var(--ease)}
 .tl-cmt[open] .tl-caret{transform:rotate(180deg)}
 .tl-cmt-x{margin-top:var(--s2);height:24px;padding:0 var(--s3);gap:var(--s1);font-size:var(--fs-s);color:var(--text-sub)}
+
+/* 그림이 '큰 그림 가로 기준'보다 작으면: 왼쪽에 '옆 그림 가로' 폭으로 쌓고 본문은 오른쪽 (좁은 화면은 위아래로) */
+.tl-split{display:grid;grid-template-columns:var(--tl-side,220px) minmax(0,1fr);gap:var(--s4);align-items:start}
+.tl-split .tl-pics{display:flex;flex-direction:column;gap:var(--s2);margin:0}
+.tl-split .tl-pics img{width:100%;height:auto;border-radius:var(--r2);cursor:zoom-in}
+@media (max-width:560px){.tl-split{grid-template-columns:minmax(0,1fr)}}

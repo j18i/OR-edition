@@ -26,6 +26,9 @@ function board_opt(array $b): array
         'img_max' => clamp((int)($o['img_max'] ?? 10), 1, 30),
         'img_kb' => clamp((int)($o['img_kb'] ?? 4096), 100, 20480),
         'fields' => array_slice($fields, 0, 12),
+        // 로드비: 원본 가로가 '큰 그림 가로 기준' 이상인 그림은 가로를 꽉 채우고, 그보다 작으면 '옆 그림 가로' 폭으로 왼쪽에 붙고 본문은 오른쪽
+        'tl_big' => clamp((int)($o['tl_big'] ?? 600), 100, 4000),
+        'tl_side' => clamp((int)($o['tl_side'] ?? 220), 80, 480),
     ];
 }
 
@@ -44,6 +47,7 @@ function board_opt_from_post(): string
     return json_encode([
         'mode' => $in['mode'] ?? 'masonry', 'cols' => (int)($in['cols'] ?? 3), 'img' => isset($in['img']),
         'img_max' => (int)($in['img_max'] ?? 10), 'img_kb' => (int)($in['img_kb'] ?? 4096), 'fields' => $fields,
+        'tl_big' => (int)($in['tl_big'] ?? 600), 'tl_side' => (int)($in['tl_side'] ?? 220),
     ], JSON_UNESCAPED_UNICODE);
 }
 
