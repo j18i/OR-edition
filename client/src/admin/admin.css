@@ -1,0 +1,99 @@
+/* 홈 앱의 관리 화면 — 모든 규칙은 .adm-app 안에서만 (사이트 화면·창 클래스와 섞이지 않게).
+   색은 서버가 주는 기본 토큰(style 속성)으로 덮어 사이트 색을 따르지 않음. 글꼴·크기도 기본값 */
+.adm-app{
+  --u:13px;--fs-base:13px;--lh:1.55;--ls:0em;--r-max:8px;--bw:1px;--ani:240ms;
+  --f-sans:"Pretendard Variable",Pretendard,system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-head:var(--f-sans);--f-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Consolas,monospace;
+  --f-display:Anton,"Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;
+  --pn-bg:var(--base-op);--pn-blur:blur(10px);--select:var(--point);--line:var(--text-op);--on-point:var(--base);
+  display:flex;flex-direction:column;gap:var(--s4);min-height:100%;padding:0 var(--s4) 96px;
+  background:var(--base-sub);color:var(--text);font:400 var(--fs)/var(--lh) var(--f-sans);letter-spacing:0}
+.adm-app h1,.adm-app h2{font-family:var(--f-display)}
+
+/* 탭 줄: 좁으면 옆으로 넘김 (줄 안에서만) */
+.adm-app .adm-tabs{position:sticky;top:0;z-index:5;display:flex;gap:2px;margin:0 calc(var(--s4) * -1);padding:var(--s2) var(--s4);overflow-x:auto;overscroll-behavior:contain;
+  scrollbar-width:none;background:var(--base);border-bottom:1px solid var(--line)}
+.adm-app .adm-tabs::-webkit-scrollbar{display:none}
+.adm-app .adm-tab{flex:none;gap:var(--s2);height:var(--h-ctl);padding:0 var(--s3);--bg:transparent;--bd:transparent;color:var(--text-sub);font-weight:500;box-shadow:none;transform:none}
+.adm-app .adm-tab:hover{--bg:var(--text-op);color:var(--text)}
+.adm-app .adm-tab.on{--bg:var(--text);--fg:var(--base);--bd:var(--text);color:var(--base)}
+
+/* 머리줄: 번호 · 큰 코드 · 이름 */
+.adm-app .adm-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--s2) var(--s4);padding-bottom:var(--s3);border-bottom:2px solid var(--text);animation:ui-in var(--ani) var(--ease) both}
+.adm-app .adm-no{font:600 var(--fs-xs) var(--f-mono);color:var(--text-sub)}
+.adm-app .adm-head h1{margin:0;font-size:var(--fs-h2);line-height:1;letter-spacing:.02em}
+.adm-app .adm-title{display:flex;align-items:center;gap:var(--s2);font-weight:600}
+.adm-app .adm-meta{margin-left:auto}
+.adm-app .adm-note{display:flex;gap:var(--s2);align-items:center;margin:0;font-size:var(--fs-m)}
+.adm-app .adm-load{padding:var(--s4) 0}
+.adm-app .adm-spin{animation:ui-spin var(--ani-slow) linear infinite}
+
+/* 회원 */
+.adm-app .adm-users{display:flex;flex-direction:column}
+.adm-app .adm-user{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3) var(--s4);padding:var(--s3) 0;border-bottom:1px dashed var(--line)}
+.adm-app .adm-user:last-child{border-bottom:0}
+.adm-app .adm-user-i{flex:1;min-width:200px;display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--s1) var(--s3)}
+.adm-app .adm-user form{flex:none}
+.adm-app .adm-search input{width:100%}
+.adm-app .adm-pager{justify-content:center}
+.adm-app .adm-pager button.tag{cursor:pointer}
+
+/* 게시판: 유형 카드 */
+.adm-app .bt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--s2)}
+.adm-app .bt-card{position:relative;display:flex;flex-direction:column;gap:var(--s1);padding:var(--s4);border:1px solid var(--line);border-radius:var(--r2);background:var(--base);cursor:pointer;
+  transition:border-color var(--ani-fast) var(--ease),background var(--ani-fast) var(--ease)}
+.adm-app .bt-card input{position:absolute;opacity:0;pointer-events:none}
+.adm-app .bt-card .ph{font-size:var(--fs-h3)}
+.adm-app .bt-card:hover{border-color:var(--text)}
+.adm-app .bt-card:has(input:checked){border-color:var(--point);box-shadow:0 0 0 1px var(--point) inset;background:color-mix(in srgb,var(--point) 6%,var(--base))}
+.adm-app .bt-card:has(input:focus-visible){outline:2px solid var(--point);outline-offset:1px}
+.adm-app .adm-wide{grid-column:1 / -1}
+.adm-app .adm-actions{flex-wrap:wrap;gap:var(--s2)}
+.adm-app .danger-check{color:#D7261E}
+
+/* 메뉴 */
+.adm-app .adm-menu{display:grid;grid-template-columns:auto 120px minmax(80px,1fr) minmax(140px,2fr) minmax(100px,1fr) 64px auto;gap:var(--s4);align-items:end;
+  padding:var(--s3) 0;border-bottom:1px dashed var(--line)}
+.adm-app .adm-menu:last-child{border-bottom:0}
+.adm-app .adm-menu-ic{display:grid;place-items:center;width:var(--h-ctl);height:var(--h-ctl);border:1px solid var(--line);border-radius:var(--r1)}
+.adm-app .adm-fill{grid-column:1 / -1;display:flex;flex-direction:column;gap:var(--s2);padding-top:var(--s3);border-top:1px dashed var(--line)}
+@media (max-width:760px){
+  .adm-app .adm-menu{grid-template-columns:auto 1fr 1fr}
+  .adm-app .adm-url,.adm-app .adm-row-btns{grid-column:1 / -1}
+}
+
+/* 팩 */
+.adm-app .adm-pack-up{display:flex;flex-wrap:wrap;gap:var(--s4);align-items:end}
+.adm-app .adm-pack-up .field{flex:1;min-width:200px}
+.adm-app .adm-pack{display:flex;gap:var(--s4);align-items:center;padding:var(--s3) 0;border-bottom:1px dashed var(--line)}
+.adm-app .adm-pack:last-child{border-bottom:0}
+.adm-app .adm-pack.off .adm-pack-i{opacity:.55}
+.adm-app .adm-pack-i{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--s1)}
+.adm-app .adm-pack-i p{margin:0}
+.adm-app .adm-pack-t{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
+.adm-app .adm-pack-lic{display:flex;gap:var(--s1);align-items:flex-start}
+@media (max-width:640px){ .adm-app .adm-pack{flex-direction:column;align-items:stretch} }
+
+/* 사이트 설정: 이름 | 값 두 칸, 좁으면 위아래 */
+.adm-app .set-rows{display:flex;flex-direction:column}
+.adm-app .set-row{display:grid;grid-template-columns:minmax(140px,1fr) 2fr;gap:var(--s4);padding:var(--s3) 0;border-bottom:1px dashed var(--line)}
+.adm-app .set-row:last-child{border-bottom:0}
+.adm-app .set-k{display:flex;flex-direction:column;gap:var(--s1)}
+.adm-app .set-v{min-width:0}
+.adm-app .set-v>input,.adm-app .set-v>select{width:100%}
+.adm-app .adm-appicon{width:48px;height:48px;border-radius:var(--r2);object-fit:cover;border:1px solid var(--line)}
+@media (max-width:640px){ .adm-app .set-row{grid-template-columns:1fr} }
+.adm-app .seg{display:flex;flex-wrap:wrap;gap:var(--s1)}
+.adm-app .seg label{display:inline-flex;cursor:pointer}
+.adm-app .seg input{position:absolute;opacity:0;pointer-events:none}
+.adm-app .seg span{display:inline-flex;align-items:center;height:var(--h-ctl);padding:0 var(--s4);border:1px solid var(--line);border-radius:calc(var(--r-max) * 2.5);font-size:var(--fs-s)}
+.adm-app .seg label:hover span{border-color:var(--text)}
+.adm-app .seg input:checked+span{background:var(--text);color:var(--base);border-color:var(--text)}
+.adm-app .seg input:focus-visible+span{outline:2px solid var(--point);outline-offset:1px}
+/* 아래 저장 줄 */
+.adm-app .adm-bar{position:sticky;bottom:var(--s4);z-index:4;display:flex;align-items:center;gap:var(--s3);padding:var(--s2) var(--s2) var(--s2) var(--s4);
+  background:var(--pn-bg);backdrop-filter:var(--pn-blur);-webkit-backdrop-filter:var(--pn-blur);border:1px solid var(--text);border-radius:var(--r2)}
+
+/* 아직 옮기지 않은 탭: 예전 화면 */
+.adm-app .adm-legacy{flex:1;display:flex;flex-direction:column;gap:var(--s2);min-height:70vh}
+.adm-app .adm-legacy iframe{flex:1;width:100%;min-height:70vh;border:1px solid var(--line);border-radius:var(--r2);background:var(--base)}

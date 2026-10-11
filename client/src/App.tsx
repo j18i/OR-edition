@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { Boot, Screen } from './types';
 import { Sheet } from './Sheet';
 import { Home } from './Home';
@@ -8,9 +8,18 @@ import { BoardScreen, boardRoute, loadBoard } from './BoardScreen';
 import { WriteScreen, writeRoute } from './WriteScreen';
 import { AccountScreen, accountRoute } from './AccountScreen';
 
-/** 앱 화면으로 여는 주소 (게시판 · 글 · 글쓰기 · 수정 · 로그인 · 가입 · 내 정보) */
-const appRoute = (u: string) => !!(boardRoute(u) || writeRoute(u) || accountRoute(u));
+/** 관리 화면 주소 (?r=admin) */
+function adminRoute(u: string) {
+  try { const x = new URL(u, location.href); return x.origin === location.origin && x.searchParams.get('r') === 'admin'; } catch { return false; }
+}
+/** 관리 화면 코드는 따로 나눈 파일 — 관리자가 관리 화면을 열 때만 내려받음 (손님·회원은 받지 않음).
+ *  코드에는 비밀이 없고, 데이터·저장 권한은 서버 API 가 매번 확인함 */
+const AdminScreen = lazy(() => import('./admin/AdminScreen'));
+
+/** 앱 화면으로 여는 주소 (게시판 · 글 · 글쓰기 · 수정 · 로그인 · 가입 · 내 정보 · 관리) */
+const appRoute = (u: string) => !!(boardRoute(u) || writeRoute(u) || accountRoute(u) || adminRoute(u));
 import { makeApi } from './api';
+import { ErrorBoundary } from './ErrorBoundary';
 
 /** 주소창에 그대로 보여 줄 페이지 (새로 고침하면 서버가 홈 앱 + 그 창으로 다시 엶 — core/app.php APP_HOSTED_ROUTES) */
 const HOSTED = ['board', 'post', 'me', 'login', 'register'];
@@ -41,6 +50,7 @@ export function App({ boot }: { boot: Boot }) {
   /** 창 열기 (미리 받던 것이 있으면 그것을 그대로 보여 줌) */
   const open = useCallback((url: string, title = '', wide = false) => {
     const abs = new URL(url, location.href).href;
+    if (adminRoute(abs)) wide = true;   // 관리 화면은 넓게
     setStack((st) => {
       const pre = st.find((s) => s.phase === 'pre' && s.url === abs);
       if (pre) {
@@ -207,7 +217,7 @@ export function App({ boot }: { boot: Boot }) {
     <div className="as-stack">
       <div className="as-scrim" data-on={anyOpen ? '1' : '0'} onClick={() => closeTop()} />
       {stack.map((s, i) => (
-        <Sheet key={s.id} s={s} depth={i} onClose={() => closeTop()} onLoaded={onLoaded}>
+        <Sheet key={s.id} s={s} depth={i} onClose={() => closeTop()} onLoaded={onLoaded}><ErrorBoundary>
           {s.kind === 'app' && writeRoute(s.url) && <WriteScreen key={s.url} url={s.url} api={api} nav={{
             close: () => closeTop(),
             refreshBelow: () => setStack((x) => { const k = x.findIndex((y) => y.id === s.id); return x.map((y, j) => (j < k && y.kind === 'app' ? { ...y, rev: y.rev + 1 } : y)); }),
@@ -228,7 +238,16 @@ export function App({ boot }: { boot: Boot }) {
             setTitle: (t) => setStack((x) => x.map((y) => (y.id === s.id ? { ...y, loaded: true, title: t || y.title } : y))),
             onMe: setMe,
           }} />}
-          {s.kind === 'app' && !writeRoute(s.url) && !accountRoute(s.url) && <BoardScreen url={s.url} rev={s.rev} api={api} nav={{
+          {s.kind === 'app' && adminRoute(s.url) && (boot.user?.admin ? (
+            <Suspense fallback={<p className="lbl as-page">LOADING<span className="blink">_</span></p>}>
+              <AdminScreen url={s.url} api={api} nav={{
+                open: (u, t) => open(u, t || ''),
+                setUrl: (u) => setStack((x) => x.map((y) => (y.id === s.id ? { ...y, url: new URL(u, location.href).href } : y))),
+                setTitle: (t) => setStack((x) => x.map((y) => (y.id === s.id ? { ...y, loaded: true, title: t || y.title } : y))),
+              }} />
+            </Suspense>
+          ) : <div className="as-page"><p className="flash">관리자만 볼 수 있습니다.</p></div>)}
+          {s.kind === 'app' && !writeRoute(s.url) && !accountRoute(s.url) && !adminRoute(s.url) && <BoardScreen url={s.url} rev={s.rev} api={api} nav={{
             open: (u, t) => open(u, t || ''),
             close: () => closeTop(),
             refreshBelow: () => setStack((x) => { const k = x.findIndex((y) => y.id === s.id); return x.map((y, j) => (j < k && y.kind === 'app' ? { ...y, rev: y.rev + 1 } : y)); }),
@@ -239,6 +258,7 @@ export function App({ boot }: { boot: Boot }) {
             },
             setTitle: (t) => setStack((x) => x.map((y) => (y.id === s.id ? { ...y, loaded: true, title: t || y.title } : y))),   // 앱 화면은 받은 데이터의 제목 (글 제목 · 게시판 이름)
           }} />}
+          </ErrorBoundary>
         </Sheet>
       ))}
     </div>

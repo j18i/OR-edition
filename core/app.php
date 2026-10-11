@@ -219,6 +219,19 @@ function page_api(): void
                 post_delete($p);
                 $out(true, '글을 삭제했습니다.', ['board' => url('board', ['b' => $p['board_slug']])]);
                 return;
+            case 'admin':
+                // 관리 화면 (React): GET = 틀(t=shell) 또는 탭 데이터, POST = 그 탭의 저장 (기존 admin_post_<탭>)
+                api_admin(is_post());
+                $t = input_get('t', 'shell');
+                if ($t === 'shell') { $out(true, '', admin_shell()); return; }
+                if (!isset(ADMIN_TABS[$t])) throw new HttpError('없는 메뉴입니다.', 404);
+                if (is_post()) {
+                    $msg = ('admin_post_' . $t)();   // FormError → 아래에서 400
+                    $out(true, $msg, ['ctx' => admin_tab_data($t), 'extra' => $GLOBALS['admin_json'] ?? null]);
+                    return;
+                }
+                $out(true, '', admin_tab_data($t));
+                return;
             /* ---------- 메인 화면 바로 편집 (관리자) ---------- */
             case 'room_data':
                 // 원룸 편집에 필요한 자료: 전체 팩 가구·재질·연결할 곳·방 설정 선택지 (처음 한 번)

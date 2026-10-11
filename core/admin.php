@@ -26,7 +26,7 @@ function page_admin(): void
     require_level(LV_ADMIN);
     $a = input_get('a', 'users');
     if (!isset(ADMIN_TABS[$a])) throw new HttpError('없는 메뉴입니다.', 404);
-    $self = url('admin', ['a' => $a] + (int_get('p') ? ['p' => int_get('p')] : []));
+    $self = url('admin', ['a' => $a] + (int_get('p') ? ['p' => int_get('p')] : []) + (input_get('embed') === '1' ? ['embed' => '1'] : []));
 
     if (is_post()) {
         csrf_check();
@@ -56,9 +56,36 @@ function page_admin(): void
     [$label, $icon, $code] = ADMIN_TABS[$a];
     $ctx = ('admin_ctx_' . $a)() + [
         'tabs' => $tabs, 'action' => $self, 'home_url' => './',
+        'embed' => input_get('embed') === '1',   // 홈 앱 관리 화면 안(아직 옮기지 않은 탭): 머리줄·탭은 앱이 그림
         'tab' => ['label' => $label, 'icon' => $icon, 'code' => $code, 'no' => sprintf('%02d', array_search($a, array_keys(ADMIN_TABS), true) + 1)],
     ];
     render_admin('admin_' . $a, $ctx, $label);
+}
+
+/* ---------- 홈 앱의 관리 화면 (React) 이 쓰는 JSON API: ./?r=api&a=admin&t=<탭> ----------
+   권한·검사는 위의 페이지와 같은 함수(admin_ctx_* · admin_post_*)를 그대로 씀 — 관리자만, 저장은 CSRF 까지.
+   비밀값(라이브 서버 키 등)은 ctx 에 원문이 없음 (가린 값만) */
+
+/** 관리 화면 틀: 탭 · 기본 토큰(사이트 색을 따르지 않음) · 글꼴 CSS */
+function admin_shell(): array
+{
+    $tabs = [];
+    foreach (ADMIN_TABS as $k => [$label, $icon, $code]) $tabs[] = ['key' => $k, 'label' => $label, 'icon' => $icon, 'code' => $code];
+    $vars = [];
+    foreach (design_default()['colors'] as $k => $v) $vars['--' . $k] = $v;
+    return [
+        'tabs' => $tabs, 'vars' => $vars, 'version' => ENGINE_VERSION,
+        'css' => array_map('asset_url', ['assets/vendor/pretendard/pretendard.css', 'assets/vendor/anton/font.css', 'assets/vendor/jetbrains-mono/font.css']),
+        'legacy' => url('admin'),
+    ];
+}
+
+/** 한 탭의 화면 데이터 (Html 은 글자로) */
+function admin_tab_data(string $t): array
+{
+    $ctx = ('admin_ctx_' . $t)();
+    unset($ctx['extra_head']);
+    return api_plain($ctx);
 }
 
 function post_int(string $k, int $min, int $max, int $default = 0): int

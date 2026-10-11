@@ -531,3 +531,6 @@
 .adm-pack-doc dt{font:600 var(--fs-xs) var(--f-mono);text-transform:uppercase}
 .adm-pack-doc dd{margin:0;overflow-wrap:anywhere}
 @media (max-width:640px){ .adm-pack{flex-direction:column;align-items:stretch} .adm-pack-doc{grid-template-columns:1fr} }
+
+/* 홈 앱 관리 화면 안에 들어갈 때(embed=1): 머리줄·탭·바닥줄은 앱이 그림 */
+.adm-embed .adm-bar,.adm-embed .adm-ruler,.adm-embed .adm-head,.adm-embed .adm-foot{display:none}
