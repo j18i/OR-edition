@@ -226,6 +226,7 @@ class Core {
       // 바닥 가구: 바닥이 있는 칸 중 같은 층(깔개끼리 / 가구끼리)과 겹치지 않는 가장 앞쪽
       it.lv = O.levelOf(it, m);
       if (m.kind === 'hang') it.lift = O.hangLift(R);
+      const holes = O.stairHoles ? O.stairHoles(R) : {};   // 계단 구멍(위층 바닥이 뚫린 칸)에는 놓지 않음
       const rug = it.lv === 0, sz = O.dims(it, m), fw = Math.max(1, Math.ceil(sz[0] - 1e-6)), fd = Math.max(1, Math.ceil(sz[1] - 1e-6)), occ: Record<string, 1> = {};
       items.forEach((o) => {
         const om = this.model(o.m);
@@ -235,7 +236,7 @@ class Core {
       });
       for (let y0 = 0; y0 + fd <= R.d; y0++) for (let x0 = 0; x0 + fw <= R.w; x0++) {
         let ok = true;
-        for (let yy = y0; yy < y0 + fd && ok; yy++) for (let xx = x0; xx < x0 + fw; xx++) if (occ[xx + ',' + yy] || !O.tileAt(R, xx, yy, curL)) { ok = false; break; }
+        for (let yy = y0; yy < y0 + fd && ok; yy++) for (let xx = x0; xx < x0 + fw; xx++) if (occ[xx + ',' + yy] || !O.tileAt(R, xx, yy, curL) || holes[curL + ':' + xx + ',' + yy]) { ok = false; break; }
         if (!ok) continue;
         const sc = (x0 + fw) + (y0 + fd) - Math.abs((x0 + fw / 2) - (y0 + fd / 2)) * 0.01;   // 앞쪽일수록, 같으면 가운데
         if (!best || sc > best.sc) best = { sc, x: x0, y: y0 };
@@ -487,6 +488,8 @@ class Core {
     this.items.forEach((it) => { if (!it.wall) { it.x = clamp(it.x, 0, R.w - 1); it.y = clamp(it.y, 0, R.d - 1); } });
     this.mark(); this.rebuild(true);
   }
+  /** 모든 가구의 겹침 순서를 자동으로 (예전 정렬을 피하려고 걸어 둔 앞으로 · 뒤로 단계를 한 번에 지움) */
+  resetLayers() { this.before('layers'); this.items.forEach((it: Any) => { delete it.layer; }); this.changed(); this.say('모든 가구의 겹침 순서를 자동으로 돌렸어요. 되돌리려면 Ctrl+Z'); }
   setSize(k: 'w' | 'd', v: number) { this.before('size'); this.R[k] = clamp(v || 7, 1, 16); this.reshape(); }
   setFloors(n: number) {
     const R = this.R;
@@ -681,6 +684,11 @@ function RoomSettings({ c }: { c: Core }) {
           ))}
         </div>
       </Field>
+      {c.items.some((it: Any) => it.layer) && (
+        <Field label="겹침 순서">
+          <button type="button" className="ghost" onClick={() => c.resetLayers()}><i className="ph ph-stack" />모두 자동으로 ({c.items.filter((it: Any) => it.layer).length}개 지정됨)</button>
+        </Field>
+      )}
       <Field label="층 수">
         <select aria-label="최대 층수" value={R.floors} onChange={(e) => c.setFloors(+e.target.value)}>
           {[1, 2, 3].map((n) => <option key={n} value={n}>{n}층까지</option>)}
@@ -834,7 +842,13 @@ function ItemSettings({ c, it, m }: { c: Core; it: Any; m: Any }) {
           </Field>
         </>
       )}
-      <Field label="겹침 순서 (뒤로 / 앞으로)"><input type="range" min={-5} max={5} value={it.layer || 0} onChange={(e) => set('layer', () => { it.layer = +e.target.value; })} /></Field>
+      <Field label="겹침 순서 (뒤로 / 앞으로) — 보통은 자동">
+        <span className="cluster">
+          <input type="range" min={-5} max={5} value={it.layer || 0} onChange={(e) => set('layer', () => { it.layer = +e.target.value; if (!it.layer) delete it.layer; })} />
+          <output className="lbl">{it.layer ? (it.layer > 0 ? '+' : '') + it.layer : '자동'}</output>
+          {!!it.layer && <button type="button" className="ghost sm" title="자동 순서로" onClick={() => set('layer', () => { delete it.layer; })}><i className="ph ph-arrow-counter-clockwise" />자동</button>}
+        </span>
+      </Field>
       {looks > 1 && (
         <Field label="모양">
           <div className="cluster">

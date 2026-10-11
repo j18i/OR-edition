@@ -212,6 +212,9 @@ body.st-active .room-cv,body.st-active .app-bento{pointer-events:none}
 .st-tab:hover{--bg:var(--text-op);transform:none;box-shadow:none}
 .st-panel.open .st-tab{border-top:1px dashed var(--line);color:var(--point)}
 .st-car{font-size:12px;opacity:.6}
+/* 편집기의 가구 · 방 설정 패널이 열려 있으면 책갈피를 숨김 (모바일에선 패널이 화면 전체라 그 위에 뜨면 입력 칸을 가림) */
+.st-panel{transition:opacity var(--ani) var(--ease)}
+body:has(.re-panel) .st-panel{opacity:0;pointer-events:none}
 .st-row{display:flex;align-items:center;gap:var(--s2);justify-content:space-between}
 .st-up{justify-content:center}
 .st-lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:var(--s1)}
