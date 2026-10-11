@@ -12,7 +12,10 @@
   var STEP = [0, 2, 5];       // 단차: 0 / 1(낮음) / 2(높음)
   var SLAB = 4;               // 위층 바닥판 두께
   var RAISE = 2;              // 1층 방바닥(마루·타일 등)의 높이
-  var GROUND = { g: 1, o: 1, w: 0 }; // 땅(잔디·콘크리트)은 방바닥보다 반 단 아래, 물은 땅보다 반 단 더 아래
+  var GROUND = { g: 1, o: 1, w: 0, f: 1, b: 0, x: 0, h: 0 }; // 땅(잔디·꽃밭·콘크리트)은 방바닥보다 반 단 아래, 물(물·빛나는 물·독·온천)은 땅보다 반 단 더 아래
+  var WATERS = 'wbxh';      // 물처럼 출렁이고 물결이 지는 바닥: 물 · 빛나는 물 · 독 · 온천
+  var FENCES = 'fjkl';      // 울타리 (벽이 아님 — 뒤가 보이고 벽 가구를 걸지 않음): 나무 · 철제 · 흰 원목 · 정원
+  function isFence(m) { return FENCES.indexOf(m) >= 0; }
   var FENCE = 7;              // 울타리 높이
 
   /* ---------- 색 ---------- */
@@ -32,16 +35,20 @@
     pot: '#D98B62', glass: '#BFE3EC', light: '#FFE8A3', paper: '#FFFBEF', white: '#F4F0E4', black: '#4C4848', screen: '#8ED6C8',
     stone: '#B9B4AA', trim: '#9C7350', outline: '#4A3B2E',
     wa: '#EFE6D2', wb: '#EADCC0', wc: '#C98B6B', wd: '#C49A6C', we: '#B8B2A6', wf: '#D2A679',
-    f_p: '#D9B48A', f_d: '#A27650', f_t: '#ECE7DC', f_k: '#E2D8C6', f_s: '#B3AEA4', f_c: '#D98B7E', f_g: '#8DBE6C', f_w: '#78B9D6', f_n: '#E3D7C1', f_o: '#C4C1BA'
+    wg: '#BFE3EC', wh: '#BFE3EC', wi: '#EFE6D2', wj: '#4A5058', wk: '#F3EFE6', wl: '#D8BC8C',
+    f_p: '#D9B48A', f_d: '#A27650', f_t: '#ECE7DC', f_k: '#E2D8C6', f_s: '#B3AEA4', f_c: '#D98B7E', f_g: '#8DBE6C', f_w: '#78B9D6', f_n: '#E3D7C1', f_o: '#C4C1BA',
+    f_b: '#4FDCCB', f_x: '#2F5E52', f_h: '#AEE0EE', f_f: '#8DBE6C'
   };
   var TOKEN = {
     wood: 'text-sub', woodD: 'text', straw: 'base-sub', fabric: 'point', fabric2: 'point-sub', metal: 'text-sub', leaf: 'point', pot: 'text-sub',
     glass: 'base-sub', light: 'point-sub', paper: 'base', white: 'base', black: 'text', screen: 'point', stone: 'text-sub', trim: 'text', outline: 'text',
     wa: 'base', wb: 'base-sub', wc: 'text-sub', wd: 'text-sub', we: 'base-sub', wf: 'text-sub',
-    f_p: 'base', f_d: 'text-sub', f_t: 'base', f_k: 'base-sub', f_s: 'text-sub', f_c: 'point', f_g: 'point', f_w: 'point-sub', f_n: 'base', f_o: 'base-sub'
+    wg: 'base-sub', wh: 'base-sub', wi: 'base', wj: 'text', wk: 'base', wl: 'text-sub',
+    f_p: 'base', f_d: 'text-sub', f_t: 'base', f_k: 'base-sub', f_s: 'text-sub', f_c: 'point', f_g: 'point', f_w: 'point-sub', f_n: 'base', f_o: 'base-sub',
+    f_b: 'point-sub', f_x: 'text', f_h: 'base-sub', f_f: 'point'
   };
-  var FLOORS = { p: '마루', d: '짙은 마루', t: '타일', k: '체크', s: '돌', c: '카펫', g: '잔디', w: '물', o: '콘크리트', n: '단색' };
-  var WALLS = { a: '단색', b: '줄무늬 벽지', c: '벽돌', d: '나무 판넬', e: '돌', f: '울타리' };
+  var FLOORS = { p: '마루', d: '짙은 마루', t: '타일', k: '체크', s: '돌', c: '카펫', g: '잔디', f: '꽃밭', w: '물', b: '빛나는 물', x: '독', h: '온천', o: '콘크리트', n: '단색' };
+  var WALLS = { a: '단색', b: '줄무늬 벽지', c: '벽돌', d: '나무 판넬', e: '돌', i: '반 벽', g: '유리 벽', h: '블라인드 유리 벽', f: '나무 울타리', j: '철제 울타리', k: '흰 원목 울타리', l: '정원 울타리' };
   function palette(kind, tk) {
     var p = {};
     if (kind === 'token') Object.keys(TOKEN).forEach(function (k) { p[k] = hex(tk[TOKEN[k]]); });
@@ -302,6 +309,7 @@
     64: { cx: 32, top: 16, s: 2, side2: [16, 44], side3: [48, 44], lx: 47, rx: 16, wy: 8, capL: [10, 30], capR: [53, 30], mid: [32, 32], wmidL: [36, 34], wmidR: [26, 34] }
   };
   function m8(a) { return ((a % T) + T) % T; }
+  function mod(a, n) { return ((a % n) + n) % n; }
 
   /* ---------- 모델 ---------- */
   function modelOf(id, assets) {
@@ -459,7 +467,7 @@
     this.under = new Uint32Array(this.W * this.H); // 벽에 덮이기 전 픽셀 (열린 문 뒤로 벽 너머를 보여 줌)
     this.uset = new Uint8Array(this.W * this.H);
     // 물 픽셀만 따로 다시 칠하기: 칸 좌표(u, v) · 그릴 때 쓴 밝기 배율
-    this.wF = new Uint8Array(this.W * this.H); this.wU = new Float32Array(this.W * this.H); this.wV = new Float32Array(this.W * this.H); this.wS = new Float32Array(this.W * this.H);
+    this.wF = new Uint8Array(this.W * this.H); this.wU = new Float32Array(this.W * this.H); this.wV = new Float32Array(this.W * this.H); this.wS = new Float32Array(this.W * this.H); this.wT = new Uint8Array(this.W * this.H);   // wT = 물 종류 (글자 코드)
     this.wList = null;
     this.loadImages();
   };
@@ -549,7 +557,10 @@
       }
       case 'f_c': return m4(u, 8) < 0.5 || m4(v, 8) < 0.5 ? 0.92 : 1;
       case 'f_g': { var n = hash(Math.floor(u * 2), Math.floor(v * 2)); return n < 0.1 ? 0.86 : n > 0.92 ? 1.1 : 1; }
-      case 'f_w': return water(u, v);
+      case 'f_w': case 'f_h': return water(u, v);
+      case 'f_b': { var wb = water(u, v); return wb * 1.08; }                                       // 빛나는 물: 조금 더 밝게
+      case 'f_x': { var wx = water(u * .7, v * .7); return wx > 1 ? 1 + (wx - 1) * .6 : wx; }    // 독: 느리고 무겁게
+      case 'f_f': { var nf = hash(Math.floor(u * 2), Math.floor(v * 2)); return nf < 0.1 ? 0.86 : nf > 0.92 ? 1.1 : 1; }
       case 'f_o': return hash(Math.floor(u * 2), Math.floor(v * 2)) < 0.06 ? 0.92 : 1;
       case 'wb': return m4(u, 4) < 2 ? 0.96 : 1;                                             // 줄무늬 벽지
       case 'wc': { var r = Math.floor(v / 3); return (m4(v, 3) < 0.5 || m4(u + (r % 2) * 3, 6) < 0.5) ? 0.82 : 1; } // 벽돌
@@ -590,13 +601,28 @@
             // 바닥 무늬는 윗면에만 (옆면에 칸마다 줄이 찍혀 계단처럼 보이지 않게)
             var s = /^f_/.test(tex.mat) && face !== 1 ? 1 : texture(tex.mat, face, u, v, this.t);
             if (s !== 1) c = mul(rgb, s);
-            if (tex.mat === 'f_w' && face === 1) { var kw = y * this.W + x; this.wF[kw] = 1; this.wU[kw] = u; this.wV[kw] = v; this.wS[kw] = s; isW = true; }
+            if (face === 1 && /^f_[wbxh]$/.test(tex.mat)) { var kw = y * this.W + x; this.wF[kw] = 1; this.wU[kw] = u; this.wV[kw] = v; this.wS[kw] = s; this.wT[kw] = tex.mat.charCodeAt(2); isW = true; }
+            // 꽃밭: 잔디 사이사이 흰 꽃 (칸마다 정해진 자리 — 다시 그려도 그대로), 가끔 노란 꽃술
+            if (tex.mat === 'f_f' && face === 1) {
+              var fu = Math.floor(u * 2), fv = Math.floor(v * 2), fh = hash(fu * 3 + 7, fv * 5 + 1);
+              if (fh > .955) c = hash(fu, fv + 9) > .8 ? [246, 214, 96] : [250, 248, 240];
+              else if (fh > .94 && hash(fu + 1, fv) > .5) c = [236, 238, 226];
+            }
           }
         }
-        var kk = y * this.W + x;
+        var kk = y * this.W + x, A = 255;
         if (!isW) this.wF[kk] = 0;
         if (ids.wall && !this.uset[kk]) { this.uset[kk] = 1; this.under[kk] = this.px[kk]; }
-        this.px[kk] = (255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0];
+        // 반투명 면 (유리 벽): 뒤에 이미 그린 것과 섞음, 뒤가 비었으면 반투명 그대로
+        if (tex && tex.alpha != null) {
+          var al = typeof tex.alpha === 'function' ? tex.alpha(face, u, v) : tex.alpha;
+          if (al < 1) {
+            var o0 = this.px[kk];
+            if (o0 >>> 24) c = mix([o0 & 255, o0 >> 8 & 255, o0 >> 16 & 255], c, al);
+            else A = Math.round(al * 255);
+          }
+        }
+        this.px[kk] = (A << 24 >>> 0) | (c[2] << 16) | (c[1] << 8) | c[0];
         this.id[kk] = ids.item; this.pid[kk] = ids.part; this.grp[kk] = ids.grp || ids.part; this.face[kk] = face; this.tid[kk] = ids.tile || 0; this.wid[kk] = ids.wall || 0;
       }
     }
@@ -605,7 +631,7 @@
   Room.prototype.box = function (b, rgb, ids, dy, mat, skip) {
     var P = this.P.bind(this), x = b.x, y = b.y, z = b.z, w = b.w, d = b.d, h = b.h, k = this.k;
     var sh = function (p) { return [p[0], p[1] + (dy || 0) * k]; };
-    var tx = function (o) { if (!mat) return null; if (typeof mat === 'object') { o.mat = mat.mat; o.sample = mat.sample; } else o.mat = mat; o.dy = dy || 0; return o; };
+    var tx = function (o) { if (!mat) return null; if (typeof mat === 'object') { o.mat = mat.mat; o.sample = mat.sample; o.alpha = mat.alpha; } else o.mat = mat; o.dy = dy || 0; return o; };
     if (h > 0) {
       if (!(skip && skip.l)) this.poly([P(x, y + d, z), P(x + w, y + d, z), P(x + w, y + d, z + h), P(x, y + d, z + h)].map(sh), mul(rgb, .88), ids, 2, tx({ y: y + d }));
       if (!(skip && skip.r)) this.poly([P(x + w, y, z), P(x + w, y + d, z), P(x + w, y + d, z + h), P(x + w, y, z + h)].map(sh), mul(rgb, .76), ids, 3, tx({ x: x + w }));
@@ -632,9 +658,9 @@
       for (var cy = C.y0; cy <= C.y1; cy++) {
         var a0 = cy * this.W + C.x0, a1 = cy * this.W + C.x1 + 1;
         this.px.fill(0, a0, a1); this.id.fill(0, a0, a1); this.pid.fill(0, a0, a1); this.grp.fill(0, a0, a1); this.face.fill(0, a0, a1);
-        this.tid.fill(0, a0, a1); this.wid.fill(0, a0, a1); this.uset.fill(0, a0, a1); this.wF.fill(0, a0, a1);
+        this.tid.fill(0, a0, a1); this.wid.fill(0, a0, a1); this.uset.fill(0, a0, a1); this.wF.fill(0, a0, a1); this.wT.fill(0, a0, a1);
       }
-    } else { this.px.fill(0); this.id.fill(0); this.pid.fill(0); this.grp.fill(0); this.face.fill(0); this.tid.fill(0); this.wid.fill(0); this.uset.fill(0); this.wF.fill(0); }
+    } else { this.px.fill(0); this.id.fill(0); this.pid.fill(0); this.grp.fill(0); this.face.fill(0); this.tid.fill(0); this.wid.fill(0); this.uset.fill(0); this.wF.fill(0); this.wT.fill(0); }
     var pidN = 1, WHt = R.wh || 32, maxL = Math.min(R.floors, this.showTo + 1);
     var queue = []; // [칸 합(앞뒤), 층, 순서, 그리기]
 
@@ -643,7 +669,7 @@
         var base = levelZ(R, L), lvRec = R.levels[L];
         // 바닥 타일
         var under = L > 0 ? wallList(R, L - 1) : [], here = L > 0 ? wallList(R, L) : [];
-        var upWall = function (s, x, y) { return here.some(function (w) { return w.m !== 'f' && w.s === s && w.x === x && w.y === y; }); };
+        var upWall = function (s, x, y) { return here.some(function (w) { return !isFence(w.m) && w.s === s && w.x === x && w.y === y; }); };
         for (var y = 0; y < R.d; y++) for (var x = 0; x < R.w; x++) {
           var t = tileAt(R, x, y, L);
           if (!t) continue;
@@ -651,8 +677,8 @@
             var H = tileLift(t, L);
             // 위층 바닥판은 아래층 벽 두께만큼 넓혀서 벽 윗면을 덮음 (벽이 뚫고 올라와 보이지 않게)
             // 그 자리에 위층 벽이 서 있으면 넓히지 않음 (넓힌 바닥이 벽 밑동을 톱니처럼 덮어 틈처럼 보임)
-            var exL = !upWall('l', x, y) && under.some(function (w) { return w.m !== 'f' && w.s === 'l' && w.x === x && w.y === y; }) ? 2 : 0;
-            var exR = !upWall('r', x, y) && under.some(function (w) { return w.m !== 'f' && w.s === 'r' && w.x === x && w.y === y; }) ? 2 : 0;
+            var exL = !upWall('l', x, y) && under.some(function (w) { return !isFence(w.m) && w.s === 'l' && w.x === x && w.y === y; }) ? 2 : 0;
+            var exR = !upWall('r', x, y) && under.some(function (w) { return !isFence(w.m) && w.s === 'r' && w.x === x && w.y === y; }) ? 2 : 0;
             // 단차 없는 1층 바닥은 무엇보다 먼저 (겹침 순서를 어떻게 바꿔도 가구를 가리지 않게). 바닥끼리는 앞뒤 순서대로
             queue.push([L === 0 && t.h === 0 ? x + y - 1000 : x + y, L, 0, function () {
               var c = dark(pal['f_' + t.m] || pal.f_n), ids = { item: 0, part: pidN++, grp: 800000 + L * 100 + H, tile: L * 4096 + y * R.w + x + 1 };
@@ -699,32 +725,44 @@
         walls.forEach(function (wl, i) {
           if (wl.x > R.w || wl.y > R.d) return;
           var gz = wallGround(R, L, wl), mat = 'w' + (WALLS[wl.m] ? wl.m : 'a');
-          if (wl.m === 'f') {
+          if (isFence(wl.m)) {
+            // 울타리: 나무(f) · 철제(j, 가늘고 촘촘 · 기둥 끝이 살짝 솟음) · 흰 원목(k, 넓은 널빤지) · 정원(l, 낮은 널빤지 + 덩굴 잎)
+            var FS = { f: { m: 'wf', step: 4, pw: 1, h: FENCE, rails: [3, FENCE], tex: 'wood' }, j: { m: 'wj', step: 2, pw: 1, h: FENCE + 1, rails: [1, FENCE - 1] },
+              k: { m: 'wk', step: 3, pw: 2, h: FENCE + 1, rails: [2, FENCE - 2] }, l: { m: 'wl', step: 3, pw: 1, h: FENCE - 2, rails: [1, FENCE - 3], vine: 1 } }[wl.m];
             queue.push([wl.x + wl.y - 0.5, L, -2, function () {
-              var c = dark(pal.wood), ids = { item: 0, part: pidN++, grp: 700000 + L, wall: L * 4096 + i + 1 };
-              var bx = wl.s === 'l' ? wl.x * T - 1 : wl.x * T, by = wl.s === 'l' ? wl.y * T : wl.y * T - 1;
-              for (var p = 0; p <= T; p += 4) {
-                var q = Math.min(p, T - 1);
-                self.box({ x: wl.s === 'l' ? bx : bx + q, y: wl.s === 'l' ? by + q : by, z: gz, w: 1, d: 1, h: FENCE }, mul(c, .92), ids, 0, null);
+              var c = dark(pal[FS.m] || pal.wood), ids = { item: 0, part: pidN++, grp: 700000 + L, wall: L * 4096 + i + 1 }, isL = wl.s === 'l';
+              var bx = isL ? wl.x * T - 1 : wl.x * T, by = isL ? wl.y * T : wl.y * T - 1;
+              FS.rails.forEach(function (rz, n) { self.box({ x: bx, y: by, z: gz + rz, w: isL ? 1 : T, d: isL ? T : 1, h: 1 }, n ? c : mul(c, .96), ids, 0, n ? FS.tex || null : null); });
+              for (var p = 0; p <= T; p += FS.step) {
+                var q = Math.min(p, T - FS.pw);
+                self.box({ x: isL ? bx : bx + q, y: isL ? by + q : by, z: gz, w: isL ? 1 : FS.pw, d: isL ? FS.pw : 1, h: FS.h }, mul(c, .92), ids, 0, null);
               }
-              self.box({ x: bx, y: by, z: gz + 3, w: wl.s === 'l' ? 1 : T, d: wl.s === 'l' ? T : 1, h: 1 }, mul(c, .96), ids, 0, null);
-              self.box({ x: bx, y: by, z: gz + FENCE, w: wl.s === 'l' ? 1 : T, d: wl.s === 'l' ? T : 1, h: 1 }, c, ids, 0, 'wood');
+              if (FS.vine) {   // 정원 울타리: 가로대를 따라 잎 · 가끔 꽃
+                var leaf = dark(pal.leaf || [134, 180, 106]);
+                for (var vq = 0; vq < T; vq++) {
+                  var hv = hash(wl.x * 31 + vq + L, wl.y * 17 + (isL ? 3 : 7));
+                  if (hv < .45) continue;
+                  var vz = gz + FS.rails[1] + (hv > .8 ? 1 : 0) - (hv < .55 ? 1 : 0);
+                  self.box({ x: isL ? bx - .5 : bx + vq, y: isL ? by + vq : by - .5, z: vz, w: 1, d: 1, h: 1 }, hv > .93 ? dark([245, 170, 190]) : mul(leaf, .9 + hv * .2), ids, 0, null);
+                }
+              }
             }]);
             return;
           }
           // 벽 꼭대기 = 이 층 천장. 위층 바닥이 덮는 칸이면 바닥판 아래까지만 (바닥판이 벽 윗면을 덮음)
           var covered = L + 1 < R.floors && !!tileAt(R, wl.x, wl.y, L + 1);
           var hh = Math.max(2, (covered ? ceil - SLAB : ceil) - gz);
+          if (wl.m === 'i') hh = Math.max(2, Math.round(hh / 2));   // 반 벽
           var nb = function (dx, dy) {
             return walls.some(function (o) {
               // 재질이 달라도 높이가 같으면 이어진 벽 (재질이 바뀌는 곳에 끝면이 세로 띠로 보이지 않게)
-              return o.s === wl.s && o.x === wl.x + dx && o.y === wl.y + dy && o.m !== 'f' && wallGround(R, L, o) === gz
+              return o.s === wl.s && o.x === wl.x + dx && o.y === wl.y + dy && !isFence(o.m) && wallGround(R, L, o) === gz
                 && (L + 1 < R.floors && !!tileAt(R, o.x, o.y, L + 1)) === covered;
             });
           };
           // ㄱ 모서리: 오른쪽 벽(r)의 시작 꼭짓점에 왼쪽 벽(l)이 닿으면, 두 벽 두께가 만나는 빈 사각형의 윗면만 채움.
           // (r 을 늘리면 왼쪽 벽 면 앞으로 튀어나옴 → 두 벽 면이 바닥 모서리와 같은 선에서 만나게)
-          var corner = wl.s === 'r' && walls.some(function (o) { return o.s === 'l' && o.m !== 'f' && o.x === wl.x && (o.y === wl.y || o.y === wl.y - 1); });
+          var corner = wl.s === 'r' && walls.some(function (o) { return o.s === 'l' && !isFence(o.m) && o.x === wl.x && (o.y === wl.y || o.y === wl.y - 1); });
           queue.push([wl.x + wl.y - 0.5, L, wl.s === 'r' ? -1.9 : -2, function () {
             // 외곽선 묶음은 재질과 상관없이 층마다 하나 → 재질 경계에 선이 생기지 않음
             var c = dark(pal[mat] || pal.wa), ids = { item: 0, part: pidN++, grp: 900000 + L * 10, wall: L * 4096 + i + 1 };
@@ -750,10 +788,25 @@
                 } };
               }
             }
+            // 유리 벽: 반투명 유리 + 사선 반사, 블라인드는 가로 살(불투명) 사이로 유리
+            if (wl.m === 'g') wm = { mat: 'glass', alpha: .38 };
+            if (wl.m === 'h') {
+              var slat = dark([238, 234, 224]), gl = c;
+              wm = { mat: 'wh', sample: function (face, u, v) { return face === 1 ? mix(gl, [255, 255, 255], .2) : (mod(v, 1.5) < .95 ? mul(slat, mod(v, 1.5) < .25 ? .86 : 1) : gl); },
+                alpha: function (face, u, v) { return face === 1 || mod(v, 1.5) < .95 ? 1 : .38; } };
+            }
             if (wl.s === 'l') self.box({ x: wl.x * T - 2, y: wl.y * T, z: gz, w: 2, d: T, h: hh }, mul(c, 1.08), ids, 0, wm, { l: nb(0, 1) });
             else {
               if (corner) self.box({ x: wl.x * T - 2, y: wl.y * T - 2, z: gz, w: 2, d: 2, h: hh }, c, ids, 0, wm, { l: true, r: true });
               self.box({ x: wl.x * T, y: wl.y * T - 2, z: gz, w: T, d: 2, h: hh }, c, ids, 0, wm, { r: nb(1, 0) });
+            }
+            // 유리 벽 틀: 위 · 아래 가로대와 칸 끝 기둥 (불투명)
+            if (wl.m === 'g' || wl.m === 'h') {
+              var fr = dark(pal.metal || [167, 175, 179]), isLw = wl.s === 'l';
+              var fx0 = isLw ? wl.x * T - 2 : wl.x * T, fy0 = isLw ? wl.y * T : wl.y * T - 2, fw = isLw ? 2 : T, fd = isLw ? T : 2;
+              self.box({ x: fx0, y: fy0, z: gz, w: fw, d: fd, h: 1 }, fr, ids, 0, null);
+              self.box({ x: fx0, y: fy0, z: gz + hh - 1, w: fw, d: fd, h: 1 }, fr, ids, 0, null);
+              self.box({ x: fx0, y: fy0, z: gz, w: isLw ? 2 : 1, d: isLw ? 1 : 2, h: hh }, fr, ids, 0, null);
             }
             // (걸레받이는 그리지 않음 — 바닥이 벽에 바로 붙어 보이게)
           }]);
@@ -778,7 +831,7 @@
       // 층 0 (바닥에 까는 것): 겹친 가구보다 언제나 먼저
       var flat = mine.filter(function (f) { return f.lv === 0 && !f.m.wall; });
       flat.forEach(function (fp) { fp.key = cellSum(fp); queue.push([fp.key, L2, 1 + fp.layer * 0.01, drawItem(fp)]); });
-      var lvWalls = wallList(R, L2).filter(function (w) { return w.m !== 'f'; });
+      var lvWalls = wallList(R, L2).filter(function (w) { return !isFence(w.m); });
       var last = -Infinity, keyed = [];
       depthSort(mine.filter(function (f) { return !(f.lv === 0 && !f.m.wall); })).forEach(function (fp, n) {
         var key = fp.m.wall ? Math.floor(fp.x / T) + Math.floor(fp.y / T) - 0.4 : cellSum(fp);
@@ -905,8 +958,12 @@
       list.push(k);
       var x = k % W, y = (k / W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
     }
-    if (!list.length) { this.wList = null; return; }
+    if (!list.length) { this.wList = null; this.wKinds = null; return; }
     this.wList = new Int32Array(list);
+    // 종류별 자리 (덧그림 층의 반짝이 · 거품 · 김) — b 빛나는 물 · x 독 · h 온천
+    var by = { 98: [], 120: [], 104: [] };
+    for (var q = 0; q < list.length; q++) { var ty = this.wT[list[q]]; if (by[ty]) by[ty].push(list[q]); }
+    this.wKinds = { b: by[98], x: by[120], h: by[104] };
     this.wC = new Uint32Array(list.length);
     for (var i = 0; i < list.length; i++) this.wC[i] = this.px[list[i]];
     // 물방울이 위로 튀어도 지워지게 위쪽으로 넉넉히
@@ -1207,6 +1264,7 @@
       if (L > 0) {   // 부드러운 그라데이션 (가운데 넓게 밝고 바깥으로 매끄럽게)
         L = Math.min(1, L * 1.3); L = L * L * (3 - 2 * L) * (night ? 1 : eve ? .85 : .95);   // 낮의 흐림 · 비 · 눈도 조명 둘레는 거의 원래 색으로
       }
+      if (this.wT[i] === 98 && this.face[i] === 1) L = Math.max(L, night ? .85 : .7);   // 빛나는 물: 스스로 빛남
       var out = L > 0 ? mix(n, orig, L) : n;   // 불빛 = 보정 전 원래 색으로 되살림 (낮의 흐림 · 비도 걷힘)
       px[i] = (o & 0xff000000) | (out[2] << 16) | (out[1] << 8) | out[0];
     }
@@ -1227,7 +1285,42 @@
       return o;
     }
     var bl = this.bloomCv || (this.bloomCv = layer('room-bloom')), rn = this.rainCv || (this.rainCv = layer('room-rain'));
-    var drops = [], hits = [], flakes = [], lastRip = 0, last = 0;
+    var drops = [], hits = [], flakes = [], lastRip = 0, last = 0, wfx = [];
+    // 물 효과: 빛나는 물 = 반짝이(십자) · 독 = 올라와 터지는 거품 · 온천 = 피어오르는 김. 자리는 waterIndex 의 종류별 픽셀에서 무작위
+    function waterFx(rg, W, k, ts) {
+      var K = self.wKinds, now = ts / 1000;
+      if (!K) { wfx.length = 0; return; }
+      var spawn = function (list, kind, rate) {
+        if (!list.length) return;
+        var n = rate * list.length / 400;
+        while (n > 0) { if (Math.random() < n) { var p = list[(Math.random() * list.length) | 0]; wfx.push({ k: kind, x: p % W, y: (p / W) | 0, t: now, s: Math.random() }); } n--; }
+      };
+      if (wfx.length < 160) { spawn(K.b, 'b', .5); spawn(K.x, 'x', .12); spawn(K.h, 'h', .25); }
+      var blk = function (x, y, a, col) { rg.globalAlpha = a; rg.fillStyle = col; rg.fillRect(Math.round(x / k) * k, Math.round(y / k) * k, k, k); };
+      wfx = wfx.filter(function (f) {
+        var age = now - f.t;
+        if (f.k === 'b') {            // 반짝이: 0.9초 동안 커졌다 작아지는 십자
+          if (age > .9) return false;
+          var a = Math.sin(age / .9 * Math.PI), arm = a > .6 ? 2 : 1;
+          blk(f.x, f.y, a, '#ffffff');
+          for (var d = 1; d <= arm; d++) { blk(f.x + d * k, f.y, a * .7, '#c8fff6'); blk(f.x - d * k, f.y, a * .7, '#c8fff6'); blk(f.x, f.y + d * k, a * .7, '#c8fff6'); blk(f.x, f.y - d * k, a * .7, '#c8fff6'); }
+        } else if (f.k === 'x') {     // 거품: 1.4초 동안 부풀다 톡 터짐
+          if (age > 1.6) return false;
+          var col = '#9fd88a';
+          if (age < 1.4) {
+            var r = 1 + Math.floor(age / 1.4 * 3);
+            for (var q = 0; q < 8; q++) { var an = q / 8 * Math.PI * 2; blk(f.x + Math.cos(an) * r * k, f.y + Math.sin(an) * r * k * .6, .85, col); }
+            blk(f.x - k, f.y - k, .6, '#e8ffd8');
+          } else for (var z = 0; z < 4; z++) { var az = z / 4 * Math.PI * 2 + .4; blk(f.x + Math.cos(az) * 5 * k, f.y + Math.sin(az) * 3 * k, .5, col); }
+        } else {                      // 김: 2초 동안 흔들리며 올라가며 옅어짐
+          if (age > 2) return false;
+          var yy = f.y - age * 14 * k, xx = f.x + Math.sin(age * 3 + f.s * 6) * 2 * k, aa = .45 * (1 - age / 2);
+          blk(xx, yy, aa, '#ffffff'); blk(xx + k, yy, aa * .8, '#ffffff'); blk(xx, yy - k, aa * .7, '#ffffff');
+        }
+        return true;
+      });
+      rg.globalAlpha = 1;
+    }
     // 눈: 원본 2~3칸 크기 눈송이가 좌우로 흔들리며 천천히 내림. 앞쪽(아래) 것일수록 크고 빠름
     function snow(rg, md, W, H, k) {
       var want = Math.round(W * H / (k * k * 700)), tt = performance.now() / 1000;
@@ -1273,6 +1366,7 @@
       // 비
       var rg = rn.getContext('2d');
       rg.clearRect(0, 0, W, H);
+      waterFx(rg, W, k, ts);
       if (md.weather === 'snow') { drops.length = 0; snow(rg, md, W, H, k); return; }
       flakes.length = 0;
       if (md.weather !== 'rain') { drops.length = 0; return; }
@@ -1732,7 +1826,7 @@
     var lastRip = 0, lastU = 1e9, lastV = 1e9;
     function overWater(e) {
       var c = room.cellAt(e, 0), t = OrRoomTileAt(c);
-      return t && t.m === 'w' ? { u: (c.x + c.fx) * T, v: (c.y + c.fy) * T } : null;
+      return t && WATERS.indexOf(t.m) >= 0 ? { u: (c.x + c.fx) * T, v: (c.y + c.fy) * T } : null;
     }
     function OrRoomTileAt(c) { return c.x >= 0 && c.y >= 0 && c.x < data.room.w && c.y < data.room.d ? tileAt(data.room, c.x, c.y, 0) : null; }
     cv.addEventListener('pointermove', function (e) {

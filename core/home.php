@@ -10,8 +10,8 @@ defined('APP') || exit;
 const ROOM_SIZE_MIN = 1;
 const ROOM_SIZE_MAX = 16;
 const ROOM_ITEM_MAX = 120;
-const ROOM_FLOORS = 'pdtkscgwon'; // 마루 짙은마루 타일 체크 돌 카펫 잔디 물 콘크리트 단색
-const ROOM_WALLS = 'abcdef';      // 단색 줄무늬 벽돌 나무판넬 돌 울타리
+const ROOM_FLOORS = 'pdtkscgwonfbxh'; // 마루 짙은마루 타일 체크 돌 카펫 잔디 물 콘크리트 단색 꽃밭 빛나는물 독 온천
+const ROOM_WALLS = 'abcdefghijkl'; // 단색 줄무늬 벽돌 나무판넬 돌 나무울타리 유리 블라인드유리 반벽 철제울타리 흰원목울타리 정원울타리
 const ROOM_LEVELS = 3;
 const ROOM_PACK_ID = '/^[a-z0-9_\-]{1,30}\/[a-z0-9\-]{1,60}$/';
 const ROOM_OPTS = [
