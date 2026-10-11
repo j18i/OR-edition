@@ -998,7 +998,8 @@
       var mine = list.filter(function (f) { return (f.it.f || 0) === L2; });
       // 층 0 (바닥에 까는 것): 겹친 가구보다 언제나 먼저
       var flat = mine.filter(function (f) { return f.lv === 0 && !f.m.wall; });
-      flat.forEach(function (fp) { fp.key = cellSum(fp); queue.push([fp.key, L2, 1 + fp.layer * 0.01, drawItem(fp)]); });
+      // 깔개(러그 등)는 바닥과 같음: 그 층의 가구 · 캐릭터보다 언제나 먼저 (바닥 타일 다음). 깔개끼리는 앞뒤 순서대로
+      flat.forEach(function (fp) { fp.key = cellSum(fp) - 500; queue.push([fp.key, L2, 1 + fp.layer * 0.01, drawItem(fp)]); });
       var lvWalls = wallList(R, L2).filter(function (w) { return !isFence(w.m); });
       var last = -Infinity, keyed = [], pend = [];
       var extra = (seeWalls[L2] || []).slice();
@@ -1058,13 +1059,16 @@
       }
       // 캐릭터 끼워 넣기: 캐릭터보다 뒤인 것들의 마지막 순서 값과 앞인 것들의 첫 순서 값 사이 (가구끼리의 순서는 캐릭터가 어디 있든 그대로
       //   — 캐릭터를 같은 정렬에 넣으면 순서 값이 앞에서부터 밀려 멀리 있는 가구까지 앞뒤가 바뀌고, 부분 다시 그리기에서 그 자리만 낡아 깜박임)
+      //   기준점: 가구는 맨 앞(하단) 칸(cellSum), 캐릭터는 발이 딛고 있는 칸 + 칸 안에서 앞쪽으로 나온 정도. 상자로 분명히 갈리는 앞뒤는 넘지 않게 그 사이로 맞춤
       chars.sort(function (a, b) { return (a.x + a.y) - (b.x + b.y); }).forEach(function (cb, ci) {
-        var lo = -Infinity, hi = Infinity;
+        var lo = -Infinity, hi = Infinity, fx = cb.x + cb.w / 2, fy = cb.y + cb.d / 2;
         pend.forEach(function (e) {
           var o = order(e.fp, cb);
           if (o < 0) lo = Math.max(lo, e.fk); else if (o > 0) hi = Math.min(hi, e.fk);
         });
-        var ck = lo === -Infinity ? (hi === Infinity ? 0 : hi - 0.002) : hi > lo ? Math.min(lo + 0.002, (lo + hi) / 2) : lo + 0.002;
+        var piv = Math.floor(fx / T) + Math.floor(fy / T) + (m8(fx) + m8(fy)) / (2 * T) * .9;   // 딛고 있는 칸
+        var ck = hi > lo ? Math.max(lo + 0.001, Math.min(hi - 0.001, piv)) : lo + 0.002;
+        if (ck === -Infinity || ck === Infinity) ck = piv;
         queue.push([ck + ci * 1e-5, L2, 4.5 + ci * 0.0001, cb.pseudo]);
       });
     }
