@@ -143,7 +143,11 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
   const pvMain = useMemo(() => {
     const pat = ({ grid: 'linear-gradient(var(--line) 1px,transparent 1px) 0 0/16px 16px,linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/16px 16px',
       dot: 'radial-gradient(var(--line) 1px,transparent 1.3px) 0 0/8px 8px', lines: 'repeating-linear-gradient(var(--base-sub) 0 23px,var(--line) 23px 24px)',
-      noise: 'repeating-radial-gradient(circle at 30% 40%,var(--line) 0 1px,transparent 1px 3px)', none: '' } as Record<string, string>)[d.base.bg] || '';
+      noise: 'repeating-radial-gradient(circle at 30% 40%,var(--line) 0 1px,transparent 1px 3px)',
+      // 사이트(core/design.php design_css)와 같은 무늬
+      diag: 'repeating-linear-gradient(45deg,var(--line) 0 1px,transparent 1px 10px)',
+      check: 'conic-gradient(var(--line) 25%,transparent 0 50%,var(--line) 0 75%,transparent 0) 0 0/24px 24px',
+      wave: 'radial-gradient(circle at 50% 0,transparent 7px,var(--line) 7px 8px,transparent 8px) 0 0/20px 10px', none: '' } as Record<string, string>)[d.base.bg] || '';
     const layers = pat ? [pat] : [], blends = pat ? pat.split('),').map(() => 'normal') : [];
     if (d.base.bg_img) {
       layers.push('url("assets/uploads/bg/' + d.base.bg_img + '") ' + ({ cover: 'center/cover no-repeat', contain: 'center/contain no-repeat', tile: '0 0/auto repeat' } as Record<string, string>)[d.base.bg_size]);

@@ -474,7 +474,7 @@ function admin_ctx_design(): array
     $fxCss = $fxJs = [];
     foreach (effect_list() as $e) { $fxCss = array_merge($fxCss, $e['css']); $fxJs = array_merge($fxJs, $e['js']); }
     $head = [
-        'css' => array_values(array_unique(array_merge($links, array_map(fn($w) => asset_url("assets/vendor/phosphor/$w/style.css"), ['light', 'bold', 'fill']),
+        'css' => array_values(array_unique(array_merge($links, array_map(fn($w) => asset_url("assets/vendor/phosphor/$w/style.css"), ['thin', 'light', 'bold', 'fill']),
             [asset_url('assets/music.css')], $fxCss, $partCss))),
         'js' => array_values(array_unique(array_merge([asset_url('assets/fx.js')], $fxJs))),
         'style' => $faces,

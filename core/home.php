@@ -16,7 +16,8 @@ const ROOM_LEVELS = 3;
 const ROOM_PACK_ID = '/^[a-z0-9_\-]{1,30}\/[a-z0-9\-]{1,60}$/';
 const ROOM_OPTS = [
     'palette' => ['색', ['token' => '사이트 색 따라감', 'natural' => '내추럴 (나무·패브릭)'], 'natural'],
-    'time'    => ['시간대', ['auto' => '방문자 시간 따라감', 'day' => '항상 낮', 'night' => '항상 밤'], 'auto'],
+    'time'    => ['시간대', ['auto' => '방문자 시간 따라감', 'day' => '낮', 'evening' => '저녁', 'night' => '밤'], 'auto'],
+    'weather' => ['날씨', ['clear' => '맑음', 'cloudy' => '흐림', 'rain' => '비'], 'clear'],
     'base'    => ['원본 칸', ['32' => '32 × 32', '64' => '64 × 64 (기본)'], '64'],
     'cell'    => ['화면 칸', ['32' => '32px', '64' => '64px', '128' => '128px'], '64'],
 ];
@@ -52,7 +53,7 @@ const GRID_LINES = ['events' => 2000, 'items' => 3000, 'srcs' => 3000];
 function room_default(): array
 {
     return [
-        'w' => 7, 'd' => 7, 'wh' => 32, 'floors' => 1, 'palette' => 'natural', 'time' => 'auto', 'base' => 64, 'cell' => 64,
+        'w' => 7, 'd' => 7, 'wh' => 32, 'floors' => 1, 'palette' => 'natural', 'time' => 'auto', 'weather' => 'clear', 'base' => 64, 'cell' => 64,
         'levels' => [['tiles' => array_fill(0, 7, str_repeat('p0', 7)), 'walls' => room_auto_walls(7, 7)]],
         'items' => [], // 가구는 관리자가 올린 그림(u:) 또는 에셋 팩(p:)으로만
     ];
