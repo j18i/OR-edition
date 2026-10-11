@@ -47,6 +47,10 @@ export interface Screen {
   rev: number;
   /** 제목 막대 아래 도구 줄 (글쓰기 · 설정 등). 비었으면 줄을 그리지 않음 */
   tools?: SheetTool[];
+  /** 이미 열린 창 위에서 연 화면: 새 창으로 쌓지 않고 같은 창 안에서 옆으로 넘어온 페이지 */
+  nested?: boolean;
+  /** 페이지(iframe) 안에서 다른 페이지로 간 횟수 — 뒤로 단추를 보일지 */
+  hops?: number;
 }
 export interface SheetTool { icon: string; label: string; href: string; wide?: boolean }
 

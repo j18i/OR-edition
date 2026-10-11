@@ -56,11 +56,12 @@ export function App({ boot }: { boot: Boot }) {
       const pre = st.find((s) => s.phase === 'pre' && s.url === abs);
       if (pre) {
         firstTitle.current[pre.id] = { url: abs, title };
-        return st.map((s) => (s === pre ? { ...s, title: title || s.title, wide, phase: 'in' as const } : s)).filter((s) => s.phase !== 'pre' || s === pre);
+        const nested = st.some((s) => s.phase === 'in' || s.phase === 'open');
+        return st.map((s) => (s === pre ? { ...s, title: title || s.title, wide, nested, phase: 'in' as const } : s)).filter((s) => s.phase !== 'pre' || s === pre);
       }
-      const id = seq.current++;
+      const id = seq.current++, nested = st.some((s) => s.phase === 'in' || s.phase === 'open');
       firstTitle.current[id] = { url: abs, title };
-      return [...st.filter((s) => s.phase !== 'pre'), { id, url: abs, title, wide, phase: 'in', loaded: false, kind: appRoute(abs) ? 'app' : 'frame', rev: 0 }];
+      return [...st.filter((s) => s.phase !== 'pre'), { id, url: abs, title, wide, nested, phase: 'in', loaded: false, kind: appRoute(abs) ? 'app' : 'frame', rev: 0 }];
     });
     try { history.pushState({ orSheet: 1 }, '', shownUrl(abs) || undefined); pushed.current++; } catch { /* 무시 */ }
   }, []);
@@ -87,6 +88,20 @@ export function App({ boot }: { boot: Boot }) {
       return next;
     });
     if (pushed.current > 0) { pushed.current--; ignorePop.current++; history.back(); window.setTimeout(() => { ignorePop.current = 0; }, 600); }
+  }, []);
+
+  /** 창 전체 닫기 (닫기 단추 · 창 바깥): 쌓인 페이지를 한 번에 내리고 history 도 한 번에 */
+  const closeAll = useCallback((reload = false) => {
+    if (reload) dirty.current = true;
+    setStack((st) => {
+      const ids = st.filter((s) => s.phase === 'in' || s.phase === 'open').map((s) => s.id);
+      if (!ids.length) return st;
+      if (dirty.current) { dirty.current = false; window.setTimeout(() => location.reload(), ms()); }
+      window.setTimeout(() => { try { history.replaceState(null, '', homeUrl); } catch { /* 무시 */ } }, 650);
+      window.setTimeout(() => setStack((x) => x.filter((s) => !ids.includes(s.id))), ms() * 1.6);
+      return st.map((s) => (ids.includes(s.id) ? { ...s, phase: 'out' as const } : s));
+    });
+    if (pushed.current > 0) { const n = pushed.current; pushed.current = 0; ignorePop.current++; history.go(-n); window.setTimeout(() => { ignorePop.current = 0; }, 600); }
   }, []);
 
   const pop = (st: Screen[]): Screen[] => {
@@ -196,9 +211,14 @@ export function App({ boot }: { boot: Boot }) {
   }, [open, closeTop, boot]);
 
   // 처음 연 페이지는 누른 메뉴 이름 그대로, 창 안에서 다른 페이지로 가면 그 페이지 제목
+  const skipHop = useRef<Record<number, boolean>>({});
   const onLoaded = useCallback((id: number, t: string, href: string) => {
     setStack((st) => st.map((s) => {
       if (s.id !== id) return s;
+      // 페이지 안에서 다른 페이지로 감 → 뒤로 단추가 그 안에서 한 칸 돌아감 (뒤로 단추로 돌아온 것은 세지 않음)
+      const hops = skipHop.current[id] ? (s.hops || 0) : s.loaded && s.kind === 'frame' ? (s.hops || 0) + 1 : (s.hops || 0);
+      delete skipHop.current[id];
+      s = { ...s, hops };
       const f = firstTitle.current[id];
       const title = f && f.title && (!href || href === f.url) ? f.title : (String(t).split(' · ')[0] || s.title);
       // 글쓰기·수정을 마치고 글·게시판 화면으로 오면 → 앱 화면으로 바꾸고, 아래 목록은 다시 받게
@@ -225,9 +245,10 @@ export function App({ boot }: { boot: Boot }) {
     <Home boot={boot} api={api} me={me} />
     {boot.music && <Player m={boot.music} />}
     <div className="as-stack">
-      <div className="as-scrim" data-on={anyOpen ? '1' : '0'} onClick={() => closeTop()} />
+      <div className="as-scrim" data-on={anyOpen ? '1' : '0'} onClick={() => closeAll()} />
       {stack.map((s, i) => (
-        <Sheet key={s.id} s={s} depth={i} onClose={() => closeTop()} onLoaded={onLoaded} onTool={(t) => open(t.href, t.label, !!t.wide)}><ErrorBoundary>
+        <Sheet key={s.id} s={s} depth={i} onBack={() => closeTop()} onClose={() => closeAll()} onLoaded={onLoaded} onTool={(t) => open(t.href, t.label, !!t.wide)}
+          onFrameBack={() => { skipHop.current[s.id] = true; setStack((x) => x.map((y) => (y.id === s.id ? { ...y, hops: Math.max(0, (y.hops || 0) - 1) } : y))); }}><ErrorBoundary>
           {s.kind === 'app' && writeRoute(s.url) && <WriteScreen key={s.url} url={s.url} api={api} nav={{
             close: () => closeTop(),
             refreshBelow: () => setStack((x) => { const k = x.findIndex((y) => y.id === s.id); return x.map((y, j) => (j < k && y.kind === 'app' ? { ...y, rev: y.rev + 1 } : y)); }),
