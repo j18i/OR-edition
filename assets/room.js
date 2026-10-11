@@ -667,6 +667,7 @@
     } else { this.px.fill(0); this.id.fill(0); this.pid.fill(0); this.grp.fill(0); this.face.fill(0); this.tid.fill(0); this.wid.fill(0); this.uset.fill(0); this.wF.fill(0); this.wT.fill(0); }
     var pidN = 1, WHt = R.wh || 32, maxL = Math.min(R.floors, this.showTo + 1);
     var queue = []; // [칸 합(앞뒤), 층, 순서, 그리기]
+    var seeWalls = {};   // 층마다 비치는 벽(유리 · 블라인드 · 반 벽): 가구와 같은 상자 정렬로 앞뒤를 정함 (아래 가구 정렬에 섞음)
 
     if (!this.opt.bare) {
       for (var L = 0; L < maxL; L++) (function (L) {
@@ -792,7 +793,9 @@
           // ㄱ 모서리: 오른쪽 벽(r)의 시작 꼭짓점에 왼쪽 벽(l)이 닿으면, 두 벽 두께가 만나는 빈 사각형의 윗면만 채움.
           // (r 을 늘리면 왼쪽 벽 면 앞으로 튀어나옴 → 두 벽 면이 바닥 모서리와 같은 선에서 만나게)
           var corner = wl.s === 'r' && walls.some(function (o) { return o.s === 'l' && !isFence(o.m) && o.x === wl.x && (o.y === wl.y || o.y === wl.y - 1); });
-          queue.push([wl.x + wl.y - 0.5, L, wl.s === 'r' ? -1.9 : -2, function () {
+          // 비치는 벽(유리 · 블라인드 · 반 벽)은 가구와 같은 상자 정렬(depthSort)에 넣어 앞뒤를 정함 → 앞의 유리가 뒤 가구 · 벽에 건 가구를 덮음
+          var seeThru = wl.m === 'g' || wl.m === 'h' || wl.m === 'i';
+          var wfn = function () {
             // 외곽선 묶음은 재질과 상관없이 층마다 하나 → 재질 경계에 선이 생기지 않음
             var c = dark(pal[mat] || pal.wa), ids = { item: 0, part: pidN++, grp: 900000 + L * 10, wall: L * 4096 + i + 1 };
             var wm = mat;
@@ -822,7 +825,9 @@
             //   유리는 뿌옇게 (뒤 가구가 비치되 흐릿하게), 블라인드는 가로 살 사이로 유리
             if (wl.m === 'g' || wl.m === 'h') {
               var isLw = wl.s === 'l', fr = dark(pal.metal || [167, 175, 179]), glc = mix(c, [236, 246, 250], .45), slat = dark([238, 234, 224]);
-              var glassAt = function (d) { return walls.some(function (o) { return (o.m === 'g' || o.m === 'h') && o.s === wl.s && o.x === wl.x + (isLw ? 0 : d) && o.y === wl.y + (isLw ? d : 0) && wallGround(R, L, o) === gz; }); };
+              // 이어진 유리: 같은 방향 · 바로 옆 칸 · 바닥 높이와 천장 높이(2층 아래면 낮아짐)가 같아야 → 아니면 경계에 세로 틀
+              var topOf = function (o) { return L + 1 < R.floors && !!tileAt(R, o.x, o.y, L + 1) ? ceil - SLAB : ceil; };
+              var glassAt = function (d) { return walls.some(function (o) { return (o.m === 'g' || o.m === 'h') && o.s === wl.s && o.x === wl.x + (isLw ? 0 : d) && o.y === wl.y + (isLw ? d : 0) && wallGround(R, L, o) === gz && topOf(o) === topOf(wl); }); };
               var s0 = (isLw ? wl.y : wl.x) * T, e0 = s0 + T, head = !glassAt(-1), tail = !glassAt(1), main = isLw ? 3 : 2, blind = wl.m === 'h';
               var frameAt = function (face, u, v) {
                 if (face !== main) return true;                                   // 윗면 · 끝면 = 틀
@@ -842,7 +847,10 @@
               self.box({ x: wl.x * T, y: wl.y * T - 2, z: gz, w: T, d: 2, h: hh }, c, ids, 0, wm, { r: nb(1, 0) });
             }
             // (걸레받이는 그리지 않음 — 바닥이 벽에 바로 붙어 보이게)
-          }]);
+          };
+          if (seeThru) (seeWalls[L] = seeWalls[L] || []).push({ x: wl.s === 'l' ? wl.x * T - 2 : wl.x * T, y: wl.s === 'l' ? wl.y * T : wl.y * T - 2, z: gz,
+            w: wl.s === 'l' ? 2 : T, d: wl.s === 'l' ? T : 2, h: hh, pseudo: wfn, wkey: wl.x + wl.y - 0.5, m: {}, it: {}, lv: 1, layer: 0 });
+          else queue.push([wl.x + wl.y - 0.5, L, wl.s === 'r' ? -1.9 : -2, wfn]);
         });
       })(L);
     }
@@ -865,8 +873,9 @@
       var flat = mine.filter(function (f) { return f.lv === 0 && !f.m.wall; });
       flat.forEach(function (fp) { fp.key = cellSum(fp); queue.push([fp.key, L2, 1 + fp.layer * 0.01, drawItem(fp)]); });
       var lvWalls = wallList(R, L2).filter(function (w) { return !isFence(w.m); });
-      var last = -Infinity, keyed = [];
-      depthSort(mine.filter(function (f) { return !(f.lv === 0 && !f.m.wall); })).forEach(function (fp, n) {
+      var last = -Infinity, keyed = [], pend = [];
+      depthSort(mine.filter(function (f) { return !(f.lv === 0 && !f.m.wall); }).concat(seeWalls[L2] || [])).forEach(function (fp, n) {
+        if (fp.pseudo) { var wk = Math.max(fp.wkey, last); last = wk; pend.push({ k: wk, wall: 1, pr: 3 + n * 0.001, fn: fp.pseudo }); return; }   // 비치는 벽
         var key = fp.m.wall ? Math.floor(fp.x / T) + Math.floor(fp.y / T) - 0.4 : cellSum(fp);
         if (fp.m.wall) {
           // 벽 가구(문·창·액자): 걸린 벽 줄에서 걸친 칸의 벽들과, 그 줄에 이어진 모서리 벽보다 나중에 (바로 붙은 벽에 가려지지 않게).
@@ -894,9 +903,18 @@
           });
         }
         key = Math.max(key, last); last = key; fp.key = key; keyed.push(fp);
-        // 겹침 순서(편집기 '앞으로 / 뒤로'): 한 단계마다 칸 하나만큼 확실히 앞뒤로 (자동 순서보다 우선)
-        queue.push([key + (fp.layer || 0) * 1.01, L2, (fp.lv === 2 ? 6 : 4) + n * 0.001, drawItem(fp)]);
+        // 겹침 순서(편집기 '앞으로 / 뒤로'): 한 단계마다 칸 하나만큼 확실히 앞뒤로 (자동 순서보다 우선) — 단 아래에서 앞에 있는 비치는 벽은 넘지 않음
+        pend.push({ k: key, layer: fp.layer || 0, pr: (fp.lv === 2 ? 6 : 4) + n * 0.001, fn: drawItem(fp) });
       });
+      // 정렬 순서대로 보면서: 뒤에 오는(= 앞에 있는) 비치는 벽 중 가장 작은 값보다 겹침 순서로 앞서지 않게
+      var cap = Infinity;
+      for (var pi = pend.length - 1; pi >= 0; pi--) {
+        var e = pend[pi];
+        if (e.wall) { cap = Math.min(cap, e.k); queue.push([e.k, L2, e.pr, e.fn]); continue; }
+        var kk2 = e.k + e.layer * 1.01;
+        if (e.layer > 0 && kk2 >= cap) kk2 = Math.max(e.k, cap - 0.01);
+        queue.push([kk2, L2, e.pr, e.fn]);
+      }
     }
     function drawItem(fp) {
       return function () {
