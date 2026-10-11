@@ -13,9 +13,30 @@
       "name": "MINT / 박하",
       "desc": "옅은 박하색 바탕에 짙은 초록 글자, 점선 패널",
       "design": {
-        "colors": { "base": "#F4FBF7FF", "base-sub": "#DDF0E6FF", "text": "#173B2DFF", "text-sub": "#4F7565FF", "point": "#1F9D6BFF", "point-sub": "#9AD9BBFF", "base-op": "#F4FBF7CC", "text-op": "#173B2D1F" },
-        "base": { "radius": 10 },
-        "theme": { "menu": { "pos": "top", "mode": "float", "style": "tab" }, "motion": "smooth", "look": "none", "panel": "glass" }
+        "colors": {
+          "base": "#F4FBF7FF",
+          "base-sub": "#DDF0E6FF",
+          "text": "#173B2DFF",
+          "text-sub": "#4F7565FF",
+          "point": "#1F9D6BFF",
+          "point-sub": "#9AD9BBFF",
+          "base-op": "#F4FBF7CC",
+          "text-op": "#173B2D1F"
+        },
+        "base": {
+          "radius": 10
+        },
+        "theme": {
+          "menu": {
+            "pos": "top",
+            "mode": "float",
+            "style": "tab",
+            "round": "2"
+          },
+          "motion": "smooth",
+          "look": "none",
+          "panel": "glass"
+        }
       }
     }
   ]

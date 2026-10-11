@@ -198,7 +198,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
     if (x.base) Object.keys(x.base).forEach((k) => { if (k !== 'bg_img') n.base[k] = x.base[k]; });   // 배경 그림은 그대로 (올린 파일)
     if (x.fonts) { n.fonts.order = x.fonts.order; Object.keys(x.fonts.roles || {}).forEach((r) => { n.fonts.roles[r] = { ...n.fonts.roles[r], ...x.fonts.roles[r] }; }); }
     if (x.theme) {
-      Object.assign(n.theme.menu, x.theme.menu || {}); Object.assign(n.theme.main, x.theme.main || {});
+      Object.assign(n.theme.menu, { round: '3' }, x.theme.menu || {});   // 메뉴 둥글기가 없는 예전 프리셋은 알약(3) Object.assign(n.theme.main, x.theme.main || {});
       n.theme.motion = x.theme.motion || n.theme.motion; n.theme.look = x.theme.look || 'none';
       if (x.theme.panel) n.theme.panel = x.theme.panel;
       n.theme.button = x.theme.button || 'basic';

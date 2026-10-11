@@ -70,7 +70,8 @@
                     "menu": {
                         "pos": "top",
                         "mode": "attach",
-                        "style": "bar"
+                        "style": "bar",
+                        "round": "1"
                     },
                     "main": {
                         "type": "oneroom",
@@ -145,7 +146,8 @@
                     "menu": {
                         "pos": "left",
                         "mode": "float",
-                        "style": "tab"
+                        "style": "tab",
+                        "round": "3"
                     },
                     "main": {
                         "type": "grid",
@@ -218,7 +220,8 @@
                     "menu": {
                         "pos": "bottom",
                         "mode": "float",
-                        "style": "dock"
+                        "style": "dock",
+                        "round": "0"
                     },
                     "main": {
                         "type": "oneroom",
@@ -291,7 +294,8 @@
                     "menu": {
                         "pos": "top",
                         "mode": "float",
-                        "style": "index"
+                        "style": "index",
+                        "round": "1"
                     },
                     "main": {
                         "type": "grid",
@@ -364,7 +368,8 @@
                     "menu": {
                         "pos": "top",
                         "mode": "float",
-                        "style": "pill"
+                        "style": "pill",
+                        "round": "3"
                     },
                     "main": {
                         "type": "oneroom",
@@ -439,7 +444,8 @@
                     "menu": {
                         "pos": "bottom",
                         "mode": "float",
-                        "style": "dock"
+                        "style": "dock",
+                        "round": "2"
                     },
                     "main": {
                         "type": "oneroom",
@@ -514,7 +520,8 @@
                     "menu": {
                         "pos": "top",
                         "mode": "float",
-                        "style": "line"
+                        "style": "line",
+                        "round": "3"
                     },
                     "main": {
                         "type": "grid",
