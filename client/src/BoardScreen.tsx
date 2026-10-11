@@ -31,7 +31,7 @@ export function loadBoard(api: Api, url: string, fresh = false) {
 function boardTools(b: Any): SheetTool[] {
   if (!b) return [];
   const out: SheetTool[] = [];
-  if (b.tool_write) out.push({ icon: 'pencil-simple', label: '글쓰기', href: b.tool_write });
+  if (b.tool_write && b.type !== 'todo') out.push({ icon: 'pencil-simple', label: '글쓰기', href: b.tool_write });   // 일정 관리는 화면 안의 '새 목표'로
   if (b.tool_admin) out.push({ icon: 'gear-six', label: '설정', href: b.tool_admin, wide: true });
   return out;
 }

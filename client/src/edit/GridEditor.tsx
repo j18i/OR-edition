@@ -36,6 +36,8 @@ class Core {
 
   constructor(d: GridData, api: Api, html: string) {
     this.d = d; this.api = api; this.G = d.grid; this.savedHtml = html;
+    // 팩 블록: 편집 칸 · 처음 크기를 팩이 정함 → GridFields 에 더함
+    Object.entries(d.blocks || {}).forEach(([k, v]: [string, Any]) => { const gf = GF(); if (gf && v.fields) { gf.SCHEMA[k] = v.fields; gf.SIZE[k] = v.size || [1, 1]; } });
     this.orig = JSON.stringify(this.G);
     this.undo = new Undo(() => JSON.stringify(this.G), (s) => this.restore(s));
   }

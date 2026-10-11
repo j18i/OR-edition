@@ -162,6 +162,24 @@ function page_api(): void
                 if ($err) { $out(false, $err); return; }
                 $out(true, '로그인했습니다.', app_boot());
                 return;
+            case 'todo_data':
+                // 일정 관리 게시판: 목표 전부 (게시판 팩의 화면 · 그리드 체크리스트 블록)
+                $out(true, '', todo_data((string)input_get('b')));
+                return;
+            case 'todo_save':
+            case 'todo_check':
+            case 'todo_del':
+                if (!is_post()) throw new HttpError('잘못된 요청입니다.', 405);
+                csrf_check();
+                if ($a === 'todo_save') $out(true, '목표를 저장했습니다.', todo_save((string)($_POST['b'] ?? ''), (int)($_POST['id'] ?? 0), json_decode((string)($_POST['goal'] ?? ''), true)));
+                elseif ($a === 'todo_check') $out(true, '', todo_check((int)($_POST['id'] ?? 0), (string)($_POST['item'] ?? ''), ($_POST['done'] ?? '') === '1', (string)($_POST['d'] ?? '')));
+                else {
+                    $p = post_by_id((int)($_POST['id'] ?? 0));
+                    if (($p['board_type'] ?? '') !== 'todo' || !can_edit_post($p)) deny();
+                    post_delete($p);
+                    $out(true, '목표를 지웠습니다.', todo_data((string)$p['board_slug']));
+                }
+                return;
             case 'cal_day':
                 // 캘린더 블록에서 날짜를 누름: 그날 쓴 글 · 끝낸 할 일
                 $out(true, '', cal_day((string)input_get('d')));
@@ -284,7 +302,7 @@ function page_api(): void
                 // 그리드 편집 자료: 지금 그리드 · 블록 종류 · 게시판 · 테마 · 그림 올릴 곳
                 api_admin(false);
                 $blocks = [];
-                foreach (GRID_BLOCKS as $k => [$label, $icon]) $blocks[$k] = ['label' => $label, 'icon' => $icon];
+                foreach (grid_block_types() as $k => [$label, $icon]) $blocks[$k] = ['label' => $label, 'icon' => $icon] + (isset(grid_pack_blocks()[$k]) ? ['fields' => grid_pack_blocks()[$k]['fields'], 'size' => grid_pack_blocks()[$k]['size']] : []);
                 $out(true, '', [
                     'grid' => grid_get(), 'blocks' => $blocks, 'themes' => GRID_THEMES, 'hovers' => GRID_HOVERS, 'max' => GRID_BLOCK_MAX,
                     'boards' => array_map(fn($r) => ['value' => $r['slug'], 'label' => $r['name']], qall('SELECT slug, name FROM {boards} ORDER BY sort, id')),

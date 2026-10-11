@@ -745,7 +745,7 @@ function admin_ctx_main(): array
     $boards = [['value' => '', 'label' => '전체 게시판']];
     foreach (qall('SELECT slug, name FROM {boards} ORDER BY sort, id') as $b) $boards[] = ['value' => $b['slug'], 'label' => $b['name']];
     $blocks = [];
-    foreach (GRID_BLOCKS as $k => [$label, $icon]) $blocks[$k] = ['label' => $label, 'icon' => $icon];
+    foreach (grid_block_types() as $k => [$label, $icon]) $blocks[$k] = ['label' => $label, 'icon' => $icon] + (isset(grid_pack_blocks()[$k]) ? ['fields' => grid_pack_blocks()[$k]['fields'], 'size' => grid_pack_blocks()[$k]['size']] : []);
     $roomOpts = [];
     foreach (ROOM_OPTS as $k => [$label, $opt]) $roomOpts[$k] = ['label' => $label, 'opt' => $opt];
 

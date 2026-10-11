@@ -37,11 +37,28 @@ const GRID_BLOCKS = [
     'profile' => ['로그인 · 프로필', 'user-circle'],
     'dday'   => ['디데이', 'hourglass-medium'],
     'slider' => ['이미지 슬라이더', 'slideshow'],
-    'todo'   => ['체크리스트', 'list-checks'],
     'links'  => ['링크 모음', 'squares-four'],
     'music'  => ['뮤직 플레이어', 'music-notes'],
 ];
 const GRID_BLOCK_MAX = 40;
+
+/** 블록 종류 전부: 엔진 블록(GRID_BLOCKS) + 팩 블록 → type => [이름, 아이콘] */
+function grid_block_types(): array
+{
+    $t = GRID_BLOCKS;
+    foreach (grid_pack_blocks() as $k => $b) if (!isset($t[$k])) $t[$k] = [$b['name'], $b['icon']];
+    return $t;
+}
+/** 팩 블록의 CSS · JS 태그 (그리드 · 방 위젯 화면에) */
+function grid_pack_assets(): string
+{
+    $h = '';
+    foreach (grid_pack_blocks() as $b) {
+        foreach ($b['css'] as $u) $h .= '<link rel="stylesheet" href="' . h($u) . '">';
+        foreach ($b['js'] as $u) $h .= '<script src="' . h($u) . '" defer></script>';
+    }
+    return $h;
+}
 
 /** 캘린더: 최근 400일 동안 글을 쓴 날 {Y-m-d: 글 수} — 지금 사람이 읽을 수 있는 게시판의 글만 */
 function cal_written_days(): array
@@ -269,7 +286,7 @@ function grid_normalize($in): array
             $b['type'] = 'shape';
             $b['opt'] = ['kind' => 'asterisk', 'anim' => 'pulse'];
         }
-        if (!is_array($b) || !isset(GRID_BLOCKS[$b['type'] ?? ''])) continue;
+        if (!is_array($b) || !isset(grid_block_types()[$b['type'] ?? ''])) continue;
         $w = clamp((int)($b['w'] ?? 1), 1, $out['cols']);
         $o = [
             'type' => $b['type'], 'w' => $w, 'h' => clamp((int)($b['h'] ?? 1), 1, 8),
@@ -301,6 +318,21 @@ function grid_normalize($in): array
                   'face' => ['ruler', 'analog', 'digital'],
                   'anim' => ['none', 'spin', 'bounce', 'squish', 'wobble', 'pulse'], 'fit' => ['cover', 'contain']];
         if (($op['anim'] ?? '') === 'heat') $op['anim'] = 'pulse'; // 히트맵은 도형에서 빠지고 그리드 마우스 반응으로 옮김
+        // 팩 블록: 팩이 정한 칸만 (종류별 검사)
+        if ($pb = grid_pack_blocks()[$b['type']] ?? null) {
+            foreach ($pb['fields'] as $f) {
+                [$k, , $kind] = $f;
+                if (!array_key_exists($k, $op)) continue;
+                $v = $op[$k];
+                if ($kind === 'text') $o['opt'][$k] = str_opt((string)$v, 80);
+                elseif ($kind === 'board' && preg_match('/^[a-z0-9_-]{0,30}$/', (string)$v)) $o['opt'][$k] = (string)$v;
+                elseif ($kind === 'select' && is_array($f[3] ?? null) && array_key_exists((string)$v, $f[3])) $o['opt'][$k] = (string)$v;
+                elseif ($kind === 'number' && is_numeric($v)) $o['opt'][$k] = clamp((int)$v, (int)($f[3] ?? 0), (int)($f[4] ?? 9999));
+                elseif ($kind === 'check') $o['opt'][$k] = !empty($v) && $v !== '0';
+            }
+            $out['blocks'][] = $o;
+            continue;
+        }
         foreach ($enums as $k => $allowed) if (isset($op[$k]) && in_array($op[$k], $allowed, true)) $o['opt'][$k] = $op[$k];
         $out['blocks'][] = $o;
     }
@@ -459,6 +491,14 @@ function grid_block_ctx(array $b): array
         'icon' => 'arrow-up-right', 'kind' => 'blob', 'tone' => 'text', 'fx' => 'none', 'size' => 'm', 'align' => 'left', 'img' => '', 'fit' => 'cover'];
     $o['url'] = home_link($o['url']);   // 예전에 'naver.com' 처럼 저장된 것도 바깥 주소로
     $c = ['type' => $b['type'], 'opt' => $o, 'is_strips' => $o['fx'] === 'strips', 'anim' => $o['anim'] ?? 'none', 'ext' => home_ext($o['url'])];
+    // 팩 블록: 자료 종류(data)에 따라 엔진이 자료를 붙여 줌 (예: todo = 일정 관리 게시판의 목표 전부)
+    if ($pb = grid_pack_blocks()[$b['type']] ?? null) {
+        $c['pack_json'] = '{}';
+        if ($pb['data'] === 'todo' && ($o['board'] ?? '') !== '' && function_exists('todo_data')) {
+            try { $c['pack_json'] = json_encode(todo_data((string)$o['board']), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); } catch (Throwable $e) { /* 읽을 수 없는 게시판 */ }
+        }
+        return $c;
+    }
     switch ($b['type']) {
         case 'music':
             if ($o['title'] === '') $c['opt']['title'] = 'NOW PLAYING';
@@ -546,17 +586,6 @@ function grid_block_ctx(array $b): array
             $c['slides'] = array_map(fn($s, $i) => ['src' => $s, 'i' => $i], $srcs, array_keys($srcs));
             $c['sec'] = (int)($o['sec'] ?? 5);
             break;
-        case 'todo':
-            // "[x] 할 일" = 끝남, "[ ] 할 일" 또는 그냥 "할 일" = 아직
-            $items = [];
-            foreach (grid_lines($o['items'] ?? '') as $l) {
-                $done = (bool)preg_match('/^\[[xXvV✓]\]\s*/u', $l);
-                $items[] = ['t' => preg_replace('/^\[[^\]]?\]\s*/u', '', $l), 'done' => $done];
-            }
-            $n = count($items);
-            $k = count(array_filter($items, fn($x) => $x['done']));
-            $c += ['items' => $items, 'done' => $k, 'total' => $n, 'pct' => $n ? (int)round($k / $n * 100) : 0];
-            break;
         case 'links':
             // "이름 | 주소 | 아이콘"
             $c['links'] = [];
@@ -588,7 +617,7 @@ function grid_bento(Tpl $T, array $grid, array $ctx, string $attr = ''): string
     $h = '<div class="bento-wrap th-' . $grid['theme'] . ($grid['square'] ? ' sq-cells' : '') . ($titles ? '' : ' no-h') . ' hv-' . $grid['hover'] . ' or-' . $grid['orient'] . '"' . $attr
         . '><section class="bento" style="--cols:' . $grid['cols'] . ';--row:' . $grid['row'] . 'px;--gap:' . $grid['gap'] . 'px;--bpad:' . $grid['pad'] . 'px">';
     foreach ($blocks as $i => $b) {
-        $inner = $T->render('block_' . $b['type'], grid_block_ctx($b) + $ctx);
+        $inner = $T->render((isset(GRID_BLOCKS[$b['type']]) ? 'block_' : 'blocks/') . $b['type'], grid_block_ctx($b) + $ctx);
         $cls = $b['type'] === 'text' ? ' sz-' . ($b['opt']['size'] ?? 'm') . ' al-' . ($b['opt']['align'] ?? 'left') : '';
         if ($b['type'] === 'shape') $cls .= ' an-' . ($b['opt']['anim'] ?? 'none');
         if (!empty($b['opt']['clear'])) $cls .= ' blk-clear';
@@ -615,7 +644,7 @@ function grid_html(Tpl $T, array $grid, array $ctx): Html
         $data = json_encode([
             'action' => url('admin', ['a' => 'main']), 'csrf' => csrf_token(),
             'blocks' => array_map(fn($b) => ['type' => $b['type'], 'opt' => (object)$b['opt']], $grid['blocks']),
-            'labels' => GRID_BLOCKS,
+            'labels' => grid_block_types(),
             'boards' => array_map(fn($r) => ['value' => $r['slug'], 'label' => $r['name']], qall('SELECT slug, name FROM {boards} ORDER BY sort, id')),
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
@@ -631,7 +660,7 @@ function grid_html(Tpl $T, array $grid, array $ctx): Html
             . '</div>';
         if (!$app) $dock = '<div class="gz-dock">' . room_me_html() . $dock . '</div>';   // 홈 앱은 내 정보 상자를 앱이 그림 (닉네임·사진을 바꾸면 바로)
     }
-    $scripts = '<script src="' . h(asset_url('assets/home.js')) . '" defer></script>'
+    $scripts = '<script src="' . h(asset_url('assets/home.js')) . '" defer></script>' . grid_pack_assets()
         . ($edit ? '<script src="' . h(asset_url('assets/grid-fields.js')) . '" defer></script>'
             . ($app ? '<link rel="stylesheet" href="' . h(asset_url('assets/room-edit.css')) . '">' : '<script src="' . h(asset_url('assets/grid-edit.js')) . '" defer></script>') : '');
     // 홈 앱(React)이 있으면: 판(스킨 템플릿으로 서버가 만든 HTML)과 단추 줄을 앱이 받아 띄움. 편집도 앱이 맡음

@@ -115,6 +115,33 @@ function board_types(): array
     return $t;
 }
 
+/** 팩이 더하는 메인 화면 블록 (그리드 · 방 위젯): type => {name, icon, size[w,h], fields, css[], js[], data, pack}
+    pack.json "blocks": [{ "type", "name", "icon", "size": [w, h], "fields": [[키, 이름, 종류(text·board·select·number·check), 옵션…]], "css": [], "js": [], "data": "todo" }]
+    템플릿은 팩의 blocks/<type>.html (스킨 dirs 에 팩 폴더가 들어 있어 'blocks/<type>' 로 찾음) */
+function grid_pack_blocks(): array
+{
+    static $t = null;
+    if ($t !== null) return $t;
+    $t = [];
+    foreach (packs('board') as $p) {
+        foreach ((array)($p['j']['blocks'] ?? []) as $b) {
+            $type = (string)($b['type'] ?? '');
+            if (!preg_match('/^[a-z][a-z0-9_]{1,20}$/', $type) || isset($t[$type]) || !is_file(ROOT . '/' . $p['path'] . '/blocks/' . $type . '.html')) continue;
+            $fields = [];
+            foreach ((array)($b['fields'] ?? []) as $f) {
+                if (!is_array($f) || !preg_match('/^[a-z][a-z0-9_]{0,19}$/', (string)($f[0] ?? '')) || !in_array($f[2] ?? '', ['text', 'board', 'select', 'number', 'check'], true)) continue;
+                $fields[] = array_values($f);
+            }
+            $files = fn($k) => array_values(array_filter(array_map(fn($f) => pack_file($p, $f), (array)($b[$k] ?? [])), 'is_string'));
+            $sz = (array)($b['size'] ?? [1, 1]);
+            $t[$type] = ['name' => str_opt($b['name'] ?? '', 20) ?: $type, 'icon' => preg_match('/^[a-z0-9\-]{1,40}$/', (string)($b['icon'] ?? '')) ? $b['icon'] : 'squares-four',
+                'size' => [clamp((int)($sz[0] ?? 1), 1, 4), clamp((int)($sz[1] ?? 1), 1, 8)], 'fields' => $fields,
+                'css' => $files('css'), 'js' => $files('js'), 'data' => (string)($b['data'] ?? ''), 'pack' => $p['id']];
+        }
+    }
+    return $t;
+}
+
 /** 게시판 팩 폴더 (템플릿·CSS·JS 를 찾는 자리 — 스킨 다음) */
 function board_pack_dirs(): array
 {
@@ -293,8 +320,10 @@ function pack_install_zip(string $tmp): array
             if (!pack_path_ok($rel)) throw new FormError("받을 수 없는 파일입니다: $rel (서버 실행 파일·숨김 파일·이상한 이름은 안 됨)");
             $ext = strtolower(pathinfo($rel, PATHINFO_EXTENSION));
             // 게시판 팩만 템플릿(html)을 쓰고, 그것도 boards/<자기 유형>/ 안에서만
-            if ($ext === 'html' && !($kind === 'board' && preg_match('~^boards/([a-z][a-z0-9_]{1,20})/[a-z0-9_-]{1,40}\.html$~', $rel, $m) && in_array($m[1], $types, true))) {
-                throw new FormError("html 파일은 게시판 팩의 boards/<유형>/ 안에만 둘 수 있습니다: $rel");
+            $btypes = array_map(fn($b) => (string)($b['type'] ?? ''), (array)($j['blocks'] ?? []));   // 메인 화면 블록 (blocks/<종류>.html)
+            if ($ext === 'html' && !($kind === 'board' && ((preg_match('~^boards/([a-z][a-z0-9_]{1,20})/[a-z0-9_-]{1,40}\.html$~', $rel, $m) && in_array($m[1], $types, true))
+                    || (preg_match('~^blocks/([a-z][a-z0-9_]{1,20})\.html$~', $rel, $m) && in_array($m[1], $btypes, true))))) {
+                throw new FormError("html 파일은 게시판 팩의 boards/<유형>/ 또는 blocks/<블록 종류>.html 로만 둘 수 있습니다: $rel");
             }
             if ($st['size'] > PACK_MAX_FILE) throw new FormError("파일이 너무 큽니다 (8MB 까지): $rel");
             $total += $st['size'];
