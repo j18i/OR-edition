@@ -3,19 +3,27 @@
  * 캐릭터 시트 (게시판 유형 character — 화면 · 편집기는 D 팩 '오타쿠' 의 view.js)
  * 글 하나 = 캐릭터 한 명. 제목 = 이름, meta.oc = 시트, images = 올린 그림 (자리 = imgs 의 번호)
  *   oc = {
- *     en 영문 이름 · 부제, short 짧은 문구(한 자씩 꾸밈), long 긴 문구(코드네임 · 캐치프레이즈), quote 한마디,
+ *     en 영문 이름 · 부제, short 짧은 문구(한 자씩 꾸밈), long 긴 문구(코드네임 · 캐치프레이즈), quote 한마디(= lines 첫 줄),
+ *     lines 대사 [] (표지에서 캐릭터를 누르면 다음 줄, 줄 끝 '/표정이름' 이면 그 표정 그림), exprs 표정 [{n 이름, k 그림 자리 e1~e8}],
  *     keywords [], fields {k: v} (게시판 설정의 '캐릭터 항목'), theme(noir · paper · mono · site), color(#RRGGBB), fx(전환 효과), deco(짧은 문구 꾸밈),
- *     imgs {full 전신 · bust 흉상 · head 두상 · i1 · i2 · i3 소지품 → images 번호},
+ *     imgs {full 전신 · bust 흉상 · head 두상 · i1 · i2 · i3 소지품 · e1~e8 표정 · g1~g24 관계도 사진 → images 번호},
  *     items [{n 이름, d 설명} × 3],
  *     pages [{id, layout(OC_LAYOUTS), t 제목, s 부제, paras [{t 제목, s 부제, b 내용}]}]   ← 긴 글: 쪽마다 레이아웃을 고르고 문단을 더함
+ *       관계도(board): + nodes [{ref 인용한 캐릭터 글 번호 · img 사진 자리(g…) · t 이름표 · s 메모}], links [{a, b 노드 번호, t 관계}]
+ *       인적사항(profile): + rows [{k 항목, v 내용}], refs [인용한 캐릭터 글 번호]
+ *   글 안의 [이름] 은 같은 게시판에 그 이름의 캐릭터가 있으면 링크 (화면이 처리)
  *   }
  * API: oc_data(b) · oc_save(b, id, sheet, 그림 파일 f_<자리>, del 자리들) · oc_del(id)
  * 예전 캐릭터 글(sub · quotes · tags · stand · face · fields)은 읽을 때 시트로 바꿔 보여 줌
  * PHP 8.0
  */
 
-const OC_SLOTS = ['full', 'bust', 'head', 'i1', 'i2', 'i3'];
-const OC_LAYOUTS = ['dossier', 'column', 'center', 'diagonal', 'grid', 'log'];
+const OC_BASE = ['full', 'bust', 'head', 'i1', 'i2', 'i3'];
+const OC_EXPRS = 8;        // 표정 그림 e1~e8
+const OC_NODES = 12;       // 관계도 한 쪽의 사진 수 (사진 자리 g1~g24 는 시트 전체에서 나눠 씀)
+const OC_GALLERY = 24;
+define('OC_SLOTS', array_merge(OC_BASE, array_map(fn($i) => 'e' . $i, range(1, OC_EXPRS)), array_map(fn($i) => 'g' . $i, range(1, OC_GALLERY))));
+const OC_LAYOUTS = ['dossier', 'column', 'center', 'diagonal', 'grid', 'log', 'board', 'profile'];
 const OC_THEMES = ['noir', 'paper', 'mono', 'site'];
 const OC_FX = ['wipe', 'glitch', 'slide', 'fade'];
 const OC_DECO = ['tile', 'ransom', 'stamp', 'line', 'tape'];   // 짧은 문구 한 자씩 꾸밈
@@ -52,8 +60,19 @@ function oc_clean($in, array $opt, int $nimg): array
         'color' => design_hex((string)($in['color'] ?? '')) ?? '',
         'fx' => in_array($in['fx'] ?? '', OC_FX, true) ? $in['fx'] : 'wipe',
         'deco' => in_array($in['deco'] ?? '', OC_DECO, true) ? $in['deco'] : 'tile',
-        'fields' => [], 'imgs' => [], 'items' => [], 'pages' => [],
+        'fields' => [], 'imgs' => [], 'items' => [], 'pages' => [], 'lines' => [], 'exprs' => [],
     ];
+    foreach (array_slice((array)($in['lines'] ?? []), 0, 30) as $l) if (($l = oc_s($l, 200)) !== '') $o['lines'][] = $l;
+    if (!$o['lines'] && $o['quote'] !== '') $o['lines'] = [$o['quote']];
+    $o['quote'] = $o['lines'][0] ?? '';   // 예전 화면 · 목록이 쓰는 한마디 = 첫 대사
+    // 표정: 이름 + 그림 자리(e1~e8, 표정마다 고정 — 중간 것을 지워도 다른 표정의 그림이 밀리지 않게)
+    $taken = [];
+    foreach (array_slice((array)($in['exprs'] ?? []), 0, OC_EXPRS) as $e) {
+        $k = is_array($e) ? (string)($e['k'] ?? '') : '';
+        if (!preg_match('/^e[1-8]$/', $k) || isset($taken[$k])) { $k = ''; for ($i = 1; $i <= OC_EXPRS; $i++) if (!isset($taken['e' . $i])) { $k = 'e' . $i; break; } }
+        $taken[$k] = true;
+        $o['exprs'][] = ['n' => oc_s(is_array($e) ? ($e['n'] ?? '') : $e, 12), 'k' => $k];
+    }
     foreach ($opt['fields'] as $f) $o['fields'][$f['k']] = oc_s($in['fields'][$f['k']] ?? '', 60);
     foreach (OC_SLOTS as $k) {
         $v = $in['imgs'][$k] ?? null;
@@ -70,11 +89,32 @@ function oc_clean($in, array $opt, int $nimg): array
             if (!is_array($p)) continue;
             $paras[] = ['t' => oc_s($p['t'] ?? '', 80), 's' => oc_s($p['s'] ?? '', 120), 'b' => oc_text($p['b'] ?? '', 8000)];
         }
-        $o['pages'][] = [
+        $page = [
             'id' => preg_match('/^[a-z0-9]{1,12}$/', (string)($pg['id'] ?? '')) ? $pg['id'] : bin2hex(random_bytes(4)),
             'layout' => in_array($pg['layout'] ?? '', OC_LAYOUTS, true) ? $pg['layout'] : 'column',
             't' => oc_s($pg['t'] ?? '', 60), 's' => oc_s($pg['s'] ?? '', 120), 'paras' => $paras,
         ];
+        if ($page['layout'] === 'board') {
+            $page['nodes'] = [];
+            foreach (array_slice((array)($pg['nodes'] ?? []), 0, OC_NODES) as $n) {
+                if (!is_array($n)) continue;
+                $img = (string)($n['img'] ?? '');
+                $page['nodes'][] = ['ref' => max(0, (int)($n['ref'] ?? 0)), 'img' => preg_match('/^g([1-9]|1\d|2[0-4])$/', $img) ? $img : '',
+                    't' => oc_s($n['t'] ?? '', 30), 's' => oc_s($n['s'] ?? '', 80)];
+            }
+            $page['links'] = [];
+            $nn = count($page['nodes']);
+            foreach (array_slice((array)($pg['links'] ?? []), 0, 24) as $l) {
+                $a = (int)($l['a'] ?? -1); $b = (int)($l['b'] ?? -1);
+                if ($a >= 0 && $b >= 0 && $a < $nn && $b < $nn && $a !== $b) $page['links'][] = ['a' => $a, 'b' => $b, 't' => oc_s($l['t'] ?? '', 20)];
+            }
+        }
+        if ($page['layout'] === 'profile') {
+            $page['rows'] = [];
+            foreach (array_slice((array)($pg['rows'] ?? []), 0, 20) as $r) if (is_array($r)) $page['rows'][] = ['k' => oc_s($r['k'] ?? '', 20), 'v' => oc_s($r['v'] ?? '', 200)];
+            $page['refs'] = array_values(array_unique(array_filter(array_map('intval', array_slice((array)($pg['refs'] ?? []), 0, 12)), fn($x) => $x > 0)));
+        }
+        $o['pages'][] = $page;
     }
     return $o;
 }
@@ -134,9 +174,15 @@ function oc_save(string $slug, int $id, $sheet, string $name): array
     $before = $existing ? post_images($existing) : [];
     $old = $existing ? oc_sheet($existing, $opt)['imgs'] : [];
     $del = array_flip(array_filter(explode(',', (string)($_POST['del'] ?? ''))));
+    // 쓰이는 자리: 기본 6 + 표정 수만큼 + 관계도 사진이 가리키는 것 (나머지 그림은 정리됨)
+    $pre = oc_clean(is_array($sheet) ? $sheet : [], $opt, 0);
+    $used = array_flip(OC_BASE);
+    foreach ($pre['exprs'] as $e) $used[$e['k']] = true;
+    foreach ($pre['pages'] as $pg) foreach ($pg['nodes'] ?? [] as $n) if ($n['img'] !== '') $used[$n['img']] = true;
     $images = [];
     $slots = [];
     foreach (OC_SLOTS as $k) {
+        if (!isset($used[$k])) continue;
         $im = null;
         $f = $_FILES['f_' . $k] ?? null;
         if (is_array($f) && !is_array($f['name'] ?? null)) {
