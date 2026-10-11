@@ -4,7 +4,7 @@
    - 서버에 닿지 못하면 페이지 대신 짧은 오프라인 안내
    홈 앱(assets/app)이 등록함. 이 파일은 사이트 맨 위 폴더에 있어야 사이트 전체를 맡음 */
 'use strict';
-const V = 'or-1';
+const V = 'or-2';
 const STATIC = V + '-static';
 const MAX = 400;   // 저장해 둘 정적 파일 수 (넘으면 오래된 것부터 지움)
 
@@ -12,6 +12,8 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
     for (const k of await caches.keys()) if (!k.startsWith(V + '-')) await caches.delete(k);
+    // 페이지는 브라우저가 직접 보낸 요청 그대로 받음 (서버가 '주소로 바로 들어온 페이지'를 알아보는 머리글이 유지되게)
+    if (self.registration.navigationPreload) await self.registration.navigationPreload.enable();
     await self.clients.claim();
   })());
 });
@@ -31,7 +33,11 @@ self.addEventListener('fetch', (e) => {
   const u = new URL(r.url);
   if (u.origin !== location.origin) return;
   if (r.mode === 'navigate') {
-    e.respondWith(fetch(r).catch(() => new Response(OFFLINE, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } })));
+    // 미리 받은 응답(브라우저의 원래 요청)이 있으면 그것을, 없으면(지원 안 함) 다시 받음. 서버에 닿지 못하면 오프라인 안내
+    e.respondWith((async () => {
+      try { return (await e.preloadResponse) || await fetch(r); }
+      catch { return new Response(OFFLINE, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }); }
+    })());
     return;
   }
   // 버전이 붙은 정적 파일만 저장 (올린 파일·API·설정 CSS 주소 ./?r=css 는 서버가 따로 캐시)

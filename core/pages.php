@@ -410,6 +410,17 @@ function page_login(): void
     render_page('login', ['error' => $error, 'next' => $next, 'action' => url('login'), 'csrf' => csrf_token()], '로그인');
 }
 
+/** 가입 한 번 (페이지·홈 앱 API 공용) → 오류 문구 또는 null. 승인제가 아니면 바로 로그인까지 */
+function register_do(array $f): ?string
+{
+    if (registration_mode() === 'closed') return '지금은 가입을 받지 않아요.';
+    if (input('website') !== '') return '가입할 수 없습니다.'; // 봇 함정 칸
+    $err = auth_register($f['username'], $f['nickname'], (string)($_POST['password'] ?? ''), (string)($_POST['password2'] ?? ''));
+    if ($err) return $err;
+    if (registration_mode() !== 'approve') auth_login($f['username'], (string)$_POST['password']);
+    return null;
+}
+
 function page_register(): void
 {
     if (current_user()) redirect('./');
@@ -418,17 +429,12 @@ function page_register(): void
     if (is_post()) {
         csrf_check();
         $f = ['username' => input('username'), 'nickname' => input('nickname')];
-        if (input('website') !== '') {
-            $error = '가입할 수 없습니다.'; // 봇 함정 칸
-        } else {
-            $error = auth_register($f['username'], $f['nickname'], (string)($_POST['password'] ?? ''), (string)($_POST['password2'] ?? '')) ?? '';
-        }
+        $error = register_do($f) ?? '';
         if (!$error) {
             if (registration_mode() === 'approve') {
                 flash_set('가입 신청을 받았습니다. 관리자가 승인하면 로그인할 수 있어요.');
                 redirect(url('login'));
             }
-            auth_login($f['username'], (string)$_POST['password']);
             flash_set('가입을 환영합니다!');
             redirect('./');
         }

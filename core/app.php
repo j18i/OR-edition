@@ -129,6 +129,31 @@ function page_api(): void
             case 'boot':
                 $out(true, '', app_boot());
                 return;
+            case 'account':
+                // 로그인·가입 화면을 열 때: 손님에게도 CSRF 토큰 (이때만 세션을 씀)
+                $out(true, '', ['csrf' => csrf_token(), 'user' => (bool)current_user(), 'mode' => registration_mode(),
+                    'login' => url('login'), 'register' => url('register')]);
+                return;
+            case 'register':
+                if (!is_post()) throw new HttpError('잘못된 요청입니다.', 405);
+                csrf_check();
+                $err = register_do(['username' => input('username'), 'nickname' => input('nickname')]);
+                if ($err) { http_response_code(400); $out(false, $err); return; }
+                $pending = registration_mode() === 'approve';
+                $out(true, $pending ? '가입 신청을 받았습니다. 관리자가 승인하면 로그인할 수 있어요.' : '가입을 환영합니다!', ['pending' => $pending]);
+                return;
+            case 'me':
+                // 회원정보: GET = 화면 데이터, POST = 고치기 한 가지 (do)
+                $u = current_user();
+                if (!$u) deny();
+                if (is_post()) {
+                    csrf_check();
+                    $msg = me_do($u, input('do'));
+                    $out(true, $msg, ['me' => me_ctx(current_user(true)), 'card' => app_me()]);
+                    return;
+                }
+                $out(true, '', ['me' => me_ctx($u), 'avatar_kb' => AVATAR_KB]);
+                return;
             case 'login':
                 if (!is_post()) throw new HttpError('잘못된 요청입니다.', 405);
                 csrf_check();

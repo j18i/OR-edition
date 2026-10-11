@@ -95,6 +95,7 @@
     cover: function (on) { box.classList.toggle('covered', !!on); if (on) box.classList.remove('open'); }
   };
   window.ORMusic.skin = SKIN; window.ORMusic.face = FACE[SKIN];
+  try { window.dispatchEvent(new Event('or-music')); } catch (e) { /* 예전 브라우저 */ }   // 늦게 실려도 원룸의 음악 가구가 알아차리게
 
   /* ---------- 모양 ---------- */
   function btn(act, ic, label) { return '<button type="button" class="sq ghost mp-b" data-act="' + act + '" title="' + label + '"><i class="ph ph-' + ic + '"></i><span class="sr">' + label + '</span></button>'; }

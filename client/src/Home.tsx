@@ -13,9 +13,9 @@ function whenReady(test: () => boolean, run: () => void) {
 }
 
 /** 홈 화면: 원룸 또는 그리드 + 왼쪽 아래 내 정보 */
-export function Home({ boot, api }: { boot: Boot; api: Api }) {
-  if (boot.view === 'room' && boot.room) return <RoomView room={boot.room} me={boot.me} api={api} />;
-  if (boot.view === 'grid' && boot.grid) return <GridView grid={boot.grid} api={api} csrf={boot.csrf} />;
+export function Home({ boot, api, me }: { boot: Boot; api: Api; me: MeInfo }) {
+  if (boot.view === 'room' && boot.room) return <RoomView room={boot.room} me={me} api={api} />;
+  if (boot.view === 'grid' && boot.grid) return <GridView grid={boot.grid} api={api} csrf={boot.csrf} me={me} />;
   return null;
 }
 
@@ -69,7 +69,7 @@ const today = () => { const d = new Date(), p = (n: number) => (n < 10 ? '0' : '
 const lines = (v: unknown) => String(v || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
 
 /** 그리드: 블록은 스킨 템플릿으로 서버가 만든 HTML 그대로 (판매 스킨이 그대로 적용되게), 움직임은 home.js. 편집 모드는 앱(GridEditor) */
-function GridView({ grid, api, csrf }: { grid: NonNullable<Boot['grid']>; api: Api; csrf: string }) {
+function GridView({ grid, api, csrf, me }: { grid: NonNullable<Boot['grid']>; api: Api; csrf: string; me: MeInfo }) {
   const box = useRef<HTMLDivElement>(null);
   const [html, setHtml] = useState(grid.html);
   const [wrap, setWrap] = useState<HTMLElement | null>(null);
@@ -117,7 +117,8 @@ function GridView({ grid, api, csrf }: { grid: NonNullable<Boot['grid']>; api: A
   return (
     <div className="app-grid">
       <div ref={box} className="app-bento" dangerouslySetInnerHTML={bento} />
-      <div className="app-dock" dangerouslySetInnerHTML={dock} />
+      {/* 왼쪽 아래: 내 정보 상자(앱) + 보기 단추 줄(서버 HTML) */}
+      <div className="gz-dock"><MeCard me={me} /><div className="app-dock" dangerouslySetInnerHTML={dock} /></div>
       {editing && data && <GridEditor data={data} wrap={wrap} api={api} csrf={csrf} html={html}
         onHtml={setHtml} onClose={() => { setEditing(false); setData(null); }} />}
     </div>

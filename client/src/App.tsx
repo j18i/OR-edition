@@ -6,9 +6,10 @@ import { Player } from './Player';
 import { sheetTarget, linkTitle } from './links';
 import { BoardScreen, boardRoute, loadBoard } from './BoardScreen';
 import { WriteScreen, writeRoute } from './WriteScreen';
+import { AccountScreen, accountRoute } from './AccountScreen';
 
-/** 앱 화면으로 여는 주소 (게시판 · 글 · 글쓰기 · 수정) */
-const appRoute = (u: string) => !!(boardRoute(u) || writeRoute(u));
+/** 앱 화면으로 여는 주소 (게시판 · 글 · 글쓰기 · 수정 · 로그인 · 가입 · 내 정보) */
+const appRoute = (u: string) => !!(boardRoute(u) || writeRoute(u) || accountRoute(u));
 import { makeApi } from './api';
 
 /** 주소창에 그대로 보여 줄 페이지 (새로 고침하면 서버가 홈 앱 + 그 창으로 다시 엶 — core/app.php APP_HOSTED_ROUTES) */
@@ -26,6 +27,7 @@ function shownUrl(url: string): string | null {
  */
 export function App({ boot }: { boot: Boot }) {
   const [stack, setStack] = useState<Screen[]>([]);
+  const [me, setMe] = useState(boot.me);   // 왼쪽 아래 내 정보 상자 (내 정보 화면에서 바꾸면 바로)
   const api = useRef(makeApi(boot)).current;
   const homeUrl = useRef(location.pathname).current;   // 홈 주소 (주소로 바로 들어왔으면 PHP 가 boot.open 으로 알려 주고 아래에서 홈으로 바꿈)
   const seq = useRef(1);
@@ -127,6 +129,7 @@ export function App({ boot }: { boot: Boot }) {
       // 앱 화면(게시판·글)은 데이터만 미리 받음 — 창 안의 링크도 포함
       const a = (e.target as Element).closest?.('a[href]') as HTMLAnchorElement | null;
       if (a && boardRoute(a.href)) { loadBoard(api, a.href).catch(() => {}); return; }
+      if (a && appRoute(a.href)) return;   // 글쓰기·계정 화면도 앱 화면 (iframe 으로 미리 받지 않음)
       const u = sheetTarget(a, e);
       if (!u) return;
       setStack((st) => (st.some((s) => s.url === u.href) ? st : [...st.filter((s) => s.phase !== 'pre'), { id: seq.current++, url: u.href, title: '', wide: false, phase: 'pre', loaded: false, kind: 'frame', rev: 0 }]));
@@ -199,7 +202,7 @@ export function App({ boot }: { boot: Boot }) {
 
   return (
     <>
-    <Home boot={boot} api={api} />
+    <Home boot={boot} api={api} me={me} />
     {boot.music && <Player m={boot.music} />}
     <div className="as-stack">
       <div className="as-scrim" data-on={anyOpen ? '1' : '0'} onClick={() => closeTop()} />
@@ -215,7 +218,17 @@ export function App({ boot }: { boot: Boot }) {
             },
             setTitle: (t) => setStack((x) => x.map((y) => (y.id === s.id ? { ...y, loaded: true, title: t || y.title } : y))),
           }} />}
-          {s.kind === 'app' && !writeRoute(s.url) && <BoardScreen url={s.url} rev={s.rev} api={api} nav={{
+          {s.kind === 'app' && accountRoute(s.url) && <AccountScreen key={s.url} url={s.url} api={api} nav={{
+            close: () => closeTop(),
+            setUrl: (u) => {
+              const abs = new URL(u, location.href).href;
+              setStack((x) => x.map((y) => (y.id === s.id ? { ...y, url: abs } : y)));
+              const su = shownUrl(abs); if (su && history.state?.orSheet) { try { history.replaceState(history.state, '', su); } catch { /* 무시 */ } }
+            },
+            setTitle: (t) => setStack((x) => x.map((y) => (y.id === s.id ? { ...y, loaded: true, title: t || y.title } : y))),
+            onMe: setMe,
+          }} />}
+          {s.kind === 'app' && !writeRoute(s.url) && !accountRoute(s.url) && <BoardScreen url={s.url} rev={s.rev} api={api} nav={{
             open: (u, t) => open(u, t || ''),
             close: () => closeTop(),
             refreshBelow: () => setStack((x) => { const k = x.findIndex((y) => y.id === s.id); return x.map((y, j) => (j < k && y.kind === 'app' ? { ...y, rev: y.rev + 1 } : y)); }),

@@ -1517,9 +1517,20 @@
     pop.querySelector('.room-pop-x').addEventListener('click', close);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) close(); });
     // 음악과 연결된 가구: 누르면 재생·정지. 재생 상태가 바뀌면 다시 그림 (움직임 끔 설정이어도 음표가 보이게)
-    var MU = musicApi(), playing = null;
-    function musical(i) { return !!MU && i >= 0 && isMusic(items[i], modelOf(items[i].m, data.assets)); }
-    if (MU) MU.on(function (st) { if (st.playing !== playing) { playing = st.playing; room.render(); } });
+    // 뮤직 플레이어는 홈 앱이 방보다 늦게 실을 수 있음 → 쓸 때마다 찾고, 처음 찾았을 때 재생 상태를 구독
+    var MU = null, playing = null;
+    function mu() {
+      if (!MU && (MU = musicApi())) MU.on(function (st) { if (st.playing !== playing) { playing = st.playing; room.render(); } });
+      return MU;
+    }
+    mu();
+    window.addEventListener('or-music', mu);   // music.js 가 준비되면 알림
+    function musical(i) { return i >= 0 && !!mu() && isMusic(items[i], modelOf(items[i].m, data.assets)); }
+    // 마우스를 올리면 움직이는 가구 (팩 가구의 h 프레임: 문 열림 · 식기세척기 등) — 링크가 없어도 반응
+    function hoverFx(i) {
+      var m = i >= 0 && modelOf(items[i].m, data.assets);
+      return !!(m && m.pack && (m.pack.vars || []).some(function (v) { return v.h && v.h.length; }));
+    }
     // 메인 화면에서 바로 편집 (관리자): room-edit.js 가 이어받음. 없으면 관리자 편집기로
     var editing = function () { return sec.classList.contains('room-editing'); };
     sec.addEventListener('room:edit', function () {
@@ -1551,13 +1562,14 @@
     cv.addEventListener('pointermove', function (e) {
       if (editing()) { tip.hidden = true; return; }
       var i = room.hit(e);
-      if (i >= 0 && !items[i].link && !musical(i)) i = -1;
+      if (i >= 0 && !items[i].link && !musical(i) && !hoverFx(i)) i = -1;
       if (i < 0 && room.hover >= 0 && hbox) { var p = room.toPx(e); if (p[0] >= hbox[0] && p[0] <= hbox[2] && p[1] >= hbox[1] && p[1] <= hbox[3]) i = room.hover; }
       if (i >= 0 && i !== room.hover) hbox = boxOf(i);
       if (i < 0) hbox = null;
-      if (i !== room.hover) { var old = room.hover; room.hover = i; if (old >= 0) room.bump(old); if (i >= 0) room.bump(i); else room.render(); }
-      cv.style.cursor = i >= 0 ? 'pointer' : '';
-      if (i >= 0) {
+      if (i !== room.hover) { var old = room.hover; room.hover = i; if (old >= 0) room.bump(old); if (i >= 0) room.bump(i); room.render(); }
+      var act = i >= 0 && (items[i].link || musical(i));
+      cv.style.cursor = act ? 'pointer' : '';
+      if (act) {
         var r = stage.getBoundingClientRect();
         tip.hidden = false;
         tip.textContent = musical(i) ? (label(i) ? label(i) + ' · ' : '') + (MU.playing ? '♪ 멈추기' : '♪ 틀기') : label(i);
@@ -1572,7 +1584,7 @@
       if (i < 0 && room.hover >= 0 && hbox) { var hp = room.toPx(e); if (hp[0] >= hbox[0] && hp[0] <= hbox[2] && hp[1] >= hbox[1] && hp[1] <= hbox[3]) i = room.hover; }
       // 물을 누르면 물방울이 튀고 큰 물결
       if (i < 0) { var wv = overWater(e); if (wv) { var px = room.toPx(e); room.ripple(wv.u, wv.v, 2.4, 14, 1.9); room.splash(px[0], px[1], 10); return; } }
-      if (musical(i)) { MU.toggle(); return; }
+      if (musical(i)) { mu().gesture(); MU.toggle(); return; }
       if (i >= 0 && items[i].link) open(items[i].link, label(i));
     });
     sec.querySelectorAll('.room-link').forEach(function (a) {
