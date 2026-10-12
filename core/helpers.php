@@ -27,7 +27,8 @@ function h($s): string
 function is_https(): bool
 {
     return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-        || (string)($_SERVER['SERVER_PORT'] ?? '') === '443';
+        || (string)($_SERVER['SERVER_PORT'] ?? '') === '443'
+        || strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';   // 앞단 프록시가 https 를 받아 넘기는 호스팅
 }
 
 function client_ip(): string
@@ -106,6 +107,59 @@ function fmt_bytes(int $b): string
     if ($b < 1024) return $b . 'B';
     if ($b < 1048576) return round($b / 1024, 1) . 'KB';
     return round($b / 1048576, 2) . 'MB';
+}
+
+/**
+ * http 로 들어온 요청을 https 로 넘김 — 비밀번호 · 로그인 쿠키가 평문으로 오가지 않게.
+ * 인증서가 없는 호스팅에서 사이트가 깨지지 않도록, https 가 되는 것을 확인한 주소(호스트)에서만:
+ *   - 관리자가 https 로 들어오면 그 주소를 기록
+ *   - 관리자가 http 로 들어오면 서버가 같은 주소의 https(?r=hp)에 직접 접속해 보고, PHP 도 https 로 알아보면 기록 (실패하면 하루 뒤 다시)
+ *   - 기록된 주소로 http 접속이 오면 누구든 https 로 (GET · HEAD 만, POST 는 내용이 사라지므로 그대로)
+ * 확인 요청은 관리자 요청에서만 하므로 Host 헤더로 다른 서버에 요청을 보내게 만들 수 없음
+ */
+function https_upgrade(): void
+{
+    if (($_GET['r'] ?? '') === 'hp') {   // 확인용 응답: 이 요청을 https 로 알아보는지
+        header('Content-Type: text/plain; charset=utf-8');
+        header('Cache-Control: no-store');
+        echo is_https() ? 'or-https:1' : 'or-https:0';
+        exit;
+    }
+    if (PHP_SAPI === 'cli' || PHP_SAPI === 'cli-server') return;
+    $host = strtolower(preg_replace('/:\d+$/', '', (string)($_SERVER['HTTP_HOST'] ?? '')));
+    if (!preg_match('/^[a-z0-9.\-]{1,253}$/', $host) || preg_match('/^(localhost|127\.|0\.0\.0\.0)|\.(test|localhost)$/', $host)) return;
+    $hosts = json_decode((string)setting('https_hosts', ''), true);
+    $hosts = is_array($hosts) ? $hosts : [];
+    $admin = function (): bool { $u = current_user(); return $u !== null && (int)$u['level'] >= LV_ADMIN; };
+    if (is_https()) {
+        if (in_array($host, $hosts, true)) header('Strict-Transport-Security: max-age=2592000');   // 30일 동안 브라우저가 스스로 https 로
+        elseif ($admin()) setting_set('https_hosts', json_encode(array_slice(array_merge($hosts, [$host]), -5)));
+        return;
+    }
+    if (!in_array($host, $hosts, true)) {
+        if (!$admin() || (int)setting('https_fail', '0') > time() - 86400) return;
+        if (https_probe('https://' . $host . cookie_path() . '?r=hp') !== 'or-https:1') { setting_set('https_fail', (string)time()); return; }
+        $hosts[] = $host;
+        setting_set('https_hosts', json_encode(array_slice($hosts, -5)));
+    }
+    $m = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+    if ($m !== 'GET' && $m !== 'HEAD') return;
+    header('Location: https://' . $host . (string)($_SERVER['REQUEST_URI'] ?? '/'), true, 302);
+    exit;
+}
+
+/** https 주소에 직접 접속해 응답 본문 (인증서 검사함, 넘김 안 따라감, 4초) */
+function https_probe(string $url): string
+{
+    if (function_exists('curl_init')) {
+        $c = curl_init($url);
+        curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 4, CURLOPT_CONNECTTIMEOUT => 3, CURLOPT_FOLLOWLOCATION => false, CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2]);
+        $r = curl_exec($c);
+        curl_close($c);
+        return is_string($r) ? trim($r) : '';
+    }
+    $r = @file_get_contents($url, false, stream_context_create(['http' => ['timeout' => 4, 'follow_location' => 0], 'ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]));
+    return is_string($r) ? trim($r) : '';
 }
 
 function send_security_headers(): void

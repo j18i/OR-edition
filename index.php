@@ -26,6 +26,7 @@ db_migrate();
 require __DIR__ . '/core/admin.php';
 
 send_security_headers();
+https_upgrade();   // https 가 되는 것을 확인한 주소면 http 접속을 https 로
 
 const ROUTES = ['home', 'board', 'post', 'write', 'edit', 'delete', 'comment', 'preview', 'login', 'register', 'logout', 'me', 'admin', 'css', 'api', 'manifest', 'appicon'];
 
