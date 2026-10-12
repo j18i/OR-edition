@@ -9,6 +9,7 @@
  *     imgs {full 전신 · bust 흉상 · head 두상 · i1 · i2 · i3 소지품 · e1~e8 표정 · g1~g24 관계도 사진 → images 번호},
  *     items [{n 이름, d 설명} × 3],
  *     pages [{id, layout(OC_LAYOUTS), t 제목, s 부제, paras [{t 제목, s 부제, b 내용}]}]   ← 긴 글: 쪽마다 레이아웃을 고르고 문단을 더함
+ *     bgm 유튜브 영상 id (버전마다 — 보는 동안 사이트 음악 대신)
  *     outfits [{k o1~o4, n 이름, cutpos}]   ← 옷장: 한 벌 = 그림 자리 o1_full · o1_bust · o1_head · o1_cut · o1_e1~e8 (표정마다), 없는 그림은 기본 옷 것
  *     vers [{k v1~v4, n 이름, sheet 시트 (name 이름 + 위 내용 전부, vers · imgs 는 없음)}]   ← 버전(AU): 그림 자리는 v1_full · v1_o2_cut 처럼 앞에 v1_
  *       관계도(board): + nodes [{ref 인용한 캐릭터 글 번호 · img 사진 자리(g…) · t 이름표 · s 메모}], links [{a, b 노드 번호, t 관계}]
@@ -74,6 +75,13 @@ function oc_key($k, string $pre, int $max, array &$taken): string
     if ($k !== '') $taken[$k] = true;
     return $k;
 }
+/** 유튜브 주소 · id → 영상 id (11자), 아니면 '' */
+function oc_ytid($v): string
+{
+    $v = is_scalar($v) ? trim((string)$v) : '';
+    if (preg_match('/^[\w-]{11}$/', $v)) return $v;
+    return preg_match('~(?:youtu\.be/|[?&]v=|/shorts/|/embed/|/live/)([\w-]{11})~', $v, $m) ? $m[1] : '';
+}
 /** 스틸컷이 보이는 부분: 초점 x · y (%) · 확대(1~3) */
 function oc_cutpos($c): array
 {
@@ -97,6 +105,7 @@ function oc_clean($in, array $opt, int $nimg, bool $top = true): array
         'icons' => array_map(fn($i) => preg_match('/^[a-z0-9-]{1,40}$/', (string)($in['icons'][$i] ?? '')) ? (string)$in['icons'][$i] : '', [0, 1, 2]),
         // 스틸컷이 보이는 부분: 초점 x · y (%) · 확대(1~3)
         'cutpos' => oc_cutpos($in['cutpos'] ?? null),
+        'bgm' => oc_ytid($in['bgm'] ?? ''),   // 이 버전을 보는 동안 사이트 음악 대신 나오는 곡
         // 글꼴 테마: 고딕 · 명조 · 픽셀 (색 테마 theme 과 따로)
         'font' => in_array($in['font'] ?? '', OC_FONTS, true) || preg_match('/^p:[a-z0-9]{1,12}$/', (string)($in['font'] ?? '')) ? $in['font'] : 'gothic',
         'fields' => [], 'imgs' => [], 'items' => [], 'pages' => [], 'lines' => [], 'exprs' => [], 'outfits' => [],

@@ -46,9 +46,11 @@
   /* ---------- 첫 동작에서 소리 켜기 (음악 + 환경음) ---------- */
   function gesture() {
     if (!heard) { heard = true; if (AMB) ORAmbient.start(); }
-    if (!yt || !ready || !muted) return;
+    if (!muted || !((yt && ready) || (ov && ovReady))) return;
     muted = false;
-    try { yt.unMute(); yt.setVolume(st.vol); if (yt.getPlayerState() !== 1) yt.playVideo(); } catch (e) {}
+    // 캐릭터 BGM 이 대신 나오는 중이면 바닥 목록은 멈춘 채로 두고 BGM 만 소리를 켬
+    try { if (yt && ready) { yt.unMute(); yt.setVolume(st.vol); if (!ovId && yt.getPlayerState() !== 1) yt.playVideo(); } } catch (e) {}
+    try { if (ov && ovReady && ovId) { ov.unMute(); ov.setVolume(st.vol); } } catch (e) {}
     update();
   }
   function hookGesture(doc) {
@@ -62,34 +64,105 @@
 
   /* ---------- 상태 · 구독 ---------- */
   function update() {
-    if (yt && ready) {
+    var p = cur();
+    if (p) {
       try {
-        var d = yt.getVideoData() || {}, pl = yt.getPlaylist() || [];
-        st.playing = yt.getPlayerState() === 1;
+        var d = p.getVideoData() || {}, pl = p === ov ? [] : yt.getPlaylist() || [];
+        st.playing = p.getPlayerState() === 1;
         st.title = d.title || st.title; st.id = d.video_id || st.id;
-        st.i = Math.max(0, yt.getPlaylistIndex()); st.n = LIST ? pl.length : 1;
-        st.t = yt.getCurrentTime() || 0; st.d = yt.getDuration() || 0;
+        st.i = p === ov ? 0 : Math.max(0, yt.getPlaylistIndex()); st.n = p === yt && LIST ? pl.length : 1;
+        st.t = p.getCurrentTime() || 0; st.d = p.getDuration() || 0;
         st.muted = muted;
       } catch (e) {}
     }
+    st.bgm = !!ovId;
     paint();
     subs.forEach(function (fn) { try { fn(st); } catch (e) {} });
   }
   function setVol(v) {
     st.vol = Math.max(0, Math.min(100, Math.round(v)));
     store('or-music-vol', st.vol, true);
-    if (yt) { gesture(); try { yt.setVolume(st.vol); } catch (e) {} }
+    gesture();
+    var p = cur();
+    if (p) { try { p.setVolume(st.vol); } catch (e) {} }
     update();
   }
+
+  /* ---------- 캐릭터 BGM: 다른 곡을 잠깐 대신 틀기 (ORMusic.bgm(유튜브 id), 끄기는 bgm('')) ----------
+     바닥 목록은 줄이며 멈춰 두고(자리 그대로) BGM 은 키우며 시작, 끄면 반대로. 음량을 조금씩 바꾸는 페이드라 iOS(유튜브 음량 조절 막힘)에서는 바로 바뀜 */
+  var ov = null, ovReady = false, ovId = '', back = false, fadeT = {}, FADE = 1200, apiQ = [];
+  function cur() { return ovId && ov && ovReady ? ov : yt && ready ? yt : null; }
+  function fade(p, key, to, ms, done) {
+    clearInterval(fadeT[key]);
+    var from = to; try { from = p.getVolume(); } catch (e) {}
+    if (typeof from !== 'number' || isNaN(from)) from = 0;
+    var n = Math.max(1, Math.round(ms / 50)), i = 0;
+    fadeT[key] = setInterval(function () {
+      i++;
+      try { p.setVolume(Math.round(from + (to - from) * i / n)); } catch (e) {}
+      if (i >= n) { clearInterval(fadeT[key]); if (done) done(); }
+    }, 50);
+  }
+  function api(cb) {
+    if (window.YT && YT.loaded && YT.Player) { cb(); return; }
+    apiQ.push(cb);
+    if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) { var s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.async = true; document.head.appendChild(s); }
+  }
+  function ovStart() {
+    try { if (muted) ov.mute(); else { ov.unMute(); ov.setVolume(0); } ov.playVideo(); } catch (e) {}
+    if (!muted) fade(ov, 'ov', st.vol, FADE);
+  }
+  function bgm(id) {
+    id = /^[\w-]{11}$/.test(id || '') ? id : '';
+    if (id === ovId) return;
+    var prev = ovId;
+    ovId = id;
+    if (id) {
+      // 바닥 목록: 처음 바꿀 때만 (재생 중이었는지 기억해 두고) 줄이며 멈춤
+      if (!prev) {
+        back = !!(yt && ready && st.playing);
+        if (back) { if (muted) { try { yt.pauseVideo(); } catch (e) {} } else fade(yt, 'main', 0, FADE, function () { try { if (ovId) yt.pauseVideo(); } catch (e) {} }); }
+      }
+      api(function () {
+        if (ovId !== id) return;
+        if (!ov) {
+          var el = document.createElement('div'), hold = document.createElement('div');
+          hold.className = 'mp-yt'; hold.setAttribute('aria-hidden', 'true'); el.id = 'mp-ov'; hold.appendChild(el); document.body.appendChild(hold);
+          ov = new YT.Player('mp-ov', { width: '200', height: '200', videoId: id,
+            playerVars: { autoplay: 1, mute: 1, playsinline: 1, controls: 0, disablekb: 1, rel: 0, loop: 1, playlist: id },
+            events: {
+              onReady: function () { ovReady = true; if (ovId) { if (ovId !== id) ov.loadVideoById(ovId); ovStart(); } else { try { ov.pauseVideo(); } catch (e) {} } update(); },
+              onStateChange: function (ev) { if (ev.data === 0) { try { ov.seekTo(0, true); ov.playVideo(); } catch (e) {} } update(); },
+              // 못 트는 곡(다른 사이트 재생이 막힘 · 라이브 등): 플레이어 제목 자리에 알림
+              onError: function (ev) { st.title = ev.data === 101 || ev.data === 150 ? 'BGM: 다른 사이트에서 재생할 수 없게 막힌 곡이에요' : 'BGM: 곡을 불러올 수 없어요'; paint(); }
+            } });
+        } else if (ovReady) {
+          // 다른 BGM 으로: 지금 것을 줄인 뒤 바꿔서 키움
+          var swap = function () { if (ovId !== id) return; try { ov.loadVideoById(id); } catch (e) {} ovStart(); };
+          if (prev && !muted) fade(ov, 'ov', 0, FADE / 2, swap); else swap();
+        }
+      });
+    } else {
+      if (ov && ovReady) { if (muted) { try { ov.pauseVideo(); } catch (e) {} } else fade(ov, 'ov', 0, FADE, function () { try { if (!ovId) ov.pauseVideo(); } catch (e) {} }); }
+      if (back && yt && ready) {
+        try { if (!muted) yt.setVolume(0); yt.playVideo(); } catch (e) {}
+        if (!muted) fade(yt, 'main', st.vol, FADE);
+      }
+      back = false;
+    }
+    update();
+  }
+
   window.ORMusic = {
     get playing() { return st.playing; },
     state: function () { return st; },
-    toggle: function () { if (!yt) return; gesture(); st.playing ? yt.pauseVideo() : yt.playVideo(); },
-    play: function () { if (yt) { gesture(); yt.playVideo(); } },
-    pause: function () { if (yt) yt.pauseVideo(); },
-    next: function () { if (!yt) return; gesture(); if (LIST) yt.nextVideo(); else yt.seekTo(0, true); },
-    prev: function () { if (!yt) return; gesture(); if (LIST) yt.previousVideo(); else yt.seekTo(0, true); },
-    seek: function (r) { if (yt && st.d) yt.seekTo(st.d * r, true); },
+    toggle: function () { var p = cur(); if (!p) return; gesture(); st.playing ? p.pauseVideo() : p.playVideo(); },
+    play: function () { var p = cur(); if (p) { gesture(); p.playVideo(); } },
+    pause: function () { var p = cur(); if (p) p.pauseVideo(); },
+    next: function () { var p = cur(); if (!p) return; gesture(); if (p === yt && LIST) yt.nextVideo(); else p.seekTo(0, true); },
+    prev: function () { var p = cur(); if (!p) return; gesture(); if (p === yt && LIST) yt.previousVideo(); else p.seekTo(0, true); },
+    seek: function (r) { var p = cur(); if (p && st.d) p.seekTo(st.d * r, true); },
+    bgm: bgm,
     vol: function (delta) { setVol(st.vol + delta); },
     gesture: function () { gesture(); },
     on: function (fn) { subs.push(fn); fn(st); return function () { subs = subs.filter(function (x) { return x !== fn; }); }; },
@@ -123,7 +196,9 @@
   function ambOn() { return AMB && ORAmbient.any(); }
   function paint() {
     box.dataset.state = st.playing || (!SONG && ambOn()) ? 'playing' : 'paused';
-    box.classList.toggle('muted', SONG && muted);
+    box.classList.toggle('muted', (SONG || !!ovId) && muted);
+    box.classList.toggle('no-song', !SONG && !ovId);   // 사이트 음악이 없어도 BGM 이 나오는 동안은 조작 단추를 보임
+    box.classList.toggle('is-bgm', !!ovId);
     box.classList.toggle('amb', ambOn());
     box.querySelectorAll('.mp-title').forEach(function (el) { if (st.title && el.textContent !== st.title) el.textContent = st.title; });
     var art = st.id ? 'url("https://i.ytimg.com/vi/' + st.id + '/mqdefault.jpg")' : '';
@@ -148,8 +223,8 @@
     if (a === 'mix') { var m = !box.classList.contains('mix'); box.classList.toggle('mix', m); b.classList.toggle('on', m); return; }
     if (a === 'seek') { e.stopPropagation(); var r = b.getBoundingClientRect(); ORMusic.seek(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); return; }
     if (a === 'mute') {
-      if (!yt) return;
-      if (muted) gesture(); else { muted = true; yt.mute(); update(); }
+      if (!yt && !ov) return;
+      if (muted) gesture(); else { muted = true; try { if (yt) yt.mute(); } catch (x) {} try { if (ov) ov.mute(); } catch (x) {} update(); }
       return;
     }
     if (ORMusic[a]) ORMusic[a]();
@@ -165,17 +240,28 @@
   });
   box.querySelectorAll('.mp-bar').forEach(function (bar) {
     bar.addEventListener('keydown', function (e) {
-      if (!st.d || !yt) return;
-      if (e.key === 'ArrowRight') yt.seekTo(st.t + 5, true);
-      if (e.key === 'ArrowLeft') yt.seekTo(Math.max(0, st.t - 5), true);
+      var p = cur();
+      if (!st.d || !p) return;
+      if (e.key === 'ArrowRight') p.seekTo(st.t + 5, true);
+      if (e.key === 'ArrowLeft') p.seekTo(Math.max(0, st.t - 5), true);
     });
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') box.classList.remove('open'); });
   paint();
 
   /* ---------- 유튜브 ---------- */
-  if (!SONG) return;
+  // API 가 준비되면: 사이트 음악을 만들고, 기다리던 BGM 도 시작
   window.onYouTubeIframeAPIReady = function () {
+    if (SONG) main();
+    var q = apiQ; apiQ = [];
+    q.forEach(function (f) { f(); });
+  };
+  setInterval(function () {
+    update();
+    if (ready && st.d && !ovId) store(KEY, { i: st.i, t: st.t });   // BGM 이 나오는 동안은 바닥 목록 자리를 덮어쓰지 않음
+  }, 1000);
+  if (!SONG) return;
+  function main() {
     var saved = store(KEY);
     var vars = { autoplay: 1, mute: 1, playsinline: 1, controls: 0, disablekb: 1, rel: 0 };
     if (LIST) { vars.listType = 'playlist'; vars.list = LIST; if (saved) vars.index = saved.i || 0; }
@@ -213,10 +299,6 @@
       }
     };
     yt = new YT.Player('mp-yt', opt);
-  };
-  var s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.async = true; document.head.appendChild(s);
-  setInterval(function () {
-    update();
-    if (ready && st.d) store(KEY, { i: st.i, t: st.t });
-  }, 1000);
+  }
+  api(function () { /* 사이트 음악은 onYouTubeIframeAPIReady 에서 */ });
 })();
