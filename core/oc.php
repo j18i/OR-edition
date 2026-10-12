@@ -10,6 +10,8 @@
  *     items [{n 이름, d 설명} × 3],
  *     pages [{id, layout(OC_LAYOUTS), t 제목, s 부제, paras [{t 제목, s 부제, b 내용}]}]   ← 긴 글: 쪽마다 레이아웃을 고르고 문단을 더함
  *     bgm 유튜브 영상 id (버전마다 — 보는 동안 사이트 음악 대신)
+ *     stats {r 틀(OC_STAT_RULES 또는 p:프리셋), v {항목 키: 값}}   ← TRPG 스탯 (빈 값은 안 그림)
+ *     cover 표지 모양(OC_COVERS), rdeco 오른쪽 장식(OC_RDECO), scan 인식 박스(bool)
  *     outfits [{k o1~o4, n 이름, cutpos}]   ← 옷장: 한 벌 = 그림 자리 o1_full · o1_bust · o1_head · o1_cut · o1_e1~e8 (표정마다), 없는 그림은 기본 옷 것
  *     vers [{k v1~v4, n 이름, sheet 시트 (name 이름 + 위 내용 전부, vers · imgs 는 없음)}]   ← 버전(AU): 그림 자리는 v1_full · v1_o2_cut 처럼 앞에 v1_
  *       관계도(board): + nodes [{ref 인용한 캐릭터 글 번호 · img 사진 자리(g…) · t 이름표 · s 메모}], links [{a, b 노드 번호, t 관계}]
@@ -42,6 +44,9 @@ const OC_THEMES = ['noir', 'paper', 'mono', 'site'];
 const OC_FX = ['wipe', 'glitch', 'slide', 'fade'];
 const OC_DECO = ['tile', 'ransom', 'stamp', 'tape', 'dots', 'chain', 'bracket', 'bubble'];   // 외곽선+번호(line) · 구름(cloud)은 뺌 → 칸으로. ransom = 사각
 const OC_FONTS = ['gothic', 'serif', 'pixel'];   // 기본 글꼴 테마 (프리셋은 p:아이디)   // 짧은 문구 한 자씩 꾸밈
+const OC_STAT_RULES = ['coc7', 'dx3', 'insane', 'dnd5'];   // 스탯 틀 (항목은 화면 view.js 가 앎) + 게시판 프리셋 p:아이디
+const OC_COVERS = ['slab', 'arch', 'poster', 'band'];      // 표지(MAIN) 모양
+const OC_RDECO = ['nums', 'ruler', 'paren', 'dots', 'none'];   // 표지 오른쪽 장식
 const OC_PAGES = 8;
 const OC_PARAS = 16;
 
@@ -75,6 +80,18 @@ function oc_key($k, string $pre, int $max, array &$taken): string
     if ($k !== '') $taken[$k] = true;
     return $k;
 }
+/** 스탯: 틀 + 값 (키는 영문 소문자 · 숫자, 값은 글자 — 비우면 버림) */
+function oc_stats($in): array
+{
+    $in = is_array($in) ? $in : [];
+    $r = (string)($in['r'] ?? '');
+    $o = ['r' => in_array($r, OC_STAT_RULES, true) || preg_match('/^p:[a-z0-9]{1,12}$/', $r) ? $r : '', 'v' => []];
+    if ($o['r'] === '') return $o;
+    foreach (array_slice(is_array($in['v'] ?? null) ? $in['v'] : [], 0, 32, true) as $k => $v) {
+        if (preg_match('/^[a-z0-9]{1,12}$/', (string)$k) && ($v = oc_s($v, 200)) !== '') $o['v'][(string)$k] = $v;
+    }
+    return $o;
+}
 /** 유튜브 주소 · id → 영상 id (11자), 아니면 '' */
 function oc_ytid($v): string
 {
@@ -106,6 +123,10 @@ function oc_clean($in, array $opt, int $nimg, bool $top = true): array
         // 스틸컷이 보이는 부분: 초점 x · y (%) · 확대(1~3)
         'cutpos' => oc_cutpos($in['cutpos'] ?? null),
         'bgm' => oc_ytid($in['bgm'] ?? ''),   // 이 버전을 보는 동안 사이트 음악 대신 나오는 곡
+        'stats' => oc_stats($in['stats'] ?? null),
+        'cover' => in_array($in['cover'] ?? '', OC_COVERS, true) ? $in['cover'] : 'slab',
+        'rdeco' => in_array($in['rdeco'] ?? '', OC_RDECO, true) ? $in['rdeco'] : 'nums',
+        'scan' => !empty($in['scan']),
         // 글꼴 테마: 고딕 · 명조 · 픽셀 (색 테마 theme 과 따로)
         'font' => in_array($in['font'] ?? '', OC_FONTS, true) || preg_match('/^p:[a-z0-9]{1,12}$/', (string)($in['font'] ?? '')) ? $in['font'] : 'gothic',
         'fields' => [], 'imgs' => [], 'items' => [], 'pages' => [], 'lines' => [], 'exprs' => [], 'outfits' => [],
@@ -236,14 +257,22 @@ function oc_presets(string $slug): array
         $hx = fn($k, $d) => design_hex((string)($c[$k] ?? '')) ?? $d;
         $colors[] = ['id' => $c['id'], 'n' => oc_s($c['n'] ?? '', 20) ?: '색', 'bg' => $hx('bg', '#111111'), 'ink' => $hx('ink', '#f2f2f2'), 'acc' => $hx('acc', '#d4141c'), 'paper' => $hx('paper', '#ece6dc')];
     }
-    return ['fonts' => $fonts, 'colors' => $colors];
+    // 스탯 틀: 이름 + 항목 이름들 (키는 s1~s20 으로 정해짐)
+    $stats = [];
+    foreach (array_slice((array)($p['stats'] ?? []), 0, 30) as $s) {
+        if (!is_array($s) || !preg_match('/^[a-z0-9]{1,12}$/', (string)($s['id'] ?? ''))) continue;
+        $f = [];
+        foreach (array_slice((array)($s['f'] ?? []), 0, 20) as $i => $x) if (($l = oc_s(is_array($x) ? ($x['l'] ?? '') : $x, 12)) !== '') $f[] = ['k' => 's' . ($i + 1), 'l' => $l];
+        if ($f) $stats[] = ['id' => $s['id'], 'n' => oc_s($s['n'] ?? '', 20) ?: '스탯', 'f' => $f];
+    }
+    return ['fonts' => $fonts, 'colors' => $colors, 'stats' => $stats];
 }
 /** 프리셋 더하기 · 지우기 (그 게시판에 글을 쓸 수 있는 사람) */
 function oc_preset_save(string $slug, string $kind, string $do, $data): array
 {
     $b = oc_board($slug);
     if (!can((int)$b['write_level'])) deny();
-    if (!in_array($kind, ['fonts', 'colors'], true)) throw new FormError('잘못된 요청입니다.');
+    if (!in_array($kind, ['fonts', 'colors', 'stats'], true)) throw new FormError('잘못된 요청입니다.');
     $all = oc_presets_all();
     $cur = oc_presets($slug);
     if ($do === 'del') $cur[$kind] = array_values(array_filter($cur[$kind], fn($x) => $x['id'] !== (string)$data));
