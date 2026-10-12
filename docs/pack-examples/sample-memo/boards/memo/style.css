@@ -1,8 +1,26 @@
-/* 견본 게시판 팩 — 메모: 색은 토큰만, 패딩 8px 까지 */
-.memo-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:var(--s4);margin:0;padding:0;list-style:none}
-.memo-i a{display:flex;flex-direction:column;gap:var(--s2);min-height:96px;padding:var(--s4);color:var(--text);text-decoration:none;
-  background:color-mix(in srgb,var(--point-sub) 22%,var(--base));border:1px solid var(--line);border-radius:var(--r1);
-  transform:rotate(-1deg);transition:transform var(--ani) var(--ease)}
-.memo-i:nth-child(even) a{transform:rotate(1.2deg)}
-.memo-i a:hover{transform:translateY(var(--lift)) rotate(0)}
-.memo-i b{font-size:var(--fs);overflow-wrap:anywhere}
+/* 견본 게시판 팩 — 메모 (문구 · 방명록): 색은 토큰만, 패딩 8px 까지 */
+.memo{display:flex;flex-direction:column;gap:var(--s4)}
+/* 바로 쓰기 */
+.memo-q{display:flex;flex-direction:column;gap:var(--s2);padding:var(--s3);background:var(--base);border:var(--bw) solid var(--line);border-radius:var(--r2);transition:border-color var(--ani-fast)}
+.memo-q:focus-within{border-color:var(--point)}
+.memo-q textarea{width:100%;min-height:var(--h-ctl);resize:none;border:0;background:transparent;box-shadow:none;padding:var(--s1) var(--s2);font:var(--fs)/1.6 var(--f-sans);color:var(--text);outline:none}
+.memo-q-b{display:flex;align-items:center;gap:var(--s2)}
+.memo-q .memo-q-b input{width:120px;flex:0 1 120px;min-width:0}
+.memo-q-n{margin-left:auto;color:var(--text-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.memo-q-b button{flex:none}
+/* 메이슨리: 칸 폭에 맞춰 줄 수가 바뀌고, 카드는 위에서 아래로 쌓임 */
+.memo-m{columns:220px;column-gap:var(--s4);margin:0;padding:0;list-style:none}
+.memo-c{break-inside:avoid;margin:0 0 var(--s4);animation:ui-in var(--ani) var(--ease) calc(var(--i, 0) * 30ms) both}
+.memo-a,.memo-c.is-one{display:flex;flex-direction:column;gap:var(--s3);padding:var(--s4);color:var(--text);text-decoration:none;
+  background:var(--base);border:var(--bw) solid var(--line);border-left:3px solid var(--point-sub);border-radius:var(--r2);
+  transition:transform var(--ani) var(--ease),box-shadow var(--ani) var(--ease),border-color var(--ani-fast)}
+.memo-a:hover{transform:translateY(var(--lift));box-shadow:var(--hover-shadow);border-left-color:var(--point)}
+.memo-a:active{transform:scale(var(--press))}
+.memo-b{margin:0;font-size:var(--fs);line-height:1.7;overflow-wrap:anywhere;white-space:normal}
+.memo-b img{max-width:100%;height:auto}
+.memo-f{display:flex;flex-wrap:wrap;gap:0 var(--s1);padding-top:var(--s2);border-top:1px dashed var(--line);color:var(--text-sub)}
+.memo-f b{color:var(--text);font-weight:700}
+.memo-empty{margin:0;padding:var(--s4) 0;text-align:center}
+.memo-one{max-width:640px;margin:0 auto;width:100%}
+.memo-c.is-one{margin:0}
+@media (prefers-reduced-motion:reduce){ .memo-c{animation:none} }

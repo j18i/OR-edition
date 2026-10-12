@@ -115,15 +115,23 @@ function board_types(): array
     return $t;
 }
 
-/** 팩이 자기 화면에서 글을 쓰는 유형인지 (pack.json boards[].own_write: true — 일반 글쓰기 단추 · 화면을 쓰지 않음) */
-function board_own_write(string $type): bool
+/** 게시판 팩이 유형에 켠 설정 (pack.json boards[].<key>: true) */
+function board_pack_flag(string $type, string $key): bool
 {
     static $m = null;
     if ($m === null) {
         $m = [];
-        foreach (packs('board') as $p) foreach ((array)($p['j']['boards'] ?? []) as $b) if (!empty($b['own_write']) && is_string($b['type'] ?? null)) $m[$b['type']] = true;
+        foreach (packs('board') as $p) foreach ((array)($p['j']['boards'] ?? []) as $b) {
+            if (!is_string($b['type'] ?? null)) continue;
+            foreach ($b as $k => $v) if ($v === true) $m[$b['type']][$k] = true;
+        }
     }
-    return isset($m[$type]);
+    return !empty($m[$type][$key]);
+}
+/** 팩이 자기 화면에서 글을 쓰는 유형인지 (own_write: 일반 글쓰기 단추 · 화면을 쓰지 않음) */
+function board_own_write(string $type): bool
+{
+    return board_pack_flag($type, 'own_write');
 }
 
 /** 팩이 더하는 메인 화면 블록 (그리드 · 방 위젯): type => {name, icon, size[w,h], fields, css[], js[], data, pack}

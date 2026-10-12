@@ -137,6 +137,12 @@ function post_list_ctx(array $r, string $type, array $opt): array
         $c['edit_url'] = url('edit', ['id' => $r['id']]);
         $c['csrf'] = $c['can_edit'] ? csrf_token() : '';
     }
+    // 팩이 목록에서 본문까지 보여 주는 유형(list_body: 메모 · 방명록 등): 본문을 그대로 (아주 긴 글은 앞부분만)
+    if (board_pack_flag($type, 'list_body')) {
+        $text = content_load((int)$r['id']);
+        $c['body'] = render_body(strlen($text) > 3000 ? mb_strcut($text, 0, 3000, 'UTF-8') . '…' : $text, $imgs);
+        $c['can_edit'] = can_edit_post($r);
+    }
     if ($type === 'timeline') {
         // 로드비: 본문을 그 자리에서 읽음 (아주 긴 글은 앞부분만)
         $text = content_load((int)$r['id']);
