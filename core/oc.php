@@ -88,7 +88,10 @@ function oc_clean($in, array $opt, int $nimg): array
     }
     for ($i = 0; $i < 3; $i++) {
         $it = $in['items'][$i] ?? [];
-        $o['items'][] = ['n' => oc_s($it['n'] ?? '', 40), 'd' => oc_text($it['d'] ?? '', 400)];
+        $o['items'][] = ['n' => oc_s($it['n'] ?? '', 40), 'd' => oc_text($it['d'] ?? '', 400)]
+            // 소지품 쪽에서 끌어 놓은 자리 · 크기 (무대에 대한 %: 왼쪽 위 x · y, 폭 w)
+            + (isset($it['x'], $it['y']) && is_numeric($it['x']) && is_numeric($it['y']) ? ['x' => max(-10, min(100, round((float)$it['x'], 1))), 'y' => max(-10, min(100, round((float)$it['y'], 1)))] : [])
+            + (isset($it['w']) && is_numeric($it['w']) ? ['w' => max(8, min(90, round((float)$it['w'], 1)))] : []);
     }
     foreach (array_slice((array)($in['pages'] ?? []), 0, OC_PAGES) as $pg) {
         if (!is_array($pg)) continue;
