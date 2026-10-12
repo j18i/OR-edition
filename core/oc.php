@@ -26,7 +26,7 @@ define('OC_SLOTS', array_merge(OC_BASE, array_map(fn($i) => 'e' . $i, range(1, O
 const OC_LAYOUTS = ['dossier', 'column', 'center', 'diagonal', 'grid', 'log', 'board', 'profile'];
 const OC_THEMES = ['noir', 'paper', 'mono', 'site'];
 const OC_FX = ['wipe', 'glitch', 'slide', 'fade'];
-const OC_DECO = ['tile', 'ransom', 'stamp', 'line', 'tape', 'dots', 'chain', 'bracket'];   // 짧은 문구 한 자씩 꾸밈
+const OC_DECO = ['tile', 'ransom', 'stamp', 'tape', 'dots', 'chain', 'bracket', 'bubble', 'cloud'];   // 외곽선+번호(line)는 뺌 → 칸으로   // 짧은 문구 한 자씩 꾸밈
 const OC_PAGES = 8;
 const OC_PARAS = 16;
 
@@ -60,6 +60,7 @@ function oc_clean($in, array $opt, int $nimg): array
         'color' => design_hex((string)($in['color'] ?? '')) ?? '',
         'fx' => in_array($in['fx'] ?? '', OC_FX, true) ? $in['fx'] : 'wipe',
         'deco' => in_array($in['deco'] ?? '', OC_DECO, true) ? $in['deco'] : 'tile',
+        'orn' => !isset($in['orn']) || !empty($in['orn']),   // 표지 장식(톱니별 · 반짝이 · 바코드 스티커), 기본 켬
         'fields' => [], 'imgs' => [], 'items' => [], 'pages' => [], 'lines' => [], 'exprs' => [],
     ];
     foreach (array_slice((array)($in['lines'] ?? []), 0, 30) as $l) if (($l = oc_s($l, 200)) !== '') $o['lines'][] = $l;
