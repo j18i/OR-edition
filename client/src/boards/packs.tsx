@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { createPortal } from 'react-dom';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { Html, Pager, WriteBtn, PostActions, Comments, useInner, type Nav, type Any } from './common';
 import type { BoardView } from './views';
@@ -56,6 +57,7 @@ export function exposeForPacks() {
     boards: packBoards,
     ui: { Html, Pager, WriteBtn, PostActions, Comments },
     guard,   // 팩 편집 화면: 고친 것이 있으면 닫기 전에 물어보게
+    portal: createPortal,   // 팩 화면의 모달 · 팝업: 창 안의 컨테이너(container query)를 벗어나 화면 전체에 띄울 때
   });
 }
 export type { Nav };

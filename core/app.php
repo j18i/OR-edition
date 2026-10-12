@@ -188,6 +188,12 @@ function page_api(): void
                 // 캐릭터 시트 (D 팩 화면)
                 $out(true, '', oc_data((string)input_get('b')));
                 return;
+            case 'oc_preset':
+                if (!is_post()) throw new HttpError('잘못된 요청입니다.', 405);
+                csrf_check();
+                $out(true, ($_POST['do'] ?? '') === 'del' ? '프리셋을 지웠습니다.' : '프리셋을 만들었습니다.',
+                    oc_preset_save((string)($_POST['b'] ?? ''), (string)($_POST['kind'] ?? ''), (string)($_POST['do'] ?? 'add'), ($_POST['do'] ?? '') === 'del' ? (string)($_POST['id'] ?? '') : json_decode((string)($_POST['data'] ?? ''), true)));
+                return;
             case 'oc_save':
             case 'oc_del':
                 if (!is_post()) throw new HttpError('잘못된 요청입니다.', 405);

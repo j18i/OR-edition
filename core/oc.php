@@ -26,7 +26,8 @@ define('OC_SLOTS', array_merge(OC_BASE, array_map(fn($i) => 'e' . $i, range(1, O
 const OC_LAYOUTS = ['dossier', 'column', 'center', 'diagonal', 'grid', 'log', 'board', 'profile'];
 const OC_THEMES = ['noir', 'paper', 'mono', 'site'];
 const OC_FX = ['wipe', 'glitch', 'slide', 'fade'];
-const OC_DECO = ['tile', 'ransom', 'stamp', 'tape', 'dots', 'chain', 'bracket', 'bubble', 'cloud'];   // 외곽선+번호(line)는 뺌 → 칸으로   // 짧은 문구 한 자씩 꾸밈
+const OC_DECO = ['tile', 'ransom', 'stamp', 'tape', 'dots', 'chain', 'bracket', 'bubble'];   // 외곽선+번호(line) · 구름(cloud)은 뺌 → 칸으로. ransom = 사각
+const OC_FONTS = ['gothic', 'serif', 'pixel'];   // 기본 글꼴 테마 (프리셋은 p:아이디)   // 짧은 문구 한 자씩 꾸밈
 const OC_PAGES = 8;
 const OC_PARAS = 16;
 
@@ -56,7 +57,7 @@ function oc_clean($in, array $opt, int $nimg): array
     $o = [
         'en' => oc_s($in['en'] ?? '', 60), 'orig' => oc_s($in['orig'] ?? '', 60), 'short' => oc_s($in['short'] ?? '', 24), 'long' => oc_s($in['long'] ?? '', 200), 'quote' => oc_s($in['quote'] ?? '', 200),
         'keywords' => array_values(array_filter(array_map(fn($k) => oc_s($k, 20), array_slice((array)($in['keywords'] ?? []), 0, 6)), 'strlen')),
-        'theme' => in_array($in['theme'] ?? '', OC_THEMES, true) ? $in['theme'] : 'noir',
+        'theme' => in_array($in['theme'] ?? '', OC_THEMES, true) || preg_match('/^p:[a-z0-9]{1,12}$/', (string)($in['theme'] ?? '')) ? $in['theme'] : 'noir',
         'color' => design_hex((string)($in['color'] ?? '')) ?? '',
         'fx' => in_array($in['fx'] ?? '', OC_FX, true) ? $in['fx'] : 'wipe',
         'deco' => in_array($in['deco'] ?? '', OC_DECO, true) ? $in['deco'] : 'tile',
@@ -66,7 +67,7 @@ function oc_clean($in, array $opt, int $nimg): array
         // 스틸컷이 보이는 부분: 초점 x · y (%) · 확대(1~3)
         'cutpos' => ['x' => max(0, min(100, (int)($in['cutpos']['x'] ?? 50))), 'y' => max(0, min(100, (int)($in['cutpos']['y'] ?? 25))), 'z' => max(1, min(3, round((float)($in['cutpos']['z'] ?? 1), 2)))],
         // 글꼴 테마: 고딕 · 명조 · 픽셀 (색 테마 theme 과 따로)
-        'font' => in_array($in['font'] ?? '', ['gothic', 'serif', 'pixel'], true) ? $in['font'] : 'gothic',
+        'font' => in_array($in['font'] ?? '', OC_FONTS, true) || preg_match('/^p:[a-z0-9]{1,12}$/', (string)($in['font'] ?? '')) ? $in['font'] : 'gothic',
         'fields' => [], 'imgs' => [], 'items' => [], 'pages' => [], 'lines' => [], 'exprs' => [],
     ];
     foreach (array_slice((array)($in['lines'] ?? []), 0, 30) as $l) if (($l = oc_s($l, 200)) !== '') $o['lines'][] = $l;
@@ -143,6 +144,53 @@ function oc_sheet(array $p, array $opt): array
     ], $opt, $n);
 }
 
+/* ---------- 게시판마다 글꼴 · 색 프리셋 (setting oc_presets = {게시판 slug: {fonts: [], colors: []}}) ---------- */
+function oc_presets_all(): array
+{
+    $j = json_decode((string)setting('oc_presets', ''), true);
+    return is_array($j) ? $j : [];
+}
+function oc_presets(string $slug): array
+{
+    $p = oc_presets_all()[$slug] ?? [];
+    $lib = font_library();
+    $fonts = [];
+    foreach (array_slice((array)($p['fonts'] ?? []), 0, 30) as $f) {
+        if (!is_array($f) || !preg_match('/^[a-z0-9]{1,12}$/', (string)($f['id'] ?? ''))) continue;
+        $ok = fn($k) => isset($lib[(string)($f[$k] ?? '')]) ? (string)$f[$k] : '';
+        $fonts[] = ['id' => $f['id'], 'n' => oc_s($f['n'] ?? '', 20) ?: '글꼴', 't' => $ok('t'), 'b' => $ok('b'), 'j' => $ok('j')];
+    }
+    $colors = [];
+    foreach (array_slice((array)($p['colors'] ?? []), 0, 30) as $c) {
+        if (!is_array($c) || !preg_match('/^[a-z0-9]{1,12}$/', (string)($c['id'] ?? ''))) continue;
+        $hx = fn($k, $d) => design_hex((string)($c[$k] ?? '')) ?? $d;
+        $colors[] = ['id' => $c['id'], 'n' => oc_s($c['n'] ?? '', 20) ?: '색', 'bg' => $hx('bg', '#111111'), 'ink' => $hx('ink', '#f2f2f2'), 'acc' => $hx('acc', '#d4141c'), 'paper' => $hx('paper', '#ece6dc')];
+    }
+    return ['fonts' => $fonts, 'colors' => $colors];
+}
+/** 프리셋 더하기 · 지우기 (그 게시판에 글을 쓸 수 있는 사람) */
+function oc_preset_save(string $slug, string $kind, string $do, $data): array
+{
+    $b = oc_board($slug);
+    if (!can((int)$b['write_level'])) deny();
+    if (!in_array($kind, ['fonts', 'colors'], true)) throw new FormError('잘못된 요청입니다.');
+    $all = oc_presets_all();
+    $cur = oc_presets($slug);
+    if ($do === 'del') $cur[$kind] = array_values(array_filter($cur[$kind], fn($x) => $x['id'] !== (string)$data));
+    else {
+        if (count($cur[$kind]) >= 30) throw new FormError('프리셋은 30개까지 만들 수 있어요.');
+        $d = is_array($data) ? $data : [];
+        $d['id'] = bin2hex(random_bytes(4));
+        $cur[$kind][] = $d;
+        $all[$slug] = $cur;
+        setting_set('oc_presets', json_encode($all, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        $cur = oc_presets($slug);   // 검사한 값으로
+    }
+    $all[$slug] = $cur;
+    setting_set('oc_presets', json_encode($all, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    return oc_data($slug) + ['added' => $do === 'del' ? '' : (string)(end($cur[$kind])['id'] ?? '')];
+}
+
 function oc_data(string $slug): array
 {
     $b = oc_board($slug);
@@ -161,6 +209,10 @@ function oc_data(string $slug): array
         'board' => ['slug' => $b['slug'], 'name' => $b['name'], 'fields' => $opt['fields'], 'img_kb' => $opt['img_kb']],
         'write' => can((int)$b['write_level']), 'chars' => $chars,
         'layouts' => OC_LAYOUTS, 'themes' => OC_THEMES, 'fx' => OC_FX,
+        'presets' => oc_presets($b['slug']),
+        // 연결된 글꼴 (관리 > 디자인의 글꼴 목록): 이름 · 글꼴 이름 · 언어 + 불러올 CSS
+        'fonts' => array_values(array_map(fn($id, $f) => ['id' => $id, 'name' => $f['name'], 'family' => $f['family'], 'langs' => $f['langs'], 'cat' => $f['cat']], array_keys(font_library()), font_library())),
+        'font_assets' => (function () { [$l, $f] = font_preview_assets(); return ['links' => $l, 'faces' => $f]; })(),
     ];
 }
 
