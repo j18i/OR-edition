@@ -198,7 +198,7 @@ function admin_post_users(): string
         $ver = (int)$u['pw_ver'] + 1;   // 바꾸면 그 회원의 다른 로그인은 풀림
         $hash = password_hash($pw, PASSWORD_DEFAULT);
         q('UPDATE {users} SET password_hash = ?, pw_ver = ? WHERE id = ?', [$hash, $ver, $id]);
-        if ($me) { $_SESSION['pw_ver'] = $ver; remember_set(['id' => $id, 'pw_ver' => $ver, 'password_hash' => $hash]); }
+        if ($me) { $_SESSION['pw_ver'] = $ver; remember_set(['id' => $id, 'pw_ver' => $ver, 'password_hash' => $hash], (int)($_SESSION['rem_exp'] ?? 0)); }
         return '저장했습니다. 새 비밀번호를 그 회원에게 알려 주세요.';
     }
     return '저장했습니다.';

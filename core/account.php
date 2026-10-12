@@ -62,7 +62,7 @@ function me_do(array $u, string $do): string
         q('UPDATE {users} SET password_hash = ?, pw_ver = ? WHERE id = ?', [$hash, $ver, $u['id']]);
         // 다른 기기의 로그인 (유지 쿠키 포함)은 끊기고, 지금 화면은 그대로 — 이 기기의 유지 쿠키는 새로
         $_SESSION['pw_ver'] = $ver;
-        remember_set(['id' => $u['id'], 'pw_ver' => $ver, 'password_hash' => $hash]);
+        remember_set(['id' => $u['id'], 'pw_ver' => $ver, 'password_hash' => $hash], (int)($_SESSION['rem_exp'] ?? 0));
         session_regenerate_id(true);
         return '비밀번호를 바꿨습니다. 다른 기기에서는 다시 로그인해야 합니다.';
     }

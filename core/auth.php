@@ -8,6 +8,7 @@ const LV_ADMIN = 10;
 const DUMMY_HASH = '$2y$10$5bs3..0xiM1n1GpgkIAmZOiV9nJBAdO1vtowg5vjdoYIYV4p2Ix/2';
 
 // 로그인 유지: 30일짜리 쿠키 (회원 번호 · 만료 · 서명). 서명에 비밀번호 해시 · pw_ver 가 들어가 비밀번호를 바꾸면 모든 기기의 유지가 풀림
+// 만료는 로그인한 때부터 30일 고정 (다시 들어와도 늘어나지 않음 → 한 달마다 다시 로그인)
 const REMEMBER_COOKIE = 'HREM';
 const REMEMBER_DAYS = 30;
 
@@ -29,10 +30,11 @@ function remember_cookie(string $v, int $exp): void
     setcookie(REMEMBER_COOKIE, $v, ['expires' => $exp, 'path' => cookie_path(), 'secure' => is_https(), 'httponly' => true, 'samesite' => 'Lax']);
 }
 
-/** 로그인할 때 · 유지 쿠키로 다시 들어올 때: 쿠키를 새로 (쓰는 동안은 계속 30일) */
-function remember_set(array $row): void
+/** 로그인할 때 (· 비밀번호를 바꿀 때): 지금부터 30일짜리 쿠키. $exp 를 주면 그 만료 그대로 */
+function remember_set(array $row, int $exp = 0): void
 {
-    $exp = time() + 86400 * REMEMBER_DAYS;
+    $exp = $exp > time() ? $exp : time() + 86400 * REMEMBER_DAYS;
+    if (session_status() === PHP_SESSION_ACTIVE) $_SESSION['rem_exp'] = $exp;   // 비밀번호를 바꿔 쿠키를 새로 만들 때 이 만료를 그대로 씀
     remember_cookie($row['id'] . '.' . $exp . '.' . remember_sig($row, $exp), $exp);
 }
 
@@ -54,7 +56,7 @@ function remember_login(): void
     $_SESSION['uid'] = (int)$row['id'];
     $_SESSION['pw_ver'] = (int)$row['pw_ver'];
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
-    remember_set($row);
+    $_SESSION['rem_exp'] = (int)$m[2];   // 처음 로그인한 때의 만료 (비밀번호를 바꿔 쿠키를 새로 만들 때도 늘리지 않음)
 }
 
 function current_user(bool $reload = false): ?array

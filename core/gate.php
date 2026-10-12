@@ -4,12 +4,33 @@
  * - setting gate = {on, hash(password_hash), hint}. 비밀번호 자체는 어디에도 저장하지 않고, 화면 · API 로도 보내지 않음
  *   (관리 화면에는 '저장됨' 여부만, 대문 화면은 서버가 그린 HTML 이라 앱 데이터에 없음)
  * - 통과 표시는 세션에 해시로부터 만든 값 → 비밀번호를 바꾸면 이미 들어온 사람도 다시 넣어야 함
+ * - 브라우저를 닫아도 30일 동안은 다시 묻지 않음: 쿠키 HGATE = 만료.서명(만료 · 비밀번호 해시 · 사이트 비밀값). 만료는 넣은 때부터 30일 고정
  * - 대문은 스킨 · 앱을 거치지 않은 단독 화면 (메뉴 · 글 제목 등이 새어 나가지 않게). 회원 로그인도 대문 안에서
  * - 틀린 시도는 IP 마다 15분에 10번까지
  * PHP 8.0
  */
 
 const GATE_OPEN_ROUTES = ['css', 'manifest', 'appicon', 'logout'];
+const GATE_COOKIE = 'HGATE';
+const GATE_DAYS = 30;
+
+function gate_sig(string $hash, int $exp): string
+{
+    return hash_hmac('sha256', 'gate|' . $exp . '|' . $hash, auth_secret());
+}
+/** 비밀번호를 맞게 넣었을 때: 30일짜리 통과 쿠키 */
+function gate_remember(string $hash): void
+{
+    if (headers_sent()) return;
+    $exp = time() + 86400 * GATE_DAYS;
+    setcookie(GATE_COOKIE, $exp . '.' . gate_sig($hash, $exp), ['expires' => $exp, 'path' => cookie_path(), 'secure' => is_https(), 'httponly' => true, 'samesite' => 'Lax']);
+}
+/** 통과 쿠키가 맞는지 (만료 전 · 지금 비밀번호로 만든 것) */
+function gate_cookie_ok(string $hash): bool
+{
+    $c = (string)($_COOKIE[GATE_COOKIE] ?? '');
+    return (bool)preg_match('/^(\d{10})\.([a-f0-9]{64})$/', $c, $m) && (int)$m[1] >= time() && hash_equals(gate_sig($hash, (int)$m[1]), $m[2]);
+}
 
 function gate_get(): array
 {
@@ -33,7 +54,10 @@ function gate_passed(): bool
 {
     $g = gate_get();
     if (!$g['on'] || current_user()) return true;   // 로그인한 회원(승인 · 차단 아닌)은 통과
-    return session_boot(false) && is_string($_SESSION['gate'] ?? null) && hash_equals(gate_token($g['hash']), $_SESSION['gate']);
+    if (session_boot(false) && is_string($_SESSION['gate'] ?? null) && hash_equals(gate_token($g['hash']), $_SESSION['gate'])) return true;
+    // 브라우저를 닫았다 열었어도 통과 쿠키가 맞으면 통과 (세션에도 다시 표시)
+    if (gate_cookie_ok($g['hash'])) { session_boot(true); $_SESSION['gate'] = gate_token($g['hash']); return true; }
+    return false;
 }
 
 /** 라우터 맨 앞에서: 막혀 있으면 대문을 그리고 끝냄 */
@@ -66,6 +90,7 @@ function page_gate(): void
                 session_boot(true);
                 session_regenerate_id(true);
                 $_SESSION['gate'] = gate_token($g['hash']);
+                gate_remember($g['hash']);
             } else { rate_record($key); usleep(300000); $err = '비밀번호가 맞지 않아요.'; }
         }
         if (!$err) {
