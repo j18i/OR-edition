@@ -104,12 +104,14 @@ function oc_clean($in, array $opt, int $nimg): array
         ];
         if ($page['layout'] === 'board') {
             $page['me'] = oc_text($pg['me'] ?? '', 300);   // 가운데(이 캐릭터) 사진의 설명
+            if (isset($pg['mx'], $pg['my']) && is_numeric($pg['mx']) && is_numeric($pg['my'])) { $page['mx'] = max(0, min(100, round((float)$pg['mx'], 1))); $page['my'] = max(0, min(100, round((float)$pg['my'], 1))); }
             $page['nodes'] = [];
             foreach (array_slice((array)($pg['nodes'] ?? []), 0, OC_NODES) as $n) {
                 if (!is_array($n)) continue;
                 $img = (string)($n['img'] ?? '');
                 $page['nodes'][] = ['ref' => max(0, (int)($n['ref'] ?? 0)), 'img' => preg_match('/^g([1-9]|1\d|2[0-4])$/', $img) ? $img : '',
-                    't' => oc_s($n['t'] ?? '', 30), 's' => oc_s($n['s'] ?? '', 80), 'r' => oc_s($n['r'] ?? '', 20), 'd' => oc_text($n['d'] ?? '', 300)];   // d = 사진에 마우스를 올리면 뜨는 설명   // r = 가운데 캐릭터와의 관계 (끈 위)
+                    't' => oc_s($n['t'] ?? '', 30), 's' => oc_s($n['s'] ?? '', 80), 'r' => oc_s($n['r'] ?? '', 20), 'd' => oc_text($n['d'] ?? '', 300)]   // d = 사진에 마우스를 올리면 뜨는 설명
+                    + (isset($n['x'], $n['y']) && is_numeric($n['x']) && is_numeric($n['y']) ? ['x' => max(0, min(100, round((float)$n['x'], 1))), 'y' => max(0, min(100, round((float)$n['y'], 1)))] : []);   // 끌어 놓은 자리 (%)   // r = 가운데 캐릭터와의 관계 (끈 위)
             }
             $page['links'] = [];
             $nn = count($page['nodes']);
