@@ -127,6 +127,9 @@ function oc_clean($in, array $opt, int $nimg, bool $top = true): array
         'cover' => in_array($in['cover'] ?? '', OC_COVERS, true) ? $in['cover'] : 'slab',
         'rdeco' => in_array($in['rdeco'] ?? '', OC_RDECO, true) ? $in['rdeco'] : 'nums',
         'scan' => !empty($in['scan']),
+        // 인식 박스 자리: 전신 그림 안에서 가운데 x · y (%) 와 크기 s (그림 폭에 대한 %) — f 얼굴 · b 몸
+        'scanbox' => array_map(fn($b, $d) => ['x' => max(0, min(100, round((float)($b['x'] ?? $d[0]), 1))), 'y' => max(0, min(100, round((float)($b['y'] ?? $d[1]), 1))), 's' => max(5, min(100, round((float)($b['s'] ?? $d[2]), 1)))],
+            ['f' => is_array($in['scanbox']['f'] ?? null) ? $in['scanbox']['f'] : [], 'b' => is_array($in['scanbox']['b'] ?? null) ? $in['scanbox']['b'] : []], ['f' => [50, 12, 40], 'b' => [26, 50, 28]]),
         // 글꼴 테마: 고딕 · 명조 · 픽셀 (색 테마 theme 과 따로)
         'font' => in_array($in['font'] ?? '', OC_FONTS, true) || preg_match('/^p:[a-z0-9]{1,12}$/', (string)($in['font'] ?? '')) ? $in['font'] : 'gothic',
         'fields' => [], 'imgs' => [], 'items' => [], 'pages' => [], 'lines' => [], 'exprs' => [], 'outfits' => [],
