@@ -48,6 +48,7 @@ const OC_STAT_RULES = ['coc7', 'dx3', 'insane', 'dnd5'];   // 스탯 틀 (항목
 // 표지(MAIN) 모양: 예전 4 + 전신 6 + 두상(흉상)만 있어도 되는 4
 const OC_COVERS = ['slab', 'arch', 'poster', 'band', 'moon', 'profile', 'scenario', 'duo', 'magazine', 'hud', 'dossier', 'locket', 'polaroid', 'frame'];
 const OC_RDECO = ['nums', 'ruler', 'paren', 'dots', 'none'];   // 표지 오른쪽 장식
+const OC_OVL = ['dots', 'film', 'screen', 'noise', 'paper', 'none'];   // 캐릭터 화면 전체에 덮는 효과
 const OC_PAGES = 8;
 const OC_PARAS = 16;
 
@@ -128,6 +129,7 @@ function oc_clean($in, array $opt, int $nimg, bool $top = true): array
         'cover' => in_array($in['cover'] ?? '', OC_COVERS, true) ? $in['cover'] : 'slab',
         'rdeco' => in_array($in['rdeco'] ?? '', OC_RDECO, true) ? $in['rdeco'] : 'nums',
         'scan' => !empty($in['scan']),
+        'ovl' => in_array($in['ovl'] ?? '', OC_OVL, true) ? $in['ovl'] : 'dots',
         // 인식 박스 자리: 전신 그림 안에서 가운데 x · y (%) 와 크기 s (그림 폭에 대한 %) — f 얼굴 · b 몸
         'scanbox' => array_map(fn($b, $d) => ['x' => max(0, min(100, round((float)($b['x'] ?? $d[0]), 1))), 'y' => max(0, min(100, round((float)($b['y'] ?? $d[1]), 1))), 's' => max(5, min(100, round((float)($b['s'] ?? $d[2]), 1)))],
             ['f' => is_array($in['scanbox']['f'] ?? null) ? $in['scanbox']['f'] : [], 'b' => is_array($in['scanbox']['b'] ?? null) ? $in['scanbox']['b'] : []], ['f' => [50, 12, 40], 'b' => [26, 50, 28]]),
