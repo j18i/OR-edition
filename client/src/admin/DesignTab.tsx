@@ -110,6 +110,22 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
     return n;
   });
 
+  /* ---------- 메뉴: 홈 배치 · 모양마다 어울리는 선택지 (core/design.php DESIGN_MENU_FIT 와 같은 규칙) ---------- */
+  const fitRules = ctx.menu_fit?.rules || { dock: {}, style: {} }, fitDef = ctx.menu_fit?.def || {};
+  const menuOk = (m: Any, k: string): string[] => {
+    let ok: string[] = ((ctx.menu as Any[]).find((x) => x.key === k)?.options || []).map((o: Any) => String(o.value));
+    const rules: Any[] = [fitRules.dock?.[m.dock] || {}];
+    if (k === 'pos') rules.push(fitRules.style?.[m.style] || {});
+    rules.forEach((r) => { if (r[k]) ok = ok.filter((v) => r[k].includes(v)); });
+    return ok;
+  };
+  const menuFit = (m: Any) => {
+    const n = { ...m };
+    ['mode', 'style', 'pos'].forEach((k) => { const ok = menuOk(n, k); if (ok.length && !ok.includes(n[k])) n[k] = ok.includes(fitDef[k]) ? fitDef[k] : ok[0]; });
+    return n;
+  };
+  const setMenu = (k: string, v: string) => setD((x: Any) => { const n = clone(x); n.theme.menu[k] = v; n.theme.menu = menuFit(n.theme.menu); return n; });
+
   /* ---------- 미리보기 값 ---------- */
   const stackOf = (role: string) => {
     const seen: Record<string, 1> = {}, out: string[] = [];
@@ -470,7 +486,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
                       <button key={t} type="button" className={'ghost' + (+(d.theme.menu.round ?? 3) === i ? ' on' : '')} tabIndex={-1} onClick={() => set(['theme', 'menu', 'round'], String(i))}>
                         <i style={{ borderRadius: ['0', '3px', '6px', '99px'][i] }} />{i}</button>))}</span>
                   </div>
-                ) : seg(`theme[menu][${m.key}]`, m.options, d.theme.menu[m.key], (v) => set(['theme', 'menu', m.key], v), '메뉴 ' + m.label)}</div>
+                ) : seg(`theme[menu][${m.key}]`, m.options.filter((o: Any) => menuOk(d.theme.menu, m.key).includes(String(o.value))), d.theme.menu[m.key], (v) => setMenu(m.key, v), '메뉴 ' + m.label)}</div>
             ))}
           </div>
         </section>

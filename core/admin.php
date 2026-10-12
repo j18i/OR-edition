@@ -558,7 +558,7 @@ function admin_ctx_design(): array
         'roles' => $roles, 'font_all' => $all, 'library' => $library, 'library_count' => count($library),
         'font_cats' => choice_opts(FONT_CATS, 'etc'),
         'design_pack' => $d['theme']['pack'],
-        'themes' => $themes, 'menu' => $menu, 'main' => $main, 'motions' => $motions, 'looks' => $looks, 'panels' => $panels, 'buttons' => $buttons, 'music' => $music, 'logo' => $logo, 'modal' => $modal,
+        'themes' => $themes, 'menu' => $menu, 'menu_fit' => ['rules' => DESIGN_MENU_FIT, 'def' => array_map(fn($x) => $x[2], DESIGN_MENU)], 'main' => $main, 'motions' => $motions, 'looks' => $looks, 'panels' => $panels, 'buttons' => $buttons, 'music' => $music, 'logo' => $logo, 'modal' => $modal,
         'js_current' => json_encode($d), 'js_fonts' => json_encode($fam), 'js_motions' => json_encode($mv),
         'current' => $d, 'fams' => $fam, 'motion_vars' => $mv, 'head' => $head, 'site_title' => (string)setting('site_title', ''),
         'extra_head' => new Html($extra),

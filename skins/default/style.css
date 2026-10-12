@@ -171,3 +171,16 @@ html.in-sheet body main.wrap{margin-left:auto;margin-right:auto;padding-left:var
 /* 홈(원룸·그리드)은 메뉴 위치와 상관없이 화면 전체 — 메뉴는 그 위에 떠 있음 */
 body.home-room main.wrap{padding-left:0!important;padding-right:0!important}
 body.home-grid main.wrap{padding-left:var(--s4)!important;padding-right:var(--s4)!important}
+
+/* 기본 배치 · 도크(아이콘) 모양을 왼쪽 · 오른쪽에 붙이면: 넓은 칸 대신 아이콘 폭의 좁은 기둥 (로그인 칸은 방의 조작 패널이 맡음) */
+@media (min-width:761px){
+  .dock-basic.menu-dock.menu-attach.menu-left .top,.dock-basic.menu-dock.menu-attach.menu-right .top{width:64px}
+  .dock-basic.menu-dock.menu-attach.menu-left .top{left:max(0px,calc(50% - var(--appw-c,100vw) / 2 - 64px))}
+  .dock-basic.menu-dock.menu-attach.menu-right .top{right:max(0px,calc(50% - var(--appw-c,100vw) / 2 - 64px))}
+  .dock-basic.menu-dock.menu-attach.menu-left .top-in,.dock-basic.menu-dock.menu-attach.menu-right .top-in{align-items:center;padding:var(--s4) var(--s2)}
+  .dock-basic.menu-dock.menu-attach.menu-left .top-in>:not(.menu),.dock-basic.menu-dock.menu-attach.menu-right .top-in>:not(.menu){display:none}
+  .dock-basic.menu-dock.menu-attach.menu-left .menu .nav-i,.dock-basic.menu-dock.menu-attach.menu-right .menu .nav-i{justify-content:center}
+  .dock-basic.menu-dock.menu-attach.menu-left main.wrap{padding-left:max(var(--s4),calc(80px - (100vw - var(--appw-c,100vw)) / 2))}
+  .dock-basic.menu-dock.menu-attach.menu-right main.wrap{padding-right:max(var(--s4),calc(80px - (100vw - var(--appw-c,100vw)) / 2))}
+  .dock-basic.menu-dock.menu-attach.menu-right main.wrap,.dock-basic.menu-dock.menu-attach.menu-right .foot{margin-right:0}
+}

@@ -89,6 +89,33 @@ const DESIGN_MENU = [
     'round' => ['둥글기', ['0' => '0', '1' => '1', '2' => '2', '3' => '3'], '3'],   // 0 직각 · 1 살짝 · 2 둥글게 · 3 알약 (둥글기 최대값에 비례)
     'style' => ['모양', ['bar' => '바', 'tab' => '탭', 'dock' => '도크 (아이콘)', 'index' => '목차', 'pill' => '알약', 'line' => '라인 (대문자)', 'stamp' => '도장'], 'bar'],
 ];
+/**
+ * 홈 배치 · 모양마다 어울리는 선택지 (없는 키는 전부 됨). 관리 화면은 나머지를 숨기고, 저장 · 읽을 때 맞지 않는 값은 기본값으로
+ * - 사이드 레일: 화면 왼쪽 · 오른쪽 가장자리에 붙는 세로 막대 → 위치 왼쪽 · 오른쪽, 붙임만, 레일에서 모양이 살아나는 것만
+ * - 계기판: 아래는 플레이어 줄, 오른쪽은 조작 패널 자리 → 위 · 왼쪽. 칸이 각지게 바뀌어 알약 · 도장 · 도크는 구별이 안 됨
+ * - 라인(대문자 글자 줄)은 가로형이라 위 · 아래만
+ */
+const DESIGN_MENU_FIT = [
+    'dock' => [
+        'hud'  => ['pos' => ['top', 'left'], 'style' => ['bar', 'tab', 'index', 'line']],
+        'rail' => ['pos' => ['left', 'right'], 'mode' => ['attach'], 'style' => ['dock', 'pill', 'stamp']],
+    ],
+    'style' => [
+        'line' => ['pos' => ['top', 'bottom']],
+    ],
+];
+/** 메뉴 설정을 어울리는 값으로 (홈 배치 → 붙임 · 모양 → 위치 순서로 맞춤) */
+function design_menu_fit(array $m): array
+{
+    foreach (['mode', 'style', 'pos'] as $k) {
+        $ok = array_keys(DESIGN_MENU[$k][1]);
+        $rules = [DESIGN_MENU_FIT['dock'][$m['dock'] ?? ''] ?? []];
+        if ($k === 'pos') $rules[] = DESIGN_MENU_FIT['style'][$m['style'] ?? ''] ?? [];
+        foreach ($rules as $r) if (isset($r[$k])) $ok = array_values(array_intersect($ok, $r[$k]));
+        if (!in_array($m[$k] ?? '', $ok, true)) $m[$k] = in_array(DESIGN_MENU[$k][2], $ok, true) ? DESIGN_MENU[$k][2] : $ok[0];
+    }
+    return $m;
+}
 /** 모달: 넓은 화면(1024px~)에서 게시판 등 창이 열리는 방식 (client/src/app.css 의 body.sheet-*) */
 const DESIGN_MODAL = ['center' => '가운데로 열림', 'push' => '밀어내며 열림', 'right' => '우측에 열림'];
 const DESIGN_MAIN = [
@@ -316,6 +343,7 @@ function design_normalize($in, bool $strict = false): array
         $v = (string)($in['theme']['menu'][$k] ?? '');
         if (isset($opt[$v])) $d['theme']['menu'][$k] = $v;
     }
+    $d['theme']['menu'] = design_menu_fit($d['theme']['menu']);
     foreach (DESIGN_MAIN as $k => [, $opt]) {
         $v = (string)($in['theme']['main'][$k] ?? '');
         if (isset($opt[$v])) $d['theme']['main'][$k] = $v;
