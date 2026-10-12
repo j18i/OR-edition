@@ -7,11 +7,62 @@ const LV_ADMIN = 10;
 // 없는 아이디로 로그인해도 같은 시간이 걸리게 하는 더미 해시
 const DUMMY_HASH = '$2y$10$5bs3..0xiM1n1GpgkIAmZOiV9nJBAdO1vtowg5vjdoYIYV4p2Ix/2';
 
+// 로그인 유지: 30일짜리 쿠키 (회원 번호 · 만료 · 서명). 서명에 비밀번호 해시 · pw_ver 가 들어가 비밀번호를 바꾸면 모든 기기의 유지가 풀림
+const REMEMBER_COOKIE = 'HREM';
+const REMEMBER_DAYS = 30;
+
+function auth_secret(): string
+{
+    $s = (string)setting('auth_secret', '');
+    if (strlen($s) < 64) { $s = bin2hex(random_bytes(32)); setting_set('auth_secret', $s); }
+    return $s;
+}
+
+function remember_sig(array $row, int $exp): string
+{
+    return hash_hmac('sha256', $row['id'] . '|' . $exp . '|' . $row['pw_ver'] . '|' . $row['password_hash'], auth_secret());
+}
+
+function remember_cookie(string $v, int $exp): void
+{
+    if (headers_sent()) return;
+    setcookie(REMEMBER_COOKIE, $v, ['expires' => $exp, 'path' => cookie_path(), 'secure' => is_https(), 'httponly' => true, 'samesite' => 'Lax']);
+}
+
+/** 로그인할 때 · 유지 쿠키로 다시 들어올 때: 쿠키를 새로 (쓰는 동안은 계속 30일) */
+function remember_set(array $row): void
+{
+    $exp = time() + 86400 * REMEMBER_DAYS;
+    remember_cookie($row['id'] . '.' . $exp . '.' . remember_sig($row, $exp), $exp);
+}
+
+function remember_clear(): void
+{
+    if (isset($_COOKIE[REMEMBER_COOKIE])) remember_cookie('', time() - 3600);
+    unset($_COOKIE[REMEMBER_COOKIE]);
+}
+
+/** 세션이 없는데 유지 쿠키가 있으면: 검사해서 맞으면 새 세션으로 로그인 */
+function remember_login(): void
+{
+    $c = (string)($_COOKIE[REMEMBER_COOKIE] ?? '');
+    if (!preg_match('/^(\d{1,10})\.(\d{10})\.([a-f0-9]{64})$/', $c, $m) || (int)$m[2] < time()) { remember_clear(); return; }
+    $row = q1('SELECT id, password_hash, pw_ver, is_banned FROM {users} WHERE id = ?', [(int)$m[1]]);
+    if (!$row || (int)$row['is_banned'] || !hash_equals(remember_sig($row, (int)$m[2]), $m[3])) { remember_clear(); return; }
+    session_boot(true);
+    session_regenerate_id(true);
+    $_SESSION['uid'] = (int)$row['id'];
+    $_SESSION['pw_ver'] = (int)$row['pw_ver'];
+    $_SESSION['csrf'] = bin2hex(random_bytes(32));
+    remember_set($row);
+}
+
 function current_user(bool $reload = false): ?array
 {
     static $u = false;
     if ($u !== false && !$reload) return $u;
     $u = null;
+    if (empty($_SESSION['uid']) && !empty($_COOKIE[REMEMBER_COOKIE]) && !(session_boot(false) && !empty($_SESSION['uid']))) remember_login();
     if (session_boot(false) && !empty($_SESSION['uid'])) {
         $row = q1('SELECT id, username, nickname, level, is_banned, pw_ver, avatar FROM {users} WHERE id = ?', [(int)$_SESSION['uid']]);
         // 차단되었거나 비밀번호가 바뀌었으면 기존 세션 무효
@@ -80,13 +131,15 @@ function auth_login(string $username, string $password): ?string
     if ((int)$row['is_banned'] === REG_PENDING) return '가입 승인을 기다리는 중입니다. 관리자가 승인하면 로그인할 수 있어요.';
     if ((int)$row['is_banned']) return '이용이 제한된 계정입니다.';
     if (password_needs_rehash($row['password_hash'], PASSWORD_DEFAULT)) {
-        q('UPDATE {users} SET password_hash = ? WHERE id = ?', [password_hash($password, PASSWORD_DEFAULT), $row['id']]);
+        $row['password_hash'] = password_hash($password, PASSWORD_DEFAULT);   // 유지 쿠키 서명도 새 해시로
+        q('UPDATE {users} SET password_hash = ? WHERE id = ?', [$row['password_hash'], $row['id']]);
     }
     session_boot(true);
     session_regenerate_id(true); // 세션 고정 공격 방지
     $_SESSION['uid'] = (int)$row['id'];
     $_SESSION['pw_ver'] = (int)$row['pw_ver'];
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
+    remember_set($row);   // 한 달 동안 로그인 유지
     q('UPDATE {users} SET last_login_at = ? WHERE id = ?', [time(), $row['id']]);
     current_user(true);
     return null;
@@ -94,6 +147,7 @@ function auth_login(string $username, string $password): ?string
 
 function auth_logout(): void
 {
+    remember_clear();
     if (!session_boot(false)) return;
     $_SESSION = [];
     $p = session_get_cookie_params();

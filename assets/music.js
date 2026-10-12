@@ -54,7 +54,9 @@
   function hookGesture(doc) {
     if (!doc || doc._mpHooked) return;
     doc._mpHooked = 1;
-    ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) { doc.addEventListener(ev, gesture, { capture: true, passive: true }); });
+    // 소리 단추 자체를 누른 것은 빼고 (그 단추의 click 이 켜고 끔 — 여기서 먼저 켜면 click 이 다시 꺼서 두 번 눌린 것처럼 됨)
+    var first = function (e) { if (e.target && e.target.closest && e.target.closest('[data-act=mute]')) return; gesture(); };
+    ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) { doc.addEventListener(ev, first, { capture: true, passive: true }); });
   }
   hookGesture(document);
 

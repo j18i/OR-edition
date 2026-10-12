@@ -58,9 +58,11 @@ function me_do(array $u, string $do): string
         if (strlen($new) < 8 || strlen($new) > 200) throw new FormError('새 비밀번호는 8자 이상입니다.');
         if (!hash_equals($new, (string)($_POST['password2'] ?? ''))) throw new FormError('새 비밀번호 확인이 일치하지 않습니다.');
         $ver = (int)$row['pw_ver'] + 1;
-        q('UPDATE {users} SET password_hash = ?, pw_ver = ? WHERE id = ?', [password_hash($new, PASSWORD_DEFAULT), $ver, $u['id']]);
-        // 다른 기기의 로그인은 끊기고, 지금 화면은 그대로
+        $hash = password_hash($new, PASSWORD_DEFAULT);
+        q('UPDATE {users} SET password_hash = ?, pw_ver = ? WHERE id = ?', [$hash, $ver, $u['id']]);
+        // 다른 기기의 로그인 (유지 쿠키 포함)은 끊기고, 지금 화면은 그대로 — 이 기기의 유지 쿠키는 새로
         $_SESSION['pw_ver'] = $ver;
+        remember_set(['id' => $u['id'], 'pw_ver' => $ver, 'password_hash' => $hash]);
         session_regenerate_id(true);
         return '비밀번호를 바꿨습니다. 다른 기기에서는 다시 로그인해야 합니다.';
     }

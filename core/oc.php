@@ -3,7 +3,7 @@
  * 캐릭터 시트 (게시판 유형 character — 화면 · 편집기는 D 팩 '오타쿠' 의 view.js)
  * 글 하나 = 캐릭터 한 명. 제목 = 이름, meta.oc = 시트, images = 올린 그림 (자리 = imgs 의 번호)
  *   oc = {
- *     en 영문 이름 · 부제, short 짧은 문구(한 자씩 꾸밈), long 긴 문구(코드네임 · 캐치프레이즈), quote 한마디(= lines 첫 줄),
+ *     en 영문 이름 · 부제, orig 원문 이름(표지 아래 줄), short 짧은 문구(한 자씩 꾸밈), long 긴 문구(코드네임 · 캐치프레이즈), quote 한마디(= lines 첫 줄),
  *     lines 대사 [] (표지에서 캐릭터를 누르면 다음 줄, 줄 끝 '/표정이름' 이면 그 표정 그림), exprs 표정 [{n 이름, k 그림 자리 e1~e8}],
  *     keywords [], fields {k: v} (게시판 설정의 '캐릭터 항목'), theme(noir · paper · mono · site), color(#RRGGBB), fx(전환 효과), deco(짧은 문구 꾸밈),
  *     imgs {full 전신 · bust 흉상 · head 두상 · i1 · i2 · i3 소지품 · e1~e8 표정 · g1~g24 관계도 사진 → images 번호},
@@ -18,7 +18,7 @@
  * PHP 8.0
  */
 
-const OC_BASE = ['full', 'bust', 'head', 'i1', 'i2', 'i3'];
+const OC_BASE = ['full', 'bust', 'head', 'i1', 'i2', 'i3', 'cut'];   // cut = 표지 왼쪽 위 스틸컷
 const OC_EXPRS = 8;        // 표정 그림 e1~e8
 const OC_NODES = 12;       // 관계도 한 쪽의 사진 수 (사진 자리 g1~g24 는 시트 전체에서 나눠 씀)
 const OC_GALLERY = 24;
@@ -54,7 +54,7 @@ function oc_clean($in, array $opt, int $nimg): array
 {
     $in = is_array($in) ? $in : [];
     $o = [
-        'en' => oc_s($in['en'] ?? '', 60), 'short' => oc_s($in['short'] ?? '', 24), 'long' => oc_s($in['long'] ?? '', 200), 'quote' => oc_s($in['quote'] ?? '', 200),
+        'en' => oc_s($in['en'] ?? '', 60), 'orig' => oc_s($in['orig'] ?? '', 60), 'short' => oc_s($in['short'] ?? '', 24), 'long' => oc_s($in['long'] ?? '', 200), 'quote' => oc_s($in['quote'] ?? '', 200),
         'keywords' => array_values(array_filter(array_map(fn($k) => oc_s($k, 20), array_slice((array)($in['keywords'] ?? []), 0, 6)), 'strlen')),
         'theme' => in_array($in['theme'] ?? '', OC_THEMES, true) ? $in['theme'] : 'noir',
         'color' => design_hex((string)($in['color'] ?? '')) ?? '',
@@ -145,7 +145,7 @@ function oc_data(string $slug): array
     foreach ($rows as $r) {
         $imgs = post_images($r);
         $chars[] = [
-            'id' => (int)$r['id'], 'name' => $r['title'], 'author' => $r['author_name'], 'at' => fmt_time($r['created_at']),
+            'id' => (int)$r['id'], 'name' => $r['title'], 'author' => $r['author_name'], 'at' => fmt_time($r['created_at']), 'ts' => date('Ymd His', (int)$r['created_at']),
             'sheet' => oc_sheet($r, $opt), 'srcs' => array_column($imgs, 'src'),
             'edit' => can_edit_post($r), 'url' => url('post', ['id' => $r['id']]),
         ];
