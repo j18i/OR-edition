@@ -45,7 +45,8 @@ const OC_FX = ['wipe', 'glitch', 'slide', 'fade'];
 const OC_DECO = ['tile', 'ransom', 'stamp', 'tape', 'dots', 'chain', 'bracket', 'bubble'];   // 외곽선+번호(line) · 구름(cloud)은 뺌 → 칸으로. ransom = 사각
 const OC_FONTS = ['gothic', 'serif', 'pixel'];   // 기본 글꼴 테마 (프리셋은 p:아이디)   // 짧은 문구 한 자씩 꾸밈
 const OC_STAT_RULES = ['coc7', 'dx3', 'insane', 'dnd5'];   // 스탯 틀 (항목은 화면 view.js 가 앎) + 게시판 프리셋 p:아이디
-const OC_COVERS = ['slab', 'arch', 'poster', 'band'];      // 표지(MAIN) 모양
+// 표지(MAIN) 모양: 예전 4 + 전신 6 + 두상(흉상)만 있어도 되는 4
+const OC_COVERS = ['slab', 'arch', 'poster', 'band', 'moon', 'profile', 'scenario', 'duo', 'magazine', 'hud', 'dossier', 'locket', 'polaroid', 'frame'];
 const OC_RDECO = ['nums', 'ruler', 'paren', 'dots', 'none'];   // 표지 오른쪽 장식
 const OC_PAGES = 8;
 const OC_PARAS = 16;
