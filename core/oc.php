@@ -9,6 +9,8 @@
  *     imgs {full 전신 · bust 흉상 · head 두상 · i1 · i2 · i3 소지품 · e1~e8 표정 · g1~g24 관계도 사진 → images 번호},
  *     items [{n 이름, d 설명} × 3],
  *     pages [{id, layout(OC_LAYOUTS), t 제목, s 부제, paras [{t 제목, s 부제, b 내용}]}]   ← 긴 글: 쪽마다 레이아웃을 고르고 문단을 더함
+ *     outfits [{k o1~o4, n 이름, cutpos}]   ← 옷장: 한 벌 = 그림 자리 o1_full · o1_bust · o1_head · o1_cut · o1_e1~e8 (표정마다), 없는 그림은 기본 옷 것
+ *     vers [{k v1~v4, n 이름, sheet 시트 (name 이름 + 위 내용 전부, vers · imgs 는 없음)}]   ← 버전(AU): 그림 자리는 v1_full · v1_o2_cut 처럼 앞에 v1_
  *       관계도(board): + nodes [{ref 인용한 캐릭터 글 번호 · img 사진 자리(g…) · t 이름표 · s 메모}], links [{a, b 노드 번호, t 관계}]
  *       인적사항(profile): + rows [{k 항목, v 내용}], refs [인용한 캐릭터 글 번호]
  *   글 안의 [이름] 은 같은 게시판에 그 이름의 캐릭터가 있으면 링크 (화면이 처리)
@@ -22,7 +24,18 @@ const OC_BASE = ['full', 'bust', 'head', 'i1', 'i2', 'i3', 'cut'];   // cut = �
 const OC_EXPRS = 8;        // 표정 그림 e1~e8
 const OC_NODES = 12;       // 관계도 한 쪽의 사진 수 (사진 자리 g1~g24 는 시트 전체에서 나눠 씀)
 const OC_GALLERY = 24;
-define('OC_SLOTS', array_merge(OC_BASE, array_map(fn($i) => 'e' . $i, range(1, OC_EXPRS)), array_map(fn($i) => 'g' . $i, range(1, OC_GALLERY))));
+const OC_OUTFIT = ['full', 'bust', 'head', 'cut'];   // 옷 한 벌의 그림 (+ 표정 e1~e8)
+const OC_OUTFITS = 4;      // 기본 옷 말고 더할 수 있는 벌 수 (o1~o4)
+const OC_VERS = 4;         // 기본 말고 더할 수 있는 버전 수 (v1~v4)
+// 시트 하나의 그림 자리 → 버전마다 앞에 v1_ … 를 붙여 전부
+define('OC_SLOTS', (function () {
+    $e = array_map(fn($i) => 'e' . $i, range(1, OC_EXPRS));
+    $one = array_merge(OC_BASE, $e, array_map(fn($i) => 'g' . $i, range(1, OC_GALLERY)));
+    foreach (range(1, OC_OUTFITS) as $o) foreach (array_merge(OC_OUTFIT, $e) as $k) $one[] = 'o' . $o . '_' . $k;
+    $all = $one;
+    foreach (range(1, OC_VERS) as $v) foreach ($one as $k) $all[] = 'v' . $v . '_' . $k;
+    return $all;
+})());
 const OC_LAYOUTS = ['dossier', 'column', 'center', 'diagonal', 'grid', 'log', 'board', 'profile'];
 const OC_THEMES = ['noir', 'paper', 'mono', 'site'];
 const OC_FX = ['wipe', 'glitch', 'slide', 'fade'];
@@ -50,8 +63,26 @@ function oc_text($v, int $n): string
     return mb_substr(rtrim(preg_replace("/\n{4,}/", "\n\n\n", $t)), 0, $n);
 }
 
-/** 시트 검사 (모르는 키는 버림, 길이 제한). $nimg = 이 글의 그림 수 */
-function oc_clean($in, array $opt, int $nimg): array
+/** 번호 붙은 자리 이름(e1 · o1 · v1 …): 같은 것이 겹치거나 틀리면 비어 있는 다음 번호로 */
+function oc_key($k, string $pre, int $max, array &$taken): string
+{
+    $k = is_scalar($k) ? (string)$k : '';
+    if (!preg_match('/^' . $pre . '[1-9]$/', $k) || (int)substr($k, 1) > $max || isset($taken[$k])) {
+        $k = '';
+        for ($i = 1; $i <= $max; $i++) if (!isset($taken[$pre . $i])) { $k = $pre . $i; break; }
+    }
+    if ($k !== '') $taken[$k] = true;
+    return $k;
+}
+/** 스틸컷이 보이는 부분: 초점 x · y (%) · 확대(1~3) */
+function oc_cutpos($c): array
+{
+    $c = is_array($c) ? $c : [];
+    return ['x' => max(0, min(100, (int)($c['x'] ?? 50))), 'y' => max(0, min(100, (int)($c['y'] ?? 25))), 'z' => max(1, min(3, round((float)($c['z'] ?? 1), 2)))];
+}
+
+/** 시트 검사 (모르는 키는 버림, 길이 제한). $nimg = 이 글의 그림 수, $top = 맨 위 시트(버전 목록 · 그림 번호를 가짐) */
+function oc_clean($in, array $opt, int $nimg, bool $top = true): array
 {
     $in = is_array($in) ? $in : [];
     $o = [
@@ -65,27 +96,31 @@ function oc_clean($in, array $opt, int $nimg): array
         // 톱니별 안 아이콘 3개 (Phosphor 이름, 비우면 캐릭터마다 정해지는 무작위)
         'icons' => array_map(fn($i) => preg_match('/^[a-z0-9-]{1,40}$/', (string)($in['icons'][$i] ?? '')) ? (string)$in['icons'][$i] : '', [0, 1, 2]),
         // 스틸컷이 보이는 부분: 초점 x · y (%) · 확대(1~3)
-        'cutpos' => ['x' => max(0, min(100, (int)($in['cutpos']['x'] ?? 50))), 'y' => max(0, min(100, (int)($in['cutpos']['y'] ?? 25))), 'z' => max(1, min(3, round((float)($in['cutpos']['z'] ?? 1), 2)))],
+        'cutpos' => oc_cutpos($in['cutpos'] ?? null),
         // 글꼴 테마: 고딕 · 명조 · 픽셀 (색 테마 theme 과 따로)
         'font' => in_array($in['font'] ?? '', OC_FONTS, true) || preg_match('/^p:[a-z0-9]{1,12}$/', (string)($in['font'] ?? '')) ? $in['font'] : 'gothic',
-        'fields' => [], 'imgs' => [], 'items' => [], 'pages' => [], 'lines' => [], 'exprs' => [],
+        'fields' => [], 'imgs' => [], 'items' => [], 'pages' => [], 'lines' => [], 'exprs' => [], 'outfits' => [],
     ];
+    // 옷장: 기본 옷(B 그림) 말고 더한 벌 — 이름 · 스틸컷 보이는 부분 (그림은 o1_… 자리)
+    $taken = [];
+    foreach (array_slice((array)($in['outfits'] ?? []), 0, OC_OUTFITS) as $w) {
+        if (!is_array($w)) continue;
+        $o['outfits'][] = ['k' => oc_key($w['k'] ?? '', 'o', OC_OUTFITS, $taken), 'n' => oc_s($w['n'] ?? '', 12), 'cutpos' => oc_cutpos($w['cutpos'] ?? null)];
+    }
     foreach (array_slice((array)($in['lines'] ?? []), 0, 30) as $l) if (($l = oc_s($l, 200)) !== '') $o['lines'][] = $l;
     if (!$o['lines'] && $o['quote'] !== '') $o['lines'] = [$o['quote']];
     $o['quote'] = $o['lines'][0] ?? '';   // 예전 화면 · 목록이 쓰는 한마디 = 첫 대사
     // 표정: 이름 + 그림 자리(e1~e8, 표정마다 고정 — 중간 것을 지워도 다른 표정의 그림이 밀리지 않게)
     $taken = [];
     foreach (array_slice((array)($in['exprs'] ?? []), 0, OC_EXPRS) as $e) {
-        $k = is_array($e) ? (string)($e['k'] ?? '') : '';
-        if (!preg_match('/^e[1-8]$/', $k) || isset($taken[$k])) { $k = ''; for ($i = 1; $i <= OC_EXPRS; $i++) if (!isset($taken['e' . $i])) { $k = 'e' . $i; break; } }
-        $taken[$k] = true;
-        $o['exprs'][] = ['n' => oc_s(is_array($e) ? ($e['n'] ?? '') : $e, 12), 'k' => $k];
+        $o['exprs'][] = ['n' => oc_s(is_array($e) ? ($e['n'] ?? '') : $e, 12), 'k' => oc_key(is_array($e) ? ($e['k'] ?? '') : '', 'e', OC_EXPRS, $taken)];
     }
     foreach ($opt['fields'] as $f) $o['fields'][$f['k']] = oc_s($in['fields'][$f['k']] ?? '', 60);
-    foreach (OC_SLOTS as $k) {
+    if ($top) foreach (OC_SLOTS as $k) {
         $v = $in['imgs'][$k] ?? null;
         if (is_int($v) || (is_string($v) && ctype_digit($v))) { $v = (int)$v; if ($v >= 0 && $v < $nimg) $o['imgs'][$k] = $v; }
     }
+    else { unset($o['imgs']); $o = ['name' => oc_s($in['name'] ?? '', 60)] + $o; }   // 버전 시트: 이름(비우면 글 제목)이 따로
     for ($i = 0; $i < 3; $i++) {
         $it = $in['items'][$i] ?? [];
         $o['items'][] = ['n' => oc_s($it['n'] ?? '', 40), 'd' => oc_text($it['d'] ?? '', 400)]
@@ -130,7 +165,28 @@ function oc_clean($in, array $opt, int $nimg): array
         }
         $o['pages'][] = $page;
     }
+    // 버전(AU): 전부 따로인 시트 (맨 위 시트에만)
+    if ($top) {
+        $o['vers'] = [];
+        $taken = [];
+        foreach (array_slice((array)($in['vers'] ?? []), 0, OC_VERS) as $v) {
+            if (!is_array($v)) continue;
+            $o['vers'][] = ['k' => oc_key($v['k'] ?? '', 'v', OC_VERS, $taken), 'n' => oc_s($v['n'] ?? '', 12), 'sheet' => oc_clean($v['sheet'] ?? [], $opt, 0, false)];
+        }
+    }
     return $o;
+}
+
+/** 시트가 쓰는 그림 자리 (버전 시트는 앞에 v1_ …) */
+function oc_used(array $s, string $pre, array &$used): void
+{
+    foreach (OC_BASE as $k) $used[$pre . $k] = true;
+    foreach ($s['exprs'] as $e) $used[$pre . $e['k']] = true;
+    foreach ($s['pages'] as $pg) foreach ($pg['nodes'] ?? [] as $n) if ($n['img'] !== '') $used[$pre . $n['img']] = true;
+    foreach ($s['outfits'] as $w) {
+        foreach (OC_OUTFIT as $k) $used[$pre . $w['k'] . '_' . $k] = true;
+        foreach ($s['exprs'] as $e) $used[$pre . $w['k'] . '_' . $e['k']] = true;
+    }
 }
 
 /** 글 → 시트 (예전 캐릭터 글은 바꿔서) */
@@ -239,11 +295,14 @@ function oc_save(string $slug, int $id, $sheet, string $name): array
     $before = $existing ? post_images($existing) : [];
     $old = $existing ? oc_sheet($existing, $opt)['imgs'] : [];
     $del = array_flip(array_filter(explode(',', (string)($_POST['del'] ?? ''))));
-    // 쓰이는 자리: 기본 6 + 표정 수만큼 + 관계도 사진이 가리키는 것 (나머지 그림은 정리됨)
+    // 쓰이는 자리: 기본 7 + 표정 수만큼 + 관계도 사진이 가리키는 것 + 옷장 · 버전마다 같은 것 (나머지 그림은 정리됨)
     $pre = oc_clean(is_array($sheet) ? $sheet : [], $opt, 0);
-    $used = array_flip(OC_BASE);
-    foreach ($pre['exprs'] as $e) $used[$e['k']] = true;
-    foreach ($pre['pages'] as $pg) foreach ($pg['nodes'] ?? [] as $n) if ($n['img'] !== '') $used[$n['img']] = true;
+    $used = [];
+    oc_used($pre, '', $used);
+    foreach ($pre['vers'] as $v) oc_used($v['sheet'], $v['k'] . '_', $used);
+    // 버전 복제: 새 자리 → 원래 자리 (원래 자리의 그림을 같이 씀)
+    $copy = json_decode((string)($_POST['copy'] ?? ''), true);
+    $copy = is_array($copy) ? $copy : [];
     $images = [];
     $slots = [];
     foreach (OC_SLOTS as $k) {
@@ -255,7 +314,11 @@ function oc_save(string $slug, int $id, $sheet, string $name): array
             $im = post_image_store($f, $opt, $err);
             if ($err) { post_images_cleanup(array_merge($before, $images), array_merge($before)); throw new FormError($err); }
         }
-        if (!$im && !isset($del[$k]) && isset($old[$k], $before[$old[$k]])) $im = $before[$old[$k]];
+        // 복제: 원래 자리가 이번에 정해졌으면(앞 버전에 새로 올린 그림 등) 그것, 아니면 예전 그림 (원래 자리를 뺐으면 안 따라옴)
+        $from = is_string($copy[$k] ?? null) && !isset($del[$copy[$k]]) ? $copy[$k] : '';
+        if (!$im && $from !== '' && isset($slots[$from])) $im = $images[$slots[$from]];
+        elseif (!$im && $from !== '' && isset($old[$from], $before[$old[$from]])) $im = $before[$old[$from]];
+        elseif (!$im && !isset($del[$k]) && isset($old[$k], $before[$old[$k]])) $im = $before[$old[$k]];
         if ($im) {
             $at = array_search($im['src'], array_column($images, 'src'), true);
             if ($at === false) { $images[] = $im; $at = count($images) - 1; }
@@ -268,7 +331,10 @@ function oc_save(string $slug, int $id, $sheet, string $name): array
     // 검색 · 요약용 본문: 문구 + 문단 글
     $plain = [];
     foreach (['short', 'long', 'quote'] as $k) if ($oc[$k] !== '') $plain[] = $oc[$k];
-    foreach ($oc['pages'] as $pg) foreach ($pg['paras'] as $p) $plain[] = trim($p['t'] . ' ' . $p['b']);
+    foreach (array_merge([$oc], array_column($oc['vers'], 'sheet')) as $i => $s) {
+        if ($i) foreach (['short', 'long', 'quote'] as $k) if ($s[$k] !== '') $plain[] = $s[$k];
+        foreach ($s['pages'] as $pg) foreach ($pg['paras'] as $p) $plain[] = trim($p['t'] . ' ' . $p['b']);
+    }
     $content = mb_substr(implode("\n", array_filter($plain, 'strlen')), 0, 60000);
     $meta = $existing ? post_meta($existing) : [];
     foreach (['sub', 'quotes', 'tags', 'stand', 'face', 'color', 'fields'] as $k) unset($meta[$k]);   // 예전 형식은 시트로 옮겨짐
