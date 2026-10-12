@@ -61,6 +61,12 @@ function oc_clean($in, array $opt, int $nimg): array
         'fx' => in_array($in['fx'] ?? '', OC_FX, true) ? $in['fx'] : 'wipe',
         'deco' => in_array($in['deco'] ?? '', OC_DECO, true) ? $in['deco'] : 'tile',
         'orn' => !isset($in['orn']) || !empty($in['orn']),   // 표지 장식(톱니별 · 반짝이 · 바코드 스티커), 기본 켬
+        // 톱니별 안 아이콘 3개 (Phosphor 이름, 비우면 캐릭터마다 정해지는 무작위)
+        'icons' => array_map(fn($i) => preg_match('/^[a-z0-9-]{1,40}$/', (string)($in['icons'][$i] ?? '')) ? (string)$in['icons'][$i] : '', [0, 1, 2]),
+        // 스틸컷이 보이는 부분: 초점 x · y (%) · 확대(1~3)
+        'cutpos' => ['x' => max(0, min(100, (int)($in['cutpos']['x'] ?? 50))), 'y' => max(0, min(100, (int)($in['cutpos']['y'] ?? 25))), 'z' => max(1, min(3, round((float)($in['cutpos']['z'] ?? 1), 2)))],
+        // 글꼴 테마: 고딕 · 명조 · 픽셀 (색 테마 theme 과 따로)
+        'font' => in_array($in['font'] ?? '', ['gothic', 'serif', 'pixel'], true) ? $in['font'] : 'gothic',
         'fields' => [], 'imgs' => [], 'items' => [], 'pages' => [], 'lines' => [], 'exprs' => [],
     ];
     foreach (array_slice((array)($in['lines'] ?? []), 0, 30) as $l) if (($l = oc_s($l, 200)) !== '') $o['lines'][] = $l;
