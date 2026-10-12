@@ -94,6 +94,17 @@ function oc_stats($in): array
     }
     return $o;
 }
+/** 인식 박스 자리 {f 얼굴, b 몸: {x, y 가운데 %, s 크기 %}} (키를 그대로 지킴) */
+function oc_scanbox($in): array
+{
+    $out = [];
+    foreach (['f' => [50, 12, 40], 'b' => [26, 50, 28]] as $k => $d) {
+        $b = is_array($in) && is_array($in[$k] ?? null) ? $in[$k] : [];
+        $num = fn($n, $i) => is_numeric($b[$n] ?? null) ? (float)$b[$n] : $d[$i];
+        $out[$k] = ['x' => max(0, min(100, round($num('x', 0), 1))), 'y' => max(0, min(100, round($num('y', 1), 1))), 's' => max(5, min(100, round($num('s', 2), 1)))];
+    }
+    return $out;
+}
 /** 유튜브 주소 · id → 영상 id (11자), 아니면 '' */
 function oc_ytid($v): string
 {
@@ -131,8 +142,7 @@ function oc_clean($in, array $opt, int $nimg, bool $top = true): array
         'scan' => !empty($in['scan']),
         'ovl' => in_array($in['ovl'] ?? '', OC_OVL, true) ? $in['ovl'] : 'dots',
         // 인식 박스 자리: 전신 그림 안에서 가운데 x · y (%) 와 크기 s (그림 폭에 대한 %) — f 얼굴 · b 몸
-        'scanbox' => array_map(fn($b, $d) => ['x' => max(0, min(100, round((float)($b['x'] ?? $d[0]), 1))), 'y' => max(0, min(100, round((float)($b['y'] ?? $d[1]), 1))), 's' => max(5, min(100, round((float)($b['s'] ?? $d[2]), 1)))],
-            ['f' => is_array($in['scanbox']['f'] ?? null) ? $in['scanbox']['f'] : [], 'b' => is_array($in['scanbox']['b'] ?? null) ? $in['scanbox']['b'] : []], ['f' => [50, 12, 40], 'b' => [26, 50, 28]]),
+        'scanbox' => oc_scanbox($in['scanbox'] ?? null),
         // 글꼴 테마: 고딕 · 명조 · 픽셀 (색 테마 theme 과 따로)
         'font' => in_array($in['font'] ?? '', OC_FONTS, true) || preg_match('/^p:[a-z0-9]{1,12}$/', (string)($in['font'] ?? '')) ? $in['font'] : 'gothic',
         'fields' => [], 'imgs' => [], 'items' => [], 'pages' => [], 'lines' => [], 'exprs' => [], 'outfits' => [],
