@@ -2152,11 +2152,20 @@
       return true;
     }.bind(this);
     // 발밑 그림자: 바닥에 납작한 타원 하나 (테두리 없이 옅게 어둡힘, 픽셀 단위). 물에 잠겼으면 없음
+    //   자리: 그림 아래쪽의 투명한 여백을 빼고, 실제로 색이 있는 맨 아랫줄(= 발바닥)에 · 가로는 그 줄의 색 있는 칸 가운데
+    if (im.foot == null) {
+      im.foot = im.h - 1; im.footX = im.w / 2;
+      found: for (var fy = im.h - 1; fy >= 0; fy--) for (var fx = 0; fx < im.w; fx++) if (im.d[(fy * im.w + fx) * 4 + 3] >= 16) { im.foot = fy; break found; }
+      var fx0 = im.w, fx1 = -1;
+      for (var fy2 = Math.max(0, im.foot - 2); fy2 <= im.foot; fy2++) for (var fx2 = 0; fx2 < im.w; fx2++) if (im.d[(fy2 * im.w + fx2) * 4 + 3] >= 16) { fx0 = Math.min(fx0, fx2); fx1 = Math.max(fx1, fx2); }
+      if (fx1 >= 0) im.footX = (fx0 + fx1 + 1) / 2;
+    }
     var shR = Math.max(3, Math.round(dw * .3)), shV = Math.max(2, Math.round(shR * .45));
+    var shX = x0 + Math.round((fr.mirror ? im.w - im.footX : im.footX) * s), shY = y0 + Math.round((im.foot + 1) * s) - Math.round(shV * .35);
     if (!ch.sink) {
       for (var sy2 = -shV; sy2 <= shV; sy2++) for (var sx2 = -shR; sx2 <= shR; sx2++) {
         if ((sx2 * sx2) / (shR * shR) + (sy2 * sy2) / (shV * shV) > 1) continue;
-        put(Math.round(foot[0]) + sx2, Math.round(foot[1]) + sy2, 0xFF000000, 60);   // 검정을 약 24% 섞음
+        put(shX + sx2, shY + sy2, 0xFF000000, 60);   // 검정을 약 24% 섞음
       }
     }
     for (var yy = 0; yy < dh; yy++) {
