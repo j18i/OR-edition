@@ -33,7 +33,7 @@
 .lw-bar{position:fixed;left:0;right:0;top:0;height:2px;z-index:40;pointer-events:none}
 .lw-bar i{display:block;height:100%;background:var(--point);transform-origin:left;transition:transform var(--ani-fast) linear}
 .post.lw-post{background:none;border:0;border-radius:0;padding:0}
-.lw-post{display:grid;grid-template-columns:96px minmax(0,1fr);column-gap:calc(var(--s4) * 4);max-width:720px;margin:0 auto;width:100%}
+.lw-post{display:grid;grid-template-columns:96px minmax(0,1fr);column-gap:calc(var(--s4) * 4);max-width:720px;margin:calc(var(--s4) * 4) auto calc(var(--s4) * 2);width:100%}   /* 위 32px · 아래 16px 띄움 (도구 줄에 붙지 않게) */
 .lw-side{display:flex;flex-direction:column;align-items:flex-end;gap:var(--s2);padding-top:var(--s1);text-align:right;color:var(--text-sub)}
 .lw-n{font:400 calc(var(--fs-h1) * .95)/1 var(--f-head);color:var(--point)}
 .lw-side .lbl{letter-spacing:.16em}
@@ -51,7 +51,7 @@
 .lw-meta{margin:0;color:var(--text-sub)}
 /* 좁은 화면: 바깥 여백은 위쪽 한 줄로 */
 @media (max-width:640px){
-  .lw-post{grid-template-columns:minmax(0,1fr);row-gap:var(--s4)}
+  .lw-post{grid-template-columns:minmax(0,1fr);row-gap:var(--s4);margin-top:calc(var(--s4) * 2)}
   .lw-side{flex-direction:row;align-items:baseline;gap:var(--s3);text-align:left}
   .lw-n{font-size:var(--fs-h2)}
 }
