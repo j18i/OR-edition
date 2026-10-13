@@ -1638,7 +1638,7 @@
         var n = rate * list.length / 400;
         while (n > 0) { if (Math.random() < n) { var p = list[(Math.random() * list.length) | 0]; wfx.push({ k: kind, x: p % W, y: (p / W) | 0, t: now, s: Math.random() }); } n--; }
       };
-      if (wfx.length < 80) { spawn(K.b, 'b', .085); spawn(K.x, 'x', .03); spawn(K.h, 'h', .125); }   // 반짝이 · 거품 · 김: 예전의 절반
+      if (wfx.length < 27) { spawn(K.b, 'b', .028); spawn(K.x, 'x', .01); spawn(K.h, 'h', .042); }   // 반짝이 · 거품 · 김: 처음의 1/6
       // 지금도 보이는 물 픽셀인지 (캐릭터 · 가구가 그 위로 지나가면 효과를 그리지 않음). 김은 물이 아니어도 되지만 캐릭터 · 가구 위에는 그리지 않음
       var R0 = self.W, open = function (x, y, wat) {
         x = Math.round(x); y = Math.round(y);
@@ -2680,11 +2680,13 @@
     }
     // 물: 커서가 지나가면 물이 밀려 물결 (너무 잦지 않게)
     var lastRip = 0, lastU = 1e9, lastV = 1e9;
+    // 커서 아래 픽셀이 지금 보이는 물이면 그 물의 좌표 (층과 상관없이 — 예전엔 1층 바닥 칸만 봐서 2층 물은 반응하지 않았음)
     function overWater(e) {
-      var c = room.cellAt(e, 0), t = OrRoomTileAt(c);
-      return t && WATERS.indexOf(t.m) >= 0 ? { u: (c.x + c.fx) * T, v: (c.y + c.fy) * T } : null;
+      var p = room.toPx(e), x = Math.round(p[0]), y = Math.round(p[1]);
+      if (x < 0 || y < 0 || x >= room.W || y >= room.H) return null;
+      var kk = y * room.W + x;
+      return room.wF[kk] && room.face[kk] === 1 && room.id[kk] === 0 ? { u: room.wU[kk], v: room.wV[kk] } : null;
     }
-    function OrRoomTileAt(c) { return c.x >= 0 && c.y >= 0 && c.x < data.room.w && c.y < data.room.d ? tileAt(data.room, c.x, c.y, 0) : null; }
     cv.addEventListener('pointermove', function (e) {
       if (!editing() && room.id) {
         var now = Date.now(), wv = now - lastRip > 70 && overWater(e);
