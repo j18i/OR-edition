@@ -2,7 +2,7 @@
    목록 = 굵은 선 아래 첫 쪽 맨 위 글만 첫 문장을 크게(형광펜 · 서브 포인트), 나머지는 제목 한 줄 + 날짜. 칸 사이는 가는 선 하나
    글 = 넓은 바깥 여백(번호 · 날짜 · 읽는 시간) + 본문 한 단 · 넉넉한 줄 간격 · 끝 표시. 본문은 상자 없이 창 바탕 그대로
    글꼴: 제목 · 발췌 · 본문 = --f-head (명조 계열을 고르면 책처럼), 번호 · 날짜 = --f-mono */
-.lw{display:flex;flex-direction:column;max-width:640px;margin:0 auto;width:100%}
+.lw{display:flex;flex-direction:column;width:100%;box-sizing:border-box;padding:0 var(--s3)}   /* 창 폭 그대로 + 양옆 6px: 위쪽(창 본문 위 6px + 안쪽 여백 8px)과 같은 14px */
 .lw-cap{display:flex;justify-content:space-between;align-items:baseline;margin:0;padding-bottom:var(--s4);border-bottom:2px solid var(--text)}
 .lw-cap b{font-size:var(--fs-s);font-weight:700;letter-spacing:.08em}
 .lw-toc{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}

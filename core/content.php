@@ -333,8 +333,34 @@ function body_image_refs(string $text): array
 }
 
 /** 목록·요약용: 표기를 지운 글 */
-function body_plain(string $text): string
+function body_plain(string $text, bool $keepMarks = false): string
 {
-    $t = preg_replace('~\[(?:/?(?:b|i|u|s|font(?:=[a-z0-9_:\-]+)?|fold(?:=[^\]]*)?|html|cols(?:=[\d:]+)?|col)|imgs?:[\d,\s]+|emo:[a-f0-9]{12})\]~u', '', $text);
+    // $keepMarks: 밑줄 효과 [hl] [u2] [pa] [sq] 는 남김 (목록 발췌에서 그 효과를 그대로 보이려고)
+    $tags = 'b|i|u|s' . ($keepMarks ? '' : '|hl|u2|pa|sq');
+    $t = preg_replace('~\[(?:/?(?:' . $tags . '|font(?:=[a-z0-9_:\-]+)?|fold(?:=[^\]]*)?|html|cols(?:=[^\]]*)?|col)|imgs?:[^\]]*|emo:[a-f0-9]{12})\]~u', '', $text);
+    $t = preg_replace('/^\s*(?:#{1,3}\s+|[-*•]\s+|\d{1,3}[.)]\s+|>\s?)/mu', '', (string)$t);   // 줄 머리 표기 (제목 · 목록 · 인용)
+    $t = preg_replace('/^\s*(?:-{3,}|\*{3,})\s*$/mu', '', (string)$t);                          // 구분선
+    $t = preg_replace('/\*\*(?=\S)(.+?)(?<=\S)\*\*|~~(?=\S)(.+?)(?<=\S)~~/u', '$1$2', (string)$t);
+    $t = preg_replace('/==(?=\S)(.+?)(?<=\S)==/u', $keepMarks ? '[hl]$1[/hl]' : '$1', (string)$t);
     return (string)preg_replace('~<[^>]*>~', '', (string)$t);
+}
+
+/** 글자만 남긴 발췌 HTML: 밑줄 효과(형광펜 · 빨간 두 줄 · 괄호 · 대괄호)는 그대로 — 긴 글 목록 맨 위 글 */
+function excerpt_html(string $text, int $len = 140): string
+{
+    $t = trim((string)preg_replace('/\s+/u', ' ', body_plain(mb_substr($text, 0, $len * 6), true)));
+    // 보이는 글자 수로 자름 (표기는 세지 않음)
+    $out = ''; $n = 0;
+    foreach (preg_split('~(\[/?(?:hl|u2|pa|sq)\])~u', $t, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY) as $part) {
+        if (preg_match('~^\[/?(?:hl|u2|pa|sq)\]$~', $part)) { $out .= $part; continue; }
+        $left = $len - $n;
+        if ($left <= 0) break;
+        $cut = mb_substr($part, 0, $left);
+        $out .= $cut; $n += mb_strlen($cut);
+        if (mb_strlen($part) > $left) { $out .= '…'; break; }
+    }
+    $s = h($out);
+    $map = ['hl' => 'mark class="b-hl"', 'u2' => 'span class="b-u2"', 'pa' => 'span class="b-pa"', 'sq' => 'span class="b-sq"'];
+    for ($k = 0; $k < 4; $k++) foreach ($map as $tag => $el) $s = preg_replace('~\[' . $tag . '\]((?:(?!\[' . $tag . '\]).)*?)\[/' . $tag . '\]~su', "<$el>$1</" . strtok($el, ' ') . '>', $s);
+    return (string)preg_replace('~\[/?(?:hl|u2|pa|sq)\]~', '', $s);   // 잘려서 짝이 없는 표기
 }

@@ -34,19 +34,12 @@ function post_row_ctx(array $p): array
         'is_guest_post' => !$p['user_id'],
         'date' => fmt_time($p['created_at']),
         'views' => (int)$p['views'],
-        'excerpt' => $p['excerpt'],
+        'excerpt' => trim((string)preg_replace('~\[/?(?:hl|u2|pa|sq)\]|==~u', '', (string)$p['excerpt'])),   // 예전에 저장된 발췌의 밑줄 효과 표기
         'size' => fmt_bytes((int)$p['content_bytes']),
         'read_min' => max(1, (int)round((int)$p['content_bytes'] / 3 / 500)),   // 읽는 시간(분): 한글 한 자 ≈ 3바이트, 1분에 500자
         'ymd' => date('Y.m.d', (int)$p['created_at']), 'md' => date('m.d', (int)$p['created_at']),
         'no3' => sprintf('%03d', (int)$p['id'] % 1000),
-    ] + excerpt_split((string)$p['excerpt']);
-}
-
-/** 발췌 → 첫 문장(형광펜) + 나머지. 문장 끝(. ! ? 。 …)이 없으면 전부 첫 문장 */
-function excerpt_split(string $ex): array
-{
-    if (preg_match('/^(.{8,}?[.!?。…])(\s.*)?$/su', $ex, $m)) return ['ex_hl' => $m[1], 'ex_rest' => trim($m[2] ?? '')];
-    return ['ex_hl' => $ex, 'ex_rest' => ''];
+    ];
 }
 
 /** 쪽 번호 (최대 10개씩) */
@@ -199,6 +192,8 @@ function page_board(): void
     // 번호: 최신순은 글 번호처럼 큰 수부터, 나머지는 보이는 차례대로
     foreach ($rows as $i => $r) $posts[] = post_list_ctx($r, $type, $opt) + ['no' => $sort === 'new' ? $total - $off - $i : $off + $i + 1];
     $base = ['b' => $b['slug']] + ($sort !== 'new' ? ['s' => $sort] : []) + ($q !== '' ? ['q' => $q] : []);
+    // 긴 글: 첫 쪽 맨 위 글은 발췌를 크게 — 글쓴이가 넣은 밑줄 효과(형광펜 · 괄호 …)만 그대로 보임
+    if ($type === 'bbs' && $page === 1 && $posts) $posts[0]['ex_html'] = new Html(excerpt_html(content_load((int)$rows[0]['id'])));
     render_page(board_tpl($type, 'list'), [
         'board' => board_ctx($b, $total),
         'posts' => $posts,

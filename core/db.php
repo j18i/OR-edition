@@ -156,7 +156,7 @@ function comments_schema(string $driver): array
     ];
 }
 
-const SCHEMA_VERSION = 9;
+const SCHEMA_VERSION = 10;
 
 /**
  * 설치된 DB를 새 버전에 맞게 고침. 한 번 끝나면 settings.schema 로 기록되어 다시 하지 않음.
@@ -168,6 +168,7 @@ const SCHEMA_VERSION = 9;
  * 7: 회원 이메일
  * 8: 카드스티커 유형 없앰 → 그 게시판은 BBS
  * 9: 덧글 승인 대기 (링크가 있는 손님 덧글)
+ * 10: 글 발췌를 새 표기(밑줄 효과 · 마크다운 · 이미지 꾸밈)를 뺀 글자로 다시 만듦
  */
 function db_migrate(): void
 {
@@ -204,5 +205,6 @@ function db_migrate(): void
     }
     if ($v < 8) q("UPDATE {boards} SET type = 'bbs' WHERE type = 'card'");
     if ($v < 9) { try { db()->exec(sql('ALTER TABLE {comments} ADD COLUMN pending ' . (db_driver() === 'sqlite' ? 'INTEGER NOT NULL DEFAULT 0' : 'TINYINT NOT NULL DEFAULT 0'))); } catch (Throwable $e) { /* 이미 있음 */ } }
+    if ($v < 10) foreach (qall('SELECT id FROM {posts}') as $r) q('UPDATE {posts} SET excerpt = ? WHERE id = ?', [make_excerpt(body_plain(content_load((int)$r['id']))), $r['id']]);
     setting_set('schema', (string)SCHEMA_VERSION);
 }
