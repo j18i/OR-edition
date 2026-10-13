@@ -19,4 +19,21 @@ if (el) {
   let boot: Boot;
   try { boot = JSON.parse(el.dataset.boot || '{}'); } catch { boot = { api: './?r=api', csrf: '', user: null, site: { title: '' }, home: 'oneroom', appw: 480, music: null, open: null, me: { login: './?r=login', register: null } }; }
   createRoot(el).render(<App boot={boot} />);
+  liftSplash();
+}
+
+/** 처음 덮개 걷기: 그림까지 다 받고(load) 나서, 화면이 연달아 부드럽게 그려지면(프레임 12번이 34ms 안) 걷음. 아무리 늦어도 5초 */
+function liftSplash() {
+  const s = document.getElementById('or-splash');
+  if (!s) return;
+  const t0 = performance.now();
+  let good = 0, last = 0;
+  const lift = () => { s.classList.add('out'); window.setTimeout(() => s.remove(), 700); };
+  const tick = (now: number) => {
+    good = now - last < 34 ? good + 1 : 0;
+    last = now;
+    if (good >= 12 || now - t0 > 5000) lift(); else requestAnimationFrame(tick);
+  };
+  const begin = () => requestAnimationFrame((n) => { last = n; requestAnimationFrame(tick); });
+  if (document.readyState === 'complete') begin(); else window.addEventListener('load', begin, { once: true });
 }

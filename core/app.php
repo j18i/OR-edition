@@ -84,6 +84,9 @@ function app_shell(array $extra = []): string
     if (!$b) return '<script src="' . h(asset_url('assets/sheet.js')) . '" defer></script>';
     $h = '';
     foreach ($b['css'] as $c) $h .= '<link rel="stylesheet" href="' . h($c) . '">';
+    // 처음 덮개: 그림 · 효과 · 앱이 다 그려지고 화면이 부드럽게 돌 때까지 가림 (걷는 것은 앱 main.tsx, 스크립트가 안 돌면 CSS 가 6초 뒤 스스로 걷힘)
+    $h .= '<div id="or-splash" role="status" aria-label="불러오는 중"><b class="or-sp-t">' . h((string)setting('site_title', '')) . '</b>'
+        . '<span class="or-sp-bar" aria-hidden="true"><i></i></span><span class="lbl or-sp-l">LOADING<span class="blink">_</span></span></div>';
     return $h . '<div id="or-app" data-boot="' . h(json_encode(app_boot($extra), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) . '"></div>'
         . '<script type="module" src="' . h($b['js']) . '"></script>';
 }
