@@ -250,10 +250,10 @@ function hideTip() { if (tipEl) tipEl.hidden = true; }
 
 /** 왼쪽 아래 단추 줄(원룸 · 그리드)의 단추마다 말풍선: 이름 + 짧은 설명. 단추는 room.js · 서버 HTML 이 만들므로 문서에서 한꺼번에 받음 */
 const DOCK_TIPS: Record<string, [string, string]> = {
-  'z:in': ['확대', '휠을 올리거나 두 손가락으로 벌려도 돼요'], 'z:out': ['축소', '휠을 내리거나 두 손가락으로 오므려도 돼요'], 'z:home': ['처음 크기', '확대 · 위치를 처음대로'],
-  'z:edit': ['메인 화면 편집', '가구 · 바닥 · 벽 · 스티커 · 위젯'], 'z:admin': ['관리', '사이트 설정 · 게시판 · 디자인 · 회원'],
-  'gz:in': ['가로로 펼치기', '블록을 넓은 화면에 맞춰 더 많이'], 'gz:out': ['좁게', '모바일처럼 두 줄로'], 'gz:home': ['처음 크기', '설정한 칸 수로'],
-  'gz:edit': ['메인 화면 편집', '블록 · 스티커'], 'gz:admin': ['관리', '사이트 설정 · 게시판 · 디자인 · 회원'],
+  'z:in': ['확대', '휠을 올리거나 두 손가락으로 벌려도 돼요'], 'z:out': ['축소', '휠을 내리거나 두 손가락으로 오므려도 돼요'], 'z:home': ['기본', '설정값대로'],
+  'z:edit': ['메인 화면 편집', '가구 · 바닥 · 벽 · 스티커 · 위젯'], 'z:admin': ['홈페이지 관리자', ''],
+  'gz:in': ['펼치기', '넓은 지면으로 블럭 펼치기'], 'gz:out': ['모으기', '좁은 지면으로 블럭 모으기'], 'gz:home': ['기본', '설정값대로'],
+  'gz:edit': ['메인 화면 편집', '블록 · 스티커'], 'gz:admin': ['홈페이지 관리자', ''],
   'logout': ['로그아웃', '이 기기에서 나가기'],
 };
 function useDockTips() {
@@ -271,7 +271,7 @@ function useDockTips() {
       }
       const t = DOCK_TIPS[keyOf(b)], name = b.dataset.t || b.textContent?.trim() || '';
       if (!t && !name) return;
-      showTip(t ? <>{t[0]}<small>{t[1]}</small></> : name, e.clientX, e.clientY);
+      showTip(t ? <>{t[0]}{t[1] && <small>{t[1]}</small>}</> : name, e.clientX, e.clientY);
     };
     const out = (e: PointerEvent) => { if (on && !on.contains(e.relatedTarget as Node)) { hideTip(); if (on.dataset.t) on.title = on.dataset.t; on = null; } };
     document.addEventListener('pointermove', move);

@@ -679,9 +679,9 @@ function grid_html(Tpl $T, array $grid, array $ctx): Html
     if (!isset($GLOBALS['home_preview'])) {
         $b = fn($z, $ic, $t) => '<button type="button" class="sq" data-gz="' . $z . '" title="' . $t . '"><i class="ph ph-' . $ic . '"></i><span class="sr">' . $t . '</span></button>';
         $dock = '<div class="room-zoom gz-bar" role="toolbar" aria-label="그리드 보기">'
-            . $b('in', 'arrows-out-line-horizontal', '가로로 펼치기') . $b('out', 'device-mobile', '좁게 (모바일처럼)') . $b('home', 'arrows-in-simple', '처음 크기')
+            . $b('in', 'plus', '펼치기') . $b('out', 'minus', '모으기') . $b('home', 'arrow-clockwise', '기본')
             . ($edit ? '<span class="room-zoom-sep" aria-hidden="true"></span>' . $b('edit', 'pencil-simple', '메인 화면 편집')
-                . '<button type="button" class="sq" data-gz="admin" data-href="' . h(url('admin', ['a' => 'main'])) . '" title="관리"><i class="ph ph-gear-six"></i><span class="sr">관리</span></button>' : '')
+                . '<button type="button" class="sq" data-gz="admin" data-href="' . h(url('admin', ['a' => 'main'])) . '" title="홈페이지 관리자"><i class="ph ph-gear-six"></i><span class="sr">홈페이지 관리자</span></button>' : '')
             . '</div>';
         if (!$app) $dock = '<div class="gz-dock">' . room_me_html() . $dock . '</div>';   // 홈 앱은 내 정보 상자를 앱이 그림 (닉네임·사진을 바꾸면 바로)
     }

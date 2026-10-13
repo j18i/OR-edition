@@ -213,7 +213,7 @@
       if (z === 'in') setGz(GZ + 1);
       else if (z === 'out') setGz(GZ - 1);
       else if (z === 'home') setGz(0);
-      else if (z === 'admin') { if (window.ORSheet) ORSheet.open(b.dataset.href, '관리', true); else location.href = b.dataset.href; }
+      else if (z === 'admin') { if (window.ORSheet) ORSheet.open(b.dataset.href, '홈페이지 관리자', true); else location.href = b.dataset.href; }
     });
     window.addEventListener('resize', flow);
     setGz(GZ);

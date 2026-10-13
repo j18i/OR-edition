@@ -2579,16 +2579,16 @@
     bar.className = 'room-zoom';
     bar.innerHTML = '<button type="button" class="sq" data-z="in" title="확대"><i class="ph ph-plus"></i><span class="sr">확대</span></button>' +
       '<button type="button" class="sq" data-z="out" title="축소"><i class="ph ph-minus"></i><span class="sr">축소</span></button>' +
-      '<button type="button" class="sq" data-z="home" title="처음 크기"><i class="ph ph-arrows-in-simple"></i><span class="sr">처음 크기</span></button>' +
+      '<button type="button" class="sq" data-z="home" title="기본"><i class="ph ph-arrow-clockwise"></i><span class="sr">기본</span></button>' +
       (sec.dataset.admin ? '<span class="room-zoom-sep" aria-hidden="true"></span>' +
         '<button type="button" class="sq" data-z="edit" title="메인 화면 편집"><i class="ph ph-pencil-simple"></i><span class="sr">메인 화면 편집</span></button>' +
-        '<button type="button" class="sq" data-z="admin" title="관리"><i class="ph ph-gear-six"></i><span class="sr">관리</span></button>' : '');
+        '<button type="button" class="sq" data-z="admin" title="홈페이지 관리자"><i class="ph ph-gear-six"></i><span class="sr">홈페이지 관리자</span></button>' : '');
     view.parentNode.appendChild(bar);
     bar.addEventListener('click', function (e) {
       var b = e.target.closest('[data-z]'); if (!b) return;
       var s = size();
       if (b.dataset.z === 'edit') { sec.dispatchEvent(new CustomEvent('room:edit', { bubbles: true })); return; }
-      if (b.dataset.z === 'admin') { if (window.ORSheet) window.ORSheet.open(sec.dataset.admin, '관리', true); else location.href = sec.dataset.admin; return; }
+      if (b.dataset.z === 'admin') { if (window.ORSheet) window.ORSheet.open(sec.dataset.admin, '홈페이지 관리자', true); else location.href = sec.dataset.admin; return; }
       if (b.dataset.z === 'home') reset();
       else stepZoom(b.dataset.z === 'in' ? 1 : -1, s[0] / 2, s[1] / 2);
     });
