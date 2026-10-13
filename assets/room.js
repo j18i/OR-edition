@@ -590,8 +590,7 @@
     if (w > 1.25) return 1.13;
     if (w < -1.7) return 0.86;        // 깊게 패인 골
     if (w < -0.9) return 0.94;
-    var h = hash(Math.floor(u * 2), Math.floor(v * 2));
-    return h > 0.988 && Math.sin(t * 3 + h * 40) > 0.7 ? 1.32 : 1;   // 가끔 반짝임
+    return 1;   // (예전: 아무 데서나 가끔 밝은 점이 깜빡였음 → 뺌)
   }
 
   /* ---------- 질감 (바닥·벽만, 가구는 깨끗하게) ---------- */
@@ -1639,7 +1638,7 @@
         var n = rate * list.length / 400;
         while (n > 0) { if (Math.random() < n) { var p = list[(Math.random() * list.length) | 0]; wfx.push({ k: kind, x: p % W, y: (p / W) | 0, t: now, s: Math.random() }); } n--; }
       };
-      if (wfx.length < 160) { spawn(K.b, 'b', .17); spawn(K.x, 'x', .06); spawn(K.h, 'h', .25); }
+      if (wfx.length < 80) { spawn(K.b, 'b', .085); spawn(K.x, 'x', .03); spawn(K.h, 'h', .125); }   // 반짝이 · 거품 · 김: 예전의 절반
       // 지금도 보이는 물 픽셀인지 (캐릭터 · 가구가 그 위로 지나가면 효과를 그리지 않음). 김은 물이 아니어도 되지만 캐릭터 · 가구 위에는 그리지 않음
       var R0 = self.W, open = function (x, y, wat) {
         x = Math.round(x); y = Math.round(y);
@@ -1667,10 +1666,11 @@
             for (var q = 0; q < 8; q++) { var an = q / 8 * Math.PI * 2; blk(f.x + Math.cos(an) * r * k, f.y + Math.sin(an) * r * k * .6, .85, col); }
             blk(f.x - k, f.y - k, .6, '#e8ffd8');
           } else for (var z = 0; z < 4; z++) { var az = z / 4 * Math.PI * 2 + .4; blk(f.x + Math.cos(az) * 5 * k, f.y + Math.sin(az) * 3 * k, .5, col); }
-        } else {                      // 김: 2초 동안 흔들리며 올라가며 옅어짐
-          if (age > 2) return false;
-          var yy = f.y - age * 14 * k, xx = f.x + Math.sin(age * 3 + f.s * 6) * 2 * k, aa = .45 * (1 - age / 2);
-          blk(xx, yy, aa, '#ffffff'); blk(xx + k, yy, aa * .8, '#ffffff'); blk(xx, yy - k, aa * .7, '#ffffff');
+        } else {                      // 김: 2.4초 동안 흔들리며 올라가고, 올라갈수록 퍼지며 옅어지는 작은 구름
+          if (age > 2.4) return false;
+          var yy = f.y - age * 14 * k, xx = f.x + Math.sin(age * 3 + f.s * 6) * 2 * k, aa = .5 * (1 - age / 2.4), sp = age > .8 ? 2 : 1;
+          var PUFF = [[0, 0, 1], [1, 0, .9], [-1, 0, .8], [0, -1, .85], [1, -1, .7], [-1, -1, .6], [0, -2, .55], [2, 0, .5], [-2, -1, .45], [1, -2, .4]];
+          PUFF.forEach(function (q) { blk(xx + q[0] * sp * k, yy + q[1] * sp * k, aa * q[2], '#ffffff'); });
         }
         return true;
       });
