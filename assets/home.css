@@ -587,6 +587,9 @@ body.home-grid.gz-narrow main.wrap{max-width:400px}
   width:min(calc(var(--w) * 1px),100%);height:min(calc(var(--h) * 1px),100%);display:flex;animation:ui-in var(--ani) var(--ease) both}
 .rw-body{flex:1;min-width:0;min-height:0;display:flex}
 .rw-body>.blk{flex:1;min-width:0;min-height:0;grid-column:auto;grid-row:auto}
+/* 방 위젯 창은 디자인 > 창 · 패널 테마를 따름 (유리 · 솔리드 · 무늬 …) */
+.rw-win>.rw-body>.blk:not(.blk-clear){background:var(--pn-bg,var(--base));backdrop-filter:var(--pn-blur);-webkit-backdrop-filter:var(--pn-blur)}
+.rw-pop .rw-body>.blk:not(.blk-clear){background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
 .rw-body>.blk:active{transform:none}
 /* 아이콘: 바탕화면 아이콘처럼 그림 + 이름 */
 .rw-ic{position:absolute;left:clamp(0px,calc(var(--x) * 1%),calc(100% - 64px));top:clamp(0px,calc(var(--y) * 1%),calc(100% - 56px));width:64px;height:auto;min-height:0;
@@ -599,7 +602,7 @@ body.home-grid.gz-narrow main.wrap{max-width:400px}
 .rw-ic:hover,.rw-ic:active{background:none;transform:none;box-shadow:none}
 /* 펼친 창 (아이콘을 누름) */
 .rw-pop{position:fixed;z-index:58;width:min(calc(var(--w) * 1px),calc(100vw - 16px));height:min(calc(var(--h) * 1px + 28px),calc(100vh - 16px));display:flex;flex-direction:column;
-  background:var(--base);border:var(--bw) solid var(--text);border-radius:var(--r2);box-shadow:var(--hover-shadow);overflow:hidden;animation:ui-in var(--ani) var(--ease-back) both}
+  background:var(--pn-bg,var(--base));backdrop-filter:var(--pn-blur);-webkit-backdrop-filter:var(--pn-blur);border:var(--bw) solid var(--text);border-radius:var(--r2);box-shadow:var(--hover-shadow);overflow:hidden;animation:ui-in var(--ani) var(--ease-back) both}
 .rw-pop-h{display:flex;align-items:center;gap:var(--s2);height:28px;padding:0 var(--s1) 0 var(--s3);border-bottom:var(--bw) solid var(--line);flex:none}
 .rw-pop-h .lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rw-pop-h .sq{width:24px;height:24px;min-height:0}

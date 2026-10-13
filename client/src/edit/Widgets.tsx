@@ -1,3 +1,4 @@
+import { tbFade } from './tbFade';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Api } from '../api';
@@ -129,8 +130,9 @@ export function RoomWidgets({ boot, api, csrf, editing: roomEdit, slot }: { boot
       const x = clamp(Math.round((ox + (ev.clientX - sx) / r.width * 100) * 10) / 10, 0, 96);
       const y = clamp(Math.round((oy + (ev.clientY - sy) / r.height * 100) * 10) / 10, 0, 96);
       setList((cur) => cur.map((it) => (it.id === w.id ? { ...it, x, y } : it)));
+      tbFade(() => layer.current?.querySelector('.rw-win.sel, .rw-ic.sel'));   // 도구 줄과 겹치면 도구 줄 전체를 흐리게
     };
-    const up = () => { setMoving(false); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); save(listRef.current); };
+    const up = () => { tbFade(null); setMoving(false); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); save(listRef.current); };
     setMoving(true);
     addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   };

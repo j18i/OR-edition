@@ -1,3 +1,4 @@
+import { tbFade } from './tbFade';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Api } from '../api';
@@ -156,7 +157,7 @@ export function Stickers({ kind, init, editing, api, csrf, getHost, room, onSlot
     const br = box.getBoundingClientRect(), cx = br.left + br.width / 2, cy = br.top + br.height / 2;
     const x0 = e.clientX, y0 = e.clientY, d0 = Math.hypot(x0 - cx, y0 - cy) || 1;
     const move = (ev: PointerEvent) => {
-      if (mode === 'move') patch(s.id, { x: Math.round(s.x + (ev.clientX - x0) / k), y: Math.round(s.y + (ev.clientY - y0) / k) });
+      if (mode === 'move') { patch(s.id, { x: Math.round(s.x + (ev.clientX - x0) / k), y: Math.round(s.y + (ev.clientY - y0) / k) }); tbFade(() => box); }   // 도구 줄과 겹치면 도구 줄 전체를 흐리게
       else if (mode === 'size') patch(s.id, { w: Math.max(12, Math.round(s.w * Math.hypot(ev.clientX - cx, ev.clientY - cy) / d0)) });
       else {
         let a = Math.atan2(ev.clientY - cy, ev.clientX - cx) * 180 / Math.PI + 90;
@@ -164,7 +165,7 @@ export function Stickers({ kind, init, editing, api, csrf, getHost, room, onSlot
         patch(s.id, { r: Math.round(((a + 540) % 360) - 180) });
       }
     };
-    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
+    const up = () => { tbFade(null); removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
     addEventListener('pointermove', move); addEventListener('pointerup', up);
   };
   useEffect(() => {
