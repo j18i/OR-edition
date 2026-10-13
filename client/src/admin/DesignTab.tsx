@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Any } from '../boards/common';
 import type { TabProps } from './tabs';
+import { ImgField } from '../ImgField';
+
+/** 그림 값 → 주소 (올린 파일은 assets/uploads/<폴더>/, 바깥 주소는 그대로) */
+const imgSrc = (dir: string, v: string) => (!v ? '' : /^https:\/\//.test(v) ? v : 'assets/uploads/' + dir + '/' + v);
 
 /** 커서 종류 [칸, 이름, 빈 칸 아이콘, 설명] — core/design.php DESIGN_CURSORS 와 같은 순서 */
 const CURSORS: [string, string, string, string][] = [
@@ -177,7 +181,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
       wave: 'radial-gradient(circle at 50% 0,transparent 7px,var(--line) 7px 8px,transparent 8px) 0 0/20px 10px', none: '' } as Record<string, string>)[d.base.bg] || '';
     const layers = pat ? [pat] : [], blends = pat ? pat.split('),').map(() => 'normal') : [];
     if (d.base.bg_img) {
-      layers.push('url("assets/uploads/bg/' + d.base.bg_img + '") ' + ({ cover: 'center/cover no-repeat', contain: 'center/contain no-repeat', tile: '0 0/auto repeat' } as Record<string, string>)[d.base.bg_size]);
+      layers.push('url("' + imgSrc('bg', d.base.bg_img) + '") ' + ({ cover: 'center/cover no-repeat', contain: 'center/contain no-repeat', tile: '0 0/auto repeat' } as Record<string, string>)[d.base.bg_size]);
       blends.push(d.base.bg_blend);
     }
     return layers.length ? { background: layers.join(',') + ',var(--base-sub)', backgroundBlendMode: blends.concat('normal').join(',') } : {};
@@ -273,19 +277,17 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
     toast(r.msg || '저장했습니다.', true);
     if (keep && r.ctx) setLists(r.ctx);
   };
-  /** 그림 칸: 누르면 파일 고르기가 뜨고, 고르면 바로 올림 (따로 '올리기' 없음). Enter · Space 로도 */
-  const pickImg = (o: { act: string; field: string; accept: string; label: string; pv: React.ReactNode; empty: string; extra?: Record<string, string>; cls?: string }) => (
-    <label className={'bgimg-pv pick' + (o.pv ? '' : ' empty') + (o.cls ? ' ' + o.cls : '')} tabIndex={0} role="button" aria-label={o.label + ' 고르기 (고르면 바로 올라갑니다)'} title="눌러서 그림 고르기 — 고르면 바로 올라갑니다"
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (e.currentTarget.querySelector('input') as HTMLInputElement | null)?.click(); } }}>
-      {busy === o.act && (!o.extra || busyKey.current === JSON.stringify(o.extra)) ? <i className="ph ph-circle-notch adm-spin" /> : <>{o.pv || <i className={'ph ph-' + o.empty} />}<span className="pick-ov" aria-hidden="true"><i className="ph ph-upload-simple" /></span></>}
-      <input type="file" hidden accept={o.accept} disabled={!!busy} onChange={(e) => {
-        const f = e.target.files?.[0]; e.target.value = '';
-        if (!f) return;
-        busyKey.current = JSON.stringify(o.extra || null);
-        void send(o.act, { [o.field]: f, ...(o.extra || {}) });
-      }} />
-    </label>
-  );
+  /** 그림 하나 (배경 · 커서 · 로고): 그림 칸을 누르면 고르고 바로 올림 · 옆 칸에 바깥 주소(또는 올린 파일 이름) · 지우기 */
+  const pickImg = (o: { act: string; urlAct: string; delAct: string; delMsg: string; field: string; accept: string; label: string; value: string; dir: string;
+    empty: string; extra?: Record<string, string>; cover?: boolean; pvCls?: string; pvStyle?: React.CSSProperties }) => {
+    const key = JSON.stringify(o.extra || null), mine = (a: string) => busy === a && busyKey.current === key;
+    const run = (a: string, ex: Record<string, string | Blob>, msg?: string) => { busyKey.current = key; void send(a, { ...ex, ...(o.extra || {}) }, false, msg); };
+    return (
+      <ImgField value={o.value} src={imgSrc(o.dir, o.value)} label={o.label} accept={o.accept} empty={o.empty} cover={o.cover} pvCls={o.pvCls} pvStyle={o.pvStyle}
+        busy={mine(o.act) || mine(o.urlAct)} disabled={!!busy}
+        onFile={(f) => run(o.act, { [o.field]: f })} onUrl={(u) => run(o.urlAct, { url: u })} onDel={() => run(o.delAct, {}, o.delMsg)} />
+    );
+  };
 
   const Btn = ({ act, children, cls = '', title, extra, keep, confirmMsg, onClick }: { act: string; children: React.ReactNode; cls?: string; title?: string; extra?: () => Record<string, string | Blob> | null; keep?: boolean; confirmMsg?: string; onClick?: () => void }) => (
     <button type="button" className={cls} title={title} disabled={!!busy} onClick={() => {
@@ -327,7 +329,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
     <div className="set-v rng"><input type="range" min={min} max={max} step={step} value={v} aria-label={label} onChange={(e) => set(path, e.target.value)} /><output className="mono">{v}{unit}</output></div>
   );
 
-  const lg = d.theme.logo, logoImg = lg.img ? 'assets/uploads/logo/' + lg.img : '';
+  const lg = d.theme.logo, logoImg = imgSrc('logo', lg.img || '');
   const cur = d.theme.cursor || { img: '', size: 32 };
   return (
     <form ref={form} className={'set dz' + (pvOpen ? ' pv-open' : '')} onSubmit={(e) => { e.preventDefault(); void send('save'); }} key={ver}>
@@ -349,10 +351,9 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
                 <div className="set-k"><b>{row.label}</b><span className="sub small">{row.hint}</span></div>
                 {row.is_image ? (
                   <div className="set-v bgimg">
-                    {pickImg({ act: 'bg_upload', field: 'bg_file', accept: 'image/png,image/jpeg,image/gif,image/webp', label: '배경 이미지', empty: 'image',
-                      pv: d.base.bg_img ? <span className="pick-img" style={{ backgroundImage: `url('assets/uploads/bg/${d.base.bg_img}')` }} /> : null })}
-                    {d.base.bg_img ? <Btn act="bg_del" cls="danger" confirmMsg="배경 이미지를 지울까요?"><i className="ph ph-trash" />지우기</Btn> : null}
-                    <span className="sub small">칸을 눌러 고르면 바로 올라갑니다 (지금 설정과 함께 저장). PNG · JPG · GIF · WebP, 3MB 이하</span>
+                    {pickImg({ act: 'bg_upload', urlAct: 'bg_url', delAct: 'bg_del', delMsg: '배경 이미지를 지울까요?', field: 'bg_file', accept: 'image/png,image/jpeg,image/gif,image/webp',
+                      label: '배경 이미지', value: d.base.bg_img || '', dir: 'bg', empty: 'image', cover: true })}
+                    <span className="sub small">그림 칸을 눌러 고르면 바로 올라갑니다 (지금 설정과 함께 저장). 옆 칸에 바깥 그림 주소를 넣어도 됩니다. PNG · JPG · GIF · WebP, 3MB 이하</span>
                   </div>
                 ) : row.is_range ? rng(row.label, ['base', row.key], d.base[row.key], row.min, row.max, row.step, row.unit || '')
                   : seg(`base[${row.key}]`, row.options, d.base[row.key], (v) => set(['base', row.key], v), row.label)}
@@ -617,9 +618,8 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
               return (
                 <div key={k} className="set-row"><div className="set-k"><b>{label}</b><span className="sub small">{hint}</span></div>
                   <div className="set-v bgimg">
-                    {pickImg({ act: 'cursor_upload', field: 'cursor_file', accept: 'image/png,image/gif,image/webp', label: '커서 그림 (' + label + ')', empty: icon, extra: { kind: k }, cls: 'cur-pv',
-                      pv: f ? <img src={'assets/uploads/cursor/' + f} alt="" style={{ width: (+cur.size || 32) + 'px' }} /> : null })}
-                    {f ? <Btn act="cursor_del" cls="danger" confirmMsg={'커서 그림(' + label + ')을 지울까요?'} extra={() => ({ kind: k })}><i className="ph ph-trash" />지우기</Btn> : null}
+                    {pickImg({ act: 'cursor_upload', urlAct: 'cursor_url', delAct: 'cursor_del', delMsg: '커서 그림(' + label + ')을 지울까요?', field: 'cursor_file', accept: 'image/png,image/gif,image/webp',
+                      label: '커서 그림 (' + label + ')', value: f, dir: 'cursor', empty: icon, extra: { kind: k }, pvCls: 'cur-pv', pvStyle: { width: (+cur.size || 32) + 'px' } })}
                   </div></div>
               );
             })}
@@ -632,10 +632,9 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
           <div className="panel-body">
             <div className="set-row"><div className="set-k"><b>로고 이미지</b><span className="sub small">올리면 이미지 로고. 없으면 아래 글자 로고</span></div>
               <div className="set-v bgimg">
-                {pickImg({ act: 'logo_upload', field: 'logo_file', accept: 'image/png,image/jpeg,image/gif,image/webp', label: '로고 이미지', empty: 'image',
-                  pv: logoImg ? <span className="pick-img" style={{ backgroundImage: `url('${logoImg}')`, backgroundSize: 'contain' }} /> : null })}
-                {logoImg ? <Btn act="logo_del" cls="danger" confirmMsg="로고 이미지를 지울까요?"><i className="ph ph-trash" />지우기</Btn> : null}
-                <span className="sub small">칸을 눌러 고르면 바로 올라갑니다. PNG · JPG · GIF · WebP, 1MB 이하 (투명 PNG 추천)</span>
+                {pickImg({ act: 'logo_upload', urlAct: 'logo_url', delAct: 'logo_del', delMsg: '로고 이미지를 지울까요?', field: 'logo_file', accept: 'image/png,image/jpeg,image/gif,image/webp',
+                  label: '로고 이미지', value: lg.img || '', dir: 'logo', empty: 'image', pvCls: 'contain' })}
+                <span className="sub small">그림 칸을 눌러 고르면 바로 올라갑니다. 옆 칸에 바깥 그림 주소를 넣어도 됩니다. PNG · JPG · GIF · WebP, 1MB 이하 (투명 PNG 추천)</span>
               </div></div>
             <div className="set-row"><div className="set-k"><b>이미지 높이</b></div>{rng('로고 이미지 높이', ['theme', 'logo', 'img_h'], lg.img_h, 16, 96, 1, 'px')}</div>
             <div className="set-row"><div className="set-k"><b>글자 로고</b><span className="sub small">비우면 사이트 이름. 줄을 바꾸면 로고도 여러 줄</span></div>

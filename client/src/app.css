@@ -349,3 +349,21 @@ body:has(.re-panel) .st-panel{opacity:0;pointer-events:none}
 .wd-drawer.is-edit:not(.open)>.wd-tabs>.st-tab:first-child{color:var(--point)}
 .wd-drawer.is-moving{opacity:.18;pointer-events:none;transition:opacity var(--ani-fast)}
 
+
+/* 그림 하나 고르기 (client/src/ImgField.tsx · assets/grid-fields.js 의 .gf-img 도 같은 모양): [그림 칸 — 누르면 파일] [바깥 주소 · 올린 파일 이름] [지우기] */
+.imgf,.gf-img{display:flex;align-items:center;gap:var(--s2);min-width:0;flex-wrap:wrap}
+.imgf-pv,.gf-pv{position:relative;flex:none;display:grid;place-items:center;width:56px;height:40px;overflow:hidden;cursor:pointer;
+  border:1px solid var(--line);border-radius:var(--r2);background:var(--base-sub);color:var(--text-sub);
+  transition:border-color var(--ani-fast),transform var(--ani) var(--ease),box-shadow var(--ani) var(--ease)}
+.imgf-pv.empty,.gf-pv.empty{border-style:dashed}
+.imgf-pv:hover,.imgf-pv:focus-visible,.gf-pv:hover,.gf-pv:focus-visible{border-color:var(--point);color:var(--point);transform:translateY(var(--lift));box-shadow:var(--hover-shadow)}
+.imgf-pv:focus-visible,.gf-pv:focus-visible{outline:2px solid var(--point);outline-offset:1px}
+.imgf-pv img,.gf-pv img{width:100%;height:100%;object-fit:cover}
+.imgf-pv.contain img,.imgf-pv.cur-pv img{object-fit:contain;image-rendering:auto}
+.imgf-pv.cur-pv img{width:auto;max-width:100%;max-height:100%;image-rendering:pixelated}
+.imgf-img{position:absolute;inset:0;background:center/cover no-repeat}
+:is(.imgf-pv,.gf-pv):is(:hover,:focus-visible) .pick-ov{opacity:1}
+:is(.imgf-pv,.gf-pv):is(:hover,:focus-visible) .pick-ov .ph{transform:none}
+.imgf-in,.gf-img .gf-url{flex:1 1 160px;min-width:0;font:var(--fs-s)/1.4 var(--f-mono);text-overflow:ellipsis}
+.imgf-in[readonly]{color:var(--text-sub);background:transparent}
+.imgf-x,.gf-img .gf-x{flex:none}

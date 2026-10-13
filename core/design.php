@@ -423,10 +423,25 @@ function design_normalize($in, bool $strict = false): array
 /** 커서 종류: 칸 이름 => 이름. img = 기본(나머지 종류에 그림이 없으면 이것) */
 const DESIGN_CURSORS = ['img' => '기본', 'pointer' => '누르는 곳 (링크 · 단추)', 'text' => '글자 입력', 'grab' => '잡기 · 옮기기', 'wait' => '기다림', 'deny' => '안 됨'];
 
-/** 커서 그림 파일 이름 검사 (assets/uploads/cursor/ 안에 실제로 있어야 함) */
+/** 그림 값이 바깥 주소(https)인지 — 배경 · 로고 · 커서는 올린 파일 이름 또는 바깥 주소 */
+function design_is_url(string $v): bool
+{
+    return (bool)preg_match('~^https://[^\s"\'<>()\\\\]{1,490}$~', $v);
+}
+/** 그림 값 → 화면에 쓰는 주소 (올린 파일은 assets/uploads/<폴더>/) */
+function design_img_src(string $dir, string $v): string
+{
+    return $v === '' ? '' : (design_is_url($v) ? $v : 'assets/uploads/' . $dir . '/' . $v);
+}
+/** 올린 그림 파일 지우기 (바깥 주소면 아무것도 안 함) */
+function design_img_unlink(string $dir, string $v): void
+{
+    if ($v !== '' && !design_is_url($v) && preg_match('/^[a-f0-9]{12}\.[a-z]{3,4}$/', $v)) @unlink(ROOT . '/assets/uploads/' . $dir . '/' . $v);
+}
+/** 커서 그림 검사 (assets/uploads/cursor/ 안에 실제로 있거나 https 주소) */
 function design_cursor_ok(string $f): bool
 {
-    return (bool)preg_match('/^[a-f0-9]{12}\.(png|gif|webp)$/', $f) && is_file(ROOT . '/assets/uploads/cursor/' . $f);
+    return design_is_url($f) || ((bool)preg_match('/^[a-f0-9]{12}\.(png|gif|webp)$/', $f) && is_file(ROOT . '/assets/uploads/cursor/' . $f));
 }
 /** 넓은 화면의 창 열림 */
 function design_modal(): string
@@ -438,14 +453,14 @@ function design_modal(): string
 /** 로고 이미지 파일 이름 검사 (assets/uploads/logo/ 안에 실제로 있어야 함) */
 function design_logo_ok(string $f): bool
 {
-    return (bool)preg_match('/^[a-f0-9]{12}\.(png|jpe?g|gif|webp|svg)$/', $f) && is_file(ROOT . '/assets/uploads/logo/' . $f);
+    return design_is_url($f) || ((bool)preg_match('/^[a-f0-9]{12}\.(png|jpe?g|gif|webp|svg)$/', $f) && is_file(ROOT . '/assets/uploads/logo/' . $f));
 }
 
 /** 머리글 로고: 이미지 주소 또는 글자 줄 목록 + 꾸밈 스타일 */
 function design_logo_ctx(): array
 {
     $L = design_get()['theme']['logo'];
-    if ($L['img'] !== '' && design_logo_ok($L['img'])) return ['img' => 'assets/uploads/logo/' . $L['img'], 'style' => 'height:' . (int)$L['img_h'] . 'px'];
+    if ($L['img'] !== '' && design_logo_ok($L['img'])) return ['img' => design_img_src('logo', $L['img']), 'style' => 'height:' . (int)$L['img_h'] . 'px'];
     $text = trim($L['text']) !== '' ? $L['text'] : (string)setting('site_title', '내 홈페이지');
     $lines = array_map(fn($t) => ['t' => $t], array_values(array_filter(array_map('trim', explode("\n", $text)), 'strlen')));
     $fam = $L['font'] !== '' ? (font_library()[$L['font']]['family'] ?? '') : '';
@@ -458,7 +473,7 @@ function design_logo_ctx(): array
 /** 배경 이미지 파일 이름 검사 (assets/uploads/bg/ 안에 실제로 있어야 함) */
 function design_bg_ok(string $f): bool
 {
-    return (bool)preg_match('/^[a-f0-9]{12}\.(png|jpe?g|gif|webp)$/', $f) && is_file(ROOT . '/assets/uploads/bg/' . $f);
+    return design_is_url($f) || ((bool)preg_match('/^[a-f0-9]{12}\.(png|jpe?g|gif|webp)$/', $f) && is_file(ROOT . '/assets/uploads/bg/' . $f));
 }
 
 /** 사용자 색 프리셋 [{id, name, colors}] */
@@ -545,7 +560,7 @@ function design_css(array $d): string
     $blend = array_fill(0, $b['bg'] === 'grid' ? 2 : count($layers), 'normal');
     if ($b['bg_img'] !== '') {
         $size = ['cover' => 'center/cover no-repeat', 'contain' => 'center/contain no-repeat', 'tile' => '0 0/auto repeat'][$b['bg_size']];
-        $layers[] = 'url("assets/uploads/bg/' . $b['bg_img'] . '") ' . $size . ($b['bg_fixed'] === 'fixed' ? ' fixed' : '');
+        $layers[] = 'url("' . design_img_src('bg', $b['bg_img']) . '") ' . $size . ($b['bg_fixed'] === 'fixed' ? ' fixed' : '');
         $blend[] = $b['bg_blend'];
     }
     if ($layers) {
@@ -633,7 +648,7 @@ function head_assets(bool $site): Html
     // 종류마다 그림 (data-img 기본 · data-pointer · data-text …) — 하나라도 있으면 켬
     $cur = design_get()['theme']['cursor'] ?? [];
     $ca = '';
-    foreach (DESIGN_CURSORS as $ck => $_) if (($cur[$ck] ?? '') !== '' && design_cursor_ok((string)$cur[$ck])) $ca .= ' data-' . $ck . '="' . h(asset_url('assets/uploads/cursor/' . $cur[$ck])) . '"';
+    foreach (DESIGN_CURSORS as $ck => $_) if (($cur[$ck] ?? '') !== '' && design_cursor_ok((string)$cur[$ck])) $ca .= ' data-' . $ck . '="' . h(design_is_url((string)$cur[$ck]) ? (string)$cur[$ck] : asset_url('assets/uploads/cursor/' . $cur[$ck])) . '"';
     if ($site && $ca !== '')
         $h .= '<script src="' . h(asset_url('assets/cursor.js')) . '"' . $ca . ' data-size="' . (int)$cur['size'] . '" defer></script>' . "\n";
     // 뮤직 플레이어가 켜져 있으면 안쪽 화면에서 틀의 플레이어와 이어 주는 스크립트 (그리드 블록·원룸 가구·바깥 링크)
@@ -644,7 +659,7 @@ function head_assets(bool $site): Html
         $bgi = design_get()['base']['bg_img'];
         $look = design_get()['theme']['look'];
         $fo = $fx['options'] ? effect_opts_clean($look, design_get()['theme']['fx_opts'][$look] ?? []) : [];   // 조절 값 (없으면 기본값)
-        $h .= '<script src="' . h(asset_url('assets/fx.js')) . '" defer data-auto="' . h($look) . '" data-bg="' . h($bgi !== '' ? 'assets/uploads/bg/' . $bgi : '') . '"'
+        $h .= '<script src="' . h(asset_url('assets/fx.js')) . '" defer data-auto="' . h($look) . '" data-bg="' . h(design_img_src('bg', $bgi)) . '"'
             . ($fo ? ' data-opts="' . h(json_encode($fo)) . '"' : '') . '></script>' . "\n";
         foreach (array_unique($fx['js']) as $u) $h .= '<script src="' . h($u) . '" defer></script>' . "\n";
     }

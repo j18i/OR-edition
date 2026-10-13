@@ -41,10 +41,11 @@
       parse: function (l) { var d = /^\[[xXvV✓]\]/.test(l); return { done: d, t: l.replace(/^\[[^\]]?\]\s*/, '') }; },
       line: function (r) { return r.t ? (r.done ? '[x] ' : '[ ] ') + r.t : ''; }
     },
+    // "이름 | 주소 | 아이콘 | self" — 새 창이 기본, 이 창이면 넷째 칸에 self
     links: {
-      add: '링크 추가', cols: [['icon', '아이콘', 'icon'], ['t', '이름', 'text'], ['url', '주소', 'link']],
-      parse: function (l) { var p = l.split('|').map(function (s) { return s.trim(); }); return { t: p[0] || '', url: p[1] || '', icon: p[2] || 'arrow-up-right' }; },
-      line: function (r) { return r.url ? [r.t, r.url, r.icon || 'arrow-up-right'].join(' | ') : ''; }
+      add: '링크 추가', cols: [['icon', '아이콘', 'icon'], ['t', '이름', 'text'], ['url', '주소', 'link'], ['nw', '새 창', 'check']],
+      parse: function (l) { var p = l.split('|').map(function (s) { return s.trim(); }); return { t: p[0] || '', url: p[1] || '', icon: p[2] || 'arrow-up-right', nw: p[3] !== 'self' }; },
+      line: function (r) { return r.url ? [r.t, r.url, r.icon || 'arrow-up-right'].concat(r.nw === false ? ['self'] : []).join(' | ') : ''; }
     },
     slides: {
       add: '이미지 추가', cols: [['img', '이미지', 'image']],
@@ -169,21 +170,43 @@
       return b;
     }
     if (type === 'image') {
-      var url = h('input', { value: value || '', placeholder: 'https://… 또는 올리기', class: 'gf-url' });
-      var pv = h('span', { class: 'gf-pv' + (value ? '' : ' empty') }, [value ? h('img', { src: value, alt: '' }) : icon('image')]);
+      // [그림 칸 — 누르면 파일 고르기, 고르면 바로 올림] [바깥 주소 · 올린 파일 이름] [지우기]
+      var cur = value || '';
+      var nameOf = function (v) { return /^https:\/\//.test(v) ? v : (v ? v.split('/').pop() : ''); };
       var file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/gif,image/webp', hidden: true });
-      var up = h('button', { type: 'button', class: 'ghost sq', title: '그림 올리기' }, [icon('upload-simple')]);
-      function show(v) { pv.innerHTML = ''; pv.classList.toggle('empty', !v); pv.appendChild(v ? h('img', { src: v, alt: '' }) : icon('image')); }
-      url.addEventListener('input', function () { set(url.value.trim()); show(url.value.trim()); });
-      up.addEventListener('click', function () { file.click(); });
+      var pv = h('label', { class: 'gf-pv', tabindex: 0, role: 'button', title: '눌러서 그림 고르기 — 고르면 바로 올라갑니다', 'aria-label': '그림 고르기 (고르면 바로 올라갑니다)' });
+      var url = h('input', { value: nameOf(cur), placeholder: '바깥 그림 주소 (https://…)', class: 'gf-url', spellcheck: 'false', 'aria-label': '바깥 그림 주소 또는 올린 파일 이름' });
+      var del = h('button', { type: 'button', class: 'ghost sq danger gf-x', title: '그림 빼기' }, [icon('trash'), h('span', { class: 'sr', text: '그림 빼기' })]);
+      function show(v, busy) {
+        pv.innerHTML = ''; pv.classList.toggle('empty', !v);
+        pv.appendChild(busy ? h('i', { class: 'ph ph-circle-notch gf-spin' }) : v ? h('img', { src: v, alt: '' }) : icon('image'));
+        if (!busy) pv.appendChild(h('span', { class: 'pick-ov', 'aria-hidden': 'true' }, [icon('upload-simple')]));
+        pv.appendChild(file);
+        del.hidden = !v;
+      }
+      function put(v) { cur = v; url.value = nameOf(v); url.title = v; set(v); show(v); }
+      function commit() {
+        var v = url.value.trim();
+        if (v === nameOf(cur)) return;
+        if (!v) { url.value = nameOf(cur); return; }
+        if (!/^https:\/\//.test(v)) { window.UI && UI.toast('https:// 로 시작하는 그림 주소를 넣어 주세요.', false); url.value = nameOf(cur); return; }
+        put(v);
+      }
+      url.addEventListener('change', commit);
+      url.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); commit(); } if (e.key === 'Escape') url.value = nameOf(cur); });
+      pv.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.click(); } });
+      del.addEventListener('click', function () { put(''); });
       file.addEventListener('change', function () {
-        if (!file.files[0] || !env.upload) return;
-        up.disabled = true; up.querySelector('.ph').className = 'ph ph-circle-notch gf-spin';
-        env.upload(file.files[0]).then(function (u) { url.value = u; set(u); show(u); })
-          .catch(function (m) { window.UI && UI.toast(String(m || '올리지 못했습니다.'), false); })
-          .then(function () { up.disabled = false; up.querySelector('.ph').className = 'ph ph-upload-simple'; file.value = ''; });
+        var f = file.files[0];
+        if (!f || !env.upload) return;
+        show(cur, true);
+        env.upload(f).then(function (u) { put(u); })
+          .catch(function (m) { window.UI && UI.toast(String(m || '올리지 못했습니다.'), false); show(cur); })
+          .then(function () { file.value = ''; });
       });
-      return h('span', { class: 'gf-img' }, [pv, url, up, file]);
+      show(cur);
+      url.title = cur;
+      return h('span', { class: 'gf-img' }, [pv, url, del]);
     }
     var attrs = { value: value == null ? '' : value };
     if (type === 'number') { attrs.type = 'number'; attrs.min = extra; attrs.max = arguments[5]; }

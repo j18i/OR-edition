@@ -311,7 +311,7 @@ function admin_ctx_settings(): array
         'default_levels' => level_options(clamp((int)setting('default_level', '1'), 1, 9), 1, 9),
         'level_names' => $names,
         'skins' => $skins,
-        'app_icon' => setting('app_icon', '') !== '', 'app_icon_url' => app_icon_url(), 'app_short' => setting('app_short', ''),
+        'app_icon' => setting('app_icon', '') !== '', 'app_icon_name' => (string)setting('app_icon', ''), 'app_icon_url' => app_icon_url(), 'app_short' => setting('app_short', ''),
         'live_on' => setting('live_on', '0') === '1', 'live_url' => setting('live_url', ''),
         'live_key_set' => setting('live_key', '') !== '', 'live_key_mask' => live_key_mask(),
         // 대문 비밀번호: 비밀번호(해시도)는 보내지 않고 정해져 있는지만
@@ -406,7 +406,7 @@ function admin_ctx_design(): array
         $row = ['key' => $k, 'label' => $label, 'hint' => $hint, 'unit' => $unit, 'value' => (string)$d['base'][$k], 'is_range' => $type === 'range'];
         $row['is_image'] = $type === 'image';
         if ($type === 'range') $row += ['min' => $opt[0], 'max' => $opt[1], 'step' => $opt[2]];
-        elseif ($type === 'image') $row['src'] = $d['base'][$k] !== '' ? 'assets/uploads/bg/' . $d['base'][$k] : '';
+        elseif ($type === 'image') $row['src'] = design_img_src('bg', $d['base'][$k]);
         else $row['options'] = choice_opts($opt, (string)$d['base'][$k]);
         $base[] = $row;
     }
@@ -498,7 +498,7 @@ function admin_ctx_design(): array
             'vars' => preg_match('/\{(.*)\}/s', $bcss, $pm) ? $pm[1] : ''];
         if ($bu) $partCss[] = $bu;
     }
-    $lookBg = $d['base']['bg_img'] !== '' ? 'assets/uploads/bg/' . $d['base']['bg_img'] : '';
+    $lookBg = design_img_src('bg', $d['base']['bg_img']);
     $fxl = effect_list();
     foreach (design_looks() as $k => [$name, $desc]) {
         $pk = isset($fxl[$k]) && $fxl[$k]['pack'] !== 'base-effects' ? pack_get($fxl[$k]['pack']) : null;
@@ -525,7 +525,7 @@ function admin_ctx_design(): array
     // 로고 (이미지 또는 꾸민 글자)
     $lg = $d['theme']['logo'];
     $logo = $lg + [
-        'src' => $lg['img'] !== '' && design_logo_ok($lg['img']) ? 'assets/uploads/logo/' . $lg['img'] : '',
+        'src' => $lg['img'] !== '' && design_logo_ok($lg['img']) ? design_img_src('logo', $lg['img']) : '',
         'fonts' => array_merge([['value' => '', 'label' => '제목 글꼴 그대로', 'selected' => $lg['font'] === '']],
             array_map(fn($id) => ['value' => $id, 'label' => $lib[$id]['name'], 'selected' => $lg['font'] === $id], array_keys($lib))),
         'preview' => new Html('<span class="logo-t" style="' . h(design_logo_ctx()['style'] ?? '') . '">'
@@ -667,7 +667,7 @@ function admin_post_design(): string
         $old = $d['base']['bg_img'];
         $d['base']['bg_img'] = $name;
         setting_set('design', json_encode($d));
-        if ($old !== '' && design_bg_ok($old)) @unlink(ROOT . '/assets/uploads/bg/' . $old);
+        if ($old !== '' && design_bg_ok($old)) design_img_unlink('bg', $old);
         return '배경 이미지를 올리고 저장했습니다.';
     }
 
@@ -678,10 +678,22 @@ function admin_post_design(): string
         $old = $d['theme']['logo']['img'];
         $d['theme']['logo']['img'] = $name;
         setting_set('design', json_encode($d));
-        if ($old !== '' && design_logo_ok($old)) @unlink(ROOT . '/assets/uploads/logo/' . $old);
+        if ($old !== '' && design_logo_ok($old)) design_img_unlink('logo', $old);
         return '로고를 올리고 저장했습니다.';
     }
     // 커서 그림: 올리면 지금 설정과 함께 저장, 예전 그림은 지움. 파일을 그대로 두므로 GIF 의 움직임도 그대로
+    // 바깥 주소(https)로 정하기: 배경 · 로고 · 커서. 예전에 올린 파일은 지움 (지금 설정과 함께 저장)
+    if (in_array($do, ['bg_url', 'logo_url', 'cursor_url'], true)) {
+        $u = trim((string)($_POST['url'] ?? ''));
+        if (!design_is_url($u)) throw new FormError('https:// 로 시작하는 그림 주소를 넣어 주세요.');
+        $d = design_from_post(false);
+        if ($do === 'bg_url') { $old = $d['base']['bg_img']; $d['base']['bg_img'] = $u; $dir = 'bg'; }
+        elseif ($do === 'logo_url') { $old = $d['theme']['logo']['img']; $d['theme']['logo']['img'] = $u; $dir = 'logo'; }
+        else { $ck = isset(DESIGN_CURSORS[$_POST['kind'] ?? '']) ? (string)$_POST['kind'] : 'img'; $old = $d['theme']['cursor'][$ck] ?? ''; $d['theme']['cursor'][$ck] = $u; $dir = 'cursor'; }
+        setting_set('design', json_encode($d));
+        if ($old !== $u && !($dir === 'cursor' && in_array($old, $d['theme']['cursor'], true))) design_img_unlink($dir, (string)$old);
+        return '그림 주소를 넣고 저장했습니다.';
+    }
     // kind = 커서 종류 (img 기본 · pointer · text · grab · wait · deny)
     if ($do === 'cursor_upload') {
         $ck = isset(DESIGN_CURSORS[$_POST['kind'] ?? '']) ? (string)$_POST['kind'] : 'img';
@@ -690,7 +702,7 @@ function admin_post_design(): string
         $old = $d['theme']['cursor'][$ck] ?? '';
         $d['theme']['cursor'][$ck] = $name;
         setting_set('design', json_encode($d));
-        if ($old !== '' && $old !== $name && design_cursor_ok($old) && !in_array($old, $d['theme']['cursor'], true)) @unlink(ROOT . '/assets/uploads/cursor/' . $old);
+        if ($old !== '' && $old !== $name && design_cursor_ok($old) && !in_array($old, $d['theme']['cursor'], true)) design_img_unlink('cursor', $old);
         return '커서(' . DESIGN_CURSORS[$ck] . ')를 올리고 저장했습니다.';
     }
     if ($do === 'cursor_del') {
@@ -699,12 +711,12 @@ function admin_post_design(): string
         $old = (string)($d['theme']['cursor'][$ck] ?? '');
         $d['theme']['cursor'][$ck] = '';
         setting_set('design', json_encode($d));
-        if ($old !== '' && design_cursor_ok($old) && !in_array($old, $d['theme']['cursor'], true)) @unlink(ROOT . '/assets/uploads/cursor/' . $old);
+        if ($old !== '' && design_cursor_ok($old) && !in_array($old, $d['theme']['cursor'], true)) design_img_unlink('cursor', $old);
         return '커서 그림(' . DESIGN_CURSORS[$ck] . ')을 지웠습니다.';
     }
     if ($do === 'logo_del') {
         $d = design_get();
-        if ($d['theme']['logo']['img'] !== '' && design_logo_ok($d['theme']['logo']['img'])) @unlink(ROOT . '/assets/uploads/logo/' . $d['theme']['logo']['img']);
+        if ($d['theme']['logo']['img'] !== '' && design_logo_ok($d['theme']['logo']['img'])) design_img_unlink('logo', $d['theme']['logo']['img']);
         $d['theme']['logo']['img'] = '';
         setting_set('design', json_encode($d));
         return '로고 이미지를 지웠습니다. 이제 글자 로고가 보입니다.';
@@ -712,7 +724,7 @@ function admin_post_design(): string
 
     if ($do === 'bg_del') {
         $d = design_get();
-        if ($d['base']['bg_img'] !== '' && design_bg_ok($d['base']['bg_img'])) @unlink(ROOT . '/assets/uploads/bg/' . $d['base']['bg_img']);
+        if ($d['base']['bg_img'] !== '' && design_bg_ok($d['base']['bg_img'])) design_img_unlink('bg', $d['base']['bg_img']);
         $d['base']['bg_img'] = '';
         setting_set('design', json_encode($d));
         return '배경 이미지를 지웠습니다.';

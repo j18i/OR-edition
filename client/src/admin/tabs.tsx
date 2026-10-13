@@ -1,3 +1,4 @@
+import { ImgField } from '../ImgField';
 import { useEffect, useState } from 'react';
 import type { Api } from '../api';
 import type { Any } from '../boards/common';
@@ -350,6 +351,7 @@ function Row({ k, sub, children }: { k: string; sub?: React.ReactNode; children:
 function Settings({ d, post, toast, api }: TabProps) {
   const { busy, send } = useSend(post, toast);
   const [icon, setIcon] = useState<string | null>(null);
+  const [iconDel, setIconDel] = useState(false);   // 지우기를 눌렀으면 저장할 때 자동 아이콘으로
   return (
     <>
     <form className="stack" onSubmit={submitter(send)}>
@@ -385,12 +387,11 @@ function Settings({ d, post, toast, api }: TabProps) {
           <p className="sub small"><i className="ph ph-info" /> 휴대폰 브라우저의 '홈 화면에 추가'로 앱처럼 설치됩니다 (https 주소에서만). 색은 디자인의 포인트·베이스 색을 씁니다.</p>
           <Row k="앱 아이콘" sub="정사각형 PNG, 192~1024px (512px 권장). 없으면 사이트 이름 첫 글자 + 포인트 색으로 자동">
             <div className="stack tight">
-              <span className="cluster"><label className="adm-appicon-pick" tabIndex={0} role="button" title="눌러서 아이콘 고르기 (저장할 때 올라감)" aria-label="앱 아이콘 고르기"
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (e.currentTarget.querySelector('input') as HTMLInputElement | null)?.click(); } }}>
-                  <img className="adm-appicon" src={icon || d.app_icon_url} alt="지금 앱 아이콘" width={48} height={48} /><span className="pick-ov" aria-hidden="true"><i className="ph ph-upload-simple" /></span>
-                  <input type="file" name="app_icon" accept="image/png" hidden onChange={(e) => { const f = e.target.files?.[0]; setIcon(f ? URL.createObjectURL(f) : null); }} /></label>
-                <span className="sub small">아이콘을 눌러 고르기{icon ? ' — 저장하면 올라갑니다' : ''}</span></span>
-              {d.app_icon && <label className="check"><input type="checkbox" name="app_icon_del" value="1" /> 올린 아이콘 지우기 (자동 아이콘으로)</label>}
+              {/* 앱 아이콘은 설정과 함께 저장할 때 올라감 (홈 화면 아이콘은 이 사이트의 PNG 라야 해서 바깥 주소는 받지 않음) */}
+              <ImgField value={iconDel ? '' : icon ? '새 파일 — 저장하면 올라감' : d.app_icon ? d.app_icon_name || '' : '자동 아이콘'} src={icon || d.app_icon_url} label="앱 아이콘" accept="image/png" fileName="app_icon" keepFile empty="app-window"
+                onFile={(f) => { setIcon(URL.createObjectURL(f)); setIconDel(false); }} onDel={(d.app_icon && !iconDel) || icon ? () => { setIcon(null); setIconDel(!!d.app_icon); } : undefined} />
+              {iconDel && <input type="hidden" name="app_icon_del" value="1" />}
+              <span className="sub small">그림 칸을 눌러 고르고 아래 저장을 누르면 올라갑니다.{iconDel ? ' 저장하면 자동 아이콘으로 돌아갑니다.' : ''}</span>
             </div>
           </Row>
           <Row k="짧은 이름" sub="홈 화면 아이콘 아래 이름 (12자). 비우면 사이트 이름"><input name="app_short" defaultValue={d.app_short} maxLength={12} placeholder={d.site_title} aria-label="짧은 이름" /></Row>

@@ -115,7 +115,7 @@ function db_schema(string $driver): array
     return [
         "CREATE TABLE {users} (id $id, username VARCHAR(20) NOT NULL UNIQUE, nickname VARCHAR(20) NOT NULL UNIQUE,
             password_hash VARCHAR(255) NOT NULL, level TINYINT NOT NULL DEFAULT 1, is_banned TINYINT NOT NULL DEFAULT 0,
-            pw_ver INT NOT NULL DEFAULT 0, created_at INT NOT NULL, last_login_at INT NULL, avatar VARCHAR(80) NULL) $t",
+            pw_ver INT NOT NULL DEFAULT 0, created_at INT NOT NULL, last_login_at INT NULL, avatar VARCHAR(500) NULL) $t",
         "CREATE TABLE {settings} (k VARCHAR(64) NOT NULL PRIMARY KEY, v MEDIUMTEXT NULL) $t",
         "CREATE TABLE {boards} (id $id, slug VARCHAR(30) NOT NULL UNIQUE, name VARCHAR(60) NOT NULL,
             read_level TINYINT NOT NULL DEFAULT 0, write_level TINYINT NOT NULL DEFAULT 1,
@@ -156,7 +156,7 @@ function comments_schema(string $driver): array
     ];
 }
 
-const SCHEMA_VERSION = 5;
+const SCHEMA_VERSION = 6;
 
 /**
  * 설치된 DB를 새 버전에 맞게 고침. 한 번 끝나면 settings.schema 로 기록되어 다시 하지 않음.
@@ -164,6 +164,7 @@ const SCHEMA_VERSION = 5;
  * 3: 게시판 유형·옵션, 글 이미지·추가 정보
  * 4: 덧글
  * 5: 회원 프로필 사진
+ * 6: 프로필 사진에 바깥 주소 (칸 넓힘)
  */
 function db_migrate(): void
 {
@@ -191,6 +192,9 @@ function db_migrate(): void
     }
     if ($v < 5) {
         try { db()->exec(sql('ALTER TABLE {users} ADD COLUMN avatar ' . (db_driver() === 'sqlite' ? 'TEXT NULL' : 'VARCHAR(80) NULL'))); } catch (Throwable $e) { /* 이미 있음 */ }
+    }
+    if ($v < 6 && db_driver() !== 'sqlite') {
+        try { db()->exec(sql('ALTER TABLE {users} MODIFY avatar VARCHAR(500) NULL')); } catch (Throwable $e) { /* 그대로 */ }
     }
     setting_set('schema', (string)SCHEMA_VERSION);
 }

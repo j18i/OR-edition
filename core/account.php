@@ -12,12 +12,13 @@ const AVATAR_PX = 1024;
 /** 저장된 이름 → 주소 (없거나 이상하면 '') */
 function avatar_url(?string $name): string
 {
+    if ($name && preg_match('~^https://[^\s"\'<>()\\\\]{1,490}$~', $name)) return $name;   // 바깥 주소
     return $name && preg_match('/^[a-f0-9]{12}\.(png|jpe?g|gif|webp)$/', $name) ? 'assets/uploads/avatar/' . $name : '';
 }
 
 function avatar_delete(?string $name): void
 {
-    if (avatar_url($name) !== '') @unlink(ROOT . '/assets/uploads/avatar/' . $name);
+    if ($name && preg_match('/^[a-f0-9]{12}\.(png|jpe?g|gif|webp)$/', $name)) @unlink(ROOT . '/assets/uploads/avatar/' . $name);   // 올린 파일만
 }
 
 /** 회원정보 고치기 한 가지 (do = avatar · avatar_del · nick · pw) → 알림 문구. 틀리면 FormError (페이지·홈 앱 API 공용) */
@@ -27,6 +28,13 @@ function me_do(array $u, string $do): string
         if (!rate_allow('avatar:' . $u['id'], 10, 600)) throw new FormError('잠시 후 다시 시도하세요.');
         $name = admin_upload_image('avatar', 'avatar', AVATAR_KB, AVATAR_PX, [IMAGETYPE_PNG => 'png', IMAGETYPE_JPEG => 'jpg', IMAGETYPE_GIF => 'gif', IMAGETYPE_WEBP => 'webp']);
         q('UPDATE {users} SET avatar = ? WHERE id = ?', [$name, $u['id']]);
+        avatar_delete($u['avatar'] ?? null);
+        return '프로필 사진을 바꿨습니다.';
+    }
+    if ($do === 'avatar_url') {
+        $url = trim((string)($_POST['url'] ?? ''));
+        if (!preg_match('~^https://[^\s"\'<>()\\\\]{1,490}$~', $url)) throw new FormError('https:// 로 시작하는 그림 주소를 넣어 주세요.');
+        q('UPDATE {users} SET avatar = ? WHERE id = ?', [$url, $u['id']]);
         avatar_delete($u['avatar'] ?? null);
         return '프로필 사진을 바꿨습니다.';
     }
@@ -74,7 +82,7 @@ function me_ctx(array $u): array
 {
     return [
         'nickname' => (string)$u['nickname'], 'username' => $u['username'], 'level_name' => level_name((int)$u['level']),
-        'avatar' => avatar_url($u['avatar'] ?? null), 'initial' => mb_strtoupper(mb_substr((string)$u['nickname'], 0, 1)),
+        'avatar' => avatar_url($u['avatar'] ?? null), 'avatar_name' => avatar_url($u['avatar'] ?? null) !== '' ? (string)$u['avatar'] : '', 'initial' => mb_strtoupper(mb_substr((string)$u['nickname'], 0, 1)),
         'posts' => (int)qval('SELECT COUNT(*) FROM {posts} WHERE user_id = ?', [$u['id']]),
         'comments' => (int)qval('SELECT COUNT(*) FROM {comments} WHERE user_id = ? AND deleted = 0', [$u['id']]),
     ];

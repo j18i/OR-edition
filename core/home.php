@@ -610,14 +610,14 @@ function grid_block_ctx(array $b): array
             $c['sec'] = (int)($o['sec'] ?? 5);
             break;
         case 'links':
-            // "이름 | 주소 | 아이콘"
+            // "이름 | 주소 | 아이콘 | self" — 넷째 칸이 self 면 이 창, 아니면 새 창 (기본)
             $c['links'] = [];
             foreach (grid_lines($o['items'] ?? '') as $l) {
                 $p = array_map('trim', explode('|', $l));
                 $u2 = home_link($p[1] ?? '');
                 if ($u2 === '') continue;
                 $ic = preg_match('/^[a-z0-9\-]{1,40}$/', $p[2] ?? '') ? $p[2] : 'arrow-up-right';
-                $c['links'][] = ['label' => mb_substr($p[0], 0, 20), 'url' => $u2, 'icon' => $ic, 'ext' => home_ext($u2)];
+                $c['links'][] = ['label' => mb_substr($p[0], 0, 20), 'url' => $u2, 'icon' => $ic, 'ext' => ($p[3] ?? '') !== 'self'];
             }
             break;
     }

@@ -368,6 +368,9 @@ function oc_save(string $slug, int $id, $sheet, string $name): array
             $im = post_image_store($f, $opt, $err);
             if ($err) { post_images_cleanup(array_merge($before, $images), array_merge($before)); throw new FormError($err); }
         }
+        // 바깥 주소로 정한 그림 (https)
+        $uu = trim((string)($_POST['u_' . $k] ?? ''));
+        if (!$im && $uu !== '' && post_img_ok($uu) && strpos($uu, 'https://') === 0) $im = ['src' => $uu, 'w' => 0, 'h' => 0];
         // 복제: 원래 자리가 이번에 정해졌으면(앞 버전에 새로 올린 그림 등) 그것, 아니면 예전 그림 (원래 자리를 뺐으면 안 따라옴)
         $from = is_string($copy[$k] ?? null) && !isset($del[$copy[$k]]) ? $copy[$k] : '';
         if (!$im && $from !== '' && isset($slots[$from])) $im = $images[$slots[$from]];

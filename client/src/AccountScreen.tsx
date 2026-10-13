@@ -1,3 +1,4 @@
+import { ImgField } from './ImgField';
 import { useEffect, useRef, useState } from 'react';
 import type { Api } from './api';
 import type { MeInfo } from './types';
@@ -117,19 +118,21 @@ function Me({ api, nav }: { api: Api; nav: Nav }) {
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { if (pick) URL.revokeObjectURL(pick); }, [pick]);
 
-  const send = async (f: HTMLFormElement, act: string) => {
+  /** 폼 그대로 보내기 (닉네임 · 비밀번호) */
+  const send = (f: HTMLFormElement, act: string) => sendFd(new FormData(f), act, f);
+  /** 프로필 사진 (ImgField: 파일 · 바깥 주소 · 지우기) 은 폼 없이 */
+  const sendFd = async (fd: FormData, act: string, f?: HTMLFormElement) => {
     if (busy) return;
-    const fd = new FormData(f);
     fd.set('do', act);
     setBusy(act); setErr('');
     try {
       const r = await api<Any>('me', fd);
       setD((x: Any) => ({ ...x, me: r.me }));
       nav.onMe(r.card);
-      if (act !== 'nick') f.reset();
-      if (act === 'avatar' || act === 'avatar_del') setPick(null);
-      toast(act === 'pw' ? '비밀번호를 바꿨습니다.' : act === 'nick' ? '닉네임을 바꿨습니다.' : act === 'avatar' ? '프로필 사진을 바꿨습니다.' : '프로필 사진을 지웠습니다.', true);
-    } catch (x) { setErr(msgOf(x)); toast(msgOf(x), false); }
+      if (f && act !== 'nick') f.reset();
+      if (act === 'avatar' || act === 'avatar_url' || act === 'avatar_del') setPick(null);
+      toast(act === 'pw' ? '비밀번호를 바꿨습니다.' : act === 'nick' ? '닉네임을 바꿨습니다.' : act === 'avatar_del' ? '프로필 사진을 지웠습니다.' : '프로필 사진을 바꿨습니다.', true);
+    } catch (x) { setErr(msgOf(x)); toast(msgOf(x), false); if (act === 'avatar') setPick(null); }
     setBusy('');
   };
 
@@ -144,20 +147,16 @@ function Me({ api, nav }: { api: Api; nav: Nav }) {
       </header>
       {err && <p className="error" role="alert">{err}</p>}
 
-      <form className="me-sec" onSubmit={(e) => { e.preventDefault(); void send(e.currentTarget, 'avatar'); }}>
+      <div className="me-sec">
         <h2 className="lbl"><i className="ph ph-image-square" /> 프로필 사진</h2>
-        <label className="me-pick" tabIndex={0} role="button" aria-label="새 사진 고르기 (고르면 바로 올라갑니다)"
-          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (e.currentTarget.querySelector('input') as HTMLInputElement | null)?.click(); } }}>
-          <span className="me-big" aria-hidden="true">{busy === 'avatar' ? <i className="ph ph-circle-notch adm-spin" /> : pick || me.avatar ? <img src={pick || me.avatar} alt="" /> : <i className="ph ph-image-square" />}<span className="pick-ov" aria-hidden="true"><i className="ph ph-upload-simple" /></span></span>
-          <span className="sub small">눌러서 사진 고르기 — 고르면 바로 올라갑니다<br />PNG · JPG · GIF · WebP, {d.avatar_kb}KB 이하</span>
-          <input type="file" name="avatar" accept="image/png,image/jpeg,image/gif,image/webp" hidden disabled={!!busy}
-            onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; setPick(URL.createObjectURL(f)); void send(e.currentTarget.form!, 'avatar'); }} />
-        </label>
-        <div className="me-acts">
-          {me.avatar && <button type="button" className="ghost danger" disabled={!!busy}
-            onClick={(e) => { if (confirm('프로필 사진을 지울까요?')) void send(e.currentTarget.form!, 'avatar_del'); }}><i className="ph ph-trash" />사진 지우기</button>}
+        <div className="me-img">
+          <ImgField value={me.avatar_name || ''} src={pick || me.avatar || ''} label="프로필 사진" empty="image-square" cover busy={busy === 'avatar' || busy === 'avatar_url'} disabled={!!busy}
+            onFile={(f) => { setPick(URL.createObjectURL(f)); const fd = new FormData(); fd.set('avatar', f); void sendFd(fd, 'avatar'); }}
+            onUrl={(u) => { const fd = new FormData(); fd.set('url', u); void sendFd(fd, 'avatar_url'); }}
+            onDel={() => { if (confirm('프로필 사진을 지울까요?')) void sendFd(new FormData(), 'avatar_del'); }} />
+          <span className="sub small">그림 칸을 눌러 고르면 바로 올라갑니다. 옆 칸에 바깥 그림 주소를 넣어도 됩니다. PNG · JPG · GIF · WebP, {d.avatar_kb}KB 이하</span>
         </div>
-      </form>
+      </div>
 
       <form className="me-sec" onSubmit={(e) => { e.preventDefault(); void send(e.currentTarget, 'nick'); }}>
         <h2 className="lbl"><i className="ph ph-identification-badge" /> 닉네임</h2>
