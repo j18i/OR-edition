@@ -277,7 +277,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
   const pickImg = (o: { act: string; field: string; accept: string; label: string; pv: React.ReactNode; empty: string; extra?: Record<string, string>; cls?: string }) => (
     <label className={'bgimg-pv pick' + (o.pv ? '' : ' empty') + (o.cls ? ' ' + o.cls : '')} tabIndex={0} role="button" aria-label={o.label + ' 고르기 (고르면 바로 올라갑니다)'} title="눌러서 그림 고르기 — 고르면 바로 올라갑니다"
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (e.currentTarget.querySelector('input') as HTMLInputElement | null)?.click(); } }}>
-      {busy === o.act && (!o.extra || busyKey.current === JSON.stringify(o.extra)) ? <i className="ph ph-circle-notch adm-spin" /> : (o.pv || <i className={'ph ph-' + o.empty} />)}
+      {busy === o.act && (!o.extra || busyKey.current === JSON.stringify(o.extra)) ? <i className="ph ph-circle-notch adm-spin" /> : <>{o.pv || <i className={'ph ph-' + o.empty} />}<span className="pick-ov" aria-hidden="true"><i className="ph ph-upload-simple" /></span></>}
       <input type="file" hidden accept={o.accept} disabled={!!busy} onChange={(e) => {
         const f = e.target.files?.[0]; e.target.value = '';
         if (!f) return;

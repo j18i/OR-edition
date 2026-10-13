@@ -387,7 +387,7 @@ function Settings({ d, post, toast, api }: TabProps) {
             <div className="stack tight">
               <span className="cluster"><label className="adm-appicon-pick" tabIndex={0} role="button" title="눌러서 아이콘 고르기 (저장할 때 올라감)" aria-label="앱 아이콘 고르기"
                   onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (e.currentTarget.querySelector('input') as HTMLInputElement | null)?.click(); } }}>
-                  <img className="adm-appicon" src={icon || d.app_icon_url} alt="지금 앱 아이콘" width={48} height={48} />
+                  <img className="adm-appicon" src={icon || d.app_icon_url} alt="지금 앱 아이콘" width={48} height={48} /><span className="pick-ov" aria-hidden="true"><i className="ph ph-upload-simple" /></span>
                   <input type="file" name="app_icon" accept="image/png" hidden onChange={(e) => { const f = e.target.files?.[0]; setIcon(f ? URL.createObjectURL(f) : null); }} /></label>
                 <span className="sub small">아이콘을 눌러 고르기{icon ? ' — 저장하면 올라갑니다' : ''}</span></span>
               {d.app_icon && <label className="check"><input type="checkbox" name="app_icon_del" value="1" /> 올린 아이콘 지우기 (자동 아이콘으로)</label>}

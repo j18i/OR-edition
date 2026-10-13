@@ -381,3 +381,10 @@ html.or-cur iframe{cursor:auto !important}
   transition:opacity var(--ani-fast) var(--ease),scale var(--ani-fast) var(--ease);will-change:transform}
 .or-cursor.on{opacity:1}
 .or-cursor.down{scale:.88}
+
+/* 누르면 파일 고르기가 뜨는 그림 칸: 마우스를 올리면 살짝 떠오르며 포인트 색 덮개 + 올리기 아이콘 */
+.pick-ov{position:absolute;inset:0;z-index:1;display:grid;place-items:center;border-radius:inherit;pointer-events:none;
+  background:color-mix(in srgb,var(--point) 78%,transparent);color:var(--on-point);font-size:16px;opacity:0;transition:opacity var(--ani-fast) var(--ease)}
+.pick-ov .ph{transform:translateY(3px);transition:transform var(--ani) var(--ease-back)}
+:is(.bgimg-pv.pick,.me-pick,.adm-appicon-pick):is(:hover,:focus-visible) .pick-ov{opacity:1}
+:is(.bgimg-pv.pick,.me-pick,.adm-appicon-pick):is(:hover,:focus-visible) .pick-ov .ph{transform:none}

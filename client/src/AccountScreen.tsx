@@ -148,7 +148,7 @@ function Me({ api, nav }: { api: Api; nav: Nav }) {
         <h2 className="lbl"><i className="ph ph-image-square" /> 프로필 사진</h2>
         <label className="me-pick" tabIndex={0} role="button" aria-label="새 사진 고르기 (고르면 바로 올라갑니다)"
           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (e.currentTarget.querySelector('input') as HTMLInputElement | null)?.click(); } }}>
-          <span className="me-big" aria-hidden="true">{busy === 'avatar' ? <i className="ph ph-circle-notch adm-spin" /> : pick || me.avatar ? <img src={pick || me.avatar} alt="" /> : <i className="ph ph-image-square" />}</span>
+          <span className="me-big" aria-hidden="true">{busy === 'avatar' ? <i className="ph ph-circle-notch adm-spin" /> : pick || me.avatar ? <img src={pick || me.avatar} alt="" /> : <i className="ph ph-image-square" />}<span className="pick-ov" aria-hidden="true"><i className="ph ph-upload-simple" /></span></span>
           <span className="sub small">눌러서 사진 고르기 — 고르면 바로 올라갑니다<br />PNG · JPG · GIF · WebP, {d.avatar_kb}KB 이하</span>
           <input type="file" name="avatar" accept="image/png,image/jpeg,image/gif,image/webp" hidden disabled={!!busy}
             onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; setPick(URL.createObjectURL(f)); void send(e.currentTarget.form!, 'avatar'); }} />
