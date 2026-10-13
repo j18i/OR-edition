@@ -31,7 +31,7 @@ description: OR-edition 홈페이지 엔진의 디자인 지침. 스킨·관리�
 배경은 아래부터 **색(`--base-sub`) → 업로드 이미지(합성 모드) → 무늬** 순으로 쌓인다. 스킨에서 body 배경을 덮어쓰지 않는다.
 → 테두리는 `var(--bw) solid var(--line)`, 내용 폭은 `max-width:var(--wrap)`, 글자 크기는 `--fs*` 토큰만 쓴다(px 직접 금지, 디스플레이용 큰 숫자 제외).
 
-**애니메이션 테마 변수** (BOUNCE / SMOOTH / RETRO / SIMPLE / STILL 이 값을 바꿈):
+**애니메이션 테마 변수** (BOUNCE / SMOOTH / SIMPLE / ELASTIC / SNAPPY / FLOAT … 이 값을 바꿈):
 `--ease` · `--ease-back` · `--lift`(hover 시 떠오름) · `--press`(누를 때 크기) · `--hover-shadow` · `--rise`(나타날 때 이동) · `--grow`(나타날 때 시작 크기)
 → 새 컴포넌트의 hover/active/등장 효과는 **반드시 이 변수로** 만든다. 그래야 테마를 바꿨을 때 함께 바뀐다.
    예) `transform:translateY(var(--lift))`, `box-shadow:var(--hover-shadow)`, `transition:transform var(--ani) var(--ease)`

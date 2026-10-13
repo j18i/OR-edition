@@ -146,10 +146,6 @@ const DESIGN_MOTIONS = [
         'ani-k' => '1', 'ease' => 'cubic-bezier(.2,.8,.2,1)', 'ease-back' => 'cubic-bezier(.3,1.6,.5,1)',
         'lift' => '-1px', 'press' => '.97', 'hover-shadow' => '0 2px 0 var(--text)', 'rise' => '8px', 'grow' => '1'
     ]],
-    'retro' => ['RETRO', '계단식 움직임과 딱딱한 그림자', [
-        'ani-k' => '1.2', 'ease' => 'steps(4,end)', 'ease-back' => 'steps(3,end)',
-        'lift' => '-2px', 'press' => '1', 'hover-shadow' => '3px 3px 0 var(--text)', 'rise' => '8px', 'grow' => '1'
-    ]],
     'simple' => ['SIMPLE', '색과 투명도만 바뀌는 변화', [
         'ani-k' => '.8', 'ease' => 'ease', 'ease-back' => 'ease',
         'lift' => '0px', 'press' => '1', 'hover-shadow' => 'none', 'rise' => '0px', 'grow' => '1'

@@ -1865,7 +1865,7 @@
   Room.prototype.bump = function (i) {
     var self = this, motion = this.data.motion || 'smooth';
     if (motion === 'none' || motion === 'simple') return;
-    var seq = motion === 'bounce' ? [1, 3, 4, 3, 2, 2] : motion === 'retro' ? [2, 2, 2] : [1, 2, 2];
+    var seq = motion === 'bounce' ? [1, 3, 4, 3, 2, 2] : [1, 2, 2];
     var n = 0;
     clearInterval(this['b' + i]);
     this['b' + i] = setInterval(function () {
@@ -1877,7 +1877,7 @@
         return;
       }
       if (n < seq.length) { self.lift[i] = seq[n++]; self.render(); }
-    }, motion === 'retro' ? 90 : 50);
+    }, 50);
   };
   /** 움직임을 쉴 때: 탭이 숨었거나, 열린 창(게시판 등)이 방을 거의 다 덮었을 때 (0.5초마다 한 번만 잼) */
   Room.prototype.idle = function () {
@@ -1915,7 +1915,7 @@
       // 평소에는 움직이는 가구 둘레만 다시 그림. 1분에 한 번은 전체 (밤·낮이 바뀌는 시각 등)
       if (!self.rects || Date.now() - (self._full || 0) > 60000) { self.render(); return; }
       self.rects.forEach(function (r) { self.render(r); });
-    }, (motion === 'retro' ? 260 : 170) * slow);
+    }, 170 * slow);
     // 물: 사이사이에 물 픽셀만 다시 칠해 부드럽게 (가벼움). 움직임 줄이기면 물결은 쉼
     if (slow === 1) this.wtimer = setInterval(function () { if (!self._wk && !self.idle()) self.waterTick(); }, 60);
   };
