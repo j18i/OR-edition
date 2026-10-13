@@ -177,6 +177,7 @@ function page_api(): void
                 $out(true, '', ['packs' => emo_public(), 'sizes' => EMO_SIZES, 'admin' => can(LV_ADMIN)]);
                 return;
             case 'emo_pack':
+            case 'emo_cmd':
             case 'emo_pack_del':
             case 'emo_upload':
             case 'emo_text':

@@ -4,6 +4,7 @@
  * - 팔레트 하나 = { id, name, kind(img 그림 · text 글자), size(s 글자 크기 · m 크게 · l 스티커), items }
  *   그림 팔레트의 항목 = { id(파일 이름 앞 12자), f(파일 이름) } → 본문 표기 [emo:id]
  *   글자 팔레트의 항목 = { t } → 에디터가 그 글자를 그대로 넣음 (표기 없음)
+ *   항목마다 명령어 c (예: /아니) — 글쓰기에서 명령어를 치면 그 이모티콘이 들어감 (사이트 전체에서 하나씩만)
  * - 그림 파일: assets/uploads/emoticon/ (관리자 > 사이트 설정, 또는 글쓰기 에디터의 팔레트에서 관리자가 바로 등록)
  * - 쓰기는 누구나(글을 쓸 수 있는 사람), 등록 · 지우기는 관리자
  * PHP 8.0
@@ -24,6 +25,7 @@ function emo_clean($in): array
 {
     $out = [];
     $seen = [];
+    $cmds = [];
     foreach (array_slice(is_array($in) ? $in : [], 0, EMO_PACKS) as $p) {
         if (!is_array($p)) continue;
         $id = preg_match('/^[a-z0-9]{1,12}$/', (string)($p['id'] ?? '')) ? (string)$p['id'] : bin2hex(random_bytes(4));
@@ -32,18 +34,31 @@ function emo_clean($in): array
         $kind = ($p['kind'] ?? '') === 'text' ? 'text' : 'img';
         $items = [];
         foreach (array_slice((array)($p['items'] ?? []), 0, EMO_ITEMS) as $it) {
+            $row = null;
             if ($kind === 'img') {
                 $f = (string)($it['f'] ?? '');
-                if (preg_match('/^([a-f0-9]{12})\.(png|jpg|gif|webp)$/', $f, $m) && is_file(ROOT . '/' . EMO_DIR . '/' . $f)) $items[] = ['id' => $m[1], 'f' => $f];
+                if (preg_match('/^([a-f0-9]{12})\.(png|jpg|gif|webp)$/', $f, $m) && is_file(ROOT . '/' . EMO_DIR . '/' . $f)) $row = ['id' => $m[1], 'f' => $f];
             } else {
                 $t = trim(str_replace(["\r", "\n"], ' ', (string)($it['t'] ?? '')));
-                if ($t !== '') $items[] = ['t' => mb_substr($t, 0, 60)];
+                if ($t !== '') $row = ['t' => mb_substr($t, 0, 60)];
             }
+            if (!$row) continue;
+            $c = emo_cmd_clean((string)($it['c'] ?? ''));
+            if ($c !== '' && !isset($cmds[$c])) { $row['c'] = $c; $cmds[$c] = true; }
+            $items[] = $row;
         }
         $out[] = ['id' => $id, 'name' => mb_substr(trim((string)($p['name'] ?? '')) ?: '팔레트', 0, 20), 'kind' => $kind,
             'size' => isset(EMO_SIZES[$p['size'] ?? '']) ? $p['size'] : 's', 'items' => $items];
     }
     return $out;
+}
+
+/** 명령어: / 로 시작, 띄어쓰기 · 대괄호 없이 1~20자 (예: /아니) */
+function emo_cmd_clean(string $c): string
+{
+    $c = trim($c);
+    if ($c !== '' && $c[0] !== '/') $c = '/' . $c;
+    return preg_match('~^/[^\s/\[\]<>"\']{1,20}$~u', $c) ? $c : '';
 }
 
 function emo_store(array $packs): array
@@ -124,6 +139,19 @@ function emo_api(string $a): array
             }
             if (!$n) throw new FormError('넣을 글자를 한 줄에 하나씩 입력해 주십시오.');
             $msg = $n . '개를 넣었습니다.';
+            break;
+        case 'emo_cmd':     // 항목 하나의 명령어 (비우면 없앰)
+            $i = emo_find($packs, input('id'));
+            $k = (int)input('n');
+            if (!isset($packs[$i]['items'][$k])) throw new FormError('항목을 찾을 수 없습니다.');
+            $raw = trim(input('c'));
+            $c = emo_cmd_clean($raw);
+            if ($raw !== '' && $c === '') throw new FormError('명령어는 / 다음에 띄어쓰기 없이 1~20자입니다. (예: /아니)');
+            foreach ($packs as $pi => $pp) foreach ($pp['items'] as $ki => $it) {
+                if ($c !== '' && ($it['c'] ?? '') === $c && !($pi === $i && $ki === $k)) throw new FormError("'$c' 는 이미 다른 이모티콘의 명령어입니다.");
+            }
+            if ($c === '') unset($packs[$i]['items'][$k]['c']); else $packs[$i]['items'][$k]['c'] = $c;
+            $msg = $c === '' ? '명령어를 지웠습니다.' : "명령어를 $c 로 정했습니다.";
             break;
         case 'emo_item_del':
             $i = emo_find($packs, input('id'));

@@ -180,7 +180,6 @@ function design_looks(): array
 const DESIGN_PANELS = [
     'glass' => ['GLASS', '뒤가 흐리게 비치는 유리 (기본)', ':root{}'],
     'solid' => ['SOLID', '메인 베이스 색 그대로의 면', ':root{--pn-bg:var(--base);--pn-blur:none}'],
-    'none'  => ['CLEAR', '선과 글자만 남은 투명 창', ':root{--pn-bg:transparent;--pn-blur:none}'],
     'frost' => ['FROST', '짙게 흐린 서리 유리', ':root{--pn-bg:color-mix(in srgb,var(--base) 58%,transparent);--pn-blur:blur(22px) saturate(1.4)}'],
     'tint'  => ['TINT', '포인트 색이 섞인 유리', ':root{--pn-bg:color-mix(in srgb,var(--point) 14%,var(--base-op));--pn-blur:blur(12px)}'],
     'dots'  => ['DOTS', '작은 점 무늬의 모눈 종이', ':root{--pn-bg:radial-gradient(var(--line) 1px,transparent 1.4px) 0 0/8px 8px,var(--base);--pn-blur:none}'],
@@ -388,6 +387,7 @@ function design_normalize($in, bool $strict = false): array
     foreach (DESIGN_CURSORS as $ck => $_) if (isset($cu[$ck]) && ($cu[$ck] === '' || design_cursor_ok((string)$cu[$ck]))) $d['theme']['cursor'][$ck] = (string)$cu[$ck];
     if (isset($cu['size']) && is_numeric($cu['size'])) $d['theme']['cursor']['size'] = (int)max(12, min(96, (int)$cu['size']));
     $pn = (string)($in['theme']['panel'] ?? '');
+    if ($pn === 'none') $pn = 'glass';   // CLEAR(투명 창)는 없어짐 → 기본 유리
     if (isset(design_panels()[$pn])) $d['theme']['panel'] = $pn;
     $bt = (string)($in['theme']['button'] ?? '');
     if (isset(design_buttons()[$bt])) $d['theme']['button'] = $bt;

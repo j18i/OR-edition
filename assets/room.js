@@ -147,7 +147,7 @@
     return s;
   }
   function before(a, b) { return order(a, b) < 0; }
-  function stepHides(c, st) { return st.x + st.y + (st.w + st.d) / 2 > c.x + c.y + 4 && st.stepTop > c.z + .5; }
+  function stepHides(c, st) { return st.x + st.y + (st.w + st.d) / 2 > c.x + c.y + (c.w + c.d) / 2 && st.stepTop > c.z + .5; }
   function depthSort(list) {
     var n = list.length, inDeg = new Array(n).fill(0), adj = list.map(function () { return []; });
     for (var i = 0; i < n; i++) for (var j = i + 1; j < n; j++) {
@@ -1062,8 +1062,11 @@
       //   기준점: 가구는 맨 앞(하단) 칸(cellSum), 캐릭터는 발이 딛고 있는 칸 + 칸 안에서 앞쪽으로 나온 정도. 상자로 분명히 갈리는 앞뒤는 넘지 않게 그 사이로 맞춤
       chars.sort(function (a, b) { return (a.x + a.y) - (b.x + b.y); }).forEach(function (cb, ci) {
         var lo = -Infinity, hi = Infinity, fx = cb.x + cb.w / 2, fy = cb.y + cb.d / 2;
+        var tb = cb.tile;
         pend.forEach(function (e) {
-          var o = order(e.fp, cb);
+          // 같은 칸에 걸친 것(계단 디딤 · 깔개 위 가구 등)은 발 위치로 세밀하게, 다른 칸의 것은 칸 상자로
+          var f = e.fp, same = f.x < tb.x + tb.w && f.x + f.w > tb.x && f.y < tb.y + tb.d && f.y + f.d > tb.y;
+          var o = order(f, same ? cb : tb);
           if (o < 0) lo = Math.max(lo, e.fk); else if (o > 0) hi = Math.min(hi, e.fk);
         });
         var piv = Math.floor(fx / T) + Math.floor(fy / T) + (m8(fx) + m8(fy)) / (2 * T) * .9;   // 딛고 있는 칸
@@ -2127,8 +2130,10 @@
       if (!ch) { delete self.chs[def.id]; return; }
       ch.def = def;
       if (ch.held || ch.lost || (ch.L || 0) !== L) return;   // 집어 들었거나 방 밖에서 길 잃은 중 · 다른 층
+      // 앞뒤 판정용 칸 상자: 그림 크기와 상관없이 캐릭터가 선 칸 하나를 차지한 가구처럼 (옆 칸 난간 · 가구와 앞뒤가 칸 단위로 갈림)
+      var cx = Math.floor(ch.x / T) * T, cy = Math.floor(ch.y / T) * T;
       out.push({ x: ch.x - 2, y: ch.y - 2, z: ch.z, w: 4, d: 4, h: 14, isChar: true, wkey: Math.floor(ch.x / T) + Math.floor(ch.y / T), m: {}, it: {}, lv: 1, layer: 0,
-        pseudo: function () { self.charDraw(ch); } });
+        tile: { x: cx, y: cy, z: ch.z, w: T, d: T, h: 14, isChar: true }, pseudo: function () { self.charDraw(ch); } });
     });
     return out;
   };

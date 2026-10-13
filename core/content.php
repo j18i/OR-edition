@@ -73,8 +73,8 @@ function make_excerpt(string $text, int $len = 120): string
  *   [html] … [/html]       HTML (허용한 태그·속성만 남김)
  *   [cols=1:2] … [col] … [/cols]   가로로 나눈 단 (2~3단, 숫자 = 폭 비율). 단 안에는 글 · 이미지 (단 안에 단은 없음)
  *   - 항목 / * 항목         글머리 목록      1. 항목  번호 목록
- *   > 인용                  인용             ## 소제목  소제목
- *  글자 단위: [b]굵게[/b] [i]기울임[/i] [u]밑줄[/u] [s]취소선[/s] [font=글꼴id]…[/font] (겹쳐도 됨), [emo:id] 이모티콘, https:// 주소는 자동 링크
+ *   > 인용                  인용             # 제목 · ## 소제목 · ### 작은 제목     --- 구분선
+ *  글자 단위: [b]굵게[/b] (**굵게**) [i]기울임[/i] [u]밑줄[/u] [s]취소선[/s] (~~취소선~~) [font=글꼴id]…[/font] (겹쳐도 됨), [emo:id] 이모티콘, https:// 주소는 자동 링크
  */
 function render_body(string $text, array $images = []): Html
 {
@@ -161,7 +161,9 @@ function body_blocks(string $text, array $images, bool $cols): string
             $out .= ($para ? '<br>' : '') . body_inline($m[1] ?? ''); $para = true;
             continue;
         }
-        if (preg_match('/^#{2,3}\s+(.*)$/u', $t, $m)) { $close(); $para = false; $out .= '<h3 class="b-h">' . body_inline($m[1]) . '</h3>'; continue; }
+        // 마크다운 제목: # = h2, ## = h3, ### = h4
+        if (preg_match('/^(#{1,3})\s+(.*)$/u', $t, $m)) { $close(); $para = false; $n = strlen($m[1]); $out .= '<h' . ($n + 1) . ' class="b-h b-h' . $n . '">' . body_inline($m[2]) . '</h' . ($n + 1) . '>'; continue; }
+        if (preg_match('/^(-{3,}|\*{3,})$/', $t)) { $close(); $para = false; $out .= '<hr class="b-hr">'; continue; }
         $close();
         if ($t === '') { if ($para) $out .= '<br>'; continue; } // 빈 줄: 글 사이면 한 줄 띄움
         $out .= ($para ? '<br>' : '') . body_inline($line);
@@ -205,6 +207,9 @@ function body_gallery(array $pick): string
 function body_inline(string $s): string
 {
     $s = h($s);
+    // 마크다운 글자 표기: **굵게** ~~취소선~~ (주소 링크보다 먼저 — 주소 안에서 짝이 맞지 않게)
+    $s = preg_replace('~\*\*(?=\S)(.+?)(?<=\S)\*\*~u', '<strong>$1</strong>', $s);
+    $s = preg_replace('/~~(?=\S)(.+?)(?<=\S)~~/u', '<s>$1</s>', $s);
     // 주소 자동 링크 (이미 이스케이프되어 " 가 없음)
     $s = preg_replace('~(?<![="\w])(https://[^\s<]{3,300})~u', '<a href="$1" rel="nofollow noopener" target="_blank">$1</a>', $s);
     // 이모티콘 [emo:id]

@@ -29,7 +29,6 @@ function LongPost({ c, nav }: { c: Any; nav: Nav }) {
       <ReadBar box={box} />
       <article className="post lw-post" ref={box}>
         <header className="lw-head">
-          <span className="lbl lw-k">{c.board.name}</span>
           <h1>{x.title}</h1>
           <p className="lw-by">{x.author}{x.is_guest_post && ' (손님)'} <span aria-hidden="true">·</span> <time>{x.date}</time> <span aria-hidden="true">·</span> {x.read_min}분</p>
         </header>
@@ -46,7 +45,6 @@ const bbs: BoardView = {
   List: ({ c }) => (
     <>
       <div className="lw">
-        <p className="lw-cap lbl" aria-hidden="true"><span>CONTENTS</span></p>
         {c.posts.length ? (
           <ol className="lw-toc">
             {c.posts.map((p: Any, i: number) => (

@@ -44,7 +44,6 @@
 .lw-body p{margin:0 0 1.1em}
 .lw-body p+p{text-indent:1em}
 /* 첫 글자 */
-.lw-body::first-letter{float:left;margin:.18em var(--s3) 0 0;font:700 var(--fs-h1)/.9 var(--f-display);color:var(--point)}
 .lw-body blockquote{margin:1.4em 0;padding:0 0 0 var(--s4);border-left:2px solid var(--point-sub);color:var(--text-sub)}
 .lw-body hr{border:0;margin:2em 0;text-align:center;height:auto}
 .lw-body hr::after{content:"* * *";color:var(--text-sub);letter-spacing:.6em}

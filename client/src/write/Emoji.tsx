@@ -5,10 +5,18 @@ import type { Api } from '../api';
  * 이모티콘 팔레트 (core/emoji.php)
  * - 글쓰기 에디터: 팔레트를 골라 누르면 넣음 (그림 = [emo:id] 표기, 글자 = 그 글자 그대로)
  * - 관리자: 같은 화면에서 새 팔레트 · 그림 올리기 · 글자 더하기 · 지우기 (관리 > 사이트 설정에도 같은 화면)
+ * - 명령어: 항목마다 /아니 같은 명령어를 정하면 글쓰기에서 그 명령어를 쳐서 넣음 (팔레트는 목록 보기용). 고치기 상태에서 각 칸 아래에 입력
  */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-export interface EmoItem { id?: string; f?: string; src?: string; t?: string }
+export interface EmoItem { id?: string; f?: string; src?: string; t?: string; c?: string }
+/** 명령어 목록: 명령어 → 넣을 글자 ([emo:id] 또는 글자 이모티콘) */
+export interface EmoCmd { c: string; insert: string; src?: string; t?: string }
+export function emoCmds(packs: EmoPack[]): EmoCmd[] {
+  const out: EmoCmd[] = [];
+  packs.forEach((p) => p.items.forEach((it) => { if (it.c) out.push({ c: it.c, insert: p.kind === 'img' ? `[emo:${it.id}]` : it.t || '', src: it.src, t: it.t }); }));
+  return out;
+}
 export interface EmoPack { id: string; name: string; kind: 'img' | 'text'; size: 's' | 'm' | 'l'; items: EmoItem[] }
 interface EmoData { packs: EmoPack[]; sizes: Record<string, string>; admin: boolean }
 
@@ -87,9 +95,13 @@ export function EmojiPalette({ api, onPick, onPacks, manage = false }: { api: Ap
           <div className={'emo-grid emo-' + p.kind}>
             {p.items.map((it, n) => (
               <span key={(it.id || it.t || '') + n} className="emo-it">
-                <button type="button" className="emo-b" title={p.kind === 'img' ? '넣기' : it.t} onClick={() => onPick?.(p.kind === 'img' ? `[emo:${it.id}]` : it.t || '', it, p)} disabled={!onPick}>
+                <button type="button" className="emo-b" title={(it.c ? it.c + ' · ' : '') + (p.kind === 'img' ? '넣기' : it.t)} onClick={() => onPick?.(p.kind === 'img' ? `[emo:${it.id}]` : it.t || '', it, p)} disabled={!onPick}>
                   {p.kind === 'img' ? <img src={it.src} alt="" loading="lazy" /> : <span>{it.t}</span>}
                 </button>
+                {edit && admin ? <input className="emo-c" defaultValue={it.c || ''} key={it.c || ''} placeholder="/명령어" aria-label="명령어" maxLength={21} disabled={busy}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (e.target as HTMLInputElement).blur(); } }}
+                  onBlur={(e) => { const v = e.target.value.trim(); if (v !== (it.c || '')) call('emo_cmd', { id: p.id, n: String(n), c: v }).then((r) => { if (!r) e.target.value = it.c || ''; }); }} />
+                  : it.c && <small className="emo-cmd">{it.c}</small>}
                 {edit && admin && <button type="button" className="emo-x" title="지우기" disabled={busy} onClick={() => { if (confirm('이 이모티콘을 지우시겠습니까? 이미 쓴 글에서도 보이지 않게 됩니다.')) call('emo_item_del', { id: p.id, n: String(n) }); }}><i className="ph ph-x" /><span className="sr">지우기</span></button>}
               </span>
             ))}

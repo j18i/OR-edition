@@ -76,6 +76,7 @@ function parse(text: string, keyOf: (n: number) => string | null, cols = true): 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 function inline(src: string, look: Look) {
   let s = esc(src);
+  s = s.replace(/\*\*(?=\S)(.+?)(?<=\S)\*\*/g, '<strong>$1</strong>').replace(/~~(?=\S)(.+?)(?<=\S)~~/g, '<s>$1</s>');   // 마크다운 **굵게** ~~취소선~~
   s = s.replace(/(^|[^="\w])(https:\/\/[^\s<]{3,300})/g, '$1<a>$2</a>');
   s = s.replace(/\[emo:([a-f0-9]{12})\]/g, (_, id) => { const e = look.emo[id]; return e ? `<img class="b-emo b-emo-${e.size}" src="${esc(e.src)}" alt="">` : '<span class="be-bad">[이모티콘 없음]</span>'; });
   const pairs: [string, string][] = [['b', 'strong'], ['i', 'em'], ['u', 'u'], ['s', 's']];
@@ -111,7 +112,8 @@ function render(src: string, look: Look) {
       if (!quote) { out += '<blockquote class="b-quote">'; quote = true; para = false; }
       out += (para ? '<br>' : '') + inline(m[1] || '', look); para = true; continue;
     }
-    if ((m = t.match(/^#{2,3}\s+(.*)$/))) { close(); para = false; out += `<h3 class="b-h">${inline(m[1], look)}</h3>`; continue; }
+    if ((m = t.match(/^(#{1,3})\s+(.*)$/))) { close(); para = false; const n = m[1].length; out += `<h${n + 1} class="b-h b-h${n}">${inline(m[2], look)}</h${n + 1}>`; continue; }
+    if (/^(-{3,}|\*{3,})$/.test(t)) { close(); para = false; out += '<hr class="b-hr">'; continue; }
     close();
     if (t === '') { if (para) out += '<br>'; continue; }
     out += (para ? '<br>' : '') + inline(line, look); para = true;
