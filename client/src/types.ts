@@ -61,7 +61,8 @@ export interface SheetTool {
   side?: 'left' | 'right';                                  // 도구 줄 왼쪽 · 오른쪽 (기본 오른쪽)
   run?: () => void;                                         // 주소를 여는 대신 이 동작 (목록 · 새로고침)
   menu?: { label: string; value: string; on: () => void }[]; // 눌러서 하나를 고르는 도구 (정렬)
-  value?: string;                                           // menu 에서 지금 고른 값
+  value?: string;                                           // menu 에서 지금 고른 값 · search 의 지금 검색어
+  search?: (q: string) => void;                             // 눌러서 검색어를 넣는 도구 (게시판 목록)
 }
 
 /** 예전 스크립트(room.js · home.js · inpop.js)가 부르는 창 API — window.ORSheet */

@@ -13,8 +13,8 @@ export function boardRoute(url: string): null | { kind: 'board' | 'post'; params
     if (u.origin !== location.origin) return null;
     const r = u.searchParams.get('r');
     if (r === 'board' && u.searchParams.get('b')) {
-      const s = u.searchParams.get('s');
-      return { kind: 'board', params: { b: u.searchParams.get('b')!, p: u.searchParams.get('p') || '1', ...(s === 'old' || s === 'cmt' ? { s } : {}) } };
+      const s = u.searchParams.get('s'), q = (u.searchParams.get('q') || '').slice(0, 50);
+      return { kind: 'board', params: { b: u.searchParams.get('b')!, p: u.searchParams.get('p') || '1', ...(s === 'old' || s === 'cmt' ? { s } : {}), ...(q ? { q } : {}) } };
     }
     if (r === 'post' && u.searchParams.get('id')) return { kind: 'post', params: { id: u.searchParams.get('id')! } };
   } catch { /* 무시 */ }
@@ -33,11 +33,12 @@ export function loadBoard(api: Api, url: string, fresh = false) {
 /** 게시판마다 마지막으로 고른 정렬 (글 보기에서 '목록'으로 돌아갈 때 그 정렬로) */
 const lastSort: Record<string, string> = {};
 const SORTS = [['new', '최신순'], ['old', '오래된순'], ['cmt', '덧글 많은 순']];
-/** 목록 주소 (정렬 붙임) */
-function listUrl(b: Any, sort: string) {
+/** 목록 주소 (정렬 · 검색어 붙임) */
+function listUrl(b: Any, sort: string, q = '') {
   const u = new URL(b.url, location.href);
   u.searchParams.delete('p');
   if (sort && sort !== 'new') u.searchParams.set('s', sort); else u.searchParams.delete('s');
+  if (q) u.searchParams.set('q', q); else u.searchParams.delete('q');
   return u.pathname + u.search;
 }
 /** 창 도구 줄
@@ -52,7 +53,10 @@ function boardTools(x: Any, go: (u: string) => void, reload: () => void): SheetT
   if (isPost && b.url) out.push({ icon: 'list', label: '목록', href: '', side: 'left', run: () => go(listUrl(b, lastSort[b.slug] || 'new')) });
   if (b.url && b.type !== 'todo' && b.type !== 'character')
     out.push({ icon: 'sort-descending', label: '정렬', href: '', side: 'left', value: sort,
-      menu: SORTS.map(([v, l]) => ({ value: v, label: l, on: () => { lastSort[b.slug] = v; go(listUrl(b, v)); } })) });
+      menu: SORTS.map(([v, l]) => ({ value: v, label: l, on: () => { lastSort[b.slug] = v; go(listUrl(b, v, isPost ? '' : x.ctx.q || '')); } })) });
+  // 검색 (목록에서만): 제목 · 요약 · 글쓴이
+  if (!isPost && b.url && b.type !== 'todo' && b.type !== 'character')
+    out.push({ icon: 'magnifying-glass', label: '검색', href: '', side: 'left', value: x.ctx.q || '', search: (q: string) => go(listUrl(b, sort, q)) });
   out.push({ icon: 'arrow-clockwise', label: '새로고침', href: '', side: 'left', run: reload });
   if (b.tool_write && b.type !== 'todo') out.push({ icon: 'pencil-simple', label: '글쓰기', href: b.tool_write });   // 일정 관리는 화면 안의 '새 목표'로
   if (b.tool_admin) out.push({ icon: 'gear-six', label: '설정', href: b.tool_admin, wide: true });

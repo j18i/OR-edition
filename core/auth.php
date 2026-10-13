@@ -115,7 +115,8 @@ function normalize_username(string $s): string
 }
 
 /** 성공하면 null, 실패하면 오류 메시지 */
-function auth_login(string $username, string $password): ?string
+/** 로그인. $remember = 한 달 동안 로그인 유지 (끄면 브라우저를 닫을 때까지) */
+function auth_login(string $username, string $password, bool $remember = true): ?string
 {
     $username = normalize_username($username);
     $ipKey = 'lf:ip:' . client_ip();
@@ -141,7 +142,8 @@ function auth_login(string $username, string $password): ?string
     $_SESSION['uid'] = (int)$row['id'];
     $_SESSION['pw_ver'] = (int)$row['pw_ver'];
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
-    remember_set($row);   // 한 달 동안 로그인 유지
+    if ($remember) remember_set($row);   // 한 달 동안 로그인 유지
+    else remember_clear();
     q('UPDATE {users} SET last_login_at = ? WHERE id = ?', [time(), $row['id']]);
     current_user(true);
     return null;
@@ -204,4 +206,10 @@ function auth_register(string $username, string $nickname, string $password, str
     $id = create_user($username, $nickname, $password, $level, $email);
     if (registration_mode() === 'approve') q('UPDATE {users} SET is_banned = ? WHERE id = ?', [REG_PENDING, $id]);
     return null;
+}
+
+/** 로그인 폼의 '로그인 유지' (숨은 0 + 체크 1 → 체크를 끄면 0). 칸이 없는 폼은 유지 */
+function login_remember_input(): bool
+{
+    return ($_POST['remember'] ?? '1') !== '0';
 }

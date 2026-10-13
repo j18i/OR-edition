@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { Api } from './api';
 import type { EdHandle, Img, Look } from './write/Blocks';
-import { EmojiPalette, loadEmo, emoCmds, type EmoPack, type EmoCmd } from './write/Emoji';
+import { EmojiPalette, loadEmo, type EmoPack } from './write/Emoji';
+import { useEmoCmd } from './write/EmoCmd';
 import { forget } from './api';
 import { guard } from './guard';
 import { useInner, type Any } from './boards/common';
@@ -66,9 +67,7 @@ export function WriteScreen({ url, api, nav }: Props) {
   const [drag, setDrag] = useState(false);
   const [emo, setEmo] = useState<Look['emo']>({});
   const [emoOpen, setEmoOpen] = useState(false);
-  // 이모티콘 명령어 (/아니 …): 치는 동안 맞는 것을 글 블록 아래에 띄우고, 고르거나 명령어 뒤에 띄어쓰기를 하면 바뀜
-  const [cmds, setCmds] = useState<EmoCmd[]>([]);
-  const [cmdPop, setCmdPop] = useState<null | { el: HTMLTextAreaElement; start: number; end: number; list: EmoCmd[]; i: number; x: number; y: number }>(null);
+  const emoCmd = useEmoCmd(api);   // 이모티콘 명령어 (/아니 …) — write/EmoCmd.tsx
   const [lookOn, setLookOn] = useState(() => { try { return localStorage.getItem('or-ed-look') !== '0'; } catch { return true; } });
   const ed = useRef<EdHandle>(null);
   const form = useRef<HTMLFormElement>(null);
@@ -79,7 +78,7 @@ export function WriteScreen({ url, api, nav }: Props) {
       .then((x) => { setD(x.ctx); setKeep((x.ctx.old_images || []).map(() => true)); nav.setTitle(x.ctx.board.name + ' · ' + (x.ctx.is_edit ? '글 수정' : '글쓰기')); })
       .catch((e) => { setErr(String(e.message || e)); nav.setTitle('글쓰기'); });
   }, [url]);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { loadEmo(api).then((x) => { setEmo(emoMap(x.packs)); setCmds(emoCmds(x.packs)); }).catch(() => {}); }, [api]);
+  useEffect(() => { loadEmo(api).then((x) => { setEmo(emoMap(x.packs)); }).catch(() => {}); }, [api]);
   useFontAssets(d?.font_assets);
   useEffect(() => () => guard.set('write', null), []);   // 창이 닫히면 지킴 풂
   // 새로 고른 그림 미리보기 주소는 화면을 닫을 때 정리
@@ -180,43 +179,8 @@ export function WriteScreen({ url, api, nav }: Props) {
     const x = s.s || hint;
     put(pre + open + '\n' + x + '\n' + close + post, s.a, s.b, pre.length + open.length + 1, pre.length + open.length + 1 + x.length);
   };
-  /** 글 블록에서 글자를 칠 때: 커서 앞이 /명령어 면 고르기 창, '/명령어 + 띄어쓰기' 가 정확히 맞으면 바로 바꿈 */
-  const cmdCheck = (el: HTMLTextAreaElement) => {
-    if (!cmds.length) return;
-    const pos = el.selectionStart, before = el.value.slice(0, pos);
-    const done = before.match(/(^|\s)(\/[^\s/]{1,20})(\s)$/);
-    if (done) {
-      const hit = cmds.find((c) => c.c === done[2]);
-      if (hit) {
-        const a = pos - done[2].length - 1;
-        el.setRangeText(hit.insert, a, pos - 1, 'end');
-        el.setSelectionRange(a + hit.insert.length + 1, a + hit.insert.length + 1);
-        el.dispatchEvent(new Event('input', { bubbles: true }));
-        setCmdPop(null);
-        return;
-      }
-    }
-    const m = before.match(/(^|\s)(\/[^\s/]{0,20})$/);
-    const list = m ? cmds.filter((c) => c.c.startsWith(m[2])).slice(0, 8) : [];
-    if (!m || !list.length) { setCmdPop(null); return; }
-    const r = el.getBoundingClientRect();
-    setCmdPop({ el, start: pos - m[2].length, end: pos, list, i: 0, x: Math.max(8, Math.min(innerWidth - 288, r.left)), y: Math.min(innerHeight - 40, r.bottom + 4) });
-  };
-  const cmdPick = (c: EmoCmd) => {
-    const p = cmdPop;
-    if (!p) return;
-    p.el.focus();
-    p.el.setRangeText(c.insert, p.start, p.end, 'end');
-    p.el.dispatchEvent(new Event('input', { bubbles: true }));
-    setCmdPop(null);
-  };
   const keys = (e: React.KeyboardEvent) => {
-    if (cmdPop) {
-      const n = cmdPop.list.length;
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setCmdPop({ ...cmdPop, i: (cmdPop.i + (e.key === 'ArrowDown' ? 1 : n - 1)) % n }); return; }
-      if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); cmdPick(cmdPop.list[cmdPop.i]); return; }
-      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setCmdPop(null); return; }
-    }
+    if (emoCmd.keyDown(e)) return;
     if (!(e.ctrlKey || e.metaKey)) return;
     const k = e.key.toLowerCase();
     if (k === 'b') { e.preventDefault(); wrap('[b]', '[/b]'); }
@@ -282,7 +246,7 @@ export function WriteScreen({ url, api, nav }: Props) {
   const cat = (f: Any) => (f.langs && !f.langs.includes('ko') ? ' · ' + f.langs.map((l: string) => LANG[l] || l).join('/') + '만' : '');
   return (
     <div className="as-page">
-      <form ref={form} className={'form wr' + (d.is_timeline ? ' wr-tl' : '')} onSubmit={save} onInput={(e) => { guard.set('write', '작성 중인 글이 있습니다.'); keepDraft(); recount(); const tg = e.target as HTMLElement; if (tg instanceof HTMLTextAreaElement && tg.classList.contains('be-text')) cmdCheck(tg); }}>
+      <form ref={form} className={'form wr' + (d.is_timeline ? ' wr-tl' : '')} onSubmit={save} onInput={(e) => { guard.set('write', '작성 중인 글이 있습니다.'); keepDraft(); recount(); const tg = e.target as HTMLElement; if (tg instanceof HTMLTextAreaElement && tg.classList.contains('be-text')) emoCmd.check(tg); }}>
         <input type="hidden" name="csrf" value={d.csrf} />
         {draft && (
           <p className="flash wr-draft"><i className="ph ph-clock-counter-clockwise" />
@@ -336,7 +300,7 @@ export function WriteScreen({ url, api, nav }: Props) {
                 {emoOpen && (
                   <div className="ed-pop" onKeyDown={(e) => { if (e.key === 'Escape') setEmoOpen(false); }}>
                     <div className="ed-pop-h"><span className="lbl">EMOTICON</span><button type="button" className="sq ghost" title="닫기" onClick={() => setEmoOpen(false)}><i className="ph ph-x" /><span className="sr">닫기</span></button></div>
-                    <EmojiPalette api={api} onPacks={(p) => { setEmo(emoMap(p)); setCmds(emoCmds(p)); }} onPick={(x) => { const s = sel(); put(x, s.a, s.b); }} />
+                    <EmojiPalette api={api} onPacks={(p) => { setEmo(emoMap(p)); emoCmd.setPacks(p); }} onPick={(x) => { const s = sel(); put(x, s.a, s.b); }} />
                   </div>
                 )}
               </span>
@@ -366,15 +330,7 @@ export function WriteScreen({ url, api, nav }: Props) {
               </Suspense>
             </div>
             {pv !== null && <div className="ed-pv post" dangerouslySetInnerHTML={pvInner} />}
-            {cmdPop && (
-              <div className="ed-cmd" role="listbox" aria-label="이모티콘 명령어" style={{ left: cmdPop.x, top: cmdPop.y }} onMouseDown={(e) => e.preventDefault()}>
-                {cmdPop.list.map((c, i) => (
-                  <button key={c.c} type="button" role="option" aria-selected={i === cmdPop.i} className={i === cmdPop.i ? 'on' : ''} onClick={() => cmdPick(c)}>
-                    {c.src ? <img src={c.src} alt="" /> : null}<b>{c.c}</b>{c.t && <span>{c.t}</span>}
-                  </button>
-                ))}
-              </div>
-            )}
+            {emoCmd.view}
             <p className="ed-count lbl" aria-live="off">공백 포함 <b>{count[0].toLocaleString()}</b>자 · 공백 제외 <b>{count[1].toLocaleString()}</b>자</p>
           </div>
         </div>

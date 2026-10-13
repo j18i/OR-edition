@@ -26,6 +26,18 @@ function can_delete_comment(array $c): bool
     return false;
 }
 
+/** 덧글 한 줄 → HTML: 글자는 모두 이스케이프하고 이모티콘 [emo:id] 그림 · https 주소 링크만 */
+function comment_line_html(string $l): string
+{
+    $s = h($l);
+    $s = preg_replace('~(?<![="\w])(https://[^\s<]{3,300})~u', '<a href="$1" rel="nofollow ugc noopener" target="_blank">$1</a>', $s);
+    if (str_contains($s, '[emo:')) $s = preg_replace_callback('~\[emo:([a-f0-9]{12})\]~', function ($m) {
+        $e = emo_map()[$m[1]] ?? null;
+        return $e ? '<img class="b-emo b-emo-' . $e['size'] . '" src="' . h($e['src']) . '" alt="" loading="lazy">' : '';
+    }, $s);
+    return $s;
+}
+
 /** 글 화면에 넘길 덧글 목록과 입력 칸 정보 */
 function comments_ctx(array $post, array $board, string $back = ''): array
 {
@@ -44,7 +56,7 @@ function comments_ctx(array $post, array $board, string $back = ''): array
             'avatar' => $del ? '' : avatar_url($r['avatar'] ?? null),
             'is_guest' => !$r['user_id'],
             'date' => fmt_time($r['created_at']),
-            'lines' => $del ? [] : array_map(fn($l) => ['l' => $l], explode("\n", (string)$r['body'])),
+            'lines' => $del ? [] : array_map(fn($l) => ['l' => $l, 'h' => new Html(comment_line_html($l))], explode("\n", (string)$r['body'])),
             'deleted' => $del,
             'indent' => min($d, COMMENT_INDENT),
             'deep' => $d > COMMENT_INDENT,
@@ -53,6 +65,7 @@ function comments_ctx(array $post, array $board, string $back = ''): array
             'can_del' => !$del && can_delete_comment($r),
             'need_pw' => !$del && !$r['user_id'] && !can_delete_comment($r),
             'pending' => !empty($r['pending']), 'can_ok' => $admin && !empty($r['pending']),
+            'raw' => $del ? '' : (string)$r['body'],   // 고치기 칸에 넣을 원래 글
         ];
     }
     $level = (int)($board['comment_level'] ?? 1);
@@ -84,6 +97,26 @@ function comment_do(array $p, array $in): array
         if (!can(LV_ADMIN)) return ['ok' => false, 'msg' => '승인할 권한이 없습니다.', 'id' => null, 'denied' => true];
         q('UPDATE {comments} SET pending = 0 WHERE id = ? AND post_id = ?', [(int)($in['cid'] ?? 0), $p['id']]);
         return ['ok' => true, 'msg' => '덧글을 승인했습니다.', 'id' => (int)($in['cid'] ?? 0)];
+    }
+    if ($do === 'edit') {
+        // 고치기: 쓴 회원 · 관리자, 손님 덧글은 비밀번호
+        $c = q1('SELECT * FROM {comments} WHERE id = ? AND post_id = ?', [(int)($in['cid'] ?? 0), $p['id']]);
+        if (!$c || $c['deleted']) return ['ok' => false, 'msg' => '지워진 덧글입니다.', 'id' => null];
+        $ok = can_delete_comment($c);
+        if (!$ok && !$c['user_id'] && $c['pw_hash']) {
+            if (!rate_allow('cpw:' . client_ip(), 10, 600)) return ['ok' => false, 'msg' => '비밀번호를 너무 많이 틀렸습니다. 잠시 후 다시 시도해 주십시오.', 'id' => (int)$c['id']];
+            $ok = password_verify((string)($in['pw'] ?? ''), $c['pw_hash']);
+            if (!$ok) return ['ok' => false, 'msg' => '비밀번호가 맞지 않습니다.', 'id' => (int)$c['id']];
+        }
+        if (!$ok) return ['ok' => false, 'msg' => '고칠 권한이 없습니다.', 'id' => null, 'denied' => true];
+        $body = trim(str_replace("\r\n", "\n", (string)($in['body'] ?? '')));
+        if (!mb_check_encoding($body, 'UTF-8')) return ['ok' => false, 'msg' => '글자를 읽지 못했습니다. (UTF-8 이 아님)', 'id' => (int)$c['id']];
+        if ($body === '') return ['ok' => false, 'msg' => '덧글 내용을 입력해 주십시오.', 'id' => (int)$c['id']];
+        if (mb_strlen($body) > COMMENT_MAX) return ['ok' => false, 'msg' => '덧글은 ' . COMMENT_MAX . '자까지입니다.', 'id' => (int)$c['id']];
+        // 손님 덧글에 링크를 새로 넣으면 다시 승인 대기
+        $pending = !$c['user_id'] && !can(LV_ADMIN) && preg_match('~(https?://|www\.|\b[a-z0-9-]+\.(com|net|org|kr|io|xyz|top|info|shop|site)\b)~i', $body) ? 1 : (int)$c['pending'];
+        q('UPDATE {comments} SET body = ?, pending = ? WHERE id = ?', [$body, $pending, $c['id']]);
+        return ['ok' => true, 'msg' => $pending && !$c['pending'] ? '링크가 있는 손님 덧글은 관리자가 확인한 뒤 보입니다.' : '덧글을 고쳤습니다.', 'id' => (int)$c['id']];
     }
     if ($do === 'del') {
         $c = q1('SELECT * FROM {comments} WHERE id = ? AND post_id = ?', [(int)($in['cid'] ?? 0), $p['id']]);

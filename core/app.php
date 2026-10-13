@@ -160,6 +160,7 @@ function page_api(): void
                 if (is_post()) {
                     csrf_check();
                     $msg = me_do($u, input('do'));
+                    if (input('do') === 'leave') { $out(true, $msg, ['left' => true]); return; }   // 탈퇴: 계정이 없어짐
                     $out(true, $msg, ['me' => me_ctx(current_user(true)), 'card' => app_me()]);
                     return;
                 }
@@ -168,7 +169,7 @@ function page_api(): void
             case 'login':
                 if (!is_post()) throw new HttpError('잘못된 요청입니다.', 405);
                 csrf_check();
-                $err = auth_login(input('username'), (string)($_POST['password'] ?? ''));
+                $err = auth_login(input('username'), (string)($_POST['password'] ?? ''), login_remember_input());
                 if ($err) { $out(false, $err); return; }
                 $out(true, '로그인했습니다.', app_boot());
                 return;

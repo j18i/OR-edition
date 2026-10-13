@@ -71,6 +71,26 @@ export function Sheet({ s, depth, onBack, onClose, onFrameBack, onLoaded, onTool
     };
   }, [onClose]);
 
+  // 키보드 · 화면 낭독기: 창이 열리면 창으로 포커스, 닫히면 창을 연 자리로 되돌림
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    const el = card.current;
+    if (el && !el.contains(document.activeElement)) el.focus({ preventScroll: true });
+    return () => { if (opener && opener !== document.body && opener.isConnected) opener.focus({ preventScroll: true }); };
+  }, []);
+  /** Tab 은 맨 위 창 안에서만 돎 (뒤의 방 · 다른 창으로 빠져나가지 않게) */
+  const trap = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'Tab' || !card.current) return;
+    const open = document.querySelectorAll('.as-sheet:not([hidden])');
+    if (open[open.length - 1] !== e.currentTarget) return;
+    const f = Array.from(card.current.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select,textarea,iframe,[tabindex]:not([tabindex="-1"])'))
+      .filter((x) => x.offsetParent !== null);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1], cur = document.activeElement;
+    if (e.shiftKey && (cur === first || cur === card.current)) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && cur === last) { e.preventDefault(); first.focus(); }
+  };
+
   // 앱 화면은 새 내용으로 바뀌면 맨 위로
   useEffect(() => { if (s.kind === 'app' && body.current) body.current.scrollTop = 0; }, [s.url, s.kind]);
 
@@ -95,8 +115,8 @@ export function Sheet({ s, depth, onBack, onClose, onFrameBack, onLoaded, onTool
 
   return (
     <div className={'as-sheet' + (s.wide ? ' wide' : '') + (s.nested ? ' nest' : '') + (s.full ? ' full' : '')} data-phase={s.phase} style={{ zIndex: 61 + depth }}
-      role="dialog" aria-modal="true" aria-label={s.title} hidden={s.phase === 'pre'}>
-      <div className="as-card" ref={card}>
+      role="dialog" aria-modal="true" aria-label={s.title} hidden={s.phase === 'pre'} onKeyDown={trap}>
+      <div className="as-card" ref={card} tabIndex={-1}>
         <div className="as-bar">
           <span className="as-grip" aria-hidden="true" />
           <i className={'ph ph-' + icon + ' as-ic'} aria-hidden="true" />
@@ -154,6 +174,24 @@ function Tool({ t, onTool }: { t: SheetTool; onTool?: (t: SheetTool) => void }) 
     document.addEventListener('pointerdown', off); document.addEventListener('keydown', esc);
     return () => { document.removeEventListener('pointerdown', off); document.removeEventListener('keydown', esc); };
   }, [open]);
+  if (t.search) {
+    const run = t.search;
+    return (
+      <span className="as-tool-m" ref={box}>
+        <button type="button" className={'as-tool' + (t.value ? ' on' : '')} title={t.label} aria-expanded={open} onClick={toggle}>
+          <i className={'ph ph-' + t.icon} aria-hidden="true" /><span>{t.value ? `“${t.value}”` : t.label}</span>
+        </button>
+        {open && createPortal(
+          <span className="as-tool-pop as-search" ref={pop} style={{ left: pos.left, top: pos.top }}>
+            <form role="search" onSubmit={(e) => { e.preventDefault(); const v = String(new FormData(e.currentTarget).get('q') || '').trim(); setOpen(false); run(v); }}>
+              <input name="q" type="search" defaultValue={t.value} maxLength={50} placeholder="제목 · 내용 · 글쓴이" aria-label="검색어" autoFocus />
+              <button type="submit" className="sq" title="찾기"><i className="ph ph-magnifying-glass" /><span className="sr">찾기</span></button>
+              {t.value && <button type="button" className="sq ghost" title="검색 지우기" onClick={() => { setOpen(false); run(''); }}><i className="ph ph-x" /><span className="sr">검색 지우기</span></button>}
+            </form>
+          </span>, document.body)}
+      </span>
+    );
+  }
   if (t.menu) {
     const cur = t.menu.find((m) => m.value === t.value) || t.menu[0];
     return (

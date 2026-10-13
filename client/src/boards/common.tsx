@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Api } from '../api';
+import { useEmoCmd } from '../write/EmoCmd';
 
 /* 게시판 화면 공용 — 서버(page_board · page_post)가 화면에 넘기던 데이터를 그대로 받아 같은 클래스로 그림 (스킨 CSS 가 그대로 적용됨) */
 
@@ -78,8 +79,10 @@ export function PostActions({ c, nav }: { c: Any; nav: Nav }) {
 export function Comments({ init, nav, compact }: { init: Any; nav: Nav; compact?: boolean }) {
   const [c, setC] = useState<Any>(init);
   const [reply, setReply] = useState<{ id: number; name: string } | null>(null);
+  const [editId, setEditId] = useState<number | null>(null);   // 고치는 중인 덧글
   const [busy, setBusy] = useState(false);
   const form = useRef<HTMLFormElement>(null);
+  const emoCmd = useEmoCmd(nav.api);   // 이모티콘 명령어 (/아니 …)
   useEffect(() => setC(init), [init]);
 
   const send = async (fields: Record<string, string>) => {
@@ -116,8 +119,10 @@ export function Comments({ init, nav, compact }: { init: Any; nav: Nav; compact?
       {c.need_name && <label className="hp-f" aria-hidden="true">홈페이지 <input name="homepage" tabIndex={-1} autoComplete="off" /></label>}
       {c.need_name && <div className="cmt-who"><input name="author_name" maxLength={20} placeholder="이름" aria-label="이름" required autoComplete="nickname" />
         <input type="password" name="pw" minLength={4} maxLength={100} placeholder="비밀번호 (지울 때 씀)" aria-label="비밀번호" required autoComplete="new-password" /></div>}
-      <textarea name="body" rows={3} maxLength={c.max} placeholder="덧글" aria-label="덧글" required
-        onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); form.current?.requestSubmit(); } }} />
+      <textarea name="body" rows={3} maxLength={c.max} placeholder="덧글 (/명령어로 이모티콘)" aria-label="덧글" required
+        onInput={(e) => emoCmd.check(e.currentTarget)} onBlur={() => window.setTimeout(emoCmd.close, 150)}
+        onKeyDown={(e) => { if (emoCmd.keyDown(e)) return; if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); form.current?.requestSubmit(); } }} />
+      {emoCmd.view}
       <div className="split"><span className="lbl">CTRL + ENTER</span><button type="submit" className="pt" disabled={busy}><i className="ph ph-paper-plane-tilt" />남기기</button></div>
     </form>
   ) : <p className="sub small cmt-login"><i className="ph ph-lock-simple" /> 덧글을 쓸 수 없는 등급입니다. <a href={c.login_url}>로그인</a></p>;
@@ -133,10 +138,14 @@ export function Comments({ init, nav, compact }: { init: Any; nav: Nav; compact?
               <div className="cmt-b">
                 {m.deleted ? <p className="cmt-t muted">지워진 덧글입니다.</p> : <>
                   <div className="cmt-m"><b>{m.author}</b>{m.is_guest && <small className="tag">손님</small>}{m.pending && <small className="tag ink">승인 대기</small>}<time className="mono">{m.date}</time></div>
-                  <div className="cmt-t">{m.to && <a className="cmt-to" href={'#c' + m.parent}>@{m.to}</a>}{m.lines.map((l: Any, i: number) => <p key={i}>{l.l}</p>)}</div>
+                  {editId === m.id ? (
+                    <CmtEdit m={m} guest={m.need_pw} busy={busy} api={nav.api} onCancel={() => setEditId(null)}
+                      onSave={async (body, pw) => { if (await send({ do: 'edit', cid: String(m.id), body, ...(pw !== undefined ? { pw } : {}) })) setEditId(null); }} />
+                  ) : <div className="cmt-t">{m.to && <a className="cmt-to" href={'#c' + m.parent}>@{m.to}</a>}{m.lines.map((l: Any, i: number) => <p key={i} dangerouslySetInnerHTML={{ __html: l.h }} />)}</div>}
                   <div className="cmt-a">
                     {m.can_ok && <button type="button" className="ghost" onClick={() => send({ do: 'approve', cid: String(m.id) })}><i className="ph ph-check" /><span>승인</span></button>}
                     {c.can_write && <button type="button" className="ghost" onClick={() => setReply(reply?.id === m.id ? null : { id: m.id, name: m.author })}><i className="ph ph-arrow-bend-down-right" /><span>답글</span></button>}
+                    {(m.can_del || m.need_pw) && editId !== m.id && <button type="button" className="ghost" onClick={() => setEditId(m.id)}><i className="ph ph-pencil-simple" /><span>고치기</span></button>}
                     {m.can_del && <button type="button" className="ghost danger" onClick={() => remove(m.id)}><i className="ph ph-trash" /><span>지우기</span></button>}
                     {m.need_pw && <GuestDel onDel={(pw) => remove(m.id, pw)} />}
                   </div>
@@ -149,6 +158,25 @@ export function Comments({ init, nav, compact }: { init: Any; nav: Nav; compact?
       ) : <p className="cmt-empty sub small">아직 덧글이 없습니다.</p>}
       {!reply && formEl}
     </section>
+  );
+}
+
+/** 덧글 고치기 칸 (손님 덧글은 비밀번호도) — 이모티콘 명령어 그대로 */
+function CmtEdit({ m, guest, busy, api, onSave, onCancel }: { m: Any; guest: boolean; busy: boolean; api: Api; onSave(body: string, pw?: string): void; onCancel(): void }) {
+  const emoCmd = useEmoCmd(api);
+  return (
+    <form className="cmt-edit stack tight" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); onSave(String(f.get('body') || ''), guest ? String(f.get('pw') || '') : undefined); }}>
+      <textarea name="body" rows={3} defaultValue={m.raw} required aria-label="덧글 고치기" autoFocus
+        onInput={(e) => emoCmd.check(e.currentTarget)} onBlur={() => window.setTimeout(emoCmd.close, 150)}
+        onKeyDown={(e) => { if (emoCmd.keyDown(e)) return; if (e.key === 'Escape') onCancel(); if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
+      {emoCmd.view}
+      <div className="cluster">
+        {guest && <input type="password" name="pw" placeholder="비밀번호" aria-label="비밀번호" required autoComplete="off" />}
+        <span className="grow" />
+        <button type="button" className="ghost" onClick={onCancel}>취소</button>
+        <button type="submit" className="pt" disabled={busy}><i className="ph ph-check" />고치기</button>
+      </div>
+    </form>
   );
 }
 

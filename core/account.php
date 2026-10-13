@@ -21,7 +21,7 @@ function avatar_delete(?string $name): void
     if ($name && preg_match('/^[a-f0-9]{12}\.(png|jpe?g|gif|webp)$/', $name)) @unlink(ROOT . '/assets/uploads/avatar/' . $name);   // 올린 파일만
 }
 
-/** 회원정보 고치기 한 가지 (do = avatar · avatar_del · nick · pw) → 알림 문구. 틀리면 FormError (페이지·홈 앱 API 공용) */
+/** 회원정보 고치기 한 가지 (do = avatar · avatar_del · nick · pw · leave) → 알림 문구. 틀리면 FormError (페이지·홈 앱 API 공용) */
 function me_do(array $u, string $do): string
 {
     if ($do === 'avatar') {
@@ -81,6 +81,21 @@ function me_do(array $u, string $do): string
         session_regenerate_id(true);
         return '비밀번호를 바꿨습니다. 다른 기기에서는 다시 로그인해야 합니다.';
     }
+    if ($do === 'leave') {
+        // 탈퇴: 비밀번호 확인 → 계정 · 프로필 사진을 지우고 쓴 글 · 덧글은 이름만 남김 (관리자가 지울 때와 같음). 하나뿐인 최고 관리자는 못 함
+        if (!rate_allow('pwchk:' . $u['id'], 6, 900)) throw new FormError('너무 많이 시도했습니다. 15분 뒤에 다시 시도해 주십시오.');
+        $row = q1('SELECT password_hash FROM {users} WHERE id = ?', [$u['id']]);
+        if (!password_verify((string)($_POST['current'] ?? ''), (string)$row['password_hash'])) throw new FormError('비밀번호가 맞지 않습니다.');
+        if ((int)$u['level'] >= LV_ADMIN && admin_count() <= 1) throw new FormError('하나뿐인 최고 관리자는 탈퇴할 수 없습니다. 다른 회원을 최고 관리자로 올린 뒤 탈퇴해 주십시오.');
+        db_tx(function () use ($u) {
+            q('UPDATE {posts} SET user_id = NULL WHERE user_id = ?', [$u['id']]);
+            q('UPDATE {comments} SET user_id = NULL WHERE user_id = ?', [$u['id']]);
+            q('DELETE FROM {users} WHERE id = ?', [$u['id']]);
+        });
+        avatar_delete($u['avatar'] ?? null);
+        auth_logout();
+        return '탈퇴했습니다. 그동안 고마웠습니다.';
+    }
     throw new FormError('잘못된 요청입니다.');
 }
 
@@ -104,7 +119,9 @@ function page_me(): void
     if (is_post()) {
         csrf_check();
         try {
-            flash_set(me_do($u, input('do')));
+            $msg = me_do($u, input('do'));
+            if (input('do') === 'leave') redirect('./');   // 탈퇴하면 로그아웃된 채로 홈
+            flash_set($msg);
             redirect(url('me'));
         } catch (FormError $e) {
             $error = $e->getMessage();

@@ -529,10 +529,10 @@ function admin_post_settings(): string
         backup_prune();
         return $msg;
     }
-    // 올린 PNG 정리 (그림 프로그램이 붙인 부가 정보)
+    // 올린 그림 정리 (촬영 위치 · 그림 프로그램이 붙인 부가 정보)
     if (input('do') === 'png_clean') {
         [$n, $b] = png_strip_dir(ROOT . '/assets/uploads');
-        return $n ? "PNG {$n}개에서 " . fmt_bytes($b) . '를 줄였습니다.' : '정리할 PNG 가 없습니다.';
+        return $n ? "그림 {$n}개에서 " . fmt_bytes($b) . '를 줄였습니다. (촬영 위치 등 부가 정보)' : '정리할 그림이 없습니다.';
     }
     // 라이브 서버 연결 확인: 저장하지 않고 지금 칸의 주소·키(비우면 저장된 키)로
     if (input('do') === 'live_test') {
@@ -973,7 +973,7 @@ function admin_upload_file(?array $f, string $sub, int $maxKB, int $maxPx, array
     if (!is_file($ht)) @file_put_contents($ht, "Options -Indexes -ExecCGI\nRemoveHandler .php .phtml .phar .cgi .pl\n<FilesMatch \"\\.(php\\d?|phtml|phar|cgi|pl)$\">\n  Require all denied\n</FilesMatch>\n");
     $name = bin2hex(random_bytes(6)) . '.' . $ext;
     if (!move_uploaded_file($f['tmp_name'], "$dir/$name")) throw new FormError('파일을 저장하지 못했습니다.');
-    if ($ext === 'png') png_strip("$dir/$name");   // 그림 프로그램이 붙인 부가 정보 (그림은 그대로)
+    img_strip("$dir/$name");   // 촬영 위치 · 그림 프로그램이 붙인 부가 정보 (그림은 그대로)
     return $name;
 }
 

@@ -76,6 +76,8 @@ function Auth({ kind, api, nav }: { kind: 'login' | 'register'; api: Api; nav: N
         <form ref={form} className="form" onSubmit={submit}>
           <label>아이디 <input name="username" autoComplete="username" required /></label>
           <label>비밀번호 <input type="password" name="password" autoComplete="current-password" required /></label>
+          <input type="hidden" name="remember" value="0" />
+          <label className="check"><input type="checkbox" name="remember" value="1" defaultChecked /> 로그인 유지 <small className="muted">(공용 컴퓨터에서는 끄기)</small></label>
           <button className="btn pt" type="submit" disabled={busy}><i className="ph ph-sign-in" />로그인</button>
         </form>
         {info.mode !== 'closed' && <p className="muted">계정이 없으십니까? <a href={info.register} onClick={(e) => { e.preventDefault(); nav.setUrl(info.register); }}>가입하기</a></p>}
@@ -128,6 +130,7 @@ function Me({ api, nav }: { api: Api; nav: Nav }) {
     setBusy(act); setErr('');
     try {
       const r = await api<Any>('me', fd);
+      if (r.left) { toast('탈퇴했습니다.', true); window.setTimeout(() => location.replace(location.pathname), 600); return; }
       setD((x: Any) => ({ ...x, me: r.me }));
       nav.onMe(r.card);
       if (f && act !== 'nick' && act !== 'email') f.reset();
@@ -180,6 +183,15 @@ function Me({ api, nav }: { api: Api; nav: Nav }) {
         <label className="field"><span>새 비밀번호 확인</span><input type="password" name="password2" minLength={8} required autoComplete="new-password" /></label>
         <div className="me-acts"><span className="grow" /><button type="submit" className="pt" disabled={!!busy}><i className="ph ph-lock-key" />바꾸기</button></div>
       </form>
+
+      <details className="me-sec fold me-leave">
+        <summary className="lbl"><i className="ph ph-sign-out" /> 탈퇴</summary>
+        <form className="fold-body stack" onSubmit={(e) => { e.preventDefault(); if (confirm('정말 탈퇴하시겠습니까? 계정과 프로필 사진이 지워지고 되돌릴 수 없습니다.')) void send(e.currentTarget, 'leave'); }}>
+          <p className="sub small">계정과 프로필 사진이 지워집니다. 쓴 글과 덧글은 이름만 남습니다.</p>
+          <label className="field"><span>비밀번호 확인</span><input type="password" name="current" required autoComplete="current-password" /></label>
+          <div className="me-acts"><span className="grow" /><button type="submit" className="danger" disabled={!!busy}><i className="ph ph-user-minus" />탈퇴하기</button></div>
+        </form>
+      </details>
     </section>
   );
 }

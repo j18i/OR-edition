@@ -651,8 +651,8 @@ function Backup({ d, busy, send }: { d: Any; busy: string; send: ReturnType<type
           <SaveBtn busy={busy} act="restore" label="복원" icon="clock-counter-clockwise" cls="danger" />
         </form>
         <form className="cluster" onSubmit={submitter(send)}>
-          <SaveBtn busy={busy} act="png_clean" label="올린 PNG 정리" icon="broom" cls="ghost" />
-          <span className="sub small">그림은 그대로 두고, 그림 프로그램이 붙인 부가 정보만 지웁니다.</span>
+          <SaveBtn busy={busy} act="png_clean" label="올린 그림 정리" icon="broom" cls="ghost" />
+          <span className="sub small">사진의 촬영 위치(GPS) · 기기 정보와 그림 프로그램이 붙인 부가 정보를 지웁니다. 그림은 그대로입니다.</span>
         </form>
       </div>
     </section>

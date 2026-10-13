@@ -394,3 +394,11 @@ body.tb-fade :is(.re-top,.st-drawer,.wd-drawer,.st-panel){opacity:.18;pointer-ev
 .ed-cmd img{width:20px;height:20px;object-fit:contain}
 .ed-cmd b{font:600 var(--fs-s) var(--f-mono)}
 .ed-cmd span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-sub)}
+
+/* 게시판 검색 (도구 줄) */
+.as-search form{display:flex;gap:var(--s1);align-items:center}
+.as-search input{width:min(220px,calc(100vw - 96px));height:28px}
+.as-tool.on{color:var(--point)}
+
+/* 창이 열릴 때 포커스를 받는 카드: 테두리는 그리지 않음 (안의 단추는 그대로 포커스 표시) */
+.as-card:focus{outline:none}

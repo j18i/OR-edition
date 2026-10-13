@@ -167,7 +167,16 @@ function page_board(): void
     $per = $type === 'timeline' ? min(10, (int)$b['per_page']) : clamp((int)$b['per_page'], 5, 100);
     $opt['_comment_level'] = (int)$b['comment_level']; $opt['_slug'] = $b['slug'];
     if ($type === 'gallery') $per = max($per, 24);
-    $total = (int)qval('SELECT COUNT(*) FROM {posts} WHERE board_id = ?', [$b['id']]);
+    // 검색: 제목 · 요약(본문 앞부분) · 글쓴이
+    $q = mb_substr(trim(input_get('q')), 0, 50);
+    $where = 'board_id = ?'; $wp = [$b['id']];
+    if ($q !== '') {
+        $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q) . '%';
+        $esc = db_driver() === 'sqlite' ? " ESCAPE '\\'" : '';
+        $where .= " AND (title LIKE ?$esc OR excerpt LIKE ?$esc OR author_name LIKE ?$esc)";
+        array_push($wp, $like, $like, $like);
+    }
+    $total = (int)qval("SELECT COUNT(*) FROM {posts} WHERE $where", $wp);
     $last = max(1, (int)ceil($total / $per));
     $page = clamp(int_get('p', 1), 1, $last);
     // 정렬: 최신순(기본) · 오래된순 · 덧글 많은 순. 쪽 넘김 주소에도 이어 붙임
@@ -175,12 +184,12 @@ function page_board(): void
     $order = ['new' => 'id DESC', 'old' => 'id ASC',
         'cmt' => '(SELECT COUNT(*) FROM {comments} c WHERE c.post_id = {posts}.id AND c.deleted = 0) DESC, id DESC'][$sort];
     $rows = qall('SELECT id, title, author_name, user_id, created_at, views, excerpt, content_bytes, images, meta
-                  FROM {posts} WHERE board_id = ? ORDER BY ' . $order . ' LIMIT ' . $per . ' OFFSET ' . (($page - 1) * $per), [$b['id']]);
+                  FROM {posts} WHERE ' . $where . ' ORDER BY ' . $order . ' LIMIT ' . $per . ' OFFSET ' . (($page - 1) * $per), $wp);
     $off = ($page - 1) * $per;
     $posts = [];
     // 번호: 최신순은 글 번호처럼 큰 수부터, 나머지는 보이는 차례대로
     foreach ($rows as $i => $r) $posts[] = post_list_ctx($r, $type, $opt) + ['no' => $sort === 'new' ? $total - $off - $i : $off + $i + 1];
-    $base = ['b' => $b['slug']] + ($sort !== 'new' ? ['s' => $sort] : []);
+    $base = ['b' => $b['slug']] + ($sort !== 'new' ? ['s' => $sort] : []) + ($q !== '' ? ['q' => $q] : []);
     render_page(board_tpl($type, 'list'), [
         'board' => board_ctx($b, $total),
         'posts' => $posts,
@@ -189,6 +198,7 @@ function page_board(): void
         'pager' => pagination($page, $total, $per, ['board', $base]),
         'next_url' => $page < $last ? url('board', $base + ['p' => $page + 1]) : '',
         'sort' => $sort,
+        'q' => $q,
         'can_write' => can((int)$b['write_level']),
         'write_url' => url('write', ['b' => $b['slug']]),
     ], $b['name']);
@@ -382,7 +392,7 @@ function page_login(): void
     $next = input_get('next');
     if (is_post()) {
         csrf_check();
-        $error = auth_login(input('username'), (string)($_POST['password'] ?? '')) ?? '';
+        $error = auth_login(input('username'), (string)($_POST['password'] ?? ''), login_remember_input()) ?? '';
         if (!$error) redirect(safe_next(input('next')));
         $next = input('next');
     }

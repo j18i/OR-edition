@@ -3,6 +3,7 @@ defined('APP') || exit;
 
 /**
  * 그림 파일 다루기
+ * - jpeg_strip(): 사진의 촬영 위치(GPS) · 기기 정보를 지움 (회전 정보만 남김, 다시 압축하지 않음)
  * - png_strip(): PNG 에 붙은 부가 정보(편집 기록 · 설명 글 · 색 프로필 · 해상도)를 지움. 그림 데이터는 그대로 (다시 압축하지 않음)
  *   (그림 프로그램이 넣은 iTXt 편집 기록 때문에 32×32 그림이 200KB 가 되기도 함)
  * - img_thumb(): 글 그림의 썸네일 주소. 원본은 그대로 두고 assets/uploads/post/<달>/t/<이름>.webp 를 따로 만듦
@@ -38,15 +39,78 @@ function png_strip(string $path): int
     return $saved;
 }
 
-/** 폴더 안의 PNG 를 모두 정리 → [파일 수, 줄인 바이트] */
+/**
+ * JPEG 부가 정보 지우기: 촬영 위치(GPS) · 기기 정보가 든 EXIF · XMP · IPTC · 설명 글. 사진 데이터는 그대로 (다시 압축하지 않음)
+ * 색 프로필(ICC)은 남기고, 회전 정보(Orientation)가 있었으면 그것만 담은 작은 EXIF 를 다시 넣음 (사진이 눕지 않게)
+ * → 줄어든 바이트 수
+ */
+function jpeg_strip(string $path): int
+{
+    $d = @file_get_contents($path);
+    if ($d === false || strlen($d) < 4 || substr($d, 0, 2) !== "\xFF\xD8") return 0;
+    $orient = 1;
+    $out = "\xFF\xD8";
+    $i = 2;
+    $n = strlen($d);
+    while ($i + 4 <= $n) {
+        if ($d[$i] !== "\xFF") return 0;   // 깨진 파일은 손대지 않음
+        $mk = ord($d[$i + 1]);
+        if ($mk === 0xDA) { $out .= substr($d, $i); break; }   // 사진 데이터 시작: 나머지는 그대로
+        if ($mk === 0xD8 || ($mk >= 0xD0 && $mk <= 0xD7) || $mk === 0x01) { $out .= substr($d, $i, 2); $i += 2; continue; }
+        $len = unpack('n', substr($d, $i + 2, 2))[1];
+        if ($len < 2 || $i + 2 + $len > $n) return 0;
+        $seg = substr($d, $i, 2 + $len);
+        $body = substr($seg, 4);
+        if ($mk === 0xE1 && strncmp($body, "Exif\0\0", 6) === 0) $orient = jpeg_orient(substr($body, 6)) ?: $orient;
+        $drop = ($mk === 0xE1) || $mk === 0xED || $mk === 0xFE || ($mk >= 0xE3 && $mk <= 0xEF);   // EXIF · XMP · IPTC · 설명 · 기타 프로그램 정보 (APP0 · APP2 색 프로필은 남김)
+        if (!$drop) $out .= $seg;
+        $i += 2 + $len;
+    }
+    if ($orient !== 1) {
+        // 회전 정보만 든 EXIF: TIFF(II) 머리 + IFD 1칸 (0x0112 SHORT 1 = 값)
+        $tiff = "II*\0" . pack('V', 8) . pack('v', 1) . pack('v', 0x0112) . pack('v', 3) . pack('V', 1) . pack('v', $orient) . "\0\0" . pack('V', 0);
+        $app1 = "\xFF\xE1" . pack('n', 2 + 6 + strlen($tiff)) . "Exif\0\0" . $tiff;
+        $out = substr($out, 0, 2) . $app1 . substr($out, 2);
+    }
+    $saved = $n - strlen($out);
+    if ($saved <= 0) return 0;
+    $tmp = $path . '.tmp';
+    if (@file_put_contents($tmp, $out) === false || !@rename($tmp, $path)) { @unlink($tmp); return 0; }
+    return $saved;
+}
+
+/** EXIF(TIFF) 안의 Orientation 값 (없으면 0) */
+function jpeg_orient(string $t): int
+{
+    if (strlen($t) < 8) return 0;
+    $le = substr($t, 0, 2) === 'II';
+    $u16 = fn($o) => strlen($t) >= $o + 2 ? unpack($le ? 'v' : 'n', substr($t, $o, 2))[1] : 0;
+    $u32 = fn($o) => strlen($t) >= $o + 4 ? unpack($le ? 'V' : 'N', substr($t, $o, 4))[1] : 0;
+    $ifd = $u32(4);
+    $cnt = $u16($ifd);
+    for ($k = 0; $k < min($cnt, 200); $k++) {
+        $e = $ifd + 2 + $k * 12;
+        if ($u16($e) === 0x0112) { $v = $u16($e + 8); return $v >= 1 && $v <= 8 ? $v : 0; }
+    }
+    return 0;
+}
+
+/** 올린 그림 정리: PNG · JPEG 의 부가 정보 (그림은 그대로) */
+function img_strip(string $path): int
+{
+    $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+    return $ext === 'png' ? png_strip($path) : ($ext === 'jpg' || $ext === 'jpeg' ? jpeg_strip($path) : 0);
+}
+
+/** 폴더 안의 PNG · JPEG 를 모두 정리 → [파일 수, 줄인 바이트] */
 function png_strip_dir(string $dir): array
 {
     $files = 0; $saved = 0;
     if (!is_dir($dir)) return [0, 0];
     $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS));
     foreach ($it as $f) {
-        if (!$f->isFile() || strtolower($f->getExtension()) !== 'png') continue;
-        $s = png_strip($f->getPathname());
+        if (!$f->isFile() || !in_array(strtolower($f->getExtension()), ['png', 'jpg', 'jpeg'], true)) continue;
+        $s = img_strip($f->getPathname());
         if ($s > 0) { $files++; $saved += $s; }
     }
     return [$files, $saved];

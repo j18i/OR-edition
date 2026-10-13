@@ -8,6 +8,12 @@ define('DATA', ROOT . '/data');
 define('ENGINE_VERSION', '0.1.0');
 
 mb_internal_encoding('UTF-8');
+// 오류는 화면에 내보내지 않고 data/php-errors.log 에 (서버 경로 · 코드가 방문자에게 보이지 않게). 내 컴퓨터(php -S)에서만 화면에
+if (PHP_SAPI !== 'cli-server' && PHP_SAPI !== 'cli') {
+    ini_set('display_errors', '0');
+    ini_set('log_errors', '1');
+    if (is_dir(DATA) && is_writable(DATA)) ini_set('error_log', DATA . '/php-errors.log');
+}
 
 require __DIR__ . '/helpers.php';
 require __DIR__ . '/db.php';

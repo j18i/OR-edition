@@ -139,7 +139,7 @@ function post_image_store(array $f, array $opt, ?string &$error): ?array
     if (!is_file($ht)) @file_put_contents($ht, "Options -Indexes -ExecCGI\nRemoveHandler .php .phtml .phar .cgi .pl\n<FilesMatch \"\\.(php\\d?|phtml|phar|cgi|pl)$\">\n  Require all denied\n</FilesMatch>\n");
     $file = bin2hex(random_bytes(6)) . '.' . $ext;
     if (!move_uploaded_file($f['tmp_name'], "$dir/$file")) { $error = '파일을 저장하지 못했습니다.'; return null; }
-    if ($ext === 'png') png_strip("$dir/$file");
+    img_strip("$dir/$file");   // 촬영 위치 · 편집 기록 같은 부가 정보 (사진은 그대로)
     $src = 'assets/uploads/post/' . date('Ym') . '/' . $file;
     thumb_make($src, (int)$info[0], (int)$info[1]);   // 원본은 그대로, 목록 · 본문용 썸네일만 따로
     return ['src' => $src, 'w' => (int)$info[0], 'h' => (int)$info[1]];

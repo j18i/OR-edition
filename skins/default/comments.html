@@ -9,7 +9,7 @@
       <div class="cmt-b">
         {{#if deleted}}<p class="cmt-t muted">지워진 덧글입니다.</p>{{else}}
         <div class="cmt-m"><b>{{author}}</b>{{#if is_guest}}<small class="tag">손님</small>{{/if}}{{#if pending}}<small class="tag ink">승인 대기</small>{{/if}}<time class="mono">{{date}}</time></div>
-        <div class="cmt-t">{{#if to}}<a class="cmt-to" href="#c{{parent}}">@{{to}}</a>{{/if}}{{#each lines}}<p>{{l}}</p>{{/each}}</div>
+        <div class="cmt-t">{{#if to}}<a class="cmt-to" href="#c{{parent}}">@{{to}}</a>{{/if}}{{#each lines}}<p>{{h}}</p>{{/each}}</div>
         <div class="cmt-a">
           {{#if can_ok}}<form method="post" action="{{comments.action}}" class="inline"><input type="hidden" name="csrf" value="{{comments.csrf}}">{{#if comments.back}}<input type="hidden" name="back" value="{{comments.back}}">{{/if}}<input type="hidden" name="do" value="approve"><input type="hidden" name="cid" value="{{id}}"><button type="submit" class="ghost"><i class="ph ph-check"></i><span>승인</span></button></form>{{/if}}
           {{#if comments.can_write}}<button type="button" class="ghost" data-reply="{{id}}" data-reply-name="{{author}}"><i class="ph ph-arrow-bend-down-right"></i><span>답글</span></button>{{/if}}
