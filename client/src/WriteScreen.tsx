@@ -316,9 +316,6 @@ export function WriteScreen({ url, api, nav }: Props) {
               <B ic="caret-circle-down" t="접기·펼치기" label="접기" on={() => { const x = prompt('접기 제목 (누르면 펼쳐지는 글자)', '더 보기'); if (x !== null) block(`[fold=${x.replace(/[\]\n]/g, '')}]`, '[/fold]', '숨길 내용'); }} />
               <B ic="link-simple" t="링크 (https 주소는 그대로 써도 링크가 됨)" on={() => { const u = prompt('주소 (https://…)', 'https://'); if (u && /^https:\/\//.test(u)) { const s = sel(); put((s.s ? s.s + ' ' : '') + u, s.a, s.b); } }} />
               <B ic="code" t="HTML (허용한 태그만 남음)" label="HTML" on={() => block('[html]', '[/html]', '<p>HTML</p>')} />
-              <span className="ed-sep" aria-hidden="true" />
-              <B ic="columns" t="2단으로 나누기 (고른 글은 첫 칸으로 · 단 안에서 누르면 칸 수만 바뀜)" label="2단" on={() => ed.current?.cols([1, 1])} />
-              <B ic="squares-four" t="3단으로 나누기" label="3단" on={() => ed.current?.cols([1, 1, 1])} />
               {d.allow_images && <><span className="ed-sep" aria-hidden="true" /><B ic="image-square" t="이미지 넣기" label="이미지" on={() => picker.current?.click()} /></>}
               <B ic="text-aa" t="글 블록을 결과 모양으로 보기 (누르면 표기 글자로 고침)" label="모양" on={() => { const v = !lookOn; setLookOn(v); try { localStorage.setItem('or-ed-look', v ? '1' : '0'); } catch { /* 무시 */ } }} cls={'ed-lookb' + (lookOn ? ' on' : '')} />
               <B ic="eye" t="미리보기" label="미리보기" on={preview} cls={'ed-pvb' + (pv !== null ? ' on' : '')} />

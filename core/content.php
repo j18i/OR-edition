@@ -85,10 +85,10 @@ function render_body(string $text, array $images = []): Html
     return new Html(body_font_css() . $out);
 }
 
-/** [cols=…] 의 비율 → [1, 2] (2~3단, 칸마다 1~4) */
+/** [cols=…] 의 비율 → [1, 2] (2~3단, 칸마다 1~100 — 에디터에서 경계를 끌면 퍼센트로 저장, 예전 1:2 도 그대로) */
 function body_cols_ratio(string $s): array
 {
-    if (preg_match('/^[1-4](?::[1-4]){1,2}$/', $s)) return array_map('intval', explode(':', $s));
+    if (preg_match('/^\d{1,3}(?::\d{1,3}){1,2}$/', $s)) return array_map(fn($x) => max(1, min(100, (int)$x)), explode(':', $s));
     return array_fill(0, max(2, min(3, (int)$s ?: 2)), 1);
 }
 
@@ -113,7 +113,11 @@ function body_blocks(string $text, array $images, bool $cols): string
             $cells = preg_split('/^\s*\[col\]\s*$/m', implode("\n", $colBuf));
             $cells = array_slice(array_pad($cells, count($ratio), ''), 0, count($ratio));
             $out .= '<div class="b-cols n' . count($ratio) . '" style="grid-template-columns:' . implode(' ', array_map(fn($r) => 'minmax(0,' . $r . 'fr)', $ratio)) . '">';
-            foreach ($cells as $c) $out .= '<div class="b-col">' . body_blocks(trim($c, "\n"), $images, false) . '</div>';
+            // 이미지 하나만 든 칸 (세로 비율을 정하지 않은 것): 옆 칸 글 높이에 맞춰 꽉 채움 (cover)
+            foreach ($cells as $c) {
+                $fill = preg_match('/^\[img:\d{1,2}((?:\s+[wa]=[a-z0-9]{1,6}){0,2})\]$/', trim($c)) ? ' b-fill' : '';
+                $out .= '<div class="b-col' . $fill . '">' . body_blocks(trim($c, "\n"), $images, false) . '</div>';
+            }
             $out .= '</div>';
             $colBuf = null;
             continue;
@@ -124,9 +128,9 @@ function body_blocks(string $text, array $images, bool $cols): string
         }
         $t = trim($line);
         if ($t === '[html]') { $close(); $html = []; $para = false; continue; }
-        if ($cols && preg_match('/^\[cols(?:=([1-4](?::[1-4]){0,2}))?\]$/', $t, $m)) { $close(); $para = false; $ratio = body_cols_ratio($m[1] ?? '2'); $colBuf = []; continue; }
-        // [img:n] 또는 [img:n w=60 a=left] — w 너비(%), a 정렬 center · left · right · wl · wr(글 감싸기 왼쪽 · 오른쪽)
-        if (preg_match('/^\[img:(\d{1,2})((?:\s+[wa]=[a-z0-9]{1,6}){0,2})\]$/', $t, $m)) {
+        if ($cols && preg_match('/^\[cols(?:=(\d{1,3}(?::\d{1,3}){0,2}))?\]$/', $t, $m)) { $close(); $para = false; $ratio = body_cols_ratio($m[1] ?? '2'); $colBuf = []; continue; }
+        // [img:n] 또는 [img:n w=60 a=left r=56] — w 너비(%), a 정렬 center · left · right · wl · wr(글 감싸기 왼쪽 · 오른쪽), r 세로 = 가로의 r% (틀을 채우게 잘림)
+        if (preg_match('/^\[img:(\d{1,2})((?:\s+[war]=[a-z0-9]{1,6}){0,3})\]$/', $t, $m)) {
             $close(); $para = false;
             if (isset($images[$m[1] - 1])) $out .= body_figure($images[$m[1] - 1], body_img_opts($m[2] ?? ''));
             continue;
@@ -178,8 +182,9 @@ function body_blocks(string $text, array $images, bool $cols): string
 /** 이미지 줄의 꾸밈 (w=10~100 너비 %, a=정렬) → ['w' => int|null, 'a' => string] */
 function body_img_opts(string $s): array
 {
-    $o = ['w' => null, 'a' => 'center'];
+    $o = ['w' => null, 'a' => 'center', 'r' => null];
     if (preg_match('/\bw=(\d{1,3})\b/', $s, $m)) $o['w'] = max(10, min(100, (int)$m[1]));
+    if (preg_match('/\br=(\d{2,3})\b/', $s, $m)) $o['r'] = max(10, min(400, (int)$m[1]));
     if (preg_match('/\ba=(center|left|right|wl|wr)\b/', $s, $m)) $o['a'] = $m[1];
     return $o;
 }
@@ -188,8 +193,10 @@ function body_figure(array $im, array $o = []): string
 {
     $a = $o['a'] ?? 'center';
     $style = !empty($o['w']) ? ' style="width:' . (int)$o['w'] . '%"' : '';
+    // 세로 비율을 정했으면 그 틀을 그림이 채움 (cover)
+    $fit = !empty($o['r']) ? ' style="aspect-ratio:100/' . (int)$o['r'] . ';object-fit:cover;width:100%"' : '';
     // 보이는 그림은 썸네일, 누르면 원본 (data-zoom)
-    return '<figure class="pimg al-' . $a . '"' . $style . '><img src="' . h(img_thumb($im['src'], (int)($im['w'] ?? 0), (int)($im['h'] ?? 0))) . '" alt="" loading="lazy"' . (!empty($im['w']) ? ' width="' . (int)$im['w'] . '" height="' . (int)$im['h'] . '"' : '') . ' data-zoom="' . h($im['src']) . '"></figure>';
+    return '<figure class="pimg al-' . $a . '"' . $style . '><img src="' . h(img_thumb($im['src'], (int)($im['w'] ?? 0), (int)($im['h'] ?? 0))) . '" alt="" loading="lazy"' . (!empty($im['w']) ? ' width="' . (int)$im['w'] . '" height="' . (int)$im['h'] . '"' : '') . $fit . ' data-zoom="' . h($im['src']) . '"></figure>';
 }
 
 /** 이미지 묶음: 1장 크게, 2장 반반, 3장 큰 것 하나 + 작은 둘, 4장 2×2, 그 이상은 격자 */

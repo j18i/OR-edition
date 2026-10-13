@@ -292,7 +292,25 @@ body:has(.re-panel) .st-panel{opacity:0;pointer-events:none}
 .be-cb{height:22px;min-height:0;padding:0 var(--s2);font-size:var(--fs-xs);gap:2px}
 .be-cb.sq{width:22px;padding:0}
 .be-cgrid{display:grid;gap:var(--s2)}
-.be-cell{min-width:0;display:flex;flex-direction:column;gap:var(--s1);padding:var(--s1);border-radius:var(--r1);background:color-mix(in srgb,var(--text-op) 50%,transparent)}
+.be-cell{min-width:0;display:flex;flex-direction:column;gap:var(--s1);padding:var(--s1);border-radius:var(--r1);position:relative;background:color-mix(in srgb,var(--text-op) 50%,transparent)}
+/* 끌어 옮기기: 놓을 자리 선 · 따라다니는 이름표 · 옮기는 블록은 흐리게 */
+.be-drop{position:fixed;z-index:400;background:var(--point);border-radius:2px;pointer-events:none;box-shadow:0 0 0 2px color-mix(in srgb,var(--point) 25%,transparent)}
+.be-ghost{position:fixed;z-index:401;max-width:220px;padding:var(--s1) var(--s3);border:1px solid var(--text);border-radius:var(--r2);background:var(--base);box-shadow:var(--hover-shadow);
+  font-size:var(--fs-s);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.be-row.be-dragging{opacity:.35}
+.be-moving,.be-moving *{cursor:grabbing!important;user-select:none}
+/* 단 사이 경계: 끌어서 폭 */
+.be-div{position:absolute;top:0;bottom:0;right:calc(var(--s2) / -2 - 5px);width:10px;z-index:2;cursor:col-resize;touch-action:none}
+.be-div::after{content:"";position:absolute;top:var(--s2);bottom:var(--s2);left:4px;width:2px;border-radius:1px;background:var(--line);transition:background var(--ani-fast) var(--ease)}
+.be-div:hover::after,.be-div:active::after{background:var(--point)}
+/* 이미지 하나만 든 칸: 옆 칸 높이에 맞춰 꽉 채움 · 세로를 정한 이미지는 틀을 채움 */
+.be-cgrid{align-items:stretch}
+.be-fill{min-height:140px}
+.be-fill>.be-row,.be-fill>.be-row>.be-body,.be-fill .be-imgrow{height:100%}
+.be-fill .be-img{width:100%!important;height:100%;min-height:120px}
+.be-fill .be-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.be-img.be-crop img{object-fit:cover;height:auto}
+@media (max-width:560px){ .be-div{display:none} }
 @media (max-width:560px){ .be-cgrid{grid-template-columns:minmax(0,1fr)!important} }
 /* 글 블록 결과 모양: 투명한 글 칸이 위에 겹쳐 있어 누르면 바로 고침 */
 .be-tb-wrap{position:relative}
