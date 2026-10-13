@@ -8,12 +8,12 @@ const imgSrc = (dir: string, v: string) => (!v ? '' : /^https:\/\//.test(v) ? v 
 
 /** 커서 종류 [칸, 이름, 빈 칸 아이콘, 설명] — core/design.php DESIGN_CURSORS 와 같은 순서 */
 const CURSORS: [string, string, string, string][] = [
-  ['img', '기본', 'cursor', '평소 마우스. 다른 종류에 그림이 없으면 이것'],
-  ['pointer', '누르는 곳', 'hand-pointing', '링크 · 단추 위'],
-  ['text', '글자 입력', 'cursor-text', '입력칸 · 글 위. 없으면 원래 글자 커서'],
-  ['grab', '잡기 · 옮기기', 'hand-grabbing', '끌어서 옮기는 곳'],
-  ['wait', '기다림', 'hourglass', '불러오는 중'],
-  ['deny', '안 됨', 'prohibit', '누를 수 없는 단추 위'],
+  ['img', '기본', 'cursor', '평소 마우스 커서'],
+  ['pointer', '누르는 곳', 'hand-pointing', '링크 · 단추 위 커서'],
+  ['text', '글자 입력', 'cursor-text', '입력칸 위 커서'],
+  ['grab', '잡기 · 옮기기', 'hand-grabbing', '끌어서 옮기는 곳의 커서'],
+  ['wait', '기다림', 'hourglass', '불러오는 중의 커서'],
+  ['deny', '안 됨', 'prohibit', '누를 수 없는 단추 위 커서'],
 ];
 
 /* 관리 > 디자인 (홈 앱). 디자인 값 전체를 상태로 들고, 미리보기·색 고르기·로고·버튼 반응을 그 상태에서 바로 계산.
@@ -373,7 +373,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
                   <button type="button" className={'th-load' + (themeOn === i ? ' on' : '')} title={t.name + ' 불러오기'}
                     onClick={() => loadTheme(i)}>
                     <span className="dz-strip">{t.swatches.map((c: string, j: number) => <i key={j} style={{ ['--c' as string]: c }} />)}</span>
-                    <b>{t.name}</b><span className="sub small">{t.desc}</span>
+                    <b>{t.name}</b>{t.pack && <span className="pk-tag"><i aria-hidden="true">◆</i>{t.pack}</span>}<span className="sub small">{t.desc}</span>
                   </button>
                   {t.mine && <Btn act={t.del} cls="danger sq th-del" title="프리셋 삭제" keep confirmMsg="이 프리셋을 삭제하시겠습니까?"><i className="ph ph-trash" /><span className="sr">삭제</span></Btn>}
                 </div>
@@ -553,7 +553,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
               <label key={l.key} className="mo-card lk-card">
                 <input type="radio" name="theme[look]" value={l.key} checked={d.theme.look === l.key} onChange={() => set(['theme', 'look'], l.key)} />
                 <span className="mo-top"><b>{l.name}</b><span className="mo-check"><i className="ph ph-check" /></span></span>
-                <span className="sub small">{l.desc}</span>
+                {l.pack && <span className="pk-tag"><i aria-hidden="true">◆</i>{l.pack}</span>}<span className="sub small">{l.desc}</span>
                 <span className={'lk-demo lk-live lk-' + l.cls} data-look={l.key} data-bg={l.look_bg} aria-hidden="true"><i className="lk-page"><b /><b /><b /><b /></i></span>
               </label>
             ))}
@@ -576,7 +576,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
               <label key={p.key} className="mo-card pn-card">
                 <input type="radio" name="theme[panel]" value={p.key} checked={d.theme.panel === p.key} onChange={() => set(['theme', 'panel'], p.key)} />
                 <span className="mo-top"><b>{p.name}</b><span className="mo-check"><i className="ph ph-check" /></span></span>
-                <span className="sub small">{p.desc}</span>
+                {p.pack && <span className="pk-tag"><i aria-hidden="true">◆</i>{p.pack}</span>}<span className="sub small">{p.desc}</span>
                 <span className={'pn-demo pn-' + (p.cls || p.key)} aria-hidden="true"><i className="pn-win"><b /><b /><b /></i></span>
               </label>
             ))}
@@ -591,7 +591,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
               <label key={b.key} className="mo-card bk-card">
                 <input type="radio" name="theme[button]" value={b.key} checked={(d.theme.button || 'basic') === b.key} onChange={() => set(['theme', 'button'], b.key)} />
                 <span className="mo-top"><b>{b.name}</b><span className="mo-check"><i className="ph ph-check" /></span></span>
-                <span className="sub small">{b.desc}</span>
+                {b.pack && <span className="pk-tag"><i aria-hidden="true">◆</i>{b.pack}</span>}<span className="sub small">{b.desc}</span>
                 <span className={'bk-demo bt-' + b.cls} aria-hidden="true"><span className="btn" tabIndex={-1}>버튼</span><span className="btn pt" tabIndex={-1}>확인</span></span>
               </label>
             ))}

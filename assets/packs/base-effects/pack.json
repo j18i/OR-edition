@@ -10,7 +10,7 @@
     {
       "key": "grain",
       "name": "FILM GRAIN",
-      "desc": "필름 입자가 아주 연하게 곱하기로 올라감",
+      "desc": "연한 필름 노이즈",
       "css": [
         "looks.css"
       ]
@@ -18,7 +18,7 @@
     {
       "key": "tree",
       "name": "TREE SHADOW",
-      "desc": "창밖 나무 그림자가 옅게 드리워 살랑 흔들림",
+      "desc": "살랑이는 나무 그림자",
       "css": [
         "looks.css"
       ]
@@ -26,7 +26,7 @@
     {
       "key": "snow",
       "name": "SNOW",
-      "desc": "눈이 천천히 내림",
+      "desc": "천천히 떨어지는 눈",
       "css": [
         "looks.css"
       ],
@@ -37,7 +37,7 @@
     {
       "key": "rain",
       "name": "RAIN",
-      "desc": "비 오는 날 창문: 유리에 맺힌 물방울과 흘러내리는 빗줄기",
+      "desc": "빗방울 맺힌 창문",
       "css": [
         "looks.css"
       ],
@@ -48,7 +48,7 @@
     {
       "key": "scan",
       "name": "SCANLINE",
-      "desc": "옛 모니터 — 가는 가로줄과 가장자리 그늘이 옅게",
+      "desc": "모니터 효과",
       "css": [
         "looks.css"
       ]

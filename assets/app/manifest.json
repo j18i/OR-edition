@@ -1,6 +1,6 @@
 {
   "src/admin/AdminScreen.tsx": {
-    "file": "assets/AdminScreen-BhbotCCw.js",
+    "file": "assets/AdminScreen-BTUYQv16.js",
     "name": "AdminScreen",
     "src": "src/admin/AdminScreen.tsx",
     "isDynamicEntry": true,
@@ -8,11 +8,11 @@
       "src/main.tsx"
     ],
     "css": [
-      "assets/AdminScreen-BFjKYZt0.css"
+      "assets/AdminScreen-D8Yu0SFZ.css"
     ]
   },
   "src/main.tsx": {
-    "file": "assets/main-C6L_6jkO.js",
+    "file": "assets/main-Cg-KVF-B.js",
     "name": "main",
     "src": "src/main.tsx",
     "isEntry": true,
@@ -25,7 +25,7 @@
     ]
   },
   "src/write/Blocks.tsx": {
-    "file": "assets/Blocks-DQktHMs9.js",
+    "file": "assets/Blocks-C44Hu5Nw.js",
     "name": "Blocks",
     "src": "src/write/Blocks.tsx",
     "isDynamicEntry": true,

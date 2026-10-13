@@ -1,568 +1,568 @@
 {
-    "id": "base-design",
-    "kind": "design",
-    "name": "기본 디자인 프리셋",
-    "version": "1.0.0",
-    "author": "OR-edition",
-    "license": "엔진과 같은 조건으로 함께 배포",
-    "desc": "테마 세트 8가지 (색·글꼴·기본 화면·메뉴·움직임·효과·창 바탕)",
-    "presets": [
-        {
-            "key": "hud",
-            "name": "HUD / 계기판",
-            "desc": "흑백 계기판. 기본 테마",
-            "design": {
-                "colors": {
-                    "base": "#F5F5F5FF",
-                    "base-sub": "#DCDCDCFF",
-                    "text": "#0A0A0AFF",
-                    "text-sub": "#6F6F6FFF",
-                    "point": "#0A0A0AFF",
-                    "point-sub": "#FFFFFFFF",
-                    "base-op": "#F5F5F5B3",
-                    "text-op": "#0A0A0A1A"
-                },
-                "ani": 240,
-                "base": {
-                    "size": 13,
-                    "lh": 1.55,
-                    "ls": 0,
-                    "width": 1080,
-                    "appw": 480,
-                    "radius": 8,
-                    "line": "1",
-                    "button": "basic",
-                    "hover": "lift",
-                    "bg_blend": "normal",
-                    "bg_size": "cover",
-                    "bg_fixed": "fixed",
-                    "bg": "none",
-                    "scroll": "thin",
-                    "icon": "regular",
-                    "select": "point"
-                },
-                "fonts": {
-                    "order": "en-ja-ko",
-                    "roles": {
-                        "body": {
-                            "en": "pretendard",
-                            "ja": "noto-sans-jp",
-                            "ko": "pretendard"
-                        },
-                        "head": {
-                            "en": "pretendard",
-                            "ja": "noto-sans-jp",
-                            "ko": "pretendard"
-                        },
-                        "display": {
-                            "en": "anton",
-                            "ja": "",
-                            "ko": "pretendard"
-                        },
-                        "mono": {
-                            "en": "jetbrains-mono",
-                            "ja": "noto-sans-jp",
-                            "ko": "pretendard"
-                        }
-                    }
-                },
-                "theme": {
-                    "menu": {
-                        "pos": "top",
-                        "mode": "attach",
-                        "style": "bar",
-                        "round": "1"
-                    },
-                    "main": {
-                        "type": "oneroom",
-                        "room_menu": "1"
-                    },
-                    "motion": "smooth",
-                    "look": "none",
-                    "panel": "glass"
-                }
-            }
+  "id": "base-design",
+  "kind": "design",
+  "name": "기본 디자인 프리셋",
+  "version": "1.0.0",
+  "author": "OR-edition",
+  "license": "엔진과 같은 조건으로 함께 배포",
+  "desc": "테마 세트 8가지 (색·글꼴·기본 화면·메뉴·움직임·효과·창 바탕)",
+  "presets": [
+    {
+      "key": "hud",
+      "name": "HUD / 계기판",
+      "desc": "흑백 계기판 (기본 테마)",
+      "design": {
+        "colors": {
+          "base": "#F5F5F5FF",
+          "base-sub": "#DCDCDCFF",
+          "text": "#0A0A0AFF",
+          "text-sub": "#6F6F6FFF",
+          "point": "#0A0A0AFF",
+          "point-sub": "#FFFFFFFF",
+          "base-op": "#F5F5F5B3",
+          "text-op": "#0A0A0A1A"
         },
-        {
-            "key": "library",
-            "name": "LIBRARY / 스티커",
-            "desc": "스티커를 붙인 듯 통통 튀는 도서관 톤",
-            "design": {
-                "colors": {
-                    "base": "#FBFAF6FF",
-                    "base-sub": "#B7B6B0FF",
-                    "text": "#1B1B1BFF",
-                    "text-sub": "#6A6862FF",
-                    "point": "#E8621EFF",
-                    "point-sub": "#2E54A8FF",
-                    "base-op": "#FBFAF6D9",
-                    "text-op": "#1B1B1B1F"
-                },
-                "ani": 240,
-                "base": {
-                    "size": 13,
-                    "radius": 16,
-                    "bg": "none",
-                    "icon": "bold",
-                    "line": "1",
-                    "button": "morph",
-                    "lh": 1.55,
-                    "ls": 0,
-                    "width": 1080,
-                    "appw": 480,
-                    "hover": "lift",
-                    "bg_blend": "normal",
-                    "bg_size": "cover",
-                    "bg_fixed": "fixed",
-                    "scroll": "thin",
-                    "select": "point"
-                },
-                "fonts": {
-                    "order": "en-ja-ko",
-                    "roles": {
-                        "body": {
-                            "en": "freesentation",
-                            "ja": "noto-sans-jp",
-                            "ko": "freesentation"
-                        },
-                        "head": {
-                            "en": "freesentation",
-                            "ja": "noto-sans-jp",
-                            "ko": "freesentation"
-                        },
-                        "display": {
-                            "en": "freesentation",
-                            "ja": "dela-gothic-one",
-                            "ko": "paperlogy"
-                        },
-                        "mono": {
-                            "en": "jetbrains-mono",
-                            "ja": "noto-sans-jp",
-                            "ko": "pretendard"
-                        }
-                    }
-                },
-                "theme": {
-                    "menu": {
-                        "pos": "left",
-                        "mode": "float",
-                        "style": "tab",
-                        "round": "3"
-                    },
-                    "main": {
-                        "type": "grid",
-                        "room_menu": "1"
-                    },
-                    "motion": "bounce"
-                }
-            }
+        "ani": 240,
+        "base": {
+          "size": 13,
+          "lh": 1.55,
+          "ls": 0,
+          "width": 1080,
+          "appw": 480,
+          "radius": 8,
+          "line": "1",
+          "button": "basic",
+          "hover": "lift",
+          "bg_blend": "normal",
+          "bg_size": "cover",
+          "bg_fixed": "fixed",
+          "bg": "none",
+          "scroll": "thin",
+          "icon": "regular",
+          "select": "point"
         },
-        {
-            "key": "arcade",
-            "name": "ARCADE / 레트로",
-            "desc": "도트 글꼴과 계단식 움직임",
-            "design": {
-                "colors": {
-                    "base": "#161616FF",
-                    "base-sub": "#0B0B0BFF",
-                    "text": "#EDEDE8FF",
-                    "text-sub": "#8A8A84FF",
-                    "point": "#D2F22AFF",
-                    "point-sub": "#FF5A1FFF",
-                    "base-op": "#161616CC",
-                    "text-op": "#EDEDE81A"
-                },
-                "ani": 240,
-                "base": {
-                    "size": 12,
-                    "radius": 0,
-                    "bg": "grid",
-                    "line": "2",
-                    "lh": 1.55,
-                    "ls": 0,
-                    "width": 1080,
-                    "appw": 480,
-                    "button": "basic",
-                    "hover": "lift",
-                    "bg_blend": "normal",
-                    "bg_size": "cover",
-                    "bg_fixed": "fixed",
-                    "scroll": "thin",
-                    "icon": "regular",
-                    "select": "point"
-                },
-                "fonts": {
-                    "order": "en-ja-ko",
-                    "roles": {
-                        "body": {
-                            "en": "galmuri11",
-                            "ja": "galmuri11",
-                            "ko": "galmuri11"
-                        },
-                        "head": {
-                            "en": "galmuri11",
-                            "ja": "galmuri11",
-                            "ko": "galmuri11"
-                        },
-                        "display": {
-                            "en": "galmuri11",
-                            "ja": "galmuri11",
-                            "ko": "galmuri11"
-                        },
-                        "mono": {
-                            "en": "galmuri9",
-                            "ja": "galmuri9",
-                            "ko": "galmuri9"
-                        }
-                    }
-                },
-                "theme": {
-                    "menu": {
-                        "pos": "bottom",
-                        "mode": "float",
-                        "style": "dock",
-                        "round": "0"
-                    },
-                    "main": {
-                        "type": "oneroom",
-                        "room_menu": "0"
-                    },
-                    "motion": "retro"
-                }
+        "fonts": {
+          "order": "en-ja-ko",
+          "roles": {
+            "body": {
+              "en": "pretendard",
+              "ja": "noto-sans-jp",
+              "ko": "pretendard"
+            },
+            "head": {
+              "en": "pretendard",
+              "ja": "noto-sans-jp",
+              "ko": "pretendard"
+            },
+            "display": {
+              "en": "anton",
+              "ja": "",
+              "ko": "pretendard"
+            },
+            "mono": {
+              "en": "jetbrains-mono",
+              "ja": "noto-sans-jp",
+              "ko": "pretendard"
             }
+          }
         },
-        {
-            "key": "paper",
-            "name": "PAPER / 지면",
-            "desc": "세리프와 넉넉한 줄 간격의 읽기 중심",
-            "design": {
-                "colors": {
-                    "base": "#FAFAF7FF",
-                    "base-sub": "#E9E8E3FF",
-                    "text": "#121212FF",
-                    "text-sub": "#6E6D68FF",
-                    "point": "#1D3BFFFF",
-                    "point-sub": "#C9F31DFF",
-                    "base-op": "#FAFAF7CC",
-                    "text-op": "#12121214"
-                },
-                "ani": 240,
-                "base": {
-                    "size": 13,
-                    "lh": 1.75,
-                    "radius": 2,
-                    "bg": "lines",
-                    "ls": 0,
-                    "width": 1080,
-                    "appw": 480,
-                    "line": "1",
-                    "button": "basic",
-                    "hover": "lift",
-                    "bg_blend": "normal",
-                    "bg_size": "cover",
-                    "bg_fixed": "fixed",
-                    "scroll": "thin",
-                    "icon": "regular",
-                    "select": "point"
-                },
-                "fonts": {
-                    "order": "en-ja-ko",
-                    "roles": {
-                        "body": {
-                            "en": "libre-caslon-c",
-                            "ja": "noto-serif-jp",
-                            "ko": "pretendard"
-                        },
-                        "head": {
-                            "en": "libre-caslon-c",
-                            "ja": "hina-mincho",
-                            "ko": "pretendard"
-                        },
-                        "display": {
-                            "en": "libre-caslon-c",
-                            "ja": "hina-mincho",
-                            "ko": "pretendard"
-                        },
-                        "mono": {
-                            "en": "jetbrains-mono",
-                            "ja": "noto-sans-jp",
-                            "ko": "pretendard"
-                        }
-                    }
-                },
-                "theme": {
-                    "menu": {
-                        "pos": "top",
-                        "mode": "float",
-                        "style": "index",
-                        "round": "1"
-                    },
-                    "main": {
-                        "type": "grid",
-                        "room_menu": "1"
-                    },
-                    "motion": "simple"
-                }
-            }
-        },
-        {
-            "key": "cafe",
-            "name": "CAFE / 크림",
-            "desc": "따뜻한 크림색, 둥근 알약 메뉴와 느긋한 움직임",
-            "design": {
-                "colors": {
-                    "base": "#FFF9F0FF",
-                    "base-sub": "#F1E6D6FF",
-                    "text": "#3B2F2AFF",
-                    "text-sub": "#8C7B70FF",
-                    "point": "#C8693AFF",
-                    "point-sub": "#7A9E7EFF",
-                    "base-op": "#FFF9F0CC",
-                    "text-op": "#3B2F2A14"
-                },
-                "ani": 240,
-                "base": {
-                    "size": 13,
-                    "radius": 14,
-                    "bg": "dot",
-                    "button": "dots",
-                    "hover": "fill",
-                    "lh": 1.55,
-                    "ls": 0,
-                    "width": 1080,
-                    "appw": 480,
-                    "line": "1",
-                    "bg_blend": "normal",
-                    "bg_size": "cover",
-                    "bg_fixed": "fixed",
-                    "scroll": "thin",
-                    "icon": "regular",
-                    "select": "point"
-                },
-                "fonts": {
-                    "order": "en-ja-ko",
-                    "roles": {
-                        "body": {
-                            "en": "pretendard",
-                            "ja": "noto-sans-jp",
-                            "ko": "pretendard"
-                        },
-                        "head": {
-                            "en": "pretendard",
-                            "ja": "noto-sans-jp",
-                            "ko": "pretendard"
-                        },
-                        "display": {
-                            "en": "anton",
-                            "ja": "",
-                            "ko": "pretendard"
-                        },
-                        "mono": {
-                            "en": "jetbrains-mono",
-                            "ja": "noto-sans-jp",
-                            "ko": "pretendard"
-                        }
-                    }
-                },
-                "theme": {
-                    "menu": {
-                        "pos": "top",
-                        "mode": "float",
-                        "style": "pill",
-                        "round": "3"
-                    },
-                    "main": {
-                        "type": "oneroom",
-                        "room_menu": "1"
-                    },
-                    "motion": "float",
-                    "look": "grain",
-                    "panel": "solid"
-                }
-            }
-        },
-        {
-            "key": "neon",
-            "name": "NEON / 밤거리",
-            "desc": "어두운 바탕에 형광 분홍·하늘, 옛 모니터 줄",
-            "design": {
-                "colors": {
-                    "base": "#14121CFF",
-                    "base-sub": "#0A0910FF",
-                    "text": "#F2EEFFFF",
-                    "text-sub": "#8E89A6FF",
-                    "point": "#FF3DCAFF",
-                    "point-sub": "#36E3F0FF",
-                    "base-op": "#14121CCC",
-                    "text-op": "#F2EEFF1A"
-                },
-                "ani": 240,
-                "base": {
-                    "size": 12,
-                    "radius": 6,
-                    "bg": "grid",
-                    "button": "bar",
-                    "hover": "ring",
-                    "lh": 1.55,
-                    "ls": 0,
-                    "width": 1080,
-                    "appw": 480,
-                    "line": "1",
-                    "bg_blend": "normal",
-                    "bg_size": "cover",
-                    "bg_fixed": "fixed",
-                    "scroll": "thin",
-                    "icon": "regular",
-                    "select": "point"
-                },
-                "fonts": {
-                    "order": "en-ja-ko",
-                    "roles": {
-                        "body": {
-                            "en": "pretendard",
-                            "ja": "noto-sans-jp",
-                            "ko": "pretendard"
-                        },
-                        "head": {
-                            "en": "pretendard",
-                            "ja": "noto-sans-jp",
-                            "ko": "pretendard"
-                        },
-                        "display": {
-                            "en": "anton",
-                            "ja": "",
-                            "ko": "pretendard"
-                        },
-                        "mono": {
-                            "en": "jetbrains-mono",
-                            "ja": "noto-sans-jp",
-                            "ko": "pretendard"
-                        }
-                    }
-                },
-                "theme": {
-                    "menu": {
-                        "pos": "bottom",
-                        "mode": "float",
-                        "style": "dock",
-                        "round": "2"
-                    },
-                    "main": {
-                        "type": "oneroom",
-                        "room_menu": "1"
-                    },
-                    "motion": "snappy",
-                    "look": "scan",
-                    "panel": "tint"
-                }
-            }
-        },
-        {
-            "key": "pastel",
-            "name": "PASTEL / 마카롱",
-            "desc": "연보라·분홍 파스텔, 통통 튀는 움직임과 꽃잎",
-            "design": {
-                "colors": {
-                    "base": "#FFFFFFFF",
-                    "base-sub": "#F3EEFBFF",
-                    "text": "#3A3550FF",
-                    "text-sub": "#8D88A3FF",
-                    "point": "#9C8CF0FF",
-                    "point-sub": "#FFB4C8FF",
-                    "base-op": "#FFFFFFCC",
-                    "text-op": "#3A355014"
-                },
-                "ani": 240,
-                "base": {
-                    "size": 13,
-                    "radius": 20,
-                    "bg": "wave",
-                    "button": "pulse",
-                    "hover": "scale",
-                    "lh": 1.55,
-                    "ls": 0,
-                    "width": 1080,
-                    "appw": 480,
-                    "line": "1",
-                    "bg_blend": "normal",
-                    "bg_size": "cover",
-                    "bg_fixed": "fixed",
-                    "scroll": "thin",
-                    "icon": "regular",
-                    "select": "point"
-                },
-                "fonts": {
-                    "order": "en-ja-ko",
-                    "roles": {
-                        "body": {
-                            "en": "pretendard",
-                            "ja": "noto-sans-jp",
-                            "ko": "pretendard"
-                        },
-                        "head": {
-                            "en": "pretendard",
-                            "ja": "noto-sans-jp",
-                            "ko": "pretendard"
-                        },
-                        "display": {
-                            "en": "anton",
-                            "ja": "",
-                            "ko": "pretendard"
-                        },
-                        "mono": {
-                            "en": "jetbrains-mono",
-                            "ja": "noto-sans-jp",
-                            "ko": "pretendard"
-                        }
-                    }
-                },
-                "theme": {
-                    "menu": {
-                        "pos": "top",
-                        "mode": "float",
-                        "style": "line",
-                        "round": "3"
-                    },
-                    "main": {
-                        "type": "grid",
-                        "room_menu": "1"
-                    },
-                    "motion": "elastic",
-                    "look": "snow",
-                    "panel": "frost"
-                }
-            }
-        },
-        {
-            "key": "mint",
-            "name": "MINT / 박하",
-            "desc": "옅은 박하색 바탕에 짙은 초록 글자, 점선 패널",
-            "design": {
-                "colors": {
-                    "base": "#F4FBF7FF",
-                    "base-sub": "#DDF0E6FF",
-                    "text": "#173B2DFF",
-                    "text-sub": "#4F7565FF",
-                    "point": "#1F9D6BFF",
-                    "point-sub": "#9AD9BBFF",
-                    "base-op": "#F4FBF7CC",
-                    "text-op": "#173B2D1F"
-                },
-                "base": {
-                    "radius": 10
-                },
-                "theme": {
-                    "menu": {
-                        "pos": "top",
-                        "mode": "float",
-                        "style": "tab",
-                        "round": "2"
-                    },
-                    "motion": "smooth",
-                    "look": "none",
-                    "panel": "glass"
-                }
-            }
+        "theme": {
+          "menu": {
+            "pos": "top",
+            "mode": "attach",
+            "style": "bar",
+            "round": "1"
+          },
+          "main": {
+            "type": "oneroom",
+            "room_menu": "1"
+          },
+          "motion": "smooth",
+          "look": "none",
+          "panel": "glass"
         }
-    ]
+      }
+    },
+    {
+      "key": "library",
+      "name": "LIBRARY / 스티커",
+      "desc": "통통 튀는 스티커 도서관",
+      "design": {
+        "colors": {
+          "base": "#FBFAF6FF",
+          "base-sub": "#B7B6B0FF",
+          "text": "#1B1B1BFF",
+          "text-sub": "#6A6862FF",
+          "point": "#E8621EFF",
+          "point-sub": "#2E54A8FF",
+          "base-op": "#FBFAF6D9",
+          "text-op": "#1B1B1B1F"
+        },
+        "ani": 240,
+        "base": {
+          "size": 13,
+          "radius": 16,
+          "bg": "none",
+          "icon": "bold",
+          "line": "1",
+          "button": "morph",
+          "lh": 1.55,
+          "ls": 0,
+          "width": 1080,
+          "appw": 480,
+          "hover": "lift",
+          "bg_blend": "normal",
+          "bg_size": "cover",
+          "bg_fixed": "fixed",
+          "scroll": "thin",
+          "select": "point"
+        },
+        "fonts": {
+          "order": "en-ja-ko",
+          "roles": {
+            "body": {
+              "en": "freesentation",
+              "ja": "noto-sans-jp",
+              "ko": "freesentation"
+            },
+            "head": {
+              "en": "freesentation",
+              "ja": "noto-sans-jp",
+              "ko": "freesentation"
+            },
+            "display": {
+              "en": "freesentation",
+              "ja": "dela-gothic-one",
+              "ko": "paperlogy"
+            },
+            "mono": {
+              "en": "jetbrains-mono",
+              "ja": "noto-sans-jp",
+              "ko": "pretendard"
+            }
+          }
+        },
+        "theme": {
+          "menu": {
+            "pos": "left",
+            "mode": "float",
+            "style": "tab",
+            "round": "3"
+          },
+          "main": {
+            "type": "grid",
+            "room_menu": "1"
+          },
+          "motion": "bounce"
+        }
+      }
+    },
+    {
+      "key": "arcade",
+      "name": "ARCADE / 레트로",
+      "desc": "도트 글꼴과 계단식 움직임",
+      "design": {
+        "colors": {
+          "base": "#161616FF",
+          "base-sub": "#0B0B0BFF",
+          "text": "#EDEDE8FF",
+          "text-sub": "#8A8A84FF",
+          "point": "#D2F22AFF",
+          "point-sub": "#FF5A1FFF",
+          "base-op": "#161616CC",
+          "text-op": "#EDEDE81A"
+        },
+        "ani": 240,
+        "base": {
+          "size": 12,
+          "radius": 0,
+          "bg": "grid",
+          "line": "2",
+          "lh": 1.55,
+          "ls": 0,
+          "width": 1080,
+          "appw": 480,
+          "button": "basic",
+          "hover": "lift",
+          "bg_blend": "normal",
+          "bg_size": "cover",
+          "bg_fixed": "fixed",
+          "scroll": "thin",
+          "icon": "regular",
+          "select": "point"
+        },
+        "fonts": {
+          "order": "en-ja-ko",
+          "roles": {
+            "body": {
+              "en": "galmuri11",
+              "ja": "galmuri11",
+              "ko": "galmuri11"
+            },
+            "head": {
+              "en": "galmuri11",
+              "ja": "galmuri11",
+              "ko": "galmuri11"
+            },
+            "display": {
+              "en": "galmuri11",
+              "ja": "galmuri11",
+              "ko": "galmuri11"
+            },
+            "mono": {
+              "en": "galmuri9",
+              "ja": "galmuri9",
+              "ko": "galmuri9"
+            }
+          }
+        },
+        "theme": {
+          "menu": {
+            "pos": "bottom",
+            "mode": "float",
+            "style": "dock",
+            "round": "0"
+          },
+          "main": {
+            "type": "oneroom",
+            "room_menu": "0"
+          },
+          "motion": "retro"
+        }
+      }
+    },
+    {
+      "key": "paper",
+      "name": "PAPER / 지면",
+      "desc": "세리프 글꼴의 읽기 중심 지면",
+      "design": {
+        "colors": {
+          "base": "#FAFAF7FF",
+          "base-sub": "#E9E8E3FF",
+          "text": "#121212FF",
+          "text-sub": "#6E6D68FF",
+          "point": "#1D3BFFFF",
+          "point-sub": "#C9F31DFF",
+          "base-op": "#FAFAF7CC",
+          "text-op": "#12121214"
+        },
+        "ani": 240,
+        "base": {
+          "size": 13,
+          "lh": 1.75,
+          "radius": 2,
+          "bg": "lines",
+          "ls": 0,
+          "width": 1080,
+          "appw": 480,
+          "line": "1",
+          "button": "basic",
+          "hover": "lift",
+          "bg_blend": "normal",
+          "bg_size": "cover",
+          "bg_fixed": "fixed",
+          "scroll": "thin",
+          "icon": "regular",
+          "select": "point"
+        },
+        "fonts": {
+          "order": "en-ja-ko",
+          "roles": {
+            "body": {
+              "en": "libre-caslon-c",
+              "ja": "noto-serif-jp",
+              "ko": "pretendard"
+            },
+            "head": {
+              "en": "libre-caslon-c",
+              "ja": "hina-mincho",
+              "ko": "pretendard"
+            },
+            "display": {
+              "en": "libre-caslon-c",
+              "ja": "hina-mincho",
+              "ko": "pretendard"
+            },
+            "mono": {
+              "en": "jetbrains-mono",
+              "ja": "noto-sans-jp",
+              "ko": "pretendard"
+            }
+          }
+        },
+        "theme": {
+          "menu": {
+            "pos": "top",
+            "mode": "float",
+            "style": "index",
+            "round": "1"
+          },
+          "main": {
+            "type": "grid",
+            "room_menu": "1"
+          },
+          "motion": "simple"
+        }
+      }
+    },
+    {
+      "key": "cafe",
+      "name": "CAFE / 크림",
+      "desc": "따뜻한 크림색과 둥근 알약 메뉴",
+      "design": {
+        "colors": {
+          "base": "#FFF9F0FF",
+          "base-sub": "#F1E6D6FF",
+          "text": "#3B2F2AFF",
+          "text-sub": "#8C7B70FF",
+          "point": "#C8693AFF",
+          "point-sub": "#7A9E7EFF",
+          "base-op": "#FFF9F0CC",
+          "text-op": "#3B2F2A14"
+        },
+        "ani": 240,
+        "base": {
+          "size": 13,
+          "radius": 14,
+          "bg": "dot",
+          "button": "dots",
+          "hover": "fill",
+          "lh": 1.55,
+          "ls": 0,
+          "width": 1080,
+          "appw": 480,
+          "line": "1",
+          "bg_blend": "normal",
+          "bg_size": "cover",
+          "bg_fixed": "fixed",
+          "scroll": "thin",
+          "icon": "regular",
+          "select": "point"
+        },
+        "fonts": {
+          "order": "en-ja-ko",
+          "roles": {
+            "body": {
+              "en": "pretendard",
+              "ja": "noto-sans-jp",
+              "ko": "pretendard"
+            },
+            "head": {
+              "en": "pretendard",
+              "ja": "noto-sans-jp",
+              "ko": "pretendard"
+            },
+            "display": {
+              "en": "anton",
+              "ja": "",
+              "ko": "pretendard"
+            },
+            "mono": {
+              "en": "jetbrains-mono",
+              "ja": "noto-sans-jp",
+              "ko": "pretendard"
+            }
+          }
+        },
+        "theme": {
+          "menu": {
+            "pos": "top",
+            "mode": "float",
+            "style": "pill",
+            "round": "3"
+          },
+          "main": {
+            "type": "oneroom",
+            "room_menu": "1"
+          },
+          "motion": "float",
+          "look": "grain",
+          "panel": "solid"
+        }
+      }
+    },
+    {
+      "key": "neon",
+      "name": "NEON / 밤거리",
+      "desc": "어두운 바탕의 형광 분홍 · 하늘",
+      "design": {
+        "colors": {
+          "base": "#14121CFF",
+          "base-sub": "#0A0910FF",
+          "text": "#F2EEFFFF",
+          "text-sub": "#8E89A6FF",
+          "point": "#FF3DCAFF",
+          "point-sub": "#36E3F0FF",
+          "base-op": "#14121CCC",
+          "text-op": "#F2EEFF1A"
+        },
+        "ani": 240,
+        "base": {
+          "size": 12,
+          "radius": 6,
+          "bg": "grid",
+          "button": "bar",
+          "hover": "ring",
+          "lh": 1.55,
+          "ls": 0,
+          "width": 1080,
+          "appw": 480,
+          "line": "1",
+          "bg_blend": "normal",
+          "bg_size": "cover",
+          "bg_fixed": "fixed",
+          "scroll": "thin",
+          "icon": "regular",
+          "select": "point"
+        },
+        "fonts": {
+          "order": "en-ja-ko",
+          "roles": {
+            "body": {
+              "en": "pretendard",
+              "ja": "noto-sans-jp",
+              "ko": "pretendard"
+            },
+            "head": {
+              "en": "pretendard",
+              "ja": "noto-sans-jp",
+              "ko": "pretendard"
+            },
+            "display": {
+              "en": "anton",
+              "ja": "",
+              "ko": "pretendard"
+            },
+            "mono": {
+              "en": "jetbrains-mono",
+              "ja": "noto-sans-jp",
+              "ko": "pretendard"
+            }
+          }
+        },
+        "theme": {
+          "menu": {
+            "pos": "bottom",
+            "mode": "float",
+            "style": "dock",
+            "round": "2"
+          },
+          "main": {
+            "type": "oneroom",
+            "room_menu": "1"
+          },
+          "motion": "snappy",
+          "look": "scan",
+          "panel": "tint"
+        }
+      }
+    },
+    {
+      "key": "pastel",
+      "name": "PASTEL / 마카롱",
+      "desc": "연보라 · 분홍 파스텔",
+      "design": {
+        "colors": {
+          "base": "#FFFFFFFF",
+          "base-sub": "#F3EEFBFF",
+          "text": "#3A3550FF",
+          "text-sub": "#8D88A3FF",
+          "point": "#9C8CF0FF",
+          "point-sub": "#FFB4C8FF",
+          "base-op": "#FFFFFFCC",
+          "text-op": "#3A355014"
+        },
+        "ani": 240,
+        "base": {
+          "size": 13,
+          "radius": 20,
+          "bg": "wave",
+          "button": "pulse",
+          "hover": "scale",
+          "lh": 1.55,
+          "ls": 0,
+          "width": 1080,
+          "appw": 480,
+          "line": "1",
+          "bg_blend": "normal",
+          "bg_size": "cover",
+          "bg_fixed": "fixed",
+          "scroll": "thin",
+          "icon": "regular",
+          "select": "point"
+        },
+        "fonts": {
+          "order": "en-ja-ko",
+          "roles": {
+            "body": {
+              "en": "pretendard",
+              "ja": "noto-sans-jp",
+              "ko": "pretendard"
+            },
+            "head": {
+              "en": "pretendard",
+              "ja": "noto-sans-jp",
+              "ko": "pretendard"
+            },
+            "display": {
+              "en": "anton",
+              "ja": "",
+              "ko": "pretendard"
+            },
+            "mono": {
+              "en": "jetbrains-mono",
+              "ja": "noto-sans-jp",
+              "ko": "pretendard"
+            }
+          }
+        },
+        "theme": {
+          "menu": {
+            "pos": "top",
+            "mode": "float",
+            "style": "line",
+            "round": "3"
+          },
+          "main": {
+            "type": "grid",
+            "room_menu": "1"
+          },
+          "motion": "elastic",
+          "look": "snow",
+          "panel": "frost"
+        }
+      }
+    },
+    {
+      "key": "mint",
+      "name": "MINT / 박하",
+      "desc": "박하색 바탕과 점선 패널",
+      "design": {
+        "colors": {
+          "base": "#F4FBF7FF",
+          "base-sub": "#DDF0E6FF",
+          "text": "#173B2DFF",
+          "text-sub": "#4F7565FF",
+          "point": "#1F9D6BFF",
+          "point-sub": "#9AD9BBFF",
+          "base-op": "#F4FBF7CC",
+          "text-op": "#173B2D1F"
+        },
+        "base": {
+          "radius": 10
+        },
+        "theme": {
+          "menu": {
+            "pos": "top",
+            "mode": "float",
+            "style": "tab",
+            "round": "2"
+          },
+          "motion": "smooth",
+          "look": "none",
+          "panel": "glass"
+        }
+      }
+    }
+  ]
 }

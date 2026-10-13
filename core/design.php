@@ -138,35 +138,35 @@ const DESIGN_MAIN = [
 
 /** 애니메이션 테마: 이름, 설명, CSS 변수 */
 const DESIGN_MOTIONS = [
-    'bounce' => ['BOUNCE', '풀반응 — 통통 튀고 크게 줄었다 늘어남', [
+    'bounce' => ['BOUNCE', '통통 튀는 큰 반응', [
         'ani-k' => '1.25', 'ease' => 'cubic-bezier(.34,1.56,.64,1)', 'ease-back' => 'cubic-bezier(.3,2,.4,1)',
         'lift' => '-3px', 'press' => '.9', 'hover-shadow' => '0 3px 0 var(--text)', 'rise' => '16px', 'grow' => '.94'
     ]],
-    'smooth' => ['SMOOTH', '반반응 — 적당히 반응하고 부드럽게 멈춤', [
+    'smooth' => ['SMOOTH', '적당하고 부드러운 반응', [
         'ani-k' => '1', 'ease' => 'cubic-bezier(.2,.8,.2,1)', 'ease-back' => 'cubic-bezier(.3,1.6,.5,1)',
         'lift' => '-1px', 'press' => '.97', 'hover-shadow' => '0 2px 0 var(--text)', 'rise' => '8px', 'grow' => '1'
     ]],
-    'retro' => ['RETRO', '레트로 — 뚝뚝 끊기는 계단식 움직임, 딱딱한 그림자', [
+    'retro' => ['RETRO', '계단식 움직임과 딱딱한 그림자', [
         'ani-k' => '1.2', 'ease' => 'steps(4,end)', 'ease-back' => 'steps(3,end)',
         'lift' => '-2px', 'press' => '1', 'hover-shadow' => '3px 3px 0 var(--text)', 'rise' => '8px', 'grow' => '1'
     ]],
-    'simple' => ['SIMPLE', '심플 — 움직임 없이 색과 투명도만 바뀜', [
+    'simple' => ['SIMPLE', '색과 투명도만 바뀌는 변화', [
         'ani-k' => '.8', 'ease' => 'ease', 'ease-back' => 'ease',
         'lift' => '0px', 'press' => '1', 'hover-shadow' => 'none', 'rise' => '0px', 'grow' => '1'
     ]],
-    'elastic' => ['ELASTIC', '고무줄 — 크게 늘어났다 출렁이며 제자리', [
+    'elastic' => ['ELASTIC', '고무줄처럼 출렁이는 움직임', [
         'ani-k' => '1.4', 'ease' => 'cubic-bezier(.68,-.55,.27,1.55)', 'ease-back' => 'cubic-bezier(.5,2.2,.4,.9)',
         'lift' => '-4px', 'press' => '.88', 'hover-shadow' => '0 4px 0 var(--text)', 'rise' => '24px', 'grow' => '.9'
     ]],
-    'snappy' => ['SNAPPY', '재빠름 — 짧고 단단하게 딱 멈춤', [
+    'snappy' => ['SNAPPY', '짧고 단단한 움직임', [
         'ani-k' => '.6', 'ease' => 'cubic-bezier(.2,0,0,1)', 'ease-back' => 'cubic-bezier(.2,1.2,.4,1)',
         'lift' => '-2px', 'press' => '.95', 'hover-shadow' => '0 2px 0 var(--text)', 'rise' => '6px', 'grow' => '1'
     ]],
-    'float' => ['FLOAT', '둥실 — 느리고 부드럽게 떠오름', [
+    'float' => ['FLOAT', '느리고 부드러운 떠오름', [
         'ani-k' => '1.8', 'ease' => 'cubic-bezier(.4,0,.2,1)', 'ease-back' => 'cubic-bezier(.34,1.3,.64,1)',
         'lift' => '-4px', 'press' => '.98', 'hover-shadow' => '0 8px 16px var(--text-op)', 'rise' => '20px', 'grow' => '.98'
     ]],
-    'none' => ['STILL', '없음 — 애니메이션을 모두 끔', [
+    'none' => ['STILL', '애니메이션 없음', [
         'ani-k' => '0', 'ease' => 'linear', 'ease-back' => 'linear',
         'lift' => '0px', 'press' => '1', 'hover-shadow' => 'none', 'rise' => '0px', 'grow' => '1'
     ]],
@@ -182,14 +182,14 @@ function design_looks(): array
 
 /** 창 · 패널: 홈 위 창, 편집 줄, 옆 창, 말풍선, 알림, 플레이어 패널 같은 떠 있는 것들의 바탕 */
 const DESIGN_PANELS = [
-    'glass' => ['GLASS', '불투명 유리 — 뒤가 흐리게 비침 (기본)', ':root{}'],
-    'solid' => ['SOLID', '솔리드 — 메인 베이스 색 그대로', ':root{--pn-bg:var(--base);--pn-blur:none}'],
-    'none'  => ['CLEAR', '배경 없음 — 선과 글자만', ':root{--pn-bg:transparent;--pn-blur:none}'],
-    'frost' => ['FROST', '서리 유리 — 더 짙게 흐려 뒤가 거의 안 보임', ':root{--pn-bg:color-mix(in srgb,var(--base) 58%,transparent);--pn-blur:blur(22px) saturate(1.4)}'],
-    'tint'  => ['TINT', '물든 유리 — 포인트 색이 살짝 섞인 유리', ':root{--pn-bg:color-mix(in srgb,var(--point) 14%,var(--base-op));--pn-blur:blur(12px)}'],
-    'dots'  => ['DOTS', '모눈 종이 — 단색 면 위에 작은 점 무늬', ':root{--pn-bg:radial-gradient(var(--line) 1px,transparent 1.4px) 0 0/8px 8px,var(--base);--pn-blur:none}'],
-    'stripe' => ['STRIPE', '줄무늬 — 단색 면 위에 옅은 사선 줄', ':root{--pn-bg:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--text) 6%,transparent) 0 2px,transparent 2px 9px),var(--base);--pn-blur:none}'],
-    'grid'  => ['GRID', '격자 — 단색 면 위에 옅은 모눈 선', ':root{--pn-bg:linear-gradient(var(--line) 1px,transparent 1px) 0 0/12px 12px,linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/12px 12px,var(--base);--pn-blur:none}'],
+    'glass' => ['GLASS', '뒤가 흐리게 비치는 유리 (기본)', ':root{}'],
+    'solid' => ['SOLID', '메인 베이스 색 그대로의 면', ':root{--pn-bg:var(--base);--pn-blur:none}'],
+    'none'  => ['CLEAR', '선과 글자만 남은 투명 창', ':root{--pn-bg:transparent;--pn-blur:none}'],
+    'frost' => ['FROST', '짙게 흐린 서리 유리', ':root{--pn-bg:color-mix(in srgb,var(--base) 58%,transparent);--pn-blur:blur(22px) saturate(1.4)}'],
+    'tint'  => ['TINT', '포인트 색이 섞인 유리', ':root{--pn-bg:color-mix(in srgb,var(--point) 14%,var(--base-op));--pn-blur:blur(12px)}'],
+    'dots'  => ['DOTS', '작은 점 무늬의 모눈 종이', ':root{--pn-bg:radial-gradient(var(--line) 1px,transparent 1.4px) 0 0/8px 8px,var(--base);--pn-blur:none}'],
+    'stripe' => ['STRIPE', '옅은 사선 줄무늬', ':root{--pn-bg:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--text) 6%,transparent) 0 2px,transparent 2px 9px),var(--base);--pn-blur:none}'],
+    'grid'  => ['GRID', '옅은 격자 무늬', ':root{--pn-bg:linear-gradient(var(--line) 1px,transparent 1px) 0 0/12px 12px,linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/12px 12px,var(--base);--pn-blur:none}'],
 ];
 
 /** 창 · 패널 전부: 엔진 것 + 디자인 팩 것. id => [이름, 설명, ':root{변수}', 덧입히는 CSS 주소|null] */
@@ -204,7 +204,7 @@ function design_panels(): array
 /** 버튼 모양: 엔진 기본 + 디자인 팩 것 (모양은 팩 CSS 가 .bt-<id> 아래에서 바꿈) */
 function design_buttons(): array
 {
-    $l = ['basic' => ['BASIC', '엔진 기본 버튼 — 선과 둥글기 설정을 따름', ':root{}', null]];
+    $l = ['basic' => ['BASIC', '선 · 둥글기 설정을 따르는 기본 버튼', ':root{}', null]];
     foreach (pack_design_parts('buttons') as $id => $x) $l[$id] = [$x['name'], $x['desc'], ':root{' . $x['vars'] . '}', $x['css']];
     return $l;
 }
@@ -227,12 +227,12 @@ function design_part_css(?array $d = null): array
 
 /** 뮤직 플레이어 모양 (assets/music.css .mp-<키>) */
 const DESIGN_MUSIC = [
-    'cd'     => ['CD', '재생하는 동안 빙글빙글 도는 CD (가운데 구멍 + 곡 그림)'],
-    'lp'     => ['LP', '턴테이블 — 바늘 팔이 내려오고 홈이 파인 레코드가 돎'],
-    'modern' => ['MODERN', '반투명 유리 카드 — 곡 그림, 이름, 얇은 진행 막대'],
-    'cassette' => ['CASSETTE', '카세트 테이프 — 재생하면 두 릴이 돎, 라벨에 곡 그림'],
-    'radio' => ['RADIO', '작은 라디오 — 스피커 망과 바늘, 재생하면 바늘이 흔들림'],
-    'mini' => ['MINI', '알약 모양 — 막대 다섯 개가 소리에 맞춰 출렁'],
+    'cd'     => ['CD', '재생 중 빙글빙글 도는 CD'],
+    'lp'     => ['LP', '바늘이 내려오는 턴테이블'],
+    'modern' => ['MODERN', '곡 그림과 진행 막대의 유리 카드'],
+    'cassette' => ['CASSETTE', '릴이 도는 카세트 테이프'],
+    'radio' => ['RADIO', '바늘이 흔들리는 작은 라디오'],
+    'mini' => ['MINI', '소리에 맞춰 출렁이는 막대'],
 ];
 const DESIGN_MUSIC_CORNERS = ['br' => '오른쪽 아래', 'bl' => '왼쪽 아래', 'tr' => '오른쪽 위', 'tl' => '왼쪽 위'];
 

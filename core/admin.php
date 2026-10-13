@@ -463,9 +463,9 @@ function admin_ctx_design(): array
 
     $themes = [];
     foreach (design_themes() as $id => [$name, $desc, $data, $packId]) {
-        if ($packId !== 'base-design' && ($pk = pack_get($packId))) $desc .= ' · ' . $pk['name'];
+        $pkName = $packId !== 'base-design' && ($pk = pack_get($packId)) ? $pk['name'] : '';   // 팩 이름은 설명 위에 따로 (◆ A 팩: …)
         unset($data['theme']['music']);   // 테마 세트를 적용해도 뮤직 플레이어 설정은 그대로
-        $themes[] = ['name' => $name, 'desc' => $desc, 'json' => json_encode($data), 'swatches' => array_values($data['colors']), 'mine' => false];
+        $themes[] = ['name' => $name, 'desc' => $desc, 'pack' => $pkName, 'json' => json_encode($data), 'swatches' => array_values($data['colors']), 'mine' => false];
     }
     foreach (design_presets() as $p) {
         $themes[] = ['name' => $p['name'], 'desc' => '내 프리셋', 'json' => json_encode($p['data']), 'swatches' => array_values($p['data']['colors']),
@@ -488,13 +488,13 @@ function admin_ctx_design(): array
     $panels = [];
     $partCss = array_values(array_filter(array_map(fn($x) => $x['css'], pack_design_parts('menus'))));   // 팩 메뉴 모양 미리보기
     foreach (design_panels() as $k => [$name, $desc, $pcss, $pu]) {
-        $panels[] = ['key' => $k, 'cls' => effect_class($k), 'name' => $name, 'desc' => $desc, 'checked' => $k === $d['theme']['panel'],
+        $panels[] = ['key' => $k, 'cls' => effect_class($k), 'name' => $name, 'desc' => $desc, 'pack' => strpos($k, '.') ? (pack_get(explode('.', $k)[0])['name'] ?? '') : '', 'checked' => $k === $d['theme']['panel'],
             'vars' => preg_match('/\{(.*)\}/s', $pcss, $pm) ? $pm[1] : ''];   // 미리보기에 그대로 (--pn-bg · --pn-blur)
         if ($pu) $partCss[] = $pu;
     }
     $buttons = [];
     foreach (design_buttons() as $k => [$name, $desc, $bcss, $bu]) {
-        $buttons[] = ['key' => $k, 'cls' => effect_class($k), 'name' => $name, 'desc' => $desc, 'checked' => $k === $d['theme']['button'],
+        $buttons[] = ['key' => $k, 'cls' => effect_class($k), 'name' => $name, 'desc' => $desc, 'pack' => strpos($k, '.') ? (pack_get(explode('.', $k)[0])['name'] ?? '') : '', 'checked' => $k === $d['theme']['button'],
             'vars' => preg_match('/\{(.*)\}/s', $bcss, $pm) ? $pm[1] : ''];
         if ($bu) $partCss[] = $bu;
     }
@@ -502,7 +502,7 @@ function admin_ctx_design(): array
     $fxl = effect_list();
     foreach (design_looks() as $k => [$name, $desc]) {
         $pk = isset($fxl[$k]) && $fxl[$k]['pack'] !== 'base-effects' ? pack_get($fxl[$k]['pack']) : null;
-        $looks[] = ['key' => $k, 'cls' => effect_class($k), 'name' => $name, 'desc' => $desc . ($pk ? ' · ' . $pk['name'] : ''), 'checked' => $k === $d['theme']['look'], 'look_bg' => $lookBg,
+        $looks[] = ['key' => $k, 'cls' => effect_class($k), 'name' => $name, 'desc' => $desc, 'pack' => $pk ? $pk['name'] : '', 'checked' => $k === $d['theme']['look'], 'look_bg' => $lookBg,
             'options' => $fxl[$k]['options'] ?? []];
     }
     $mu = $d['theme']['music'];
