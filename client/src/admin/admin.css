@@ -233,3 +233,10 @@
 /* 창 · 패널 미리보기: 줄무늬 · 격자 (실제 창과 같은 무늬, 작은 칸에 맞게 촘촘히) */
 .adm-app .pn-stripe .pn-win{background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--text) 10%,transparent) 0 2px,transparent 2px 7px),var(--base)}
 .adm-app .pn-grid .pn-win{background:linear-gradient(var(--line) 1px,transparent 1px) 0 0/8px 8px,linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/8px 8px,var(--base)}
+
+/* 커서 누르는 끝 정하기: 크게 (픽셀 그대로) + 빨간 점 */
+.adm-app .cur-hot{display:inline-flex;align-items:center;gap:var(--s2);flex-wrap:wrap}
+.adm-app .cur-hot-pic{position:relative;display:block;width:96px;height:auto;min-height:0;padding:0;border:1px solid var(--line);border-radius:var(--r1);cursor:crosshair;
+  background:repeating-conic-gradient(var(--text-op) 0 25%,transparent 0 50%) 0 0/12px 12px;box-shadow:none}
+.adm-app .cur-hot-pic img{display:block;width:100%;height:auto;image-rendering:pixelated;pointer-events:none}
+.adm-app .cur-hot-dot{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:#D7261E;box-shadow:0 0 0 2px var(--base);pointer-events:none}

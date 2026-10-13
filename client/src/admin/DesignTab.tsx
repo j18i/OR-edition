@@ -16,6 +16,46 @@ const CURSORS: [string, string, string, string][] = [
   ['deny', '안 됨', 'prohibit', '누를 수 없는 단추 위 커서'],
 ];
 
+/** 커서 그림의 누르는 끝 찾기 (assets/cursor.js 와 같은 규칙): tip = 맨 위 첫 칠한 점, 아니면 칠한 부분의 가운데 */
+function autoHot(im: HTMLImageElement, tip: boolean): [number, number] {
+  try {
+    const w = im.naturalWidth, h = im.naturalHeight;
+    if (!w || !h) return tip ? [0, 0] : [0.5, 0.5];
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d')!; g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, 0, w, h).data;
+    let x0 = w, y0 = h, x1 = -1, y1 = -1, tx = -1, ty = -1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (d[(y * w + x) * 4 + 3] < 128) continue;
+      if (ty < 0) { tx = x; ty = y; }
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+    if (ty < 0) return [0, 0];
+    return tip ? [(tx + 0.5) / w, (ty + 0.5) / h] : [((x0 + x1 + 1) / 2) / w, ((y0 + y1 + 1) / 2) / h];
+  } catch { return tip ? [0, 0] : [0.5, 0.5]; }
+}
+/** 커서 누르는 끝 정하기: 그림을 크게 보여 주고 누른 자리가 누르는 끝. '자동'이면 그림을 보고 찾은 자리 */
+function CurHot({ src, tip, label, value, onChange }: { src: string; tip: boolean; label: string; value: string; onChange(v: string): void }) {
+  const [auto, setAuto] = useState<[number, number] | null>(null);
+  const set = value ? (value.split(',').map(Number) as [number, number]) : null;
+  const p = set || auto || [0, 0];
+  const pick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const r = e.currentTarget.querySelector('img')!.getBoundingClientRect();
+    const fx = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), fy = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+    onChange(fx.toFixed(3).replace(/\.?0+$/, '') + ',' + fy.toFixed(3).replace(/\.?0+$/, ''));
+  };
+  return (
+    <span className="cur-hot">
+      <button type="button" className="cur-hot-pic" title={label + ': 눌러서 누르는 끝 정하기'} aria-label={label + ' 누르는 끝 정하기'} onClick={pick}>
+        <img src={src} alt="" draggable={false} onLoad={(e) => setAuto(autoHot(e.currentTarget, tip))} />
+        <i className="cur-hot-dot" style={{ left: p[0] * 100 + '%', top: p[1] * 100 + '%' }} aria-hidden="true" />
+      </button>
+      <span className="cur-hot-v lbl">{set ? '직접 정함' : '자동'}</span>
+      {set && <button type="button" className="ghost cur-hot-r" onClick={() => onChange('')}>자동으로</button>}
+    </span>
+  );
+}
+
 /* 관리 > 디자인 (홈 앱). 디자인 값 전체를 상태로 들고, 미리보기·색 고르기·로고·버튼 반응을 그 상태에서 바로 계산.
    저장은 예전과 같은 이름의 칸(colors[…] · base[…] · fonts[…] · theme[…])으로 보내고 서버(design_normalize)가 검사함 */
 
@@ -254,6 +294,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
     Object.keys(d.theme.main).forEach((k) => fd.set(`theme[main][${k}]`, String(d.theme.main[k])));
     ['motion', 'look', 'panel', 'button', 'pack', 'modal'].forEach((k) => fd.set(`theme[${k}]`, d.theme[k] || ''));
     CURSORS.forEach(([k]) => fd.set(`theme[cursor][${k}]`, (d.theme.cursor || {})[k] || '')); fd.set('theme[cursor][size]', String((d.theme.cursor || {}).size || 32));
+    CURSORS.forEach(([k]) => fd.set(`theme[cursor][hot][${k}]`, ((d.theme.cursor || {}).hot || {})[k] || ''));
     const fo = d.theme.fx_opts || {};
     Object.keys(fo).forEach((id) => Object.keys(fo[id] || {}).forEach((k) => fd.set(`theme[fx_opts][${id}][${k}]`, String(fo[id][k]))));
     Object.keys(d.theme.logo).forEach((k) => fd.set(`theme[logo][${k}]`, String(d.theme.logo[k])));
@@ -604,7 +645,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
         <section className="panel set-sec" id="d-theme-cursor">
           <div className="panel-head"><span className="no">B8</span> 커서 <span className="lbl">MOUSE POINTER · PNG · GIF</span></div>
           <div className="panel-body">
-            <p className="sub small set-note"><i className="ph ph-info" /> 그림이 없는 종류는 기본 그림을 씁니다. 그림의 왼쪽 위가 누르는 끝입니다. PNG · GIF · WebP, 512KB · 256×256 이하</p>
+            <p className="sub small set-note"><i className="ph ph-info" /> 그림이 없는 종류는 기본 그림을 씁니다. 오른쪽 큰 그림에서 누르는 끝(빨간 점)을 눌러 정합니다. 정하지 않으면 자동으로 잡습니다. PNG · GIF · WebP, 512KB · 256×256 이하</p>
             {CURSORS.map(([k, label, icon, hint]) => {
               const f = cur[k] || '';
               return (
@@ -612,6 +653,8 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
                   <div className="set-v bgimg">
                     {pickImg({ act: 'cursor_upload', urlAct: 'cursor_url', delAct: 'cursor_del', delMsg: '커서 그림(' + label + ')을 지우시겠습니까?', field: 'cursor_file', accept: 'image/png,image/gif,image/webp',
                       label: '커서 그림 (' + label + ')', value: f, dir: 'cursor', empty: icon, extra: { kind: k }, pvCls: 'cur-pv', pvStyle: { width: (+cur.size || 32) + 'px' } })}
+                    {f && <CurHot src={imgSrc('cursor', f)} tip={k === 'img' || k === 'pointer'} label={label} value={(cur.hot || {})[k] || ''}
+                      onChange={(v) => set(['theme', 'cursor', 'hot'], { ...(cur.hot || {}), [k]: v })} />}
                   </div></div>
               );
             })}

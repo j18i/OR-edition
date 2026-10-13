@@ -903,7 +903,7 @@ function admin_post_design(): string
         $d = design_from_post(false);
         if ($do === 'bg_url') { $old = $d['base']['bg_img']; $d['base']['bg_img'] = $u; $dir = 'bg'; }
         elseif ($do === 'logo_url') { $old = $d['theme']['logo']['img']; $d['theme']['logo']['img'] = $u; $dir = 'logo'; }
-        else { $ck = isset(DESIGN_CURSORS[$_POST['kind'] ?? '']) ? (string)$_POST['kind'] : 'img'; $old = $d['theme']['cursor'][$ck] ?? ''; $d['theme']['cursor'][$ck] = $u; $dir = 'cursor'; }
+        else { $ck = isset(DESIGN_CURSORS[$_POST['kind'] ?? '']) ? (string)$_POST['kind'] : 'img'; $old = $d['theme']['cursor'][$ck] ?? ''; $d['theme']['cursor'][$ck] = $u; unset($d['theme']['cursor']['hot'][$ck]); $dir = 'cursor'; }
         setting_set('design', json_encode($d));
         if ($old !== $u && !($dir === 'cursor' && in_array($old, $d['theme']['cursor'], true))) design_img_unlink($dir, (string)$old);
         return '그림 주소를 넣고 저장했습니다.';
@@ -915,6 +915,7 @@ function admin_post_design(): string
         $d = design_from_post(false);
         $old = $d['theme']['cursor'][$ck] ?? '';
         $d['theme']['cursor'][$ck] = $name;
+        unset($d['theme']['cursor']['hot'][$ck]);   // 새 그림: 누르는 끝은 자동으로
         setting_set('design', json_encode($d));
         if ($old !== '' && $old !== $name && design_cursor_ok($old) && !in_array($old, $d['theme']['cursor'], true)) design_img_unlink('cursor', $old);
         return '커서(' . DESIGN_CURSORS[$ck] . ')를 올리고 저장했습니다.';
@@ -924,6 +925,7 @@ function admin_post_design(): string
         $d = design_get();
         $old = (string)($d['theme']['cursor'][$ck] ?? '');
         $d['theme']['cursor'][$ck] = '';
+        unset($d['theme']['cursor']['hot'][$ck]);
         setting_set('design', json_encode($d));
         if ($old !== '' && design_cursor_ok($old) && !in_array($old, $d['theme']['cursor'], true)) design_img_unlink('cursor', $old);
         return '커서 그림(' . DESIGN_CURSORS[$ck] . ')을 지웠습니다.';

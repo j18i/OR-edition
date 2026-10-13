@@ -280,7 +280,7 @@ function design_default(): array
         'theme' => [
             'menu' => ['pos' => 'top', 'mode' => 'attach', 'style' => 'bar', 'round' => '3', 'dock' => 'basic'],
             'modal' => 'center',   // 넓은 화면의 창 열림 (DESIGN_MODAL)
-            'cursor' => ['img' => '', 'size' => 32, 'pointer' => '', 'text' => '', 'grab' => '', 'wait' => '', 'deny' => ''],   // 마우스 커서 그림 (PNG · GIF · WebP — GIF 는 움직임 그대로, assets/cursor.js)
+            'cursor' => ['img' => '', 'size' => 32, 'pointer' => '', 'text' => '', 'grab' => '', 'wait' => '', 'deny' => '', 'hot' => []],   // hot = 종류마다 누르는 끝 "x,y" (그림 폭 · 높이 비율, 없으면 자동)   // 마우스 커서 그림 (PNG · GIF · WebP — GIF 는 움직임 그대로, assets/cursor.js)
             'main' => ['type' => 'oneroom', 'room_menu' => '1'],
             'motion' => 'smooth',
             'look' => 'none',
@@ -386,6 +386,14 @@ function design_normalize($in, bool $strict = false): array
     $cu = is_array($in['theme']['cursor'] ?? null) ? $in['theme']['cursor'] : [];
     foreach (DESIGN_CURSORS as $ck => $_) if (isset($cu[$ck]) && ($cu[$ck] === '' || design_cursor_ok((string)$cu[$ck]))) $d['theme']['cursor'][$ck] = (string)$cu[$ck];
     if (isset($cu['size']) && is_numeric($cu['size'])) $d['theme']['cursor']['size'] = (int)max(12, min(96, (int)$cu['size']));
+    if (isset($cu['hot']) && is_array($cu['hot'])) {
+        $hot = [];
+        foreach (DESIGN_CURSORS as $ck => $_) {
+            $v = (string)($cu['hot'][$ck] ?? '');
+            if (preg_match('/^(0(?:\.\d{1,3})?|1(?:\.0{1,3})?),(0(?:\.\d{1,3})?|1(?:\.0{1,3})?)$/', $v)) $hot[$ck] = $v;
+        }
+        $d['theme']['cursor']['hot'] = $hot;
+    }
     $pn = (string)($in['theme']['panel'] ?? '');
     if ($pn === 'none') $pn = 'glass';   // CLEAR(투명 창)는 없어짐 → 기본 유리
     if (isset(design_panels()[$pn])) $d['theme']['panel'] = $pn;
@@ -647,7 +655,10 @@ function head_assets(bool $site): Html
     // 종류마다 그림 (data-img 기본 · data-pointer · data-text …) — 하나라도 있으면 켬
     $cur = design_get()['theme']['cursor'] ?? [];
     $ca = '';
-    foreach (DESIGN_CURSORS as $ck => $_) if (($cur[$ck] ?? '') !== '' && design_cursor_ok((string)$cur[$ck])) $ca .= ' data-' . $ck . '="' . h(design_is_url((string)$cur[$ck]) ? (string)$cur[$ck] : asset_url('assets/uploads/cursor/' . $cur[$ck])) . '"';
+    foreach (DESIGN_CURSORS as $ck => $_) if (($cur[$ck] ?? '') !== '' && design_cursor_ok((string)$cur[$ck])) {
+        $ca .= ' data-' . $ck . '="' . h(design_is_url((string)$cur[$ck]) ? (string)$cur[$ck] : asset_url('assets/uploads/cursor/' . $cur[$ck])) . '"';
+        if (!empty($cur['hot'][$ck])) $ca .= ' data-hot-' . $ck . '="' . h($cur['hot'][$ck]) . '"';   // 누르는 끝 (없으면 cursor.js 가 그림을 보고 자동)
+    }
     if ($site && $ca !== '')
         $h .= '<script src="' . h(asset_url('assets/cursor.js')) . '"' . $ca . ' data-size="' . (int)$cur['size'] . '" defer></script>' . "\n";
     // 뮤직 플레이어가 켜져 있으면 안쪽 화면에서 틀의 플레이어와 이어 주는 스크립트 (그리드 블록·원룸 가구·바깥 링크)
