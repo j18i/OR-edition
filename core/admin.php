@@ -227,6 +227,7 @@ function admin_ctx_boards(): array
             'id' => $b['id'], 'slug' => $b['slug'], 'name' => $b['name'], 'per_page' => $b['per_page'], 'sort' => $b['sort'],
             'types' => board_type_opts($type), 'type_name' => board_types()[$type][0], 'type_icon' => board_types()[$type][1],
             'opt' => $opt + ['fields_text' => implode("\n", array_column($opt['fields'], 'l')), 'is_masonry' => $opt['mode'] === 'masonry'],
+            'font' => ['on' => $opt['font']['on']] + font_pick_ctx($opt['font']['roles'], $opt['font']['order']),
             'read_levels' => level_options((int)$b['read_level']),
             'write_levels' => level_options((int)$b['write_level']),
             'comment_levels' => level_options((int)$b['comment_level']),
@@ -235,7 +236,9 @@ function admin_ctx_boards(): array
         ];
     }
     [$upF, $upP] = upload_limits();
-    return ['upload' => ($upF ? fmt_mb($upF) : '제한 없음') . ' · 한 번에 ' . ($upP ? fmt_mb($upP) : '제한 없음'), 'boards' => $boards, 'new_read' => level_options(0), 'new_write' => level_options(1), 'new_comment' => level_options(1), 'new_wrap' => [['types' => board_type_opts('bbs'), 'opt' => board_opt([]) + ['fields_text' => implode("\n", array_column(board_opt([])['fields'], 'l')), 'is_masonry' => true]]], 'new_types' => board_type_opts('bbs'), 'new_opt' => board_opt([]) + ['fields_text' => implode("\n", array_column(board_opt([])['fields'], 'l')), 'is_masonry' => true]];
+    $langOf = array_map(fn($f) => $f['langs'], font_library());   // 글꼴 → 지원 언어 (고르기 목록을 언어별로 묶음)
+    return ['font_langs' => $langOf, 'new_font' => ['on' => false] + font_pick_ctx([], 'en-ja-ko'),
+        'upload' => ($upF ? fmt_mb($upF) : '제한 없음') . ' · 한 번에 ' . ($upP ? fmt_mb($upP) : '제한 없음'), 'boards' => $boards, 'new_read' => level_options(0), 'new_write' => level_options(1), 'new_comment' => level_options(1), 'new_wrap' => [['types' => board_type_opts('bbs'), 'opt' => board_opt([]) + ['fields_text' => implode("\n", array_column(board_opt([])['fields'], 'l')), 'is_masonry' => true]]], 'new_types' => board_type_opts('bbs'), 'new_opt' => board_opt([]) + ['fields_text' => implode("\n", array_column(board_opt([])['fields'], 'l')), 'is_masonry' => true]];
 }
 
 function admin_post_boards(): string

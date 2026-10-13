@@ -6,6 +6,20 @@ import { BOARDS } from './boards/views';
 import { useCss, type Any, type Nav } from './boards/common';
 import { PackHtml, usePackView } from './boards/packs';
 
+/** 게시판별 글꼴: <style>(.bf-<주소> 안의 글꼴 변수 + @font-face) · URL 글꼴 <link> 를 한 번씩 (같은 게시판은 고쳐 쓰고) */
+function useBoardFont(f?: { scope: string; css: string; links: string[] } | null) {
+  useEffect(() => {
+    if (!f) return;
+    let st = document.getElementById('or-' + f.scope) as HTMLStyleElement | null;
+    if (!st) { st = document.createElement('style'); st.id = 'or-' + f.scope; document.head.appendChild(st); }
+    if (st.textContent !== f.css) st.textContent = f.css;
+    (f.links || []).forEach((href) => {
+      if (document.querySelector(`link[data-or-css="${CSS.escape(href)}"]`)) return;
+      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.dataset.orCss = href; document.head.appendChild(l);
+    });
+  }, [f?.scope, f?.css]);   // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 /** 주소 → 게시판 화면 종류 (board / post) 와 API 요청값 */
 export function boardRoute(url: string): null | { kind: 'board' | 'post'; params: Record<string, string> } {
   try {
@@ -84,6 +98,7 @@ export function BoardScreen({ url, rev, api, nav }: Props) {
     return () => { alive = false; };
   }, [url, rev, r]);   // eslint-disable-line react-hooks/exhaustive-deps
   useCss(d?.ctx?.board?.css);
+  useBoardFont(d?.ctx?.board?.font);
   const packView = usePackView(d?.type || '', d?.view);
 
   const full: Nav = {
@@ -110,7 +125,8 @@ export function BoardScreen({ url, rev, api, nav }: Props) {
   if (!d) return null;
   // 기본 유형은 앱 안의 React 화면, 팩 유형은 팩의 React 화면(view.js) 또는 서버 템플릿 HTML
   const view = BOARDS[d.type] || packView || (d.html ? null : BOARDS.bbs);
-  if (!view) return <div className={'as-page bt-' + d.type} onClick={onClick}><PackHtml html={d.html} /></div>;
+  const bf = d.ctx?.board?.font?.scope ? ' ' + d.ctx.board.font.scope : '';   // 이 게시판만 다른 글꼴
+  if (!view) return <div className={'as-page bt-' + d.type + bf} onClick={onClick}><PackHtml html={d.html} /></div>;
   const C = d.kind === 'board' ? view.List : view.Post;
-  return <div className={'as-page bt-' + d.type} onClick={onClick}><C c={d.ctx} nav={full} /></div>;
+  return <div className={'as-page bt-' + d.type + bf} onClick={onClick}><C c={d.ctx} nav={full} /></div>;
 }

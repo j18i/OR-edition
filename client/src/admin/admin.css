@@ -240,3 +240,6 @@
   background:repeating-conic-gradient(var(--text-op) 0 25%,transparent 0 50%) 0 0/12px 12px;box-shadow:none}
 .adm-app .cur-hot-pic img{display:block;width:100%;height:auto;image-rendering:pixelated;pointer-events:none}
 .adm-app .cur-hot-dot{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:#D7261E;box-shadow:0 0 0 2px var(--base);pointer-events:none}
+
+/* 게시판별 글꼴 */
+.adm-app .bfont{display:flex;flex-direction:column;gap:var(--s2)}

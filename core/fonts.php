@@ -283,3 +283,59 @@ function font_preview_assets(): array
     [$ul, $uf] = font_url_assets(array_keys(array_filter(font_library(), fn($f) => $f['source'] === 'url')));
     return [array_merge(array_values($links), $ul), $faces . $uf];
 }
+
+/** 역할 × 언어 글꼴 → [CSS 변수 선언(--f-sans:…;), @font-face, <link> 주소들] — 게시판별 글꼴 (사이트 디자인과 같은 규칙) */
+function font_vars(array $roles, string $order): array
+{
+    $ord = explode('-', in_array($order, ['en-ja-ko', 'en-ko-ja'], true) ? $order : 'en-ja-ko');
+    $vars = ''; $need = []; $ids = [];
+    foreach (FONT_ROLES as $r => [, $var]) {
+        $slots = is_array($roles[$r] ?? null) ? $roles[$r] : [];
+        foreach ($slots as $id) if ($id !== '') $ids[] = $id;
+        [$pairs, $fam] = font_role_stack($r, $slots, $ord);
+        if ($fam === '') continue;   // 다 비운 역할은 사이트 글꼴 그대로
+        foreach ($pairs as [$id, $g]) $need["$id|$g"] = [$id, $g];
+        $vars .= "$var:$fam;";
+    }
+    $faces = '';
+    foreach ($need as [$id, $g]) $faces .= font_alias_css($id, $g);
+    [$links, $urlFaces] = font_url_assets($ids);
+    return [$vars, $urlFaces . $faces, $links];
+}
+
+/** 역할 × 언어 칸 검사 (글꼴 라이브러리에 있는 것만) */
+function font_roles_clean($in): array
+{
+    $lib = font_library();
+    $out = [];
+    foreach (FONT_ROLES as $r => $_) foreach (FONT_LANGS as $l => $_l) {
+        $v = is_array($in) && is_array($in[$r] ?? null) ? (string)($in[$r][$l] ?? '') : '';
+        $out[$r][$l] = $v !== '' && isset($lib[$v]) ? $v : '';
+    }
+    return $out;
+}
+
+/** 관리 화면 글꼴 고르기 자료 (디자인 탭과 같은 모양): 역할 줄 · '전체' 줄 · 언어 우선순위 */
+function font_pick_ctx(array $roles, string $order): array
+{
+    $lib = font_library();
+    $srcLabel = ['bundle' => '내장', 'folder' => '폴더', 'url' => 'URL'];
+    $sorted = $lib;
+    uasort($sorted, fn($a, $b) => [array_search($a['source'], array_keys($srcLabel)), $a['name']] <=> [array_search($b['source'], array_keys($srcLabel)), $b['name']]);
+    $opt = function (string $l, string $cur, bool $keep = false) use ($sorted, $srcLabel) {
+        $o = $keep ? [['value' => '__keep', 'label' => '— 역할별로 따로', 'selected' => true]] : [];
+        $o[] = ['value' => '', 'label' => $keep ? '— 비움 (다른 언어 폰트 사용)' : '— 비움 (사이트 글꼴 · 다른 언어 폰트)', 'selected' => !$keep && $cur === ''];
+        foreach ($sorted as $id => $f) $o[] = ['value' => $id, 'label' => "[{$srcLabel[$f['source']]}] {$f['name']}" . (in_array($l, $f['langs'], true) ? '' : ' (글자 없음 주의)'), 'selected' => !$keep && $id === $cur];
+        return $o;
+    };
+    $rows = [];
+    foreach (FONT_ROLES as $r => [$label, $var, $hint]) {
+        $slots = [];
+        foreach (FONT_LANGS as $l => $ll) $slots[] = ['lang' => $l, 'lang_label' => $ll, 'options' => $opt($l, (string)($roles[$r][$l] ?? ''))];
+        $rows[] = ['key' => $r, 'label' => $label, 'var' => $var, 'hint' => $hint, 'slots' => $slots];
+    }
+    $all = [];
+    foreach (FONT_LANGS as $l => $ll) $all[] = ['lang' => $l, 'lang_label' => $ll, 'options' => $opt($l, '', true)];
+    return ['roles' => $rows, 'font_all' => $all,
+        'order_opts' => choice_opts(['en-ja-ko' => '영문 → 일문 → 한글', 'en-ko-ja' => '영문 → 한글 → 일문'], in_array($order, ['en-ja-ko', 'en-ko-ja'], true) ? $order : 'en-ja-ko')];
+}

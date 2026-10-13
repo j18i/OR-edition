@@ -825,7 +825,7 @@ function FxTune({ look, vals, onSet, style }: { look: Any; vals: Any; onSet: (k:
   );
 }
 
-function FontOptions({ opts, lang, langOf }: { opts: Any[]; lang?: string; langOf: Record<string, string[]> }) {
+export function FontOptions({ opts, lang, langOf }: { opts: Any[]; lang?: string; langOf: Record<string, string[]> }) {
   const plain = opts.filter((o) => !o.value || o.value === '__keep');
   const order = [lang || 'ko', ...['ko', 'ja', 'en'].filter((l) => l !== lang), 'multi'];
   const groupOf = (id: string) => {

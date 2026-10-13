@@ -26,6 +26,9 @@ function board_opt(array $b): array
         'fields' => array_slice($fields, 0, 12),
         // 로드비: 원본 가로가 '큰 그림 가로 기준' 이상인 그림은 가로를 꽉 채우고, 그보다 작으면 '옆 그림 가로' 폭으로 왼쪽에 붙고 본문은 오른쪽
         'tl_big' => clamp((int)($o['tl_big'] ?? 600), 100, 4000),
+        // 이 게시판만 다른 글꼴 (디자인의 역할 × 언어 글꼴과 같은 구조, 비운 역할은 사이트 글꼴)
+        'font' => ['on' => !empty($o['font']['on']), 'order' => in_array($o['font']['order'] ?? '', ['en-ja-ko', 'en-ko-ja'], true) ? $o['font']['order'] : 'en-ja-ko',
+                   'roles' => font_roles_clean($o['font']['roles'] ?? [])],
         'tl_side' => clamp((int)($o['tl_side'] ?? 220), 80, 480),
     ];
 }
@@ -46,6 +49,7 @@ function board_opt_from_post(): string
         'mode' => $in['mode'] ?? 'masonry', 'cols' => (int)($in['cols'] ?? 3), 'img' => isset($in['img']),
         'img_max' => (int)($in['img_max'] ?? 10), 'img_kb' => isset($in['img_mb']) ? (int)round((float)$in['img_mb'] * 1024) : (int)($in['img_kb'] ?? 4096), 'fields' => $fields,
         'tl_big' => (int)($in['tl_big'] ?? 600), 'tl_side' => (int)($in['tl_side'] ?? 220),
+        'font' => ['on' => isset($in['font_on']), 'order' => (string)($in['font_order'] ?? ''), 'roles' => font_roles_clean($in['font'] ?? [])],
     ], JSON_UNESCAPED_UNICODE);
 }
 

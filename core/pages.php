@@ -104,6 +104,17 @@ function board_assets(string $type): Html
 }
 
 /** 목록·화면에 공통으로 넘기는 게시판 정보 */
+/** 게시판 글꼴: 화면 바깥 틀(.bf-<주소>) 안에서만 글꼴 변수를 덮어씀 → {scope, css, links} 또는 null */
+function board_font_ctx(array $b, array $opt): ?array
+{
+    if (empty($opt['font']['on'])) return null;
+    [$vars, $faces, $links] = font_vars($opt['font']['roles'], $opt['font']['order']);
+    if ($vars === '') return null;
+    $scope = 'bf-' . preg_replace('/[^a-z0-9_-]/', '', (string)$b['slug']);
+    // 본문 글꼴은 body 에서 이미 정해져 물려받으므로, 틀에서 다시 정해 줌
+    return ['scope' => $scope, 'css' => '.' . $scope . '{' . $vars . 'font-family:var(--f-sans)}' . "\n" . $faces, 'links' => $links];
+}
+
 function board_ctx(array $b, int $total = 0): array
 {
     $type = board_type($b);
@@ -114,6 +125,7 @@ function board_ctx(array $b, int $total = 0): array
         'type' => $type, 'type_name' => board_types()[$type][0], 'mode' => $opt['mode'], 'cols' => $opt['cols'],
         'is_slide' => $opt['mode'] === 'slide',
         'tl_big' => $opt['tl_big'], 'tl_side' => $opt['tl_side'],   // 로드비 그림 배치
+        'font' => board_font_ctx($b, $opt),   // 이 게시판만 다른 글꼴 (없으면 null)
         // 창 도구 줄 (글쓰기 · 게시판 설정): 권한이 없으면 빈 값 → 버튼을 숨김
         'write_ok' => isset($b['write_level']) && can((int)$b['write_level']),
         // 팩이 자기 화면에서 쓰게 한 유형(own_write: 일정 관리 · 캐릭터 시트)은 도구 줄 글쓰기를 숨김
