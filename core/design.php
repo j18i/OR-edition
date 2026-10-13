@@ -351,6 +351,12 @@ function design_normalize($in, bool $strict = false): array
     $m = (string)($in['theme']['motion'] ?? '');
     if (isset(DESIGN_MOTIONS[$m])) $d['theme']['motion'] = $m;
     $l = (string)($in['theme']['look'] ?? '');
+    // 예전 글로우 셋(pack-a.glow-peach · blush · sky)은 하나(pack-a.glow)로 합쳐짐 → 색 테마로 옮김
+    if (preg_match('/^pack-a\.glow-(peach|blush|sky)$/', $l, $gm)) {
+        $l = 'pack-a.glow';
+        $old = is_array($in['theme']['fx_opts'][$gm[0]] ?? null) ? $in['theme']['fx_opts'][$gm[0]] : [];
+        $in['theme']['fx_opts']['pack-a.glow'] = ['palette' => $gm[1]] + $old;
+    }
     if (isset(design_looks()[$l])) $d['theme']['look'] = $l;
     // 디자인 팩의 CSS (그 팩의 프리셋을 고르면 함께 정해짐)
     $pk = (string)($in['theme']['pack'] ?? '');

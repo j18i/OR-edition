@@ -204,7 +204,7 @@ body.st-active .room-cv,body.st-active .app-bento{pointer-events:none}
 
 /* 스티커 패널 (편집 중, 화면 위 가운데) */
 /* 책갈피: 편집 패널 아래 끝에 붙은 탭 (위는 각지게 · 아래만 둥글게). 누르면 서랍이 열리듯 아래로 길어지고 넓어짐 — 탭은 서랍 아래 손잡이 */
-.st-panel{position:fixed;z-index:96;top:60px;left:50%;translate:-50% 0;display:flex;align-items:flex-start;justify-content:center;gap:var(--s2);max-width:calc(100vw - 16px)}
+.st-panel{position:fixed;z-index:58;top:60px;left:50%;translate:-50% 0;display:flex;align-items:flex-start;justify-content:center;gap:var(--s2);max-width:calc(100vw - 16px)}
 /* 책갈피 옆 자리 (원룸: 위젯 책갈피). 둘이 나란히 가운데 */
 .bm-slot{display:contents}
 .st-drawer{display:flex;flex-direction:column;width:112px;max-width:calc(100vw - 16px);overflow:hidden;
