@@ -217,7 +217,8 @@ function BoardForm({ b, isNew, d, busy, send, open }: { b: Any; isNew?: boolean;
         <div className="fold-body fields" style={{ ['--col' as string]: '150px' }}>
           <div className="field"><span>이미지</span><label className="check"><input type="checkbox" name="bo[img]" defaultChecked={opt.img} /> 글에 이미지 넣기 허용</label></div>
           <Field label="글당 최대 장수"><input type="number" name="bo[img_max]" min={1} max={30} defaultValue={opt.img_max} /></Field>
-          <Field label="한 장 최대 (KB)"><input type="number" name="bo[img_kb]" min={100} max={20480} defaultValue={opt.img_kb} /></Field>
+          <Field label="한 장 최대 (MB)"><input type="number" name="bo[img_mb]" min={1} max={200} step={1} defaultValue={Math.max(1, Math.round(opt.img_kb / 1024))} /></Field>
+          <p className="sub small adm-wide"><i className="ph ph-info" /> 이 서버(호스팅)가 받는 한도: <b>{d.upload}</b>. 게시판에서 더 크게 정해도 이 한도를 넘는 파일은 올라가지 않습니다.</p>
           {type === 'gallery' && <>
             <Field label="갤러리 보기"><select name="bo[mode]" defaultValue={opt.is_masonry ? 'masonry' : 'slide'}><option value="masonry">틈 없이 쌓기</option><option value="slide">슬라이드</option></select></Field>
             <Field label="갤러리 열 수"><input type="number" name="bo[cols]" min={2} max={6} defaultValue={opt.cols} /></Field>

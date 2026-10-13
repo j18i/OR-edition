@@ -420,3 +420,9 @@ body.tb-fade :is(.re-top,.st-drawer,.wd-drawer,.st-panel){opacity:.18;pointer-ev
 
 /* 창이 열릴 때 포커스를 받는 카드: 테두리는 그리지 않음 (안의 단추는 그대로 포커스 표시) */
 .as-card:focus{outline:none}
+
+/* 단 높이: 아래 가장자리를 끌어서 */
+.be-cols{position:relative}
+.be-hdiv{display:block;position:relative;height:10px;margin-top:-4px;cursor:row-resize;touch-action:none}
+.be-hdiv::after{content:"";position:absolute;left:30%;right:30%;top:4px;height:2px;border-radius:1px;background:var(--line);transition:background var(--ani-fast) var(--ease)}
+.be-hdiv:hover::after,.be-hdiv:active::after{background:var(--point)}

@@ -17,7 +17,7 @@
   <div class="wr-main">
     {{#if allow_images}}
     <section class="wr-box wr-img" data-ed-tray>
-      <span class="lbl">IMAGES · 최대 {{img_max}}장 · 한 장 {{img_kb}}KB{{#if images_required}} · 한 장 이상 필요{{/if}}</span>
+      <span class="lbl">IMAGES · 최대 {{img_max}}장 · 한 장 {{img_size}}{{#if images_required}} · 한 장 이상 필요{{/if}}</span>
       <div class="wr-thumbs" data-ed-thumbs>
         {{#each old_images}}<label class="wr-thumb" data-old="{{src}}"><img src="{{src}}" alt="" loading="lazy"><span class="tag ink wr-no">{{no}}</span>
           <span class="check"><input type="checkbox" name="img_keep[]" value="{{@index}}" checked> 남기기</span></label>{{/each}}

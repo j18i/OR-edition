@@ -338,6 +338,10 @@ function write_form(array $board, ?array $post): void
         'max_size' => fmt_bytes(max_post_bytes()),
         'csrf' => csrf_token(),
         'allow_images' => $opt['img'], 'img_max' => $opt['img_max'], 'img_kb' => $opt['img_kb'],
+        // 한 장 = 게시판 설정과 서버 한도 중 작은 쪽, 한 번에 = 서버가 한 요청에 받는 크기 (모든 그림 + 글)
+        'img_bytes' => (function () use ($opt) { [$f] = upload_limits(); $b = $opt['img_kb'] * 1024; return $f ? min($b, $f) : $b; })(),
+        'post_bytes' => upload_limits()[1],
+        'img_size' => fmt_mb((function () use ($opt) { [$f] = upload_limits(); $b = $opt['img_kb'] * 1024; return $f ? min($b, $f) : $b; })()),
         'images_required' => $type === 'gallery',
         'old_images' => images_ctx($images),
         'is_timeline' => $type === 'timeline',

@@ -47,6 +47,8 @@ function useFontAssets(a: { links: string[]; faces: string } | undefined) {
     document.body.appendChild(box);
   }, [a]);
 }
+/** 바이트 → '4MB' */
+const mb = (b: number) => (b >= 1048576 ? `${+(b / 1048576).toFixed(1)}MB` : `${Math.ceil(b / 1024)}KB`);
 const LANG: Record<string, string> = { en: '영문', ja: '일문', ko: '한글' };
 const emoMap = (packs: EmoPack[]) => {
   const m: Look['emo'] = {};
@@ -191,7 +193,11 @@ export function WriteScreen({ url, api, nav }: Props) {
 
   /* ---------- 이미지 ---------- */
   const addFiles = (list: FileList | File[]) => {
-    const files = Array.from(list).filter((f) => /^image\/(png|jpeg|gif|webp)$/.test(f.type));
+    const all = Array.from(list).filter((f) => /^image\/(png|jpeg|gif|webp)$/.test(f.type));
+    // 한 장 한도를 넘는 그림은 미리 빼고 알림 (저장할 때 실패하지 않게)
+    const big = all.filter((f) => d?.img_bytes && f.size > d.img_bytes);
+    if (big.length) window.UI?.toast?.(`${big.map((f) => f.name).slice(0, 2).join(', ')}${big.length > 2 ? ` 외 ${big.length - 2}장` : ''}: 한 장 ${d.img_size} 를 넘어 뺐습니다.`, false);
+    const files = all.filter((f) => !big.includes(f));
     if (!files.length) return;
     const add = files.map((f) => ({ file: f, url: URL.createObjectURL(f) }));
     setAdded((x) => [...x, ...add]);
@@ -225,6 +231,9 @@ export function WriteScreen({ url, api, nav }: Props) {
     const fd = new FormData(form.current!);
     fd.set('content', body);
     added.forEach((a) => fd.append('img_files[]', a.file));
+    // 서버가 한 번에 받는 크기를 넘으면 보내기 전에 알림 (넘으면 서버가 내용을 통째로 버림)
+    const total = added.reduce((n, a) => n + a.file.size, 0) + body.length * 3;
+    if (d.post_bytes && total > d.post_bytes * 0.95) { window.UI?.toast?.(`새 그림이 모두 ${mb(total)}로, 이 서버가 한 번에 받는 ${mb(d.post_bytes)}를 넘습니다. 그림 수를 줄이거나 나눠서 올려 주십시오.`, false); return; }
     setBusy(true);
     try {
       const r = await api<Any>(route.kind, fd, route.params);
@@ -261,7 +270,7 @@ export function WriteScreen({ url, api, nav }: Props) {
         <div className="wr-main">
           {d.allow_images && (
             <section className={'wr-box wr-img' + (drag ? ' drag' : '')} {...dropZone}>
-              <span className="lbl">IMAGES · 최대 {d.img_max}장 · 한 장 {d.img_kb}KB{d.images_required && ' · 한 장 이상 필요'}</span>
+              <span className="lbl">IMAGES · 최대 {d.img_max}장 · 한 장 {d.img_size}{d.post_bytes ? ` · 한 번에 ${mb(d.post_bytes)}` : ''}{d.images_required && ' · 한 장 이상 필요'}</span>
               <div className="wr-thumbs">
                 {old.map((im, i) => (
                   <label className="wr-thumb" key={im.src}>

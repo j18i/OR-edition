@@ -234,7 +234,8 @@ function admin_ctx_boards(): array
             'url' => url('board', ['b' => $b['slug']]),
         ];
     }
-    return ['boards' => $boards, 'new_read' => level_options(0), 'new_write' => level_options(1), 'new_comment' => level_options(1), 'new_wrap' => [['types' => board_type_opts('bbs'), 'opt' => board_opt([]) + ['fields_text' => implode("\n", array_column(board_opt([])['fields'], 'l')), 'is_masonry' => true]]], 'new_types' => board_type_opts('bbs'), 'new_opt' => board_opt([]) + ['fields_text' => implode("\n", array_column(board_opt([])['fields'], 'l')), 'is_masonry' => true]];
+    [$upF, $upP] = upload_limits();
+    return ['upload' => ($upF ? fmt_mb($upF) : '제한 없음') . ' · 한 번에 ' . ($upP ? fmt_mb($upP) : '제한 없음'), 'boards' => $boards, 'new_read' => level_options(0), 'new_write' => level_options(1), 'new_comment' => level_options(1), 'new_wrap' => [['types' => board_type_opts('bbs'), 'opt' => board_opt([]) + ['fields_text' => implode("\n", array_column(board_opt([])['fields'], 'l')), 'is_masonry' => true]]], 'new_types' => board_type_opts('bbs'), 'new_opt' => board_opt([]) + ['fields_text' => implode("\n", array_column(board_opt([])['fields'], 'l')), 'is_masonry' => true]];
 }
 
 function admin_post_boards(): string

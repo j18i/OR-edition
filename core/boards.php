@@ -22,7 +22,7 @@ function board_opt(array $b): array
         'cols' => clamp((int)($o['cols'] ?? 3), 2, 6),
         'img' => isset($o['img']) ? (bool)$o['img'] : true,
         'img_max' => clamp((int)($o['img_max'] ?? 10), 1, 30),
-        'img_kb' => clamp((int)($o['img_kb'] ?? 4096), 100, 20480),
+        'img_kb' => clamp((int)($o['img_kb'] ?? 4096), 100, 204800),   // 한 장 최대 (KB · 200MB 까지). 실제로는 서버 한도(upload_max_filesize)도 넘을 수 없음
         'fields' => array_slice($fields, 0, 12),
         // 로드비: 원본 가로가 '큰 그림 가로 기준' 이상인 그림은 가로를 꽉 채우고, 그보다 작으면 '옆 그림 가로' 폭으로 왼쪽에 붙고 본문은 오른쪽
         'tl_big' => clamp((int)($o['tl_big'] ?? 600), 100, 4000),
@@ -44,7 +44,7 @@ function board_opt_from_post(): string
     }
     return json_encode([
         'mode' => $in['mode'] ?? 'masonry', 'cols' => (int)($in['cols'] ?? 3), 'img' => isset($in['img']),
-        'img_max' => (int)($in['img_max'] ?? 10), 'img_kb' => (int)($in['img_kb'] ?? 4096), 'fields' => $fields,
+        'img_max' => (int)($in['img_max'] ?? 10), 'img_kb' => isset($in['img_mb']) ? (int)round((float)$in['img_mb'] * 1024) : (int)($in['img_kb'] ?? 4096), 'fields' => $fields,
         'tl_big' => (int)($in['tl_big'] ?? 600), 'tl_side' => (int)($in['tl_side'] ?? 220),
     ], JSON_UNESCAPED_UNICODE);
 }
@@ -127,9 +127,9 @@ function post_image_store(array $f, array $opt, ?string &$error): ?array
     $name = str_opt((string)($f['name'] ?? ''), 60);
     $err = $f['error'] ?? UPLOAD_ERR_NO_FILE;
     if ($err === UPLOAD_ERR_NO_FILE) return null;
-    if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) { $error = "'$name' 이(가) 너무 큽니다."; return null; }
+    if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) { $error = "'$name' 이(가) 이 서버가 받는 한 장 크기(" . fmt_mb(upload_limits()[0]) . ')를 넘습니다.'; return null; }
     if ($err !== UPLOAD_ERR_OK || !is_uploaded_file((string)$f['tmp_name'])) { $error = "'$name' 을(를) 올리지 못했습니다."; return null; }
-    if ($f['size'] > $opt['img_kb'] * 1024) { $error = "'$name' 은(는) {$opt['img_kb']}KB 를 넘습니다."; return null; }
+    if ($f['size'] > $opt['img_kb'] * 1024) { $error = "'$name' 은(는) " . fmt_mb($opt['img_kb'] * 1024) . ' 를 넘습니다.'; return null; }
     $info = @getimagesize($f['tmp_name']);
     $ext = [IMAGETYPE_PNG => 'png', IMAGETYPE_JPEG => 'jpg', IMAGETYPE_GIF => 'gif', IMAGETYPE_WEBP => 'webp'][$info[2] ?? 0] ?? null;
     if (!$ext) { $error = "'$name' 은(는) PNG·JPG·GIF·WebP 그림이 아닙니다."; return null; }

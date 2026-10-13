@@ -107,12 +107,13 @@ function body_blocks(string $text, array $images, bool $cols): string
     $para = false;     // 바로 앞이 글 줄이면 <br>
     $colBuf = null;    // [cols] 안의 줄
     $ratio = [];
+    $colH = 0;         // [cols … h=] 최소 높이
     foreach ($lines as $line) {
         if ($colBuf !== null) {
             if (trim($line) !== '[/cols]') { $colBuf[] = $line; continue; }
             $cells = preg_split('/^\s*\[col\]\s*$/m', implode("\n", $colBuf));
             $cells = array_slice(array_pad($cells, count($ratio), ''), 0, count($ratio));
-            $out .= '<div class="b-cols n' . count($ratio) . '" style="grid-template-columns:' . implode(' ', array_map(fn($r) => 'minmax(0,' . $r . 'fr)', $ratio)) . '">';
+            $out .= '<div class="b-cols n' . count($ratio) . ($colH ? ' has-h' : '') . '" style="grid-template-columns:' . implode(' ', array_map(fn($r) => 'minmax(0,' . $r . 'fr)', $ratio)) . ($colH ? ';--ch:' . $colH . 'px' : '') . '">';
             // 이미지 하나만 든 칸 (세로 비율을 정하지 않은 것): 옆 칸 글 높이에 맞춰 꽉 채움 (cover)
             foreach ($cells as $c) {
                 $fill = preg_match('/^\[img:\d{1,2}((?:\s+[wa]=[a-z0-9]{1,6}){0,2})\]$/', trim($c)) ? ' b-fill' : '';
@@ -128,7 +129,8 @@ function body_blocks(string $text, array $images, bool $cols): string
         }
         $t = trim($line);
         if ($t === '[html]') { $close(); $html = []; $para = false; continue; }
-        if ($cols && preg_match('/^\[cols(?:=(\d{1,3}(?::\d{1,3}){0,2}))?\]$/', $t, $m)) { $close(); $para = false; $ratio = body_cols_ratio($m[1] ?? '2'); $colBuf = []; continue; }
+        // [cols=40:60 h=320] — h = 단의 최소 높이(px, 넓은 화면에서). 글이 더 길면 늘어남
+        if ($cols && preg_match('/^\[cols(?:=(\d{1,3}(?::\d{1,3}){0,2}))?(?:\s+h=(\d{2,4}))?\]$/', $t, $m)) { $close(); $para = false; $ratio = body_cols_ratio(($m[1] ?? '') !== '' ? $m[1] : '2'); $colH = !empty($m[2]) ? max(60, min(2000, (int)$m[2])) : 0; $colBuf = []; continue; }
         // [img:n] 또는 [img:n w=60 a=left r=56] — w 너비(%), a 정렬 center · left · right · wl · wr(글 감싸기 왼쪽 · 오른쪽), r 세로 = 가로의 r% (틀을 채우게 잘림)
         if (preg_match('/^\[img:(\d{1,2})((?:\s+[war]=[a-z0-9]{1,6}){0,3})\]$/', $t, $m)) {
             $close(); $para = false;

@@ -22,6 +22,8 @@
 .b-cols{display:grid;gap:var(--s4) calc(var(--s4) * 2);margin:var(--s4) 0;align-items:start}
 /* 이미지 하나만 든 칸: 옆 칸 높이에 맞춰 꽉 채움 (cover) */
 .b-cols:has(>.b-fill){align-items:stretch}
+/* 높이를 정한 단 (넓은 화면): 최소 높이 · 칸은 그 높이까지 늘어남 (이미지만 든 칸은 꽉 채움) */
+@media (min-width:561px){ .b-cols.has-h{min-height:var(--ch);align-items:stretch} }
 .b-col.b-fill{position:relative;min-height:160px}
 .b-col.b-fill>.pimg{position:absolute;inset:0;margin:0;width:auto!important}
 .b-col.b-fill>.pimg img{width:100%;height:100%;object-fit:cover}

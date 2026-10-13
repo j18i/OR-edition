@@ -22,7 +22,7 @@ type Leaf =
   | { id: string; kind: 'text'; init: string }
   | { id: string; kind: 'img'; key: string; w: number | null; a: Align; r: number | null }
   | { id: string; kind: 'gal'; keys: string[] };
-type Cols = { id: string; kind: 'cols'; ratio: number[]; cells: Block[][] };
+type Cols = { id: string; kind: 'cols'; ratio: number[]; cells: Block[][]; h?: number | null };
 type Block = Leaf | Cols;
 export interface EdHandle {
   text(): string;                                // 저장할 본문
@@ -36,18 +36,18 @@ const nid = () => 'b' + (++seq);
 const ALIGNS: [Align, string, string][] = [['left', 'align-left', '왼쪽'], ['center', 'align-center-horizontal', '가운데'], ['right', 'align-right', '오른쪽'],
   ['wl', 'text-align-left', '글 감싸기 (이미지 왼쪽)'], ['wr', 'text-align-right', '글 감싸기 (이미지 오른쪽)']];
 const RATIOS: [string, string][] = [['1:1', '반반'], ['1:2', '왼쪽 좁게'], ['2:1', '오른쪽 좁게'], ['1:1:1', '3단'], ['1:2:1', '3단 가운데 넓게']];
-const COLS_RE = /^\[cols(?:=(\d{1,3}(?::\d{1,3}){0,2}))?\]$/;
+const COLS_RE = /^\[cols(?:=(\d{1,3}(?::\d{1,3}){0,2}))?(?:\s+h=(\d{2,4}))?\]$/;
 const ratioOf = (s?: string) => (s && /:/.test(s) ? s.split(':').map((x) => Math.max(1, Math.min(100, +x))) : Array(Math.max(2, Math.min(3, +(s || 2)))).fill(1));
 
 /** 본문 표기 → 블록. n 번 이미지 = 처음 이미지 목록(keyOf)의 n 번째. cols = 단 나누기를 받을지 (단 안에서는 다시 나누지 않음) */
 function parse(text: string, keyOf: (n: number) => string | null, cols = true): Block[] {
   const out: Block[] = [];
-  let buf: string[] = [], inHtml = false, colBuf: string[] | null = null, ratio: number[] = [];
+  let buf: string[] = [], inHtml = false, colBuf: string[] | null = null, ratio: number[] = [], colH: number | null = null;
   const flush = () => { out.push({ id: nid(), kind: 'text', init: buf.join('\n') }); buf = []; };
   const endCols = () => {
     const cells = colBuf!.join('\n').split(/^\s*\[col\]\s*$/m).map((c) => c.replace(/^\n|\n$/g, ''));
     while (cells.length < ratio.length) cells.push('');
-    out.push({ id: nid(), kind: 'cols', ratio, cells: cells.slice(0, ratio.length).map((c) => parse(c, keyOf, false)) });
+    out.push({ id: nid(), kind: 'cols', ratio, h: colH, cells: cells.slice(0, ratio.length).map((c) => parse(c, keyOf, false)) });
     colBuf = null;
   };
   for (const line of text.replace(/\r\n/g, '\n').split('\n')) {
@@ -56,7 +56,7 @@ function parse(text: string, keyOf: (n: number) => string | null, cols = true): 
     if (t === '[html]') inHtml = true;
     if (t === '[/html]') inHtml = false;
     let m: RegExpMatchArray | null;
-    if (!inHtml && cols && (m = t.match(COLS_RE))) { flush(); ratio = ratioOf(m[1]); colBuf = []; continue; }
+    if (!inHtml && cols && (m = t.match(COLS_RE))) { flush(); ratio = ratioOf(m[1]); colH = m[2] ? Math.max(60, Math.min(2000, +m[2])) : null; colBuf = []; continue; }
     if (!inHtml && (m = t.match(/^\[img:(\d{1,2})((?:\s+[war]=[a-z0-9]{1,6}){0,3})\]$/)) && keyOf(+m[1])) {
       flush();
       const w = m[2].match(/\bw=(\d{1,3})\b/), a = m[2].match(/\ba=(center|left|right|wl|wr)\b/), r = m[2].match(/\br=(\d{2,3})\b/);
@@ -168,7 +168,7 @@ export default function BlockEditor({ init, imgs, initKeyOf, allowImages, onFile
       const im = byKey.get(b.key); if (!im) return null;
       return `[img:${im.n}${b.w ? ` w=${b.w}` : ''}${b.a !== 'center' ? ` a=${b.a}` : ''}${b.r ? ` r=${b.r}` : ''}]`;
     }
-    if (b.kind === 'cols') return `[cols=${b.ratio.join(':')}]\n` + b.cells.map((c) => ser(c)).join('\n[col]\n') + '\n[/cols]';
+    if (b.kind === 'cols') return `[cols=${b.ratio.join(':')}${b.h ? ` h=${b.h}` : ''}]\n` + b.cells.map((c) => ser(c)).join('\n[col]\n') + '\n[/cols]';
     const ns = b.keys.map((k) => byKey.get(k)?.n).filter(Boolean);
     return ns.length ? `[imgs:${ns.join(',')}]` : null;
   }).filter((x): x is string => x !== null && x !== '').join('\n');
@@ -387,6 +387,22 @@ export default function BlockEditor({ init, imgs, initKeyOf, allowImages, onFile
     window.setTimeout(() => list.current?.querySelector<HTMLElement>(`[data-bid="${b.id}"] > .be-grip`)?.focus() || g.focus(), 0);
   };
 
+  /** 단 아래 가장자리 끌기: 단의 최소 높이 (10px 단위, 글이 더 길면 늘어남). 두 번 누르면 자동 높이 */
+  const hDrag = (c: Cols) => (e: React.PointerEvent<HTMLSpanElement>) => {
+    e.preventDefault(); e.stopPropagation();
+    const el = e.currentTarget, grid = el.parentElement?.querySelector('.be-cgrid') as HTMLElement | null;
+    if (!grid) return;
+    try { el.setPointerCapture(e.pointerId); } catch { /* 이미 놓은 포인터 */ }
+    const h0 = grid.getBoundingClientRect().height, y0 = e.clientY;
+    const move = (ev: PointerEvent) => {
+      const h = Math.max(60, Math.min(2000, Math.round((h0 + ev.clientY - y0) / 10) * 10));
+      setBlocks((bs) => bs.map((x) => (x.id === c.id && x.kind === 'cols' ? { ...x, h } : x)));
+    };
+    const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
+    el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  };
+  const setColH = (c: Cols, h: number | null) => setBlocks((bs) => bs.map((x) => (x.id === c.id && x.kind === 'cols' ? { ...x, h } : x)));
+
   /** 단 사이 경계 끌기: 이웃한 두 칸의 폭을 5% 단위로 (각 10% 이상) */
   const divDrag = (c: Cols, i: number) => (e: React.PointerEvent<HTMLSpanElement>) => {
     e.preventDefault(); e.stopPropagation();
@@ -442,7 +458,7 @@ export default function BlockEditor({ init, imgs, initKeyOf, allowImages, onFile
         {blocks.map((b) => (b.kind === 'cols' ? row(b, true, 0, (
           <div className="be-cols">
             <div className="be-cbar">
-              <span className="lbl"><i className="ph ph-columns" /> {b.ratio.length}단 · {pct(b.ratio).join(' : ')}</span>
+              <span className="lbl"><i className="ph ph-columns" /> {b.ratio.length}단 · {pct(b.ratio).join(' : ')}{b.h ? ` · 높이 ${b.h}` : ''}</span>
               <span className="be-cr">
                 {RATIOS.map(([r, t]) => (
                   <button key={r} type="button" className={'ghost be-rb' + (pct(b.ratio).join(':') === pct(r.split(':').map(Number)).join(':') ? ' on' : '')} title={t}
@@ -452,10 +468,11 @@ export default function BlockEditor({ init, imgs, initKeyOf, allowImages, onFile
                 ))}
               </span>
               <span className="grow" />
+              {b.h ? <button type="button" className="ghost be-cb" title="높이를 내용에 맞춤" onClick={() => setColH(b, null)}><i className="ph ph-arrows-vertical" /><span>높이 자동</span></button> : null}
               <button type="button" className="ghost be-cb" title="단 풀기 (내용은 위아래로)" onClick={() => unwrap(b)}><i className="ph ph-rows" /><span>풀기</span></button>
               <button type="button" className="sq ghost danger be-cb" title="단 지우기 (안의 내용도)" onClick={() => { if (confirm('이 단을 안의 내용과 함께 지우시겠습니까?')) remove(b.id); }}><i className="ph ph-trash" /><span className="sr">단 지우기</span></button>
             </div>
-            <div className="be-cgrid" style={{ gridTemplateColumns: b.ratio.map((r) => `minmax(0,${r}fr)`).join(' ') }}>
+            <div className="be-cgrid" style={{ gridTemplateColumns: b.ratio.map((r) => `minmax(0,${r}fr)`).join(' '), minHeight: b.h || undefined }}>
               {b.cells.map((c, i) => {
                 const fill = c.length === 1 && c[0].kind === 'img' && !c[0].r;   // 이미지 하나만 든 칸: 옆 칸 높이에 맞춰 꽉 채움
                 return (
@@ -466,6 +483,7 @@ export default function BlockEditor({ init, imgs, initKeyOf, allowImages, onFile
                 );
               })}
             </div>
+            <span className="be-hdiv" role="separator" aria-orientation="horizontal" title="끌어서 단 높이 바꾸기 (두 번 누르면 자동)" onPointerDown={hDrag(b)} onDoubleClick={() => setColH(b, null)} />
           </div>
         )) : row(b, true)))}
       </div>

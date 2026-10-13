@@ -180,3 +180,26 @@ function str_opt($v, int $max): string
 {
     return is_string($v) || is_numeric($v) ? mb_substr(trim((string)$v), 0, $max) : '';
 }
+
+/** php.ini 크기 값(2M · 1G · 512K) → 바이트. 0 = 한도 없음 */
+function ini_bytes(string $k): int
+{
+    $v = trim((string)ini_get($k));
+    if ($v === '' || $v === '-1') return 0;
+    $n = (float)$v;
+    $u = strtolower(substr($v, -1));
+    return (int)($n * ($u === 'g' ? 1073741824 : ($u === 'm' ? 1048576 : ($u === 'k' ? 1024 : 1))));
+}
+
+/** 이 서버가 올린 파일을 받는 한도: [한 파일, 한 번에(모든 파일 + 글)] 바이트 (0 = 한도 없음) */
+function upload_limits(): array
+{
+    return [ini_bytes('upload_max_filesize'), ini_bytes('post_max_size')];
+}
+
+/** 바이트 → '4MB' · '512KB' */
+function fmt_mb(int $b): string
+{
+    if ($b >= 1048576) return rtrim(rtrim(number_format($b / 1048576, 1, '.', ''), '0'), '.') . 'MB';
+    return (int)ceil($b / 1024) . 'KB';
+}
