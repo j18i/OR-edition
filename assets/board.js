@@ -24,7 +24,7 @@
   function close() { lb.classList.remove('on'); }
   document.addEventListener('click', function (e) {
     var img = e.target.closest('img[data-zoom]');
-    if (img && !e.target.closest('a')) { e.preventDefault(); zoom(img.currentSrc || img.src); }
+    if (img && !e.target.closest('a')) { e.preventDefault(); zoom(img.dataset.zoom || img.currentSrc || img.src); }
   });
 
   /* ---------- 덧글: 답글 버튼 → 입력 칸을 그 덧글 밑으로 옮김, Ctrl+Enter 로 보내기 ---------- */

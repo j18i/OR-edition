@@ -6,7 +6,7 @@
     <p class="lw-by">{{post.author}}{{#if post.is_guest_post}} (손님){{/if}} <span aria-hidden="true">·</span> <time>{{post.date}}</time> <span aria-hidden="true">·</span> {{post.read_min}}분</p>
   </header>
   <div class="body lw-body">{{post.body}}</div>
-  {{#if post.rest_images}}<div class="post-imgs">{{#each post.rest_images}}<figure class="pimg"><img src="{{src}}" alt="" loading="lazy" data-zoom></figure>{{/each}}</div>{{/if}}
+  {{#if post.rest_images}}<div class="post-imgs">{{#each post.rest_images}}<figure class="pimg"><img src="{{#if thumb}}{{thumb}}{{else}}{{src}}{{/if}}" alt="" loading="lazy" data-zoom="{{src}}"></figure>{{/each}}</div>{{/if}}
   <p class="lw-end" aria-hidden="true">⁂</p>
   <p class="lw-meta lbl">{{#if post.updated}}수정 {{post.updated}} · {{/if}}조회 {{post.views}} · {{post.size}}</p>
 </article>

@@ -359,6 +359,7 @@ function pack_install_zip(string $tmp): array
             if (!is_dir(dirname($dst)) && !@mkdir(dirname($dst), 0755, true)) { rrmdir($tmpDir); throw new FormError('팩을 풀 수 없습니다. (쓰기 권한)'); }
             $data = $z->getFromIndex($i);
             if ($data === false || file_put_contents($dst, $data) === false) { rrmdir($tmpDir); throw new FormError("파일을 풀지 못했습니다: $rel"); }
+            if (strtolower(substr($rel, -4)) === '.png') png_strip($dst);   // 그림 프로그램이 붙인 부가 정보 정리
         }
     } finally {
         $z->close();

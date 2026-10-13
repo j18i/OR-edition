@@ -28,7 +28,8 @@ function app_boot(array $extra = []): array
     return [
         'api' => url('api'),
         'csrf' => $u ? csrf_token() : '',
-        'user' => $u ? ['nickname' => $u['nickname'], 'level' => $lv, 'levelName' => level_name($lv), 'avatar' => avatar_url($u['avatar'] ?? null) ?: null, 'admin' => $lv >= LV_ADMIN] : null,
+        'user' => $u ? ['nickname' => $u['nickname'], 'level' => $lv, 'levelName' => level_name($lv), 'avatar' => avatar_url($u['avatar'] ?? null) ?: null, 'admin' => $lv >= LV_ADMIN,
+                        'alerts' => $lv >= LV_ADMIN ? admin_alerts() : null] : null,
         'site' => ['title' => (string)setting('site_title', '내 홈페이지')],
         'home' => design_get()['theme']['main']['type'] === 'grid' ? 'grid' : 'oneroom',
         'appw' => (int)design_get()['base']['appw'],
@@ -127,6 +128,10 @@ function page_api(): void
     $a = input_get('a', 'boot');
     try {
         switch ($a) {
+            case 'alerts':
+                // 관리자 알림 숫자 (새 덧글 · 승인 대기 · 가입 신청)
+                $out(true, '', admin_alerts());
+                return;
             case 'nb':
                 // 이웃 새 글: 오래됐으면 새로 받고(한 요청만 · 잠금) 지금 목록을 돌려줌
                 nb_refresh();

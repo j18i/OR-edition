@@ -5,6 +5,7 @@ defined('APP') || exit;
 const ADMIN_TABS = [
     'users'    => ['회원', 'users-three', 'USERS'],
     'boards'   => ['게시판', 'squares-four', 'BOARDS'],
+    'content'  => ['글 · 덧글', 'files', 'CONTENT'],
     'menus'    => ['메뉴', 'list-bullets', 'MENUS'],
     'design'   => ['디자인', 'palette', 'DESIGN'],
     'main'     => ['메인 화면', 'house-line', 'HOME'],
@@ -347,6 +348,98 @@ function admin_post_menus(): string
     return '추가했습니다.';
 }
 
+// ---------- 글 · 덧글 (검색 · 한꺼번에 지우기 · 덧글 승인) ----------
+
+/** 관리자 알림: 마지막으로 덧글 목록을 본 뒤 새 덧글 · 승인 대기 덧글 · 가입 신청 */
+function admin_alerts(): array
+{
+    $u = current_user();
+    if (!$u || user_level() < LV_ADMIN) return [];
+    $key = 'seen_cmt_' . (int)$u['id'];
+    $seen = (int)setting($key, '0');
+    if (!$seen) { $seen = (int)qval('SELECT MAX(id) FROM {comments}'); if ($seen) setting_set($key, (string)$seen); }   // 처음에는 지금부터 셈
+    return [
+        'cmt' => (int)qval('SELECT COUNT(*) FROM {comments} WHERE id > ? AND deleted = 0 AND pending = 0 AND (user_id IS NULL OR user_id <> ?)', [$seen, $u['id']]),
+        'wait' => (int)qval('SELECT COUNT(*) FROM {comments} WHERE pending = 1'),
+        'join' => (int)qval('SELECT COUNT(*) FROM {users} WHERE is_banned = ?', [REG_PENDING]),
+    ];
+}
+
+function admin_ctx_content(): array
+{
+    $v = input_get('v') === 'cmts' ? 'cmts' : 'posts';
+    $q = mb_substr(trim(input_get('q')), 0, 50);
+    $per = 30;
+    $boards = array_map(fn($b) => ['value' => $b['slug'], 'label' => $b['name']], qall('SELECT slug, name FROM {boards} ORDER BY sort, id'));
+    $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q) . '%';
+    $esc = db_driver() === 'sqlite' ? " ESCAPE '\\'" : '';
+    $out = ['v' => $v, 'q' => $q, 'boards' => $boards];
+    if ($v === 'posts') {
+        $where = '1 = 1'; $params = [];
+        if ($q !== '') { $where .= " AND (p.title LIKE ?$esc OR p.author_name LIKE ?$esc)"; array_push($params, $like, $like); }
+        $b = input_get('b');
+        if ($b !== '' && preg_match('/^[a-z0-9_-]{1,30}$/', $b)) { $where .= ' AND b.slug = ?'; $params[] = $b; }
+        $total = (int)qval("SELECT COUNT(*) FROM {posts} p JOIN {boards} b ON b.id = p.board_id WHERE $where", $params);
+        $last = max(1, (int)ceil($total / $per));
+        $page = clamp(int_get('p', 1), 1, $last);
+        $rows = qall("SELECT p.id, p.title, p.author_name, p.created_at, p.views, b.name AS board, (SELECT COUNT(*) FROM {comments} c WHERE c.post_id = p.id AND c.deleted = 0) AS cmts
+                      FROM {posts} p JOIN {boards} b ON b.id = p.board_id WHERE $where ORDER BY p.id DESC LIMIT $per OFFSET " . (($page - 1) * $per), $params);
+        $out += ['b' => $b, 'total' => $total, 'page' => $page, 'last' => $last, 'posts' => array_map(fn($r) => [
+            'id' => (int)$r['id'], 'title' => $r['title'], 'author' => $r['author_name'], 'board' => $r['board'], 'date' => fmt_time($r['created_at']),
+            'views' => (int)$r['views'], 'cmts' => (int)$r['cmts'], 'url' => url('post', ['id' => $r['id']]), 'edit' => url('edit', ['id' => $r['id']]),
+        ], $rows)];
+    } else {
+        $u = current_user();
+        $key = 'seen_cmt_' . (int)$u['id'];
+        $seen = (int)setting($key, '0');
+        $where = 'c.deleted = 0'; $params = [];
+        if (input_get('f') === 'wait') $where .= ' AND c.pending = 1';
+        if ($q !== '') { $where .= " AND (c.body LIKE ?$esc OR c.author_name LIKE ?$esc)"; array_push($params, $like, $like); }
+        $total = (int)qval("SELECT COUNT(*) FROM {comments} c WHERE $where", $params);
+        $last = max(1, (int)ceil($total / $per));
+        $page = clamp(int_get('p', 1), 1, $last);
+        $rows = qall("SELECT c.id, c.post_id, c.author_name, c.user_id, c.body, c.created_at, c.pending, p.title FROM {comments} c LEFT JOIN {posts} p ON p.id = c.post_id
+                      WHERE $where ORDER BY c.pending DESC, c.id DESC LIMIT $per OFFSET " . (($page - 1) * $per), $params);
+        $out += ['f' => input_get('f') === 'wait' ? 'wait' : '', 'total' => $total, 'page' => $page, 'last' => $last, 'cmts' => array_map(fn($r) => [
+            'id' => (int)$r['id'], 'author' => $r['author_name'], 'guest' => !$r['user_id'], 'body' => mb_substr(preg_replace('/\s+/u', ' ', (string)$r['body']), 0, 120),
+            'date' => fmt_time($r['created_at']), 'pending' => (bool)$r['pending'], 'new' => (int)$r['id'] > $seen,
+            'post' => (string)($r['title'] ?? ''), 'url' => url('post', ['id' => $r['post_id']]) . '#c' . (int)$r['id'],
+        ], $rows)];
+        // 덧글 목록을 봤으면 '새 덧글' 알림은 여기까지 읽은 것으로
+        $max = (int)qval('SELECT MAX(id) FROM {comments}');
+        if ($max > $seen) setting_set($key, (string)$max);
+    }
+    $out['alerts'] = admin_alerts();
+    return $out;
+}
+
+function admin_post_content(): string
+{
+    $ids = array_values(array_unique(array_filter(array_map('intval', (array)($_POST['ids'] ?? [])))));
+    if (!$ids) throw new FormError('고른 것이 없습니다.');
+    $do = input('do');
+    if ($do === 'posts_del') {
+        if (!isset($_POST['confirm'])) throw new FormError('삭제 확인에 체크해 주십시오.');
+        $n = 0;
+        foreach ($ids as $id) { try { post_delete(post_by_id($id)); $n++; } catch (HttpError $e) { /* 이미 없음 */ } }
+        return "글 {$n}개를 삭제했습니다.";
+    }
+    if ($do === 'cmts_ok') {
+        q('UPDATE {comments} SET pending = 0 WHERE id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')', $ids);
+        return '덧글 ' . count($ids) . '개를 승인했습니다.';
+    }
+    if ($do === 'cmts_del') {
+        $n = 0;
+        foreach ($ids as $id) {
+            $c = q1('SELECT post_id FROM {comments} WHERE id = ?', [$id]);
+            if (!$c) continue;
+            try { if (comment_do(post_by_id((int)$c['post_id']), ['do' => 'del', 'cid' => $id])['ok']) $n++; } catch (HttpError $e) { /* 글이 없음 */ }
+        }
+        return "덧글 {$n}개를 지웠습니다.";
+    }
+    throw new FormError('알 수 없는 동작입니다.');
+}
+
 // ---------- 이웃 (RSS 내보내기 · 받아오기) ----------
 
 function admin_ctx_neighbors(): array
@@ -422,11 +515,25 @@ function admin_ctx_settings(): array
         'live_key_set' => setting('live_key', '') !== '', 'live_key_mask' => live_key_mask(),
         // 대문 비밀번호: 비밀번호(해시도)는 보내지 않고 정해져 있는지만
         'gate_on' => gate_get()['on'], 'gate_set' => gate_get()['hash'] !== '', 'gate_hint' => gate_get()['hint'],
+        'backup' => ['zip' => class_exists('ZipArchive'), 'url' => url('backup'), 'csrf' => csrf_token(), 'max' => ini_get('upload_max_filesize'),
+                     'uploads' => fmt_bytes(dir_bytes(ROOT . '/assets/uploads'))],
     ];
 }
 
 function admin_post_settings(): string
 {
+    // 백업 복원: 지금 상태를 먼저 data/backup 에 남기고 표를 모두 바꿈
+    if (input('do') === 'restore') {
+        if (!isset($_POST['confirm'])) throw new FormError('복원 확인에 체크해 주십시오.');
+        $msg = backup_restore($_FILES['backup'] ?? []);
+        backup_prune();
+        return $msg;
+    }
+    // 올린 PNG 정리 (그림 프로그램이 붙인 부가 정보)
+    if (input('do') === 'png_clean') {
+        [$n, $b] = png_strip_dir(ROOT . '/assets/uploads');
+        return $n ? "PNG {$n}개에서 " . fmt_bytes($b) . '를 줄였습니다.' : '정리할 PNG 가 없습니다.';
+    }
     // 라이브 서버 연결 확인: 저장하지 않고 지금 칸의 주소·키(비우면 저장된 키)로
     if (input('do') === 'live_test') {
         $url = live_url_clean(input('live_url'));
@@ -866,6 +973,7 @@ function admin_upload_file(?array $f, string $sub, int $maxKB, int $maxPx, array
     if (!is_file($ht)) @file_put_contents($ht, "Options -Indexes -ExecCGI\nRemoveHandler .php .phtml .phar .cgi .pl\n<FilesMatch \"\\.(php\\d?|phtml|phar|cgi|pl)$\">\n  Require all denied\n</FilesMatch>\n");
     $name = bin2hex(random_bytes(6)) . '.' . $ext;
     if (!move_uploaded_file($f['tmp_name'], "$dir/$name")) throw new FormError('파일을 저장하지 못했습니다.');
+    if ($ext === 'png') png_strip("$dir/$name");   // 그림 프로그램이 붙인 부가 정보 (그림은 그대로)
     return $name;
 }
 

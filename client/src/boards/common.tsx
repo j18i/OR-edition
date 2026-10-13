@@ -100,6 +100,7 @@ export function Comments({ init, nav, compact }: { init: Any; nav: Nav; compact?
     if (c.need_name) {
       data.author_name = (f.elements.namedItem('author_name') as HTMLInputElement).value;
       data.pw = (f.elements.namedItem('pw') as HTMLInputElement).value;
+      data.homepage = (f.elements.namedItem('homepage') as HTMLInputElement).value;   // 함정 칸 (사람은 비워 둠)
     }
     if (await send(data)) { f.reset(); setReply(null); }
   };
@@ -112,6 +113,7 @@ export function Comments({ init, nav, compact }: { init: Any; nav: Nav; compact?
     <form ref={form} className="cmt-f" onSubmit={add} key="f">
       {reply && <p className="cmt-re lbl"><i className="ph ph-arrow-bend-down-right" /> <span>{reply.name}</span> 님에게 답글
         <button type="button" className="ghost sq" title="답글 취소" onClick={() => setReply(null)}><i className="ph ph-x" /><span className="sr">답글 취소</span></button></p>}
+      {c.need_name && <label className="hp-f" aria-hidden="true">홈페이지 <input name="homepage" tabIndex={-1} autoComplete="off" /></label>}
       {c.need_name && <div className="cmt-who"><input name="author_name" maxLength={20} placeholder="이름" aria-label="이름" required autoComplete="nickname" />
         <input type="password" name="pw" minLength={4} maxLength={100} placeholder="비밀번호 (지울 때 씀)" aria-label="비밀번호" required autoComplete="new-password" /></div>}
       <textarea name="body" rows={3} maxLength={c.max} placeholder="덧글" aria-label="덧글" required
@@ -126,13 +128,14 @@ export function Comments({ init, nav, compact }: { init: Any; nav: Nav; compact?
       {c.list.length ? (
         <ol className="cmt-l">
           {c.list.map((m: Any) => (
-            <li key={m.id} className={'cmt-i' + (m.deleted ? ' del' : '')} id={'c' + m.id} style={{ ['--in' as string]: m.indent }}>
+            <li key={m.id} className={'cmt-i' + (m.deleted ? ' del' : '') + (m.pending ? ' wait' : '')} id={'c' + m.id} style={{ ['--in' as string]: m.indent }}>
               <span className="cmt-av" aria-hidden="true">{m.avatar ? <img src={m.avatar} alt="" /> : m.initial}</span>
               <div className="cmt-b">
                 {m.deleted ? <p className="cmt-t muted">지워진 덧글입니다.</p> : <>
-                  <div className="cmt-m"><b>{m.author}</b>{m.is_guest && <small className="tag">손님</small>}<time className="mono">{m.date}</time></div>
+                  <div className="cmt-m"><b>{m.author}</b>{m.is_guest && <small className="tag">손님</small>}{m.pending && <small className="tag ink">승인 대기</small>}<time className="mono">{m.date}</time></div>
                   <div className="cmt-t">{m.to && <a className="cmt-to" href={'#c' + m.parent}>@{m.to}</a>}{m.lines.map((l: Any, i: number) => <p key={i}>{l.l}</p>)}</div>
                   <div className="cmt-a">
+                    {m.can_ok && <button type="button" className="ghost" onClick={() => send({ do: 'approve', cid: String(m.id) })}><i className="ph ph-check" /><span>승인</span></button>}
                     {c.can_write && <button type="button" className="ghost" onClick={() => setReply(reply?.id === m.id ? null : { id: m.id, name: m.author })}><i className="ph ph-arrow-bend-down-right" /><span>답글</span></button>}
                     {m.can_del && <button type="button" className="ghost danger" onClick={() => remove(m.id)}><i className="ph ph-trash" /><span>지우기</span></button>}
                     {m.need_pw && <GuestDel onDel={(pw) => remove(m.id, pw)} />}

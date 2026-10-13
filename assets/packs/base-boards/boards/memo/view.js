@@ -123,7 +123,7 @@
       return h('div', { className: 'memo memo-one' },
         h('article', { className: 'memo-c is-one' },
           h(ui.Html, { className: 'memo-b post-body', html: x.body }),
-          (x.rest_images || []).length ? h('div', { className: 'post-imgs' }, x.rest_images.map(function (im) { return h('figure', { className: 'pimg', key: im.no }, h('img', { src: im.src, alt: '', loading: 'lazy', 'data-zoom': '' })); })) : null,
+          (x.rest_images || []).length ? h('div', { className: 'post-imgs' }, x.rest_images.map(function (im) { return h('figure', { className: 'pimg', key: im.no }, h('img', { src: im.thumb || im.src, alt: '', loading: 'lazy', 'data-zoom': im.src })); })) : null,
           src ? h('p', { className: 'memo-src' }, src) : null,
           h('span', { className: 'memo-f lbl' }, h('b', null, x.author), x.is_guest_post ? ' (손님)' : '', h('span', null, x.date + (x.updated ? ' (수정 ' + x.updated + ')' : '')))),
         h(ui.PostActions, { c: c, nav: p.nav }));

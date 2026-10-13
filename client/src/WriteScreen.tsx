@@ -82,6 +82,40 @@ export function WriteScreen({ url, api, nav }: Props) {
   // 새로 고른 그림 미리보기 주소는 화면을 닫을 때 정리
   useEffect(() => () => added.forEach((a) => URL.revokeObjectURL(a.url)), []);   // eslint-disable-line react-hooks/exhaustive-deps
 
+  /* ---------- 임시 저장: 쓰는 동안 이 브라우저에 (게시판 · 글마다 하나). 다시 열면 이어 쓸지 물음 ---------- */
+  const dkey = 'or-draft:' + (route.kind === 'edit' ? 'e' + route.params.id : 'w' + route.params.b);
+  const [draft, setDraft] = useState<{ t: string; c: string; at: number } | null>(null);
+  const [edKey, setEdKey] = useState(0);              // 이어 쓰기 = 편집기를 새 내용으로 다시 그림
+  const [initText, setInitText] = useState<string | null>(null);
+  const dTimer = useRef(0);
+  useEffect(() => {
+    if (!d) return;
+    try {
+      const x = JSON.parse(localStorage.getItem(dkey) || 'null');
+      if (x && typeof x.c === 'string' && (x.c.trim() || x.t) && x.c !== (d.form.content || '')) setDraft(x);
+    } catch { /* 저장 없음 */ }
+  }, [d, dkey]);
+  useEffect(() => () => clearTimeout(dTimer.current), []);
+  const keepDraft = () => {
+    if (draft) return;   // 이어 쓸지 고르기 전에는 예전 임시 글을 덮어쓰지 않음
+    clearTimeout(dTimer.current);
+    dTimer.current = window.setTimeout(() => {
+      const c = ed.current?.text() || '';
+      const t = (form.current?.elements.namedItem('title') as HTMLInputElement | null)?.value || '';
+      try { if (c.trim() || t.trim()) localStorage.setItem(dkey, JSON.stringify({ t, c, at: Date.now() })); } catch { /* 저장 못 함 */ }
+    }, 1200);
+  };
+  const dropDraft = () => { clearTimeout(dTimer.current); try { localStorage.removeItem(dkey); } catch { /* 무시 */ } };
+  const resume = () => {
+    if (!draft) return;
+    setInitText(draft.c);
+    setEdKey((k) => k + 1);
+    const ti = form.current?.elements.namedItem('title') as HTMLInputElement | null;
+    if (ti && draft.t) ti.value = draft.t;
+    setDraft(null);
+    guard.set('write', '작성 중인 글이 있습니다.');
+  };
+
   if (err) return <div className="as-page"><p className="flash">{err}</p></div>;
   if (!d) return null;
 
@@ -166,6 +200,7 @@ export function WriteScreen({ url, api, nav }: Props) {
     try {
       const r = await api<Any>(route.kind, fd, route.params);
       guard.set('write', null);
+      dropDraft();
       window.UI?.toast?.('저장했습니다.', true);
       forget('b:');           // 목록·글 기억 지움
       nav.refreshBelow();
@@ -182,8 +217,14 @@ export function WriteScreen({ url, api, nav }: Props) {
   const cat = (f: Any) => (f.langs && !f.langs.includes('ko') ? ' · ' + f.langs.map((l: string) => LANG[l] || l).join('/') + '만' : '');
   return (
     <div className="as-page">
-      <form ref={form} className={'form wr' + (d.is_timeline ? ' wr-tl' : '')} onSubmit={save} onInput={() => guard.set('write', '작성 중인 글이 있습니다.')}>
+      <form ref={form} className={'form wr' + (d.is_timeline ? ' wr-tl' : '')} onSubmit={save} onInput={() => { guard.set('write', '작성 중인 글이 있습니다.'); keepDraft(); }}>
         <input type="hidden" name="csrf" value={d.csrf} />
+        {draft && (
+          <p className="flash wr-draft"><i className="ph ph-clock-counter-clockwise" />
+            <span>임시 저장된 글이 있습니다. <time>{new Date(draft.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</time> · 새로 올린 그림은 다시 넣어야 합니다.</span>
+            <button type="button" className="pt" onClick={resume}>이어 쓰기</button>
+            <button type="button" className="ghost" onClick={() => { dropDraft(); setDraft(null); }}>버리기</button></p>
+        )}
         {d.need_name && <label>이름 <input name="author_name" defaultValue={d.form.author_name} maxLength={20} required /></label>}
         {d.is_timeline ? <input type="hidden" name="title" defaultValue={d.form.title} />
           : <label>제목 <input name="title" defaultValue={d.form.title} maxLength={200} required /></label>}
@@ -252,7 +293,7 @@ export function WriteScreen({ url, api, nav }: Props) {
             </div>
             <div hidden={pv !== null}>
               <Suspense fallback={<div className="be-wait"><i className="ph ph-circle-notch adm-spin" /> 편집기를 불러오는 중…</div>}>
-                <BlockEditor handle={ed} look={look} init={d.form.content || ''} imgs={imgs} allowImages={!!d.allow_images && !d.is_timeline} onKeys={keys}
+                <BlockEditor key={edKey} handle={ed} look={look} init={initText ?? (d.form.content || '')} imgs={imgs} allowImages={!!d.allow_images && !d.is_timeline} onKeys={keys}
                   initKeyOf={(n) => (n >= 1 && n <= old.length ? 'o' + (n - 1) : null)} onFiles={(f) => addFiles(f)} />
               </Suspense>
             </div>

@@ -144,19 +144,19 @@ function comments_schema(string $driver): array
         return [
             "CREATE TABLE {comments} (id INTEGER PRIMARY KEY AUTOINCREMENT, post_id INTEGER NOT NULL, parent_id INTEGER NULL,
                 depth INTEGER NOT NULL DEFAULT 0, path TEXT NOT NULL DEFAULT '', user_id INTEGER NULL, author_name TEXT NOT NULL,
-                pw_hash TEXT NULL, body TEXT NOT NULL, ip TEXT, created_at INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0)",
+                pw_hash TEXT NULL, body TEXT NOT NULL, ip TEXT, created_at INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, pending INTEGER NOT NULL DEFAULT 0)",
             "CREATE INDEX {comments}_post ON {comments} (post_id, path)",
         ];
     }
     return [
         "CREATE TABLE {comments} (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, post_id INT UNSIGNED NOT NULL, parent_id INT UNSIGNED NULL,
             depth INT NOT NULL DEFAULT 0, path VARCHAR(2000) NOT NULL DEFAULT '', user_id INT UNSIGNED NULL, author_name VARCHAR(20) NOT NULL,
-            pw_hash VARCHAR(255) NULL, body TEXT NOT NULL, ip VARCHAR(45) NULL, created_at INT NOT NULL, deleted TINYINT NOT NULL DEFAULT 0,
+            pw_hash VARCHAR(255) NULL, body TEXT NOT NULL, ip VARCHAR(45) NULL, created_at INT NOT NULL, deleted TINYINT NOT NULL DEFAULT 0, pending TINYINT NOT NULL DEFAULT 0,
             KEY {comments}_post (post_id, path(191))) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
     ];
 }
 
-const SCHEMA_VERSION = 8;
+const SCHEMA_VERSION = 9;
 
 /**
  * 설치된 DB를 새 버전에 맞게 고침. 한 번 끝나면 settings.schema 로 기록되어 다시 하지 않음.
@@ -167,6 +167,7 @@ const SCHEMA_VERSION = 8;
  * 6: 프로필 사진에 바깥 주소 (칸 넓힘)
  * 7: 회원 이메일
  * 8: 카드스티커 유형 없앰 → 그 게시판은 BBS
+ * 9: 덧글 승인 대기 (링크가 있는 손님 덧글)
  */
 function db_migrate(): void
 {
@@ -202,5 +203,6 @@ function db_migrate(): void
         try { db()->exec(sql('ALTER TABLE {users} MODIFY avatar VARCHAR(500) NULL')); } catch (Throwable $e) { /* 그대로 */ }
     }
     if ($v < 8) q("UPDATE {boards} SET type = 'bbs' WHERE type = 'card'");
+    if ($v < 9) { try { db()->exec(sql('ALTER TABLE {comments} ADD COLUMN pending ' . (db_driver() === 'sqlite' ? 'INTEGER NOT NULL DEFAULT 0' : 'TINYINT NOT NULL DEFAULT 0'))); } catch (Throwable $e) { /* 이미 있음 */ } }
     setting_set('schema', (string)SCHEMA_VERSION);
 }

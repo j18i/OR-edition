@@ -111,10 +111,33 @@ function nb_items(int $n): array
         $f = $c['feeds'][$nb['url']] ?? null;
         if (!$f) continue;
         $name = $nb['name'] !== '' ? $nb['name'] : mb_substr((string)($f['title'] ?? ''), 0, 30);
-        foreach ((array)($f['items'] ?? []) as $it) $all[] = ['name' => $name, 'title' => $it['t'], 'url' => $it['u'], 'd' => (int)$it['d']];
+        $fav = nb_fav((string)($f['site'] ?? '') ?: $nb['url']);
+        foreach ((array)($f['items'] ?? []) as $it) $all[] = ['name' => $name, 'title' => $it['t'], 'url' => $it['u'], 'd' => (int)$it['d'], 'fav' => $fav];
     }
     usort($all, fn($a, $b) => $b['d'] <=> $a['d']);
     return array_map(fn($r) => $r + ['date' => $r['d'] ? date('m.d', $r['d']) : '', 'iso' => $r['d'] ? date('c', $r['d']) : ''], array_slice($all, 0, $n));
+}
+
+/** 사이트 아이콘 주소 (그 사이트의 /favicon.ico — 없으면 화면이 숨김) */
+function nb_fav(string $u): string
+{
+    $p = parse_url($u);
+    return isset($p['scheme'], $p['host']) && in_array(strtolower($p['scheme']), ['http', 'https'], true) ? 'https://' . $p['host'] . '/favicon.ico' : '';
+}
+
+/** 이웃 목록 (방문자에게 보이는 링크 모음): [{name, url, fav}] */
+function nb_sites(): array
+{
+    $c = nb_cache();
+    $out = [];
+    foreach (nb_list() as $nb) {
+        $f = $c['feeds'][$nb['url']] ?? [];
+        $site = (string)($f['site'] ?? '');
+        if ($site === '') { $p = parse_url($nb['url']); $site = $p['scheme'] . '://' . $p['host'] . '/'; }
+        $name = $nb['name'] !== '' ? $nb['name'] : ((string)($f['title'] ?? '') ?: (string)parse_url($site, PHP_URL_HOST));
+        $out[] = ['name' => mb_substr($name, 0, 20), 'url' => $site, 'fav' => nb_fav($site)];
+    }
+    return $out;
 }
 
 /** 바깥 주소 검사: http(s) + 공인 IP 로만 (서버 안쪽 주소로 요청을 보내지 못하게) */
@@ -163,15 +186,27 @@ function nb_fetch_many(array $urls, array $cond = [], int $timeout = 4): array
             unset($meta);
         }
         do { $st = curl_multi_exec($mh, $run); if ($run) curl_multi_select($mh, 1.0); } while ($run && $st === CURLM_OK);
+        // 실패 이유 (CURLE_PEER_FAILED_VERIFICATION 60 · CURLE_SSL_CACERT_BADFILE 77 = 서버 curl 에 인증서 묶음이 없음 → 다른 방식으로 다시)
+        $why = [];
+        while ($info = curl_multi_info_read($mh)) $why[spl_object_id($info['handle'])] = (int)$info['result'];
+        $retry = [];
         foreach ($hs as $u => [$ch, $meta]) {
             $out[$u] = [(int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE), $meta['body'], $meta['etag'], $meta['lm'], $meta['loc']];
+            if (!$out[$u][0] && in_array($why[spl_object_id($ch)] ?? 0, [60, 77], true)) $retry[] = $u;
             curl_multi_remove_handle($mh, $ch);
             curl_close($ch);
         }
         curl_multi_close($mh);
-        return $out;
+        return $retry ? nb_fetch_stream($retry, $cond, $timeout, $ua) + $out : $out;
     }
-    // curl 이 없는 호스팅: 하나씩 (전체 시간을 넘으면 나머지는 다음에)
+    return nb_fetch_stream($ok, $cond, $timeout, $ua) + $out;
+}
+
+/** curl 없이 하나씩 받기 (curl 이 없거나, curl 의 인증서 묶음이 없는 서버) */
+function nb_fetch_stream(array $ok, array $cond, int $timeout, string $ua): array
+{
+    $out = [];
+    // 전체 시간을 넘으면 나머지는 다음에
     $end = microtime(true) + 10;
     foreach ($ok as $u) {
         if (microtime(true) > $end) { $out[$u] = [0, '', '', '', '']; continue; }
@@ -200,7 +235,7 @@ function nb_parse(string $xml): ?array
     $prev = libxml_use_internal_errors(true);
     $r = new XMLReader();
     if (!$r->XML($xml, null, LIBXML_NONET | LIBXML_NOCDATA)) { libxml_use_internal_errors($prev); return null; }
-    $kind = ''; $title = ''; $items = []; $depth = 0;
+    $kind = ''; $title = ''; $site = ''; $items = []; $depth = 0;
     try {
         $ok = @$r->read();
         for (; $ok; $ok = @$r->read()) {
@@ -213,6 +248,9 @@ function nb_parse(string $xml): ?array
             }
             // 사이트 이름: 글보다 앞의 첫 <title>
             if ($n === 'title' && $title === '' && !$items && ($kind === 'rss' || $r->depth === $depth + 1)) { $title = $clip($r->readString()); continue; }
+            // 사이트 주소: RSS 는 channel 의 <link>, Atom 은 feed 의 <link rel=alternate>
+            if ($n === 'link' && $site === '' && !$items && $r->namespaceURI === '' && $kind === 'rss' && $r->depth === 2) { $site = $link($r->readString()); continue; }
+            if ($n === 'link' && $site === '' && !$items && $kind === 'atom' && $r->depth === $depth + 1 && in_array((string)$r->getAttribute('rel'), ['', 'alternate'], true)) { $site = $link((string)$r->getAttribute('href')); continue; }
             while ($ok && $r->nodeType === XMLReader::ELEMENT && (($kind === 'rss' && $r->localName === 'item') || ($kind === 'atom' && $r->localName === 'entry'))) {
                 $node = @$r->expand();
                 if (!$node) break 2;
@@ -243,7 +281,7 @@ function nb_parse(string $xml): ?array
     }
     if ($kind === '' || (!$items && $title === '')) return null;
     usort($items, fn($a, $b) => $b['d'] <=> $a['d']);
-    return [$title, array_slice($items, 0, NB_KEEP)];
+    return [$title, array_slice($items, 0, NB_KEEP), $site];
 }
 
 /** 사이트 주소를 넣었으면 그 페이지의 RSS 알림(<link rel=alternate>)을 찾아 피드 주소로. 피드면 그대로 */
@@ -318,8 +356,8 @@ function nb_refresh(bool $force = false): bool
             [$code, $body, $etag, $lm] = $res[$u] ?? [0, '', '', '', ''];
             if ($code === 304) { $feeds[$u] = $old + ['ok' => true, 'err' => '']; continue; }
             $p = $code === 200 ? nb_parse($body) : null;
-            if ($p) $feeds[$u] = ['title' => $p[0], 'items' => $p[1], 'etag' => $etag, 'lm' => $lm, 'ok' => true, 'err' => ''];
-            else $feeds[$u] = ['title' => $old['title'] ?? '', 'items' => $old['items'] ?? [], 'etag' => '', 'lm' => '', 'ok' => false,
+            if ($p) $feeds[$u] = ['title' => $p[0], 'items' => $p[1], 'site' => $p[2] ?? '', 'etag' => $etag, 'lm' => $lm, 'ok' => true, 'err' => ''];
+            else $feeds[$u] = ['title' => $old['title'] ?? '', 'items' => $old['items'] ?? [], 'site' => $old['site'] ?? '', 'etag' => '', 'lm' => '', 'ok' => false,
                                'err' => $code === 0 ? '연결 실패' : ($code === 200 ? '피드가 아님' : ($code >= 300 && $code < 400 ? '주소가 옮겨짐 (다시 등록)' : 'HTTP ' . $code))];   // 실패하면 예전 글은 그대로 둠
         }
         $tmp = nb_cache_file() . '.tmp';
@@ -330,4 +368,22 @@ function nb_refresh(bool $force = false): bool
         flock($lock, LOCK_UN);
         fclose($lock);
     }
+}
+
+/** 링크 미리보기(Open Graph) 머리 태그. 글 화면이면 $GLOBALS['og'] (page_post), 아니면 사이트 이름 + 앱 아이콘 */
+function og_tags(): string
+{
+    $site = (string)setting('site_title', '내 홈페이지');
+    $o = $GLOBALS['og'] ?? [];
+    $abs = fn($u) => $u === '' || preg_match('~^https?://~i', $u) ? $u : site_base() . ltrim(preg_replace('~^\./~', '', $u), '/');
+    $img = $abs((string)($o['img'] ?? ''));
+    if ($img === '' && ($f = (string)setting('app_icon', '')) !== '') $img = $abs('assets/uploads/app/' . $f);
+    $m = ['og:site_name' => $site, 'og:title' => (string)($o['title'] ?? $site), 'og:type' => (string)($o['type'] ?? 'website'), 'og:url' => (string)($o['url'] ?? site_base())];
+    if (!empty($o['desc'])) $m['og:description'] = mb_substr((string)$o['desc'], 0, 200);
+    if ($img !== '') $m['og:image'] = $img;
+    $h = '';
+    foreach ($m as $k => $v) $h .= '<meta property="' . $k . '" content="' . h($v) . '">' . "\n";
+    if (!empty($o['desc'])) $h .= '<meta name="description" content="' . h(mb_substr((string)$o['desc'], 0, 200)) . '">' . "\n";
+    $h .= '<meta name="twitter:card" content="' . ($img !== '' && !empty($o['img']) ? 'summary_large_image' : 'summary') . '">' . "\n";
+    return $h;
 }

@@ -126,7 +126,7 @@ function post_list_ctx(array $r, string $type, array $opt): array
     $imgs = post_images($r);
     $meta = post_meta($r);
     $c = post_row_ctx($r) + [
-        'id' => (int)$r['id'], 'images' => images_ctx($imgs), 'thumb' => $imgs[0]['src'] ?? '', 'img_count' => count($imgs),
+        'id' => (int)$r['id'], 'images' => images_ctx($imgs), 'thumb' => $imgs ? img_thumb($imgs[0]['src'], $imgs[0]['w'], $imgs[0]['h']) : '', 'img_count' => count($imgs),
         'has_more_img' => count($imgs) > 1, 'initial' => mb_substr((string)$r['author_name'], 0, 1),
     ];
     // 팩이 목록에서 본문까지 보여 주는 유형(list_body: 메모 · 방명록 등): 본문을 그대로 (아주 긴 글은 앞부분만)
@@ -201,6 +201,12 @@ function page_post(): void
     $b = ['id' => $p['board_id'], 'slug' => $p['board_slug'], 'name' => $p['board_name'], 'type' => $p['board_type'], 'opt' => $p['board_opt'],
           'read_level' => $p['read_level'], 'write_level' => $p['write_level']];
     $type = board_type($b);
+    // 링크 미리보기(OG): 손님도 읽을 수 있는 글만 제목 · 요약 · 대표 그림. 대문 비밀번호가 켜져 있으면 사이트 이름만
+    if ((int)$p['read_level'] === 0 && !gate_get()['on']) {
+        $im = post_images($p)[0] ?? null;
+        $GLOBALS['og'] = ['title' => (string)$p['title'], 'desc' => (string)$p['excerpt'], 'type' => 'article',
+                          'img' => $im ? img_thumb($im['src'], $im['w'], $im['h']) : '', 'url' => site_base() . '?r=post&id=' . (int)$p['id']];
+    }
 
     // 조회수: 세션 있는 사람은 글당 1회만 집계
     $count = true;

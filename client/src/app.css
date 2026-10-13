@@ -370,3 +370,11 @@ body.tb-fade :is(.re-top,.st-drawer,.wd-drawer,.st-panel){opacity:.18;pointer-ev
 .imgf-in,.gf-img .gf-url{flex:1 1 160px;min-width:0;font:var(--fs-s)/1.4 var(--f-mono);text-overflow:ellipsis}
 .imgf-in[readonly]{color:var(--text-sub);background:transparent}
 .imgf-x,.gf-img .gf-x{flex:none}
+
+/* 글쓰기 임시 저장 알림 */
+.wr-draft{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s2)}
+.wr-draft span{flex:1;min-width:160px}
+
+/* 관리자 알림 배지 (홈페이지 관리자 단추) */
+[data-z=admin],[data-gz=admin]{position:relative}
+.al-badge{position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--point);color:var(--on-point);font:700 var(--fs-xs)/16px var(--f-mono);text-align:center;pointer-events:none;box-shadow:0 0 0 2px var(--base)}

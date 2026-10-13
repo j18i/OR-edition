@@ -34,7 +34,7 @@ function LongPost({ c, nav }: { c: Any; nav: Nav }) {
           <p className="lw-by">{x.author}{x.is_guest_post && ' (손님)'} <span aria-hidden="true">·</span> <time>{x.date}</time> <span aria-hidden="true">·</span> {x.read_min}분</p>
         </header>
         <Html className="body lw-body" html={x.body} />
-        {x.rest_images.length > 0 && <div className="post-imgs">{x.rest_images.map((i: Any) => <figure className="pimg" key={i.no}><img src={i.src} alt="" loading="lazy" data-zoom="" /></figure>)}</div>}
+        {x.rest_images.length > 0 && <div className="post-imgs">{x.rest_images.map((i: Any) => <figure className="pimg" key={i.no}><img src={i.thumb || i.src} alt="" loading="lazy" data-zoom={i.src} /></figure>)}</div>}
         <p className="lw-end" aria-hidden="true">⁂</p>
         <p className="lw-meta lbl">{x.updated && `수정 ${x.updated} · `}조회 {x.views} · {x.size}</p>
       </article>
@@ -118,7 +118,7 @@ const gallery: BoardView = {
   Post: ({ c, nav }) => (
     <>
       <article className="post post-gl">
-        <div className="gl-view">{c.post.rest_images.map((i: Any, n: number) => <figure className="pimg reveal in" key={i.no} style={{ ['--i' as string]: n }}><img src={i.src} alt="" data-zoom="" /></figure>)}</div>
+        <div className="gl-view">{c.post.rest_images.map((i: Any, n: number) => <figure className="pimg reveal in" key={i.no} style={{ ['--i' as string]: n }}><img src={i.thumb || i.src} alt="" data-zoom={i.src} /></figure>)}</div>
         <h1>{c.post.title}</h1>
         <p className="meta muted">{c.post.author} · {c.post.date} · 조회 {c.post.views}</p>
         <Html className="body" html={c.post.body} />
@@ -147,7 +147,7 @@ function TimelineItem({ p, nav, b }: { p: Any; nav: Nav; b?: Any }) {
         {(() => {
           const imgs = p.rest_images as Any[], big = +(b?.tl_big || 600), w0 = +(imgs[0]?.w || 0);
           const side = imgs.length > 0 && w0 > 0 && w0 < big;
-          const pics = imgs.length > 0 && <div className={'b-imgs' + (side ? ' tl-pics' : ' n' + p.img_n)}>{imgs.map((i: Any) => <img key={i.no} src={i.src} alt="" loading="lazy" data-zoom="" />)}</div>;
+          const pics = imgs.length > 0 && <div className={'b-imgs' + (side ? ' tl-pics' : ' n' + p.img_n)}>{imgs.map((i: Any) => <img key={i.no} src={i.thumb || i.src} alt="" loading="lazy" data-zoom={i.src} />)}</div>;
           return side
             ? <div className="tl-split" style={{ ['--tl-side' as string]: (+(b?.tl_side || 220)) + 'px' }}>{pics}<Html className="tl-body" html={p.body} /></div>
             : <><Html className="tl-body" html={p.body} />{pics}</>;
@@ -222,9 +222,9 @@ const article: BoardView = {
       <article className="ar-post">
         <h1 className="ar-h">{c.post.title}</h1>
         <p className="ar-meta lbl">BY <b>{c.post.author}</b> · {c.post.date}{c.post.updated && ` · 수정 ${c.post.updated}`} · {c.post.views} VIEWS</p>
-        {c.post.hero && <figure className="ar-hero"><img src={c.post.hero.src} alt="" data-zoom="" /></figure>}
+        {c.post.hero && <figure className="ar-hero"><img src={c.post.hero.thumb || c.post.hero.src} alt="" data-zoom={c.post.hero.src} /></figure>}
         <Html className="ar-body" html={c.post.body} />
-        {c.post.rest_images.length > 1 && <div className="post-imgs">{c.post.rest_images.slice(1).map((i: Any) => <figure className="pimg" key={i.no}><img src={i.src} alt="" loading="lazy" data-zoom="" /></figure>)}</div>}
+        {c.post.rest_images.length > 1 && <div className="post-imgs">{c.post.rest_images.slice(1).map((i: Any) => <figure className="pimg" key={i.no}><img src={i.thumb || i.src} alt="" loading="lazy" data-zoom={i.src} /></figure>)}</div>}
       </article>
       <PostActions c={c} nav={nav} />
     </>

@@ -227,6 +227,33 @@
   wbRestore(root);   // flow 가 창 단추 테마(.wb-on)를 표시한 다음에
   tick();
 
+  /* ---------- 이웃: 사이트 아이콘이 없으면 숨김 · 지난번 방문 뒤 올라온 글에 '새 글' 점 ---------- */
+  function nbFav(box) {
+    box.querySelectorAll('img[data-fav]').forEach(function (im) {
+      if (im.dataset.favOn) return;
+      im.dataset.favOn = '1';
+      var bad = function () { im.remove(); };
+      if (im.complete && !im.naturalWidth) bad(); else im.addEventListener('error', bad);
+    });
+  }
+  var NB_SEEN = 'or-nb-seen', nbSeen = null;
+  try { nbSeen = +localStorage.getItem(NB_SEEN) || 0; } catch (e) { nbSeen = 0; }
+  function nbMark(ul) {
+    if (!nbSeen) return;   // 처음 온 사람은 표시 없이 지금부터 셈
+    ul.querySelectorAll('time[datetime]').forEach(function (t) {
+      var d = Date.parse(t.getAttribute('datetime'));
+      if (d && d > nbSeen) t.closest('li').classList.add('nb-new');
+    });
+  }
+  if (!window.__orNbSeenSet) {
+    window.__orNbSeenSet = true;
+    var nbSave = function () { try { localStorage.setItem(NB_SEEN, String(Date.now())); } catch (e) { /* 그대로 */ } };
+    addEventListener('pagehide', nbSave);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) nbSave(); });
+  }
+  root.querySelectorAll('[data-nb]').forEach(function (ul) { nbFav(ul); nbMark(ul); });
+  root.querySelectorAll('.nb-g').forEach(nbFav);
+
   /* ---------- 이웃 새 글: 모아 둔 목록이 오래됐으면 새로 받아 다시 그림 (화면은 기다리지 않음) ---------- */
   root.querySelectorAll('[data-nb][data-stale]').forEach(function (ul) {
     ul.removeAttribute('data-stale');
@@ -239,11 +266,14 @@
           var li = document.createElement('li'), a = document.createElement('a'), n = document.createElement('span'), t = document.createElement('span'), tm = document.createElement('time');
           a.href = /^https?:\/\//i.test(it.url) ? it.url : '#';
           a.target = '_blank'; a.rel = 'noopener noreferrer';
-          n.className = 'nb-n'; n.textContent = it.name;
+          n.className = 'nb-n';
+          if (it.fav) { var fi = document.createElement('img'); fi.src = it.fav; fi.alt = ''; fi.loading = 'lazy'; fi.referrerPolicy = 'no-referrer'; fi.dataset.fav = ''; n.append(fi); }
+          n.append(it.name);
           t.className = 'nb-t'; t.textContent = it.title;
           tm.dateTime = it.iso; tm.textContent = it.date;
           a.append(n, t); li.append(a, tm); ul.append(li);
         });
+        nbFav(ul); nbMark(ul);
       })
       .catch(function () { /* 다음에 */ });
   });

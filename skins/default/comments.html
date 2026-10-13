@@ -4,13 +4,14 @@
   {{#if comments.list}}
   <ol class="cmt-l">
     {{#each comments.list}}
-    <li class="cmt-i{{#if deleted}} del{{/if}}" id="c{{id}}" style="--in:{{indent}}">
+    <li class="cmt-i{{#if deleted}} del{{/if}}{{#if pending}} wait{{/if}}" id="c{{id}}" style="--in:{{indent}}">
       <span class="cmt-av" aria-hidden="true">{{#if avatar}}<img src="{{avatar}}" alt="">{{else}}{{initial}}{{/if}}</span>
       <div class="cmt-b">
         {{#if deleted}}<p class="cmt-t muted">지워진 덧글입니다.</p>{{else}}
-        <div class="cmt-m"><b>{{author}}</b>{{#if is_guest}}<small class="tag">손님</small>{{/if}}<time class="mono">{{date}}</time></div>
+        <div class="cmt-m"><b>{{author}}</b>{{#if is_guest}}<small class="tag">손님</small>{{/if}}{{#if pending}}<small class="tag ink">승인 대기</small>{{/if}}<time class="mono">{{date}}</time></div>
         <div class="cmt-t">{{#if to}}<a class="cmt-to" href="#c{{parent}}">@{{to}}</a>{{/if}}{{#each lines}}<p>{{l}}</p>{{/each}}</div>
         <div class="cmt-a">
+          {{#if can_ok}}<form method="post" action="{{comments.action}}" class="inline"><input type="hidden" name="csrf" value="{{comments.csrf}}">{{#if comments.back}}<input type="hidden" name="back" value="{{comments.back}}">{{/if}}<input type="hidden" name="do" value="approve"><input type="hidden" name="cid" value="{{id}}"><button type="submit" class="ghost"><i class="ph ph-check"></i><span>승인</span></button></form>{{/if}}
           {{#if comments.can_write}}<button type="button" class="ghost" data-reply="{{id}}" data-reply-name="{{author}}"><i class="ph ph-arrow-bend-down-right"></i><span>답글</span></button>{{/if}}
           {{#if can_del}}<form method="post" action="{{comments.action}}" class="inline" data-confirm="이 덧글을 지우시겠습니까?"><input type="hidden" name="csrf" value="{{comments.csrf}}">{{#if comments.back}}<input type="hidden" name="back" value="{{comments.back}}">{{/if}}<input type="hidden" name="do" value="del"><input type="hidden" name="cid" value="{{id}}"><button type="submit" class="ghost danger"><i class="ph ph-trash"></i><span>지우기</span></button></form>{{/if}}
           {{#if need_pw}}<details class="cmt-pw"><summary class="lbl"><i class="ph ph-lock-simple"></i> 지우기</summary><form method="post" action="{{comments.action}}" class="inline"><input type="hidden" name="csrf" value="{{comments.csrf}}">{{#if comments.back}}<input type="hidden" name="back" value="{{comments.back}}">{{/if}}<input type="hidden" name="do" value="del"><input type="hidden" name="cid" value="{{id}}"><input type="password" name="pw" placeholder="비밀번호" aria-label="비밀번호" required autocomplete="off"><button type="submit" class="danger"><span>지우기</span></button></form></details>{{/if}}
@@ -29,7 +30,7 @@
     <input type="hidden" name="do" value="add">
     <input type="hidden" name="parent" value="">
     <p class="cmt-re lbl" hidden><i class="ph ph-arrow-bend-down-right"></i> <span></span> 님에게 답글 <button type="button" class="ghost sq" data-reply-cancel title="답글 취소"><i class="ph ph-x"></i><span class="sr">답글 취소</span></button></p>
-    {{#if comments.need_name}}<div class="cmt-who"><input name="author_name" maxlength="20" placeholder="이름" aria-label="이름" required autocomplete="nickname"><input type="password" name="pw" minlength="4" maxlength="100" placeholder="비밀번호 (지울 때 씀)" aria-label="비밀번호" required autocomplete="new-password"></div>{{/if}}
+    {{#if comments.need_name}}<label class="hp-f" aria-hidden="true">홈페이지 <input name="homepage" tabindex="-1" autocomplete="off"></label><div class="cmt-who"><input name="author_name" maxlength="20" placeholder="이름" aria-label="이름" required autocomplete="nickname"><input type="password" name="pw" minlength="4" maxlength="100" placeholder="비밀번호 (지울 때 씀)" aria-label="비밀번호" required autocomplete="new-password"></div>{{/if}}
     <textarea name="body" rows="3" maxlength="{{comments.max}}" placeholder="덧글" aria-label="덧글" required></textarea>
     <div class="split"><span class="lbl">CTRL + ENTER</span><button type="submit" class="btn-send pt"><i class="ph ph-paper-plane-tilt"></i>남기기</button></div>
   </form>

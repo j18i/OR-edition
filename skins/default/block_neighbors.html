@@ -1,4 +1,4 @@
 <header class="blk-h"><i class="ph ph-rss"></i><span class="lbl">{{#if opt.title}}{{opt.title}}{{else}}NEIGHBORS{{/if}}</span></header>
 <div class="blk-b"><ul class="nb-l" data-nb="{{count}}"{{#if stale}} data-stale="1"{{/if}}>
-{{#each items}}<li><a href="{{url}}" target="_blank" rel="noopener noreferrer"><span class="nb-n">{{name}}</span><span class="nb-t">{{title}}</span></a><time datetime="{{iso}}">{{date}}</time></li>{{else}}<li class="sub">{{#if has_nb}}새 글을 받아오는 중입니다.{{else}}관리 &gt; 이웃에서 이웃을 추가해 주십시오.{{/if}}</li>{{/each}}
+{{#each items}}<li><a href="{{url}}" target="_blank" rel="noopener noreferrer"><span class="nb-n">{{#if fav}}<img src="{{fav}}" alt="" loading="lazy" data-fav referrerpolicy="no-referrer">{{/if}}{{name}}</span><span class="nb-t">{{title}}</span></a><time datetime="{{iso}}">{{date}}</time></li>{{else}}<li class="sub">{{#if has_nb}}새 글을 받아오는 중입니다.{{else}}관리 &gt; 이웃에서 이웃을 추가해 주십시오.{{/if}}</li>{{/each}}
 </ul></div>

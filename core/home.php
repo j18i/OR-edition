@@ -40,6 +40,7 @@ const GRID_BLOCKS = [
     'links'  => ['링크 모음', 'squares-four'],
     'music'  => ['뮤직 플레이어', 'music-notes'],
     'neighbors' => ['이웃 새 글', 'rss'],
+    'nblinks' => ['이웃 목록', 'users-three'],
 ];
 const GRID_BLOCK_MAX = 40;
 
@@ -560,6 +561,9 @@ function grid_block_ctx(array $b): array
             $c['stale'] = nb_stale();
             $c['has_nb'] = (bool)nb_list();
             $c['count'] = (int)($o['count'] ?? 6);
+            break;
+        case 'nblinks':
+            $c['sites'] = nb_sites();
             break;
         case 'menu':
             $c['menus'] = menu_items();

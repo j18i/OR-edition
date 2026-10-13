@@ -1,3 +1,4 @@
+import { useAdminAlerts } from './alerts';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { guard } from './guard';
 import type { Boot, Screen } from './types';
@@ -40,6 +41,7 @@ export function App({ boot }: { boot: Boot }) {
   const [stack, setStack] = useState<Screen[]>([]);
   const [me, setMe] = useState(boot.me);   // 왼쪽 아래 내 정보 상자 (내 정보 화면에서 바꾸면 바로)
   const api = useRef(makeApi(boot)).current;
+  useAdminAlerts(!!boot.user?.admin, boot.user?.alerts, api);   // 관리자: 새 덧글 · 승인 대기 · 가입 신청 배지
   const homeUrl = useRef(location.pathname).current;   // 홈 주소 (주소로 바로 들어왔으면 PHP 가 boot.open 으로 알려 주고 아래에서 홈으로 바꿈)
   const seq = useRef(1);
   const pushed = useRef(0);          // 우리가 넣은 history 항목 수

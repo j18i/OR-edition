@@ -6,6 +6,7 @@ defined('APP') || exit;
  * - 누가 쓰나: 게시판 설정의 '댓글' 등급 (Guest 를 허용하면 손님은 이름 + 비밀번호)
  * - 답글은 끝없이 달 수 있음. 화면에서는 COMMENT_INDENT 단계까지만 들여 쓰고, 그보다 깊으면 '@이름' 으로 표시
  * - 지우기: 쓴 회원 · 관리자 · (손님 덧글은) 비밀번호를 아는 사람. 답글이 달린 덧글은 자리만 남김
+ * - 스팸: 사람에게 안 보이는 함정 칸(homepage)을 채우면 받은 척만 함. 링크가 있는 손님 덧글은 승인 대기 (관리자만 보고 승인)
  */
 
 const COMMENT_INDENT = 5;
@@ -28,7 +29,8 @@ function can_delete_comment(array $c): bool
 /** 글 화면에 넘길 덧글 목록과 입력 칸 정보 */
 function comments_ctx(array $post, array $board, string $back = ''): array
 {
-    $rows = qall('SELECT c.*, u.avatar FROM {comments} c LEFT JOIN {users} u ON u.id = c.user_id WHERE c.post_id = ? ORDER BY c.path LIMIT ' . COMMENT_PER_POST, [$post['id']]);
+    $admin = can(LV_ADMIN);
+    $rows = qall('SELECT c.*, u.avatar FROM {comments} c LEFT JOIN {users} u ON u.id = c.user_id WHERE c.post_id = ?' . ($admin ? '' : ' AND c.pending = 0') . ' ORDER BY c.path LIMIT ' . COMMENT_PER_POST, [$post['id']]);
     $names = [];
     foreach ($rows as $r) $names[(int)$r['id']] = $r['author_name'];
     $list = [];
@@ -50,13 +52,14 @@ function comments_ctx(array $post, array $board, string $back = ''): array
             'parent' => (int)$r['parent_id'],
             'can_del' => !$del && can_delete_comment($r),
             'need_pw' => !$del && !$r['user_id'] && !can_delete_comment($r),
+            'pending' => !empty($r['pending']), 'can_ok' => $admin && !empty($r['pending']),
         ];
     }
     $level = (int)($board['comment_level'] ?? 1);
     $u = current_user();
     return [
         'list' => $list,
-        'count' => count(array_filter($rows, fn($r) => !$r['deleted'])),
+        'count' => count(array_filter($rows, fn($r) => !$r['deleted'] && empty($r['pending']))),
         'can_write' => can($level),
         'need_name' => !$u,
         'login_url' => url('login', ['next' => '?r=post&id=' . $post['id']]),
@@ -77,6 +80,11 @@ function comment_do(array $p, array $in): array
 {
     $board = q1('SELECT comment_level FROM {boards} WHERE id = ?', [$p['board_id']]);
     $do = (string)($in['do'] ?? 'add');
+    if ($do === 'approve') {
+        if (!can(LV_ADMIN)) return ['ok' => false, 'msg' => '승인할 권한이 없습니다.', 'id' => null, 'denied' => true];
+        q('UPDATE {comments} SET pending = 0 WHERE id = ? AND post_id = ?', [(int)($in['cid'] ?? 0), $p['id']]);
+        return ['ok' => true, 'msg' => '덧글을 승인했습니다.', 'id' => (int)($in['cid'] ?? 0)];
+    }
     if ($do === 'del') {
         $c = q1('SELECT * FROM {comments} WHERE id = ? AND post_id = ?', [(int)($in['cid'] ?? 0), $p['id']]);
         if (!$c || $c['deleted']) return ['ok' => false, 'msg' => '이미 지워진 덧글입니다.', 'id' => null];
@@ -107,11 +115,14 @@ function comment_do(array $p, array $in): array
 
     if (!can((int)($board['comment_level'] ?? 1))) return ['ok' => false, 'msg' => '덧글을 쓸 수 없는 등급입니다.', 'id' => null, 'denied' => true];
     $u = current_user();
+    // 함정 칸: 사람은 보지 못하는 칸을 채웠으면 프로그램 → 받은 척만 함
+    if (!$u && trim((string)($in['homepage'] ?? '')) !== '') return ['ok' => true, 'msg' => '', 'id' => null];
     $body = trim(str_replace("\r\n", "\n", (string)($in['body'] ?? '')));
     $name = $u ? (string)$u['nickname'] : trim((string)($in['author_name'] ?? ''));
     $pw = (string)($in['pw'] ?? '');
     $err = '';
-    if ($body === '') $err = '덧글 내용을 입력해 주십시오.';
+    if (!mb_check_encoding($body . $name, 'UTF-8')) $err = '글자를 읽지 못했습니다. (UTF-8 이 아님)';
+    elseif ($body === '') $err = '덧글 내용을 입력해 주십시오.';
     elseif (mb_strlen($body) > COMMENT_MAX) $err = '덧글은 ' . COMMENT_MAX . '자까지입니다.';
     elseif (!$u) {
         $nl = mb_strlen($name);
@@ -129,16 +140,19 @@ function comment_do(array $p, array $in): array
     }
     if ($err) return ['ok' => false, 'msg' => $err, 'id' => $pid ?: null];
 
-    $id = db_tx(function () use ($p, $u, $name, $pw, $body, $parent) {
-        q('INSERT INTO {comments} (post_id, parent_id, depth, path, user_id, author_name, pw_hash, body, ip, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)', [
+    // 링크가 있는 손님 덧글은 관리자가 승인한 뒤 보임
+    $pending = !$u && preg_match('~(https?://|www\.|\b[a-z0-9-]+\.(com|net|org|kr|io|xyz|top|info|shop|site)\b)~i', $body) ? 1 : 0;
+    $id = db_tx(function () use ($p, $u, $name, $pw, $body, $parent, $pending) {
+        q('INSERT INTO {comments} (post_id, parent_id, depth, path, user_id, author_name, pw_hash, body, ip, created_at, pending) VALUES (?,?,?,?,?,?,?,?,?,?,?)', [
             $p['id'], $parent['id'] ?? null, $parent ? (int)$parent['depth'] + 1 : 0, '', $u['id'] ?? null, $name,
-            $u ? null : password_hash($pw, PASSWORD_DEFAULT), $body, client_ip(), time(),
+            $u ? null : password_hash($pw, PASSWORD_DEFAULT), $body, client_ip(), time(), $pending,
         ]);
         $id = (int)db()->lastInsertId();
         $path = ($parent ? $parent['path'] . '.' : '') . comment_seg($id);
         q('UPDATE {comments} SET path = ? WHERE id = ?', [$path, $id]);
         return $id;
     });
+    if ($pending) return ['ok' => true, 'msg' => '링크가 있는 손님 덧글은 관리자가 확인한 뒤 보입니다.', 'id' => null];
     return ['ok' => true, 'msg' => '', 'id' => $id];
 }
 
@@ -153,7 +167,7 @@ function page_comment(): void
     $ret = (string)($_POST['back'] ?? '');
     if (preg_match('~^\./\?r=board&b=[a-z0-9_-]{1,30}(&p=\d{1,5})?#tl-\d{1,10}$~', $ret)) $back = $ret; // 로드비 목록에서 단 덧글
     $in = ['do' => input('do', 'add'), 'cid' => post_int('cid', 0, PHP_INT_MAX), 'pw' => (string)($_POST['pw'] ?? ''),
-        'body' => input_raw('body'), 'author_name' => input('author_name'), 'parent' => post_int('parent', 0, PHP_INT_MAX)];
+        'body' => input_raw('body'), 'author_name' => input('author_name'), 'parent' => post_int('parent', 0, PHP_INT_MAX), 'homepage' => (string)($_POST['homepage'] ?? '')];
     $r = comment_do($p, $in);
     if (!empty($r['denied'])) deny();
     if ($r['msg'] !== '') flash_set($r['msg']);

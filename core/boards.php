@@ -83,7 +83,7 @@ function images_ctx(array $imgs): array
 {
     $out = [];
     foreach ($imgs as $i => $im) {
-        $out[] = ['src' => $im['src'], 'no' => $i + 1, 'w' => $im['w'], 'h' => $im['h'],
+        $out[] = ['src' => $im['src'], 'thumb' => img_thumb($im['src'], $im['w'], $im['h']), 'no' => $i + 1, 'w' => $im['w'], 'h' => $im['h'],
                   'ratio' => $im['w'] && $im['h'] ? round($im['w'] / $im['h'], 3) : 1, 'wide' => $im['w'] > $im['h'] * 1.2];
     }
     return $out;
@@ -139,7 +139,10 @@ function post_image_store(array $f, array $opt, ?string &$error): ?array
     if (!is_file($ht)) @file_put_contents($ht, "Options -Indexes -ExecCGI\nRemoveHandler .php .phtml .phar .cgi .pl\n<FilesMatch \"\\.(php\\d?|phtml|phar|cgi|pl)$\">\n  Require all denied\n</FilesMatch>\n");
     $file = bin2hex(random_bytes(6)) . '.' . $ext;
     if (!move_uploaded_file($f['tmp_name'], "$dir/$file")) { $error = '파일을 저장하지 못했습니다.'; return null; }
-    return ['src' => 'assets/uploads/post/' . date('Ym') . '/' . $file, 'w' => (int)$info[0], 'h' => (int)$info[1]];
+    if ($ext === 'png') png_strip("$dir/$file");
+    $src = 'assets/uploads/post/' . date('Ym') . '/' . $file;
+    thumb_make($src, (int)$info[0], (int)$info[1]);   // 원본은 그대로, 목록 · 본문용 썸네일만 따로
+    return ['src' => $src, 'w' => (int)$info[0], 'h' => (int)$info[1]];
 }
 
 /** 지운 이미지 파일 정리 (우리 폴더의 것만) */
@@ -147,7 +150,7 @@ function post_images_cleanup(array $before, array $after): void
 {
     $keep = array_column($after, 'src');
     foreach ($before as $im) {
-        if (!in_array($im['src'], $keep, true) && strpos($im['src'], 'assets/uploads/post/') === 0) @unlink(ROOT . '/' . $im['src']);
+        if (!in_array($im['src'], $keep, true) && strpos($im['src'], 'assets/uploads/post/') === 0) { @unlink(ROOT . '/' . $im['src']); thumb_delete($im['src']); }
     }
 }
 

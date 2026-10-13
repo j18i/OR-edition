@@ -295,6 +295,89 @@ function Boards({ d, post, toast, nav, url }: TabProps) {
   );
 }
 
+/* ---------- 글 · 덧글 ---------- */
+function Pager2({ d, params, setParams }: { d: Any; params: Record<string, string>; setParams(p: Record<string, string>): void }) {
+  if (d.last <= 1) return null;
+  const go = (p: number) => setParams({ ...params, p: String(p) });
+  return (
+    <div className="cluster adm-pager">
+      <button type="button" className="ghost sq" disabled={d.page <= 1} onClick={() => go(d.page - 1)} title="앞 쪽"><i className="ph ph-caret-left" /><span className="sr">앞 쪽</span></button>
+      <span className="lbl">{d.page} / {d.last}</span>
+      <button type="button" className="ghost sq" disabled={d.page >= d.last} onClick={() => go(d.page + 1)} title="다음 쪽"><i className="ph ph-caret-right" /><span className="sr">다음 쪽</span></button>
+    </div>
+  );
+}
+function Content({ d, post, toast, params, setParams, ver, nav }: TabProps) {
+  const { busy, send } = useSend(post, toast);
+  const [q, setQ] = useState(d.q || '');
+  const [pick, setPick] = useState<number[]>([]);
+  useEffect(() => { setPick([]); setQ(d.q || ''); }, [ver, d]);
+  // 알림 숫자를 홈 화면 단추(배지)에도
+  useEffect(() => { if (d.alerts) window.dispatchEvent(new CustomEvent('or-alerts', { detail: d.alerts })); }, [d]);
+  const list: Any[] = d.v === 'posts' ? d.posts : d.cmts;
+  const all = !!list.length && pick.length === list.length;
+  const toggle = (id: number, on: boolean) => setPick((x) => (on ? [...x, id] : x.filter((v) => v !== id)));
+  const view = (v: string) => setParams({ v, ...(v === 'cmts' && d.alerts?.wait ? { f: 'wait' } : {}) });
+  return (
+    <div className="stack">
+      <div className="seg adm-cv" role="tablist" aria-label="보기">
+        <button type="button" role="tab" aria-selected={d.v === 'posts'} className={d.v === 'posts' ? 'on' : ''} onClick={() => view('posts')}><i className="ph ph-article" />글</button>
+        <button type="button" role="tab" aria-selected={d.v === 'cmts'} className={d.v === 'cmts' ? 'on' : ''} onClick={() => view('cmts')}><i className="ph ph-chat-circle-dots" />덧글
+          {d.alerts?.wait > 0 && <span className="tag pt">대기 {d.alerts.wait}</span>}</button>
+      </div>
+      <form className="cluster adm-search" onSubmit={(e) => { e.preventDefault(); setParams({ ...params, q, p: '1' }); }}>
+        {d.v === 'posts' && (
+          <select aria-label="게시판" value={d.b || ''} onChange={(e) => setParams({ ...params, b: e.target.value, p: '1' })}>
+            <option value="">모든 게시판</option>{d.boards.map((b: Opt) => <option key={String(b.value)} value={String(b.value)}>{b.label}</option>)}
+          </select>
+        )}
+        {d.v === 'cmts' && (
+          <select aria-label="거르기" value={d.f || ''} onChange={(e) => setParams({ ...params, f: e.target.value, p: '1' })}>
+            <option value="">모든 덧글</option><option value="wait">승인 대기만</option>
+          </select>
+        )}
+        <label className="grow"><span className="sr">검색어</span><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={d.v === 'posts' ? '제목 · 글쓴이' : '내용 · 이름'} /></label>
+        <button type="submit"><i className="ph ph-magnifying-glass" /><span>검색</span></button>
+      </form>
+      <form className={'adm-bulk' + (pick.length ? ' on' : '')} onSubmit={submitter(send, (act) => (act === 'posts_del' ? `글 ${pick.length}개와 덧글을 모두 지우시겠습니까? 되돌릴 수 없습니다.` : act === 'cmts_del' ? `덧글 ${pick.length}개를 지우시겠습니까?` : undefined))}>
+        <label className="check"><input type="checkbox" checked={all} aria-label="모두 고르기" onChange={(e) => setPick(e.target.checked ? list.map((x) => x.id) : [])} /> {pick.length ? pick.length + '개 고름' : `모두 고르기 · ${d.total}개`}</label>
+        {pick.map((id) => <input key={id} type="hidden" name="ids[]" value={id} />)}
+        {pick.length > 0 && (d.v === 'posts' ? <>
+          <label className="check danger-check"><input type="checkbox" name="confirm" /> 덧글까지 삭제</label>
+          <SaveBtn busy={busy} act="posts_del" label="삭제" icon="trash" cls="danger" />
+        </> : <>
+          <SaveBtn busy={busy} act="cmts_ok" label="승인" icon="check" cls="ghost" />
+          <SaveBtn busy={busy} act="cmts_del" label="지우기" icon="trash" cls="danger" />
+        </>)}
+      </form>
+      <section className="panel">
+        <div className="panel-body stack tight">
+          {d.v === 'posts' ? d.posts.map((p: Any) => (
+            <div key={p.id} className={'adm-crow' + (pick.includes(p.id) ? ' picked' : '')}>
+              <input type="checkbox" className="adm-pick" checked={pick.includes(p.id)} aria-label={p.title + ' 고르기'} onChange={(e) => toggle(p.id, e.target.checked)} />
+              <span className="adm-crow-i">
+                <a href={p.url} onClick={(e) => { e.preventDefault(); nav.open(p.url, p.title); }}><b>{p.title}</b></a>
+                <span className="lbl">#{p.id} · {p.board} · {p.author} · {p.date} · 조회 {p.views} · 덧글 {p.cmts}</span>
+              </span>
+              <button type="button" className="ghost sq" title="수정" onClick={() => nav.open(p.edit, '글 수정')}><i className="ph ph-pencil-simple" /><span className="sr">수정</span></button>
+            </div>
+          )) : d.cmts.map((c: Any) => (
+            <div key={c.id} className={'adm-crow' + (pick.includes(c.id) ? ' picked' : '') + (c.pending ? ' wait' : '')}>
+              <input type="checkbox" className="adm-pick" checked={pick.includes(c.id)} aria-label={c.author + ' 덧글 고르기'} onChange={(e) => toggle(c.id, e.target.checked)} />
+              <span className="adm-crow-i">
+                <span>{c.new && <span className="tag pt">새 덧글</span>}{c.pending && <span className="tag ink">승인 대기</span>} {c.body}</span>
+                <span className="lbl">{c.author}{c.guest ? ' (손님)' : ''} · {c.date} · <a href={c.url} onClick={(e) => { e.preventDefault(); nav.open(c.url, c.post); }}>{c.post || '지워진 글'}</a></span>
+              </span>
+            </div>
+          ))}
+          {!list.length && <p className="sub">{d.q ? '찾은 것이 없습니다.' : d.v === 'posts' ? '글이 없습니다.' : '덧글이 없습니다.'}</p>}
+        </div>
+      </section>
+      <Pager2 d={d} params={params} setParams={setParams} />
+    </div>
+  );
+}
+
 /* ---------- 메뉴 ---------- */
 /** 새 메뉴 추가 칸 */
 function MenuNew({ d, busy, send }: { d: Any; busy: string; send: ReturnType<typeof useSend>['send'] }) {
@@ -333,6 +416,31 @@ function Menus({ d, post, toast }: TabProps) {
   const changed = rows.filter((r) => orig.get(r.id) !== JSON.stringify(r)).length;
   const form = useRef<HTMLFormElement>(null);
   const set = (id: number, k: keyof MItem, v: string | number) => setRows((x) => x.map((r) => (r.id === id ? { ...r, [k]: v } : r)));
+  /** 순서 바꾸기: 줄을 옮긴 뒤 '순서' 칸을 위에서부터 0, 1, 2 … 로 다시 매김 */
+  const move = (id: number, to: number) => setRows((x) => {
+    const from = x.findIndex((r) => r.id === id);
+    if (from < 0 || to < 0 || to >= x.length || from === to) return x;
+    const y = x.slice(); const [it] = y.splice(from, 1); y.splice(to, 0, it);
+    return y.map((r, i) => (r.sort === i ? r : { ...r, sort: i }));
+  });
+  const [dragId, setDragId] = useState<number | null>(null);
+  /** 손잡이를 누른 채 위아래로 끌기 (마우스 · 터치 같이) */
+  const startDrag = (id: number) => (e: React.PointerEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    const h = e.currentTarget;
+    h.setPointerCapture(e.pointerId);
+    setDragId(id);
+    const over = (ev: PointerEvent) => {
+      const els = Array.from(form.current?.querySelectorAll<HTMLElement>('.adm-mrow') || []);
+      let to = els.length - 1;
+      for (let i = 0; i < els.length; i++) { const r = els[i].getBoundingClientRect(); if (ev.clientY < r.top + r.height / 2) { to = i; break; } }
+      move(id, to);
+    };
+    const up = () => { h.removeEventListener('pointermove', over); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); setDragId(null); };
+    h.addEventListener('pointermove', over);
+    h.addEventListener('pointerup', up);
+    h.addEventListener('pointercancel', up);
+  };
   /** 목록 전체 + 지울 것을 한 번에 저장 */
   const commit = async (items: MItem[], del: number[], act: string, msg?: string) => {
     if (saving || busy) return;
@@ -380,7 +488,10 @@ function Menus({ d, post, toast }: TabProps) {
           {rows.map((m) => {
             const on = pick.includes(m.id), dirty = orig.get(m.id) !== JSON.stringify(m);
             return (
-              <div key={m.id} className={'adm-menu adm-mrow' + (on ? ' picked' : '') + (dirty ? ' dirty' : '')}>
+              <div key={m.id} className={'adm-menu adm-mrow' + (on ? ' picked' : '') + (dirty ? ' dirty' : '') + (dragId === m.id ? ' dragging' : '')}>
+                <button type="button" className="ghost sq adm-m-dr" title="끌어서 순서 바꾸기 (↑↓ 키도 됨)" onPointerDown={startDrag(m.id)}
+                  onKeyDown={(e) => { const i = rows.findIndex((r) => r.id === m.id); if (e.key === 'ArrowUp') { e.preventDefault(); move(m.id, i - 1); } if (e.key === 'ArrowDown') { e.preventDefault(); move(m.id, i + 1); } }}>
+                  <i className="ph ph-dots-six-vertical" /><span className="sr">순서 바꾸기</span></button>
                 <input type="checkbox" className="adm-pick adm-m-ck" checked={on} aria-label={m.label + ' 고르기'}
                   onChange={(e) => setPick((x) => (e.target.checked ? [...x, m.id] : x.filter((v) => v !== m.id)))} />
                 <span className="adm-menu-ic adm-m-pv" aria-hidden="true"><i className={'ph ph-' + (m.icon || 'dot-outline')} /></span>
@@ -513,6 +624,40 @@ function Neighbors({ d, post, toast }: TabProps) {
 function Row({ k, sub, children }: { k: string; sub?: React.ReactNode; children: React.ReactNode }) {
   return <div className="set-row"><div className="set-k"><b>{k}</b>{sub && <span className="sub small">{sub}</span>}</div><div className="set-v">{children}</div></div>;
 }
+/** 백업 내려받기 (폼을 ./?r=backup 으로 보내면 파일이 내려옴) · 복원 · 올린 PNG 정리 */
+function Backup({ d, busy, send }: { d: Any; busy: string; send: ReturnType<typeof useSend>['send'] }) {
+  const down = (files: boolean) => {
+    const f = document.createElement('form');
+    f.method = 'post'; f.action = d.url; f.hidden = true;
+    const add = (k: string, v: string) => { const i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = v; f.appendChild(i); };
+    add('csrf', d.csrf);
+    if (files) add('files', '1');
+    document.body.appendChild(f); f.submit(); f.remove();
+  };
+  return (
+    <section className="panel">
+      <div className="panel-head"><span className="no">G</span> 백업 <span className="lbl">BACKUP · 바로 실행</span></div>
+      <div className="panel-body stack">
+        {!d.zip && <p className="flash"><i className="ph ph-warning" /> 이 서버에는 zip 기능(ZipArchive)이 없어 백업할 수 없습니다.</p>}
+        <div className="cluster adm-actions">
+          <button type="button" className="pt" disabled={!d.zip} onClick={() => down(false)}><i className="ph ph-download-simple" />글 · 설정 백업</button>
+          <button type="button" className="ghost" disabled={!d.zip} onClick={() => down(true)}><i className="ph ph-archive" />올린 파일까지 ({d.uploads})</button>
+        </div>
+        <p className="sub small">회원 · 글 · 덧글 · 디자인 · 메인 화면 등 DB 전체가 zip 하나에 담깁니다. 서버 접속 정보(data/config.php)와 설치한 팩은 넣지 않습니다.</p>
+        <form className="adm-restore" onSubmit={submitter(send, () => '지금 내용을 백업 파일의 내용으로 모두 바꿉니다. 계속하시겠습니까?')}>
+          <span className="lbl">복원 · 이 서버가 받는 크기 {d.max}</span>
+          <input type="file" name="backup" accept=".zip,application/zip" required aria-label="백업 파일" />
+          <label className="check danger-check"><input type="checkbox" name="confirm" /> 지금 내용을 덮어씀 (복원 전 상태는 서버에 자동으로 남김)</label>
+          <SaveBtn busy={busy} act="restore" label="복원" icon="clock-counter-clockwise" cls="danger" />
+        </form>
+        <form className="cluster" onSubmit={submitter(send)}>
+          <SaveBtn busy={busy} act="png_clean" label="올린 PNG 정리" icon="broom" cls="ghost" />
+          <span className="sub small">그림은 그대로 두고, 그림 프로그램이 붙인 부가 정보만 지웁니다.</span>
+        </form>
+      </div>
+    </section>
+  );
+}
 function Settings({ d, post, toast, api }: TabProps) {
   const { busy, send } = useSend(post, toast);
   const [icon, setIcon] = useState<string | null>(null);
@@ -593,8 +738,9 @@ function Settings({ d, post, toast, api }: TabProps) {
       </section>
       <div className="adm-bar"><span className="grow lbl">SETTINGS · 저장해야 적용됩니다</span><SaveBtn busy={busy} /></div>
     </form>
+    <Backup d={d.backup} busy={busy} send={send} />
     <section className="panel">
-      <div className="panel-head"><span className="no">G</span> 이모티콘 <span className="lbl">EMOTICON · 바로 저장</span></div>
+      <div className="panel-head"><span className="no">H</span> 이모티콘 <span className="lbl">EMOTICON · 바로 저장</span></div>
       <div className="panel-body stack">
         <p className="sub small"><i className="ph ph-info" /> 글쓰기 에디터의 이모티콘 팔레트입니다.</p>
         <EmojiPalette api={api} manage />
@@ -604,4 +750,4 @@ function Settings({ d, post, toast, api }: TabProps) {
   );
 }
 
-export const TABS: Record<string, (p: TabProps) => React.ReactNode> = { users: Users, boards: Boards, menus: Menus, design: DesignTab, main: MainTab, packs: Packs, neighbors: Neighbors, settings: Settings };
+export const TABS: Record<string, (p: TabProps) => React.ReactNode> = { users: Users, boards: Boards, content: Content, menus: Menus, design: DesignTab, main: MainTab, packs: Packs, neighbors: Neighbors, settings: Settings };

@@ -392,3 +392,7 @@ html.or-cur iframe{cursor:auto !important}
 .pick-ov .ph{transform:translateY(3px);transition:transform var(--ani) var(--ease-back)}
 :is(.bgimg-pv.pick,.me-pick,.adm-appicon-pick):is(:hover,:focus-visible) .pick-ov{opacity:1}
 :is(.bgimg-pv.pick,.me-pick,.adm-appicon-pick):is(:hover,:focus-visible) .pick-ov .ph{transform:none}
+
+/* 덧글 함정 칸: 사람에게는 안 보임 (스팸 프로그램만 채움) · 승인 대기 덧글은 흐리게 */
+.hp-f{position:absolute!important;left:-9999px;width:1px;height:1px;overflow:hidden}
+.cmt-i.wait>.cmt-b{opacity:.6}

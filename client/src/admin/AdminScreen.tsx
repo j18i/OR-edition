@@ -23,7 +23,10 @@ export default function AdminScreen({ url, api, nav }: { url: string; api: Api; 
   const [box, setBox] = useState<{ tab: string; d: Any } | null>(null);   // 어느 탭의 데이터인지 같이 (탭을 바꾼 순간 이전 탭 데이터로 그리지 않게)
   const data = box && box.tab === tab ? box.d : null;
   const [ver, setVer] = useState(0);              // 저장할 때마다 늘림 → 입력 칸을 새 값으로 다시 그림
-  const [params, setParams] = useState<Record<string, string>>({});
+  // 주소의 v · f (예: 알림 배지 → 글 · 덧글 탭의 덧글 보기) 를 처음 값으로
+  const [params, setParams] = useState<Record<string, string>>(() => {
+    try { const u = new URL(url, location.href), o: Record<string, string> = {}; ['v', 'f'].forEach((k) => { const x = u.searchParams.get(k); if (x) o[k] = x; }); return o; } catch { return {}; }
+  });
   const [err, setErr] = useState('');
   // 관리 화면 글꼴 (사이트 글꼴 설정을 따르지 않음) — 한 번만 붙임
   useEffect(() => {

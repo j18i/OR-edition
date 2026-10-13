@@ -2,7 +2,7 @@
 export interface Boot {
   api: string;            // JSON API 주소 (./?r=api)
   csrf: string;           // 로그인한 사람의 CSRF 토큰 (손님은 빈 값)
-  user: null | { nickname: string; level: number; levelName: string; avatar: string | null; admin: boolean };
+  user: null | { nickname: string; level: number; levelName: string; avatar: string | null; admin: boolean; alerts?: { cmt: number; wait: number; join: number } | null };
   site: { title: string };
   home: 'oneroom' | 'grid';
   appw: number;           // 앱 화면 폭 (0 = 끔)

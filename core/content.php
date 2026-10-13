@@ -186,7 +186,8 @@ function body_figure(array $im, array $o = []): string
 {
     $a = $o['a'] ?? 'center';
     $style = !empty($o['w']) ? ' style="width:' . (int)$o['w'] . '%"' : '';
-    return '<figure class="pimg al-' . $a . '"' . $style . '><img src="' . h($im['src']) . '" alt="" loading="lazy"' . (!empty($im['w']) ? ' width="' . (int)$im['w'] . '" height="' . (int)$im['h'] . '"' : '') . ' data-zoom></figure>';
+    // 보이는 그림은 썸네일, 누르면 원본 (data-zoom)
+    return '<figure class="pimg al-' . $a . '"' . $style . '><img src="' . h(img_thumb($im['src'], (int)($im['w'] ?? 0), (int)($im['h'] ?? 0))) . '" alt="" loading="lazy"' . (!empty($im['w']) ? ' width="' . (int)$im['w'] . '" height="' . (int)$im['h'] . '"' : '') . ' data-zoom="' . h($im['src']) . '"></figure>';
 }
 
 /** 이미지 묶음: 1장 크게, 2장 반반, 3장 큰 것 하나 + 작은 둘, 4장 2×2, 그 이상은 격자 */
@@ -196,7 +197,7 @@ function body_gallery(array $pick): string
     if (count($pick) === 1) return body_figure($pick[0]);
     $n = count($pick);
     $h = '<div class="b-imgs n' . min($n, 5) . '">';
-    foreach ($pick as $im) $h .= '<img src="' . h($im['src']) . '" alt="" loading="lazy" data-zoom>';
+    foreach ($pick as $im) $h .= '<img src="' . h(img_thumb($im['src'], (int)($im['w'] ?? 0), (int)($im['h'] ?? 0))) . '" alt="" loading="lazy" data-zoom="' . h($im['src']) . '">';
     return $h . '</div>';
 }
 

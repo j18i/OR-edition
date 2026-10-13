@@ -16,6 +16,7 @@ require __DIR__ . '/core/todo.php';
 require __DIR__ . '/core/oc.php';
 require __DIR__ . '/core/widgets.php';
 require __DIR__ . '/core/neighbors.php';
+require __DIR__ . '/core/backup.php';
 require __DIR__ . '/core/emoji.php';
 require __DIR__ . '/core/gate.php';
 require __DIR__ . '/core/comments.php';
@@ -29,7 +30,7 @@ require __DIR__ . '/core/admin.php';
 send_security_headers();
 https_upgrade();   // https 가 되는 것을 확인한 주소면 http 접속을 https 로
 
-const ROUTES = ['home', 'board', 'post', 'write', 'edit', 'delete', 'comment', 'preview', 'login', 'register', 'logout', 'me', 'admin', 'css', 'api', 'manifest', 'appicon', 'rss'];
+const ROUTES = ['home', 'board', 'post', 'write', 'edit', 'delete', 'comment', 'preview', 'login', 'register', 'logout', 'me', 'admin', 'css', 'api', 'manifest', 'appicon', 'rss', 'backup'];
 
 try {
     $r = input_get('r', 'home');

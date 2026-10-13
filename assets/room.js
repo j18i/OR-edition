@@ -1696,7 +1696,7 @@
     this._ov = requestAnimationFrame(function loop(ts) {
       if (!cv.isConnected) { self._ov = 0; return; }
       self._ov = requestAnimationFrame(loop);
-      if (document.hidden || ts - last < 50) return;
+      if (ts - last < 50 || self.idle()) return;
       last = ts;
       var md = self.mood(), lit = md.time !== 'day' || md.weather !== 'clear', W = self.W, H = self.H, k = self.k;
       [bl, rn].forEach(function (o) {   // 방 캔버스와 같은 크기 · 확대 · 이동
@@ -1879,21 +1879,45 @@
       if (n < seq.length) { self.lift[i] = seq[n++]; self.render(); }
     }, motion === 'retro' ? 90 : 50);
   };
+  /** 움직임을 쉴 때: 탭이 숨었거나, 열린 창(게시판 등)이 방을 거의 다 덮었을 때 (0.5초마다 한 번만 잼) */
+  Room.prototype.idle = function () {
+    if (document.hidden) return true;
+    var n = performance.now();
+    if (n - (this._idleAt || 0) < 500) return this._idle;
+    this._idleAt = n;
+    var cov = false;
+    if (document.documentElement.classList.contains('sheet-open')) {
+      var st = this.cv.parentNode.getBoundingClientRect();
+      var L = Math.max(0, st.left), T = Math.max(0, st.top), R = Math.min(innerWidth, st.right), B = Math.min(innerHeight, st.bottom);
+      var area = Math.max(0, R - L) * Math.max(0, B - T);
+      if (area > 0) {
+        document.querySelectorAll('.as-sheet:not([data-phase=out])').forEach(function (sh) {
+          var q = sh.getBoundingClientRect();
+          var w = Math.max(0, Math.min(R, q.right) - Math.max(L, q.left)), h = Math.max(0, Math.min(B, q.bottom) - Math.max(T, q.top));
+          if (w * h >= area * 0.85) cov = true;
+        });
+      }
+    }
+    this._idle = cov;
+    return cov;
+  };
   Room.prototype.animate = function () {
     var self = this, motion = this.data.motion || 'smooth';
     this.overlays();
     if (motion === 'none' || this.timer) return;
     var cLast = performance.now();
-    this.ctimer = setInterval(function () { var n = performance.now(), dt = Math.min(.3, (n - cLast) / 1000); cLast = n; if (!document.hidden) self.charTick(dt); }, 110);
+    // '움직임 줄이기'(접근성 설정)면 간격을 3배로
+    var slow = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 3 : 1;
+    this.ctimer = setInterval(function () { var n = performance.now(), dt = Math.min(.3, (n - cLast) / 1000); cLast = n; if (!self.idle()) self.charTick(dt); }, 110 * slow);
     this.timer = setInterval(function () {
       self.t++;
-      if (document.hidden) return;
+      if (self.idle()) return;
       // 평소에는 움직이는 가구 둘레만 다시 그림. 1분에 한 번은 전체 (밤·낮이 바뀌는 시각 등)
       if (!self.rects || Date.now() - (self._full || 0) > 60000) { self.render(); return; }
       self.rects.forEach(function (r) { self.render(r); });
-    }, motion === 'retro' ? 260 : 170);
-    // 물: 사이사이에 물 픽셀만 다시 칠해 부드럽게 (가벼움)
-    this.wtimer = setInterval(function () { if (!document.hidden && !self._wk) self.waterTick(); }, 60);
+    }, (motion === 'retro' ? 260 : 170) * slow);
+    // 물: 사이사이에 물 픽셀만 다시 칠해 부드럽게 (가벼움). 움직임 줄이기면 물결은 쉼
+    if (slow === 1) this.wtimer = setInterval(function () { if (!self._wk && !self.idle()) self.waterTick(); }, 60);
   };
   /** 화면 칸 ÷ 원본 칸 = 정수 배율로만 확대 */
   Room.prototype.fit = function (box) {

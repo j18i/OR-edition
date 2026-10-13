@@ -660,3 +660,9 @@ body.home-grid.gz-narrow main.wrap{max-width:400px}
 .nb-n{flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:var(--fs-xs) var(--f-mono);color:var(--point)}
 .nb-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .blk-neighbors time{font:var(--fs-xs) var(--f-mono);color:var(--text-sub)}
+
+/* 이웃: 사이트 아이콘 · 새 글 점 · 이웃 목록 */
+.nb-n img{display:inline-block;width:12px;height:12px;margin-right:var(--s1);vertical-align:-2px;border-radius:2px;object-fit:contain}
+.blk-neighbors li.nb-new .nb-t::before{content:"";display:inline-block;width:6px;height:6px;margin-right:var(--s1);border-radius:50%;background:var(--point);vertical-align:2px}
+.nb-ic{position:relative;display:grid;place-items:center;width:20px;height:20px}
+.nb-ic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border-radius:4px;background:var(--base)}
