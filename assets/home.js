@@ -73,9 +73,74 @@
   }
 
   // 처음 한 번: 보기 단추 · 화면 크기 · 시계 타이머
+  /* ---------- 윈도우 테마: 제목줄의 □ _ × 단추 (그림은 CSS 가상 요소라 누른 자리로 어느 단추인지 가림) ----------
+     _ = 접기(제목줄만) · □ = 크게(화면 위에 띄움, 다시 누르거나 Esc · 바깥을 누르면 돌아옴) · × = 닫기(이번 방문 동안) */
+  // 테마별 단추 자리: 띠의 오른쪽 위에서 [right, top], 단추마다 [왼쪽 x, 폭, 동작]
+  var WB = {
+    win: { bar: [6, 3], blk: [6, 3], h: 16, btn: [[0, 18, 'max'], [20, 18, 'min'], [40, 18, 'close']], w: 58 },
+    win98: { bar: [2, 2], blk: [5, 5], h: 14, btn: [[0, 16, 'min'], [16, 16, 'max'], [34, 16, 'close']], w: 50 }
+  };
+  var shut = {};
+  try { shut = JSON.parse(sessionStorage.getItem('or-wclose') || '{}') || {}; } catch (e) {}
+  function wbHit(e) {
+    var blk = e.target.closest && e.target.closest('.th-win .blk, .th-win98 .blk');
+    if (!blk || blk.classList.contains('blk-clear') || blk.closest('.ge-on')) return null;
+    var g = WB[blk.closest('.th-win98') ? 'win98' : 'win'];
+    var head = blk.querySelector(':scope > .blk-h'), onHead = head && head.offsetParent !== null && getComputedStyle(head).display !== 'none';
+    if (onHead && head.classList.contains('wb-off')) return null;   // 단추를 숨긴 제목줄
+    var el = onHead ? head : blk, pos = onHead ? g.bar : g.blk, r = el.getBoundingClientRect();
+    var x0 = r.left + el.clientLeft + el.clientWidth - pos[0] - g.w, y0 = r.top + el.clientTop + pos[1];
+    var x = e.clientX - x0, y = e.clientY - y0;
+    if (y < 0 || y > g.h || x < 0 || x > g.w) return null;
+    for (var i = 0; i < g.btn.length; i++) if (x >= g.btn[i][0] && x <= g.btn[i][0] + g.btn[i][1]) return { blk: blk, act: g.btn[i][2] };
+    return null;
+  }
+  var dim = null;
+  function wbMax(blk, on) {
+    var cur = document.querySelector('.blk.w-max');
+    if (cur && cur !== blk) wbMax(cur, false);
+    blk.classList.toggle('w-max', on);
+    var wrap = blk.closest('.bento-wrap');
+    if (wrap) wrap.classList.toggle('has-max', on);
+    if (on && !dim) {
+      dim = document.createElement('div');
+      dim.className = 'w-dim';
+      dim.addEventListener('click', function () { var m = document.querySelector('.blk.w-max'); if (m) wbMax(m, false); });
+      (wrap || document.body).appendChild(dim);   // 판과 같은 쌓임 맥락 안에 (다른 블록은 덮고, 크게 본 블록은 그 위)
+    } else if (!on && dim) { dim.remove(); dim = null; }
+  }
+  function wbClose(blk) {
+    var id = blk.dataset.bi;
+    if (blk.classList.contains('w-max')) wbMax(blk, false);
+    blk.classList.add('w-out');
+    var hide = function () { blk.classList.add('w-x'); };
+    blk.addEventListener('animationend', hide, { once: true });
+    setTimeout(hide, 1500);   // 움직임을 끈 경우
+    if (id != null) { shut[id] = 1; try { sessionStorage.setItem('or-wclose', JSON.stringify(shut)); } catch (e) {} }
+  }
+  // 이번 방문에 닫은 블록은 다시 그려도 닫힌 채로
+  function wbRestore(root) {
+    (root || document).querySelectorAll('.th-win .blk[data-bi], .th-win98 .blk[data-bi]').forEach(function (b) { if (shut[b.dataset.bi]) b.classList.add('w-x'); });
+  }
+
   function start() {
     if (started) return;
     started = true;
+    // 윈도우 단추: 누른 자리가 단추면 그 동작만 하고 블록 안의 링크 · 이동은 막음
+    document.addEventListener('click', function (e) {
+      var hit = wbHit(e);
+      if (!hit) return;
+      e.preventDefault(); e.stopPropagation();
+      if (hit.act === 'min') { if (hit.blk.classList.contains('w-max')) wbMax(hit.blk, false); hit.blk.classList.toggle('w-min'); }
+      else if (hit.act === 'max') { hit.blk.classList.remove('w-min'); wbMax(hit.blk, !hit.blk.classList.contains('w-max')); }
+      else wbClose(hit.blk);
+    }, true);
+    // 단추 위에서는 손가락 커서
+    document.addEventListener('mousemove', function (e) {
+      var b = e.target.closest && e.target.closest('.th-win .blk, .th-win98 .blk');
+      if (b) b.classList.toggle('wb-hot', !!wbHit(e));
+    }, { passive: true });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var m = document.querySelector('.blk.w-max'); if (m) wbMax(m, false); } });
     document.addEventListener('click', function (e) {
       var b = e.target.closest && e.target.closest('[data-gz]');
       if (!b) return;
@@ -93,6 +158,7 @@
 
   function init(root) {
   start();
+  wbRestore(root);
   flow();
   tick();
 
