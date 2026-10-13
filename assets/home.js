@@ -20,6 +20,7 @@
   }
   function flow() {
     document.querySelectorAll('.bento-wrap').forEach(function (w) {
+      delete w._wb; w.classList.toggle('wb-on', !!wbGeo(w));   // 창 단추가 있는 위젯 테마 (CSS --wb)
       var g = w.querySelector('.bento'); if (!g) return;
       // 배치 편집 중에는 설정한 배치 그대로 (홈 앱의 그리드 편집기)
       if (w.classList.contains('gl-on')) { w.classList.remove('bento-flow'); return; }
@@ -40,11 +41,13 @@
   }
   /* 윈도우 테마 제목줄: 글자가 단추(□ _ ×) 자리까지 오면 단추를 숨김 (.wb-off) — 단추가 글자를 덮지 않게 */
   function winFit() {
-    document.querySelectorAll('.th-win .blk-h, .th-win98 .blk-h').forEach(function (h) {
+    document.querySelectorAll('.wb-on .blk-h').forEach(function (h) {
+      var g = wbGeo(h.closest('.bento-wrap'));
+      if (!g) return;
       var cs = getComputedStyle(h), gap = parseFloat(cs.columnGap) || 0, need = parseFloat(cs.paddingLeft) || 0, n = 0;
       Array.prototype.forEach.call(h.children, function (c) { if (getComputedStyle(c).display === 'none') return; need += c.scrollWidth; n++; });
       need += gap * Math.max(0, n - 1);
-      h.classList.toggle('wb-off', need > h.clientWidth - (h.closest('.th-win98') ? 56 : 70));
+      h.classList.toggle('wb-off', need > h.clientWidth - (g.w + g.bar[0] + 6));
     });
   }
 
@@ -78,17 +81,22 @@
   // 처음 한 번: 보기 단추 · 화면 크기 · 시계 타이머
   /* ---------- 윈도우 테마: 제목줄의 □ _ × 단추 (그림은 CSS 가상 요소라 누른 자리로 어느 단추인지 가림) ----------
      _ = 접기(제목줄만) · □ = 크게(화면 위에 띄움, 다시 누르거나 Esc · 바깥을 누르면 돌아옴) · × = 닫기(이번 방문 동안) */
-  // 테마별 단추 자리: 띠의 오른쪽 위에서 [right, top], 단추마다 [왼쪽 x, 폭, 동작]
-  var WB = {
-    win: { bar: [6, 3], blk: [6, 3], h: 16, btn: [[0, 18, 'max'], [20, 18, 'min'], [40, 18, 'close']], w: 58 },
-    win98: { bar: [2, 2], blk: [5, 5], h: 14, btn: [[0, 16, 'min'], [16, 16, 'max'], [34, 16, 'close']], w: 50 }
-  };
+  // 단추 자리는 위젯 테마 CSS 의 --wb 로 받음 (엔진 테마 · 팩 테마 같은 방식):
+  //   "묶음폭 높이 제목줄오른쪽 제목줄위 블록오른쪽 블록위 동작:왼쪽:폭 …"  예) "50 14 2 2 5 5 min:0:16 max:16:16 close:34:16"
+  function wbGeo(wrap) {
+    if (!wrap) return null;
+    if (wrap._wb !== undefined) return wrap._wb;
+    var v = getComputedStyle(wrap).getPropertyValue('--wb').replace(/["']/g, '').trim().split(/\s+/), n = v.slice(0, 6).map(Number);
+    if (v.length < 7 || n.some(isNaN)) return (wrap._wb = null);
+    return (wrap._wb = { w: n[0], h: n[1], bar: [n[2], n[3]], blk: [n[4], n[5]], btn: v.slice(6).map(function (x) { var p = x.split(':'); return [+p[1], +p[2], p[0]]; }) });
+  }
   var shut = {};
   try { shut = JSON.parse(sessionStorage.getItem('or-wclose') || '{}') || {}; } catch (e) {}
   function wbHit(e) {
-    var blk = e.target.closest && e.target.closest('.th-win .blk, .th-win98 .blk');
+    var blk = e.target.closest && e.target.closest('.wb-on .blk');
     if (!blk || blk.classList.contains('blk-clear') || blk.closest('.ge-on')) return null;
-    var g = WB[blk.closest('.th-win98') ? 'win98' : 'win'];
+    var g = wbGeo(blk.closest('.bento-wrap'));
+    if (!g) return null;
     var head = blk.querySelector(':scope > .blk-h'), onHead = head && head.offsetParent !== null && getComputedStyle(head).display !== 'none';
     if (onHead && head.classList.contains('wb-off')) return null;   // 단추를 숨긴 제목줄
     var el = onHead ? head : blk, pos = onHead ? g.bar : g.blk, r = el.getBoundingClientRect();
@@ -176,7 +184,7 @@
 
   // 이번 방문에 닫은 블록은 다시 그려도 닫힌 채로
   function wbRestore(root) {
-    (root || document).querySelectorAll('.th-win .blk[data-bi], .th-win98 .blk[data-bi]').forEach(function (b) { if (shut[b.dataset.bi]) b.classList.add('w-x'); });
+    (root || document).querySelectorAll('.wb-on .blk[data-bi]').forEach(function (b) { if (shut[b.dataset.bi]) b.classList.add('w-x'); });
     document.querySelectorAll('.bento-wrap').forEach(restBtn);
   }
 
@@ -194,7 +202,7 @@
     }, true);
     // 단추 위에서는 손가락 커서
     document.addEventListener('mousemove', function (e) {
-      var b = e.target.closest && e.target.closest('.th-win .blk, .th-win98 .blk');
+      var b = e.target.closest && e.target.closest('.wb-on .blk');
       if (b) b.classList.toggle('wb-hot', !!wbHit(e));
     }, { passive: true });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var m = document.querySelector('.blk.w-max'); if (m) wbMax(m, false); } });
@@ -215,8 +223,8 @@
 
   function init(root) {
   start();
-  wbRestore(root);
   flow();
+  wbRestore(root);   // flow 가 창 단추 테마(.wb-on)를 표시한 다음에
   tick();
 
   /* ---------- 캘린더: 이번 달 + 일정 점, 앞뒤 달 넘기기 ---------- */

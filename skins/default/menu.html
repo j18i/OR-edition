@@ -1,5 +1,5 @@
 {{! 메뉴: 모양(bar/tab/dock/index)마다 움직임은 assets/ui.js 의 data-nav 가 담당 }}
-<nav class="menu nav nav-{{theme.menu.style}}" data-nav="{{theme.menu.style}}" aria-label="메뉴">
+<nav class="menu nav nav-{{theme.menu.cls}}" data-nav="{{theme.menu.style}}" aria-label="메뉴">
   <span class="nav-ind" aria-hidden="true"></span>
   {{#each menus}}<a class="nav-i{{#if on}} on{{/if}}" href="{{url}}" title="{{label}}"{{#if on}} aria-current="page"{{/if}}><i class="ph ph-{{icon}}"></i><span class="t">{{label}}</span></a>{{/each}}
 </nav>

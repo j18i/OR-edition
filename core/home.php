@@ -81,9 +81,23 @@ function cal_day(string $d): array
     return ['date' => $d, 'posts' => $posts, 'done' => $done];
 }
 /** 위젯 테마: 블록 모양만 바꿈 (색은 사이트 토큰을 그대로 씀) */
-const GRID_THEMES = ['hud' => 'HUD (선·눈금)', 'glass' => '유리', 'win' => '윈도우', 'win98' => '윈도우 (98)'];
+const GRID_THEMES = ['hud' => 'HUD (선·눈금)', 'glass' => '유리', 'win' => '윈도우'];
 /** 테마마다 블록 제목(머리글)을 기본으로 보일지 */
-const GRID_THEME_TITLES = ['hud' => true, 'glass' => false, 'win' => true, 'win98' => true];
+const GRID_THEME_TITLES = ['hud' => true, 'glass' => false, 'win' => true];
+/** 위젯 테마 전부: 엔진 것 + 디자인 팩 것. id => [이름, 제목 기본으로 보임, 팩 CSS 주소|null]. 팩 것의 판 클래스는 th-팩-key */
+function grid_themes(): array
+{
+    static $t = null;
+    if ($t !== null) return $t;
+    $t = [];
+    foreach (GRID_THEMES as $k => $n) $t[$k] = [$n, GRID_THEME_TITLES[$k] ?? true, null];
+    foreach (packs('design') as $p) foreach ((array)($p['j']['grid_themes'] ?? []) as $x) {
+        $key = (string)($x['key'] ?? '');
+        if (!preg_match('/^[a-z0-9\-]{1,30}$/', $key)) continue;
+        $t[$p['id'] . '.' . $key] = [str_opt($x['name'] ?? '', 30) ?: $key, ($x['titles'] ?? true) !== false, pack_file($p, $x['css'] ?? null)];
+    }
+    return $t;
+}
 /** 마우스를 올렸을 때 반응 */
 const GRID_HOVERS = ['lift' => '떠오르기', 'heat' => '열 지도 (커서 주변이 포인트 색으로)', 'push' => '눌려 밀리기 (블록)', 'tilt' => '판 전체가 기울기', 'none' => '없음'];
 /** 블록 옵션 중 여러 줄 글 (한 줄 = 항목 하나, 칸은 " | " 로 나눔) */
@@ -268,7 +282,8 @@ function grid_normalize($in): array
         'cols' => isset($in['cols']) && is_numeric($in['cols']) ? clamp((int)$in['cols'], 2, 12) : $d['cols'],
         'row' => isset($in['row']) && is_numeric($in['row']) ? clamp((int)$in['row'], 60, 320) : $d['row'],
         'gap' => isset($in['gap']) && is_numeric($in['gap']) ? clamp((int)$in['gap'], 0, 16) : $d['gap'],
-        'theme' => isset(GRID_THEMES[$in['theme'] ?? '']) ? $in['theme'] : $d['theme'],
+        // 엔진에 있던 윈도우 (98)은 A 팩으로 옮김 (pack-a.win98). 팩이 없거나 꺼졌으면 윈도우로
+        'theme' => (function ($v) use ($d) { if ($v === 'win98') $v = isset(grid_themes()['pack-a.win98']) ? 'pack-a.win98' : 'win'; return isset(grid_themes()[$v]) ? $v : $d['theme']; })((string)($in['theme'] ?? '')),
         'square' => !empty($in['square']),
         'titles' => in_array($in['titles'] ?? '', ['auto', 'show', 'hide'], true) ? $in['titles'] : 'auto',
         'pad' => isset($in['pad']) && is_numeric($in['pad']) ? clamp((int)$in['pad'], 0, 40) : $d['pad'],
@@ -621,8 +636,8 @@ function grid_bento(Tpl $T, array $grid, array $ctx, string $attr = ''): string
     foreach ($blocks as $k => &$b) $b['_i'] = $k;
     unset($b);
     usort($blocks, fn($a, $b) => [$a['y'], $a['x'], $a['_i']] <=> [$b['y'], $b['x'], $b['_i']]); // 모바일 순서 = 위→아래, 왼→오른
-    $titles = $grid['titles'] === 'auto' ? GRID_THEME_TITLES[$grid['theme']] : $grid['titles'] === 'show';
-    $h = '<div class="bento-wrap th-' . $grid['theme'] . ($grid['square'] ? ' sq-cells' : '') . ($titles ? '' : ' no-h') . ' hv-' . $grid['hover'] . ' or-' . $grid['orient'] . '"' . $attr
+    $titles = $grid['titles'] === 'auto' ? (grid_themes()[$grid['theme']][1] ?? true) : $grid['titles'] === 'show';
+    $h = '<div class="bento-wrap th-' . effect_class($grid['theme']) . ($grid['square'] ? ' sq-cells' : '') . ($titles ? '' : ' no-h') . ' hv-' . $grid['hover'] . ' or-' . $grid['orient'] . '"' . $attr
         . '><section class="bento" style="--cols:' . $grid['cols'] . ';--row:' . $grid['row'] . 'px;--gap:' . $grid['gap'] . 'px;--bpad:' . $grid['pad'] . 'px">';
     foreach ($blocks as $i => $b) {
         $inner = $T->render((isset(GRID_BLOCKS[$b['type']]) ? 'block_' : 'blocks/') . $b['type'], grid_block_ctx($b) + $ctx);

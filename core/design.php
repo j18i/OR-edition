@@ -104,11 +104,24 @@ const DESIGN_MENU_FIT = [
         'line' => ['pos' => ['top', 'bottom']],
     ],
 ];
+/** 메뉴 모양 전부: 엔진 것 + 디자인 팩 것(pack.json menus: [{key, name, desc, css}] → id 팩.key, 클래스 nav-팩-key) */
+function design_menu_styles(): array
+{
+    $l = DESIGN_MENU['style'][1];
+    foreach (pack_design_parts('menus') as $id => $x) $l[$id] = $x['name'];
+    return $l;
+}
+/** 메뉴 모양 → 클래스에 쓰는 이름 (팩 것은 점 → 빼기: pack-a.desktop → pack-a-desktop) */
+function design_menu_cls(string $style): string
+{
+    return effect_class($style);
+}
+
 /** 메뉴 설정을 어울리는 값으로 (홈 배치 → 붙임 · 모양 → 위치 순서로 맞춤) */
 function design_menu_fit(array $m): array
 {
     foreach (['mode', 'style', 'pos'] as $k) {
-        $ok = array_keys(DESIGN_MENU[$k][1]);
+        $ok = array_keys($k === 'style' ? design_menu_styles() : DESIGN_MENU[$k][1]);
         $rules = [DESIGN_MENU_FIT['dock'][$m['dock'] ?? ''] ?? []];
         if ($k === 'pos') $rules[] = DESIGN_MENU_FIT['style'][$m['style'] ?? ''] ?? [];
         foreach ($rules as $r) if (isset($r[$k])) $ok = array_values(array_intersect($ok, $r[$k]));
@@ -175,6 +188,8 @@ const DESIGN_PANELS = [
     'frost' => ['FROST', '서리 유리 — 더 짙게 흐려 뒤가 거의 안 보임', ':root{--pn-bg:color-mix(in srgb,var(--base) 58%,transparent);--pn-blur:blur(22px) saturate(1.4)}'],
     'tint'  => ['TINT', '물든 유리 — 포인트 색이 살짝 섞인 유리', ':root{--pn-bg:color-mix(in srgb,var(--point) 14%,var(--base-op));--pn-blur:blur(12px)}'],
     'dots'  => ['DOTS', '모눈 종이 — 단색 면 위에 작은 점 무늬', ':root{--pn-bg:radial-gradient(var(--line) 1px,transparent 1.4px) 0 0/8px 8px,var(--base);--pn-blur:none}'],
+    'stripe' => ['STRIPE', '줄무늬 — 단색 면 위에 옅은 사선 줄', ':root{--pn-bg:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--text) 6%,transparent) 0 2px,transparent 2px 9px),var(--base);--pn-blur:none}'],
+    'grid'  => ['GRID', '격자 — 단색 면 위에 옅은 모눈 선', ':root{--pn-bg:linear-gradient(var(--line) 1px,transparent 1px) 0 0/12px 12px,linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/12px 12px,var(--base);--pn-blur:none}'],
 ];
 
 /** 창 · 패널 전부: 엔진 것 + 디자인 팩 것. id => [이름, 설명, ':root{변수}', 덧입히는 CSS 주소|null] */
@@ -206,7 +221,8 @@ function design_palettes(): array
 function design_part_css(?array $d = null): array
 {
     $d = $d ?? design_get();
-    return array_values(array_filter([design_panels()[$d['theme']['panel']][3] ?? null, design_buttons()[$d['theme']['button']][3] ?? null]));
+    return array_values(array_filter([design_panels()[$d['theme']['panel']][3] ?? null, design_buttons()[$d['theme']['button']][3] ?? null,
+        pack_design_parts('menus')[$d['theme']['menu']['style']]['css'] ?? null]));
 }
 
 /** 뮤직 플레이어 모양 (assets/music.css .mp-<키>) */
@@ -343,6 +359,7 @@ function design_normalize($in, bool $strict = false): array
     // 예전 '위치: 없음' → 위 + 원룸에서 메뉴 출력 안 함 (메뉴 숨김은 메인 화면 설정이 맡음)
     if (($in['theme']['menu']['pos'] ?? '') === 'none') { $in['theme']['menu']['pos'] = 'top'; $in['theme']['main']['room_menu'] = '0'; }
     foreach (DESIGN_MENU as $k => [, $opt]) {
+        if ($k === 'style') $opt = design_menu_styles();
         $v = (string)($in['theme']['menu'][$k] ?? '');
         if (isset($opt[$v])) $d['theme']['menu'][$k] = $v;
     }
@@ -601,7 +618,8 @@ function head_assets(bool $site): Html
         foreach ($links as $l) $h .= '<link rel="stylesheet" href="' . h($l) . '">' . "\n";
         $h .= '<link rel="stylesheet" href="' . h(design_css_url()) . '">' . "\n";
         if ($pc = design_pack_css()) $h .= '<link rel="stylesheet" href="' . h($pc) . '">' . "\n";   // 디자인 팩 CSS (디자인 CSS 다음)
-        foreach (design_part_css() as $u) $h .= '<link rel="stylesheet" href="' . h($u) . '">' . "\n";   // 팩의 창 · 패널 · 버튼 모양
+        foreach (design_part_css() as $u) $h .= '<link rel="stylesheet" href="' . h($u) . '">' . "\n";   // 팩의 창 · 패널 · 버튼 · 메뉴 모양
+        if (function_exists('grid_themes')) foreach (grid_themes() as $gt) if ($gt[2]) $h .= '<link rel="stylesheet" href="' . h($gt[2]) . '">' . "\n";   // 팩의 그리드 위젯 테마
         foreach (array_unique($fx['css'] ?? []) as $u) $h .= '<link rel="stylesheet" href="' . h($u) . '">' . "\n";   // 화면 효과 팩 CSS
     }
     if ($site) $h .= app_head_tags();   // 홈 화면에 설치하는 앱 (PWA): manifest · 아이콘 · 색
@@ -637,7 +655,7 @@ function head_assets(bool $site): Html
 function design_theme_ctx(): array
 {
     $t = design_get()['theme'];
-    return ['menu' => $t['menu'], 'main' => $t['main'] + ['room_menu' => $t['main']['room_menu'] === '1'], 'motion' => $t['motion'], 'look' => $t['look']];
+    return ['menu' => $t['menu'] + ['cls' => design_menu_cls($t['menu']['style'])], 'main' => $t['main'] + ['room_menu' => $t['main']['room_menu'] === '1'], 'motion' => $t['motion'], 'look' => $t['look']];
 }
 
 /** ./?r=css — 디자인 CSS. 세션·DB 쓰기 없음, 주소에 버전이 있어 오래 캐시 */

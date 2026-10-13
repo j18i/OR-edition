@@ -473,7 +473,7 @@ function admin_ctx_design(): array
     }
 
     $menu = [];
-    foreach (DESIGN_MENU as $k => [$label, $opt]) $menu[] = ['key' => $k, 'label' => $label, 'options' => choice_opts($opt, $d['theme']['menu'][$k])];
+    foreach (DESIGN_MENU as $k => [$label, $opt]) $menu[] = ['key' => $k, 'label' => $label, 'options' => choice_opts($k === 'style' ? design_menu_styles() : $opt, $d['theme']['menu'][$k])];
     $modal = choice_opts(DESIGN_MODAL, design_modal());
     $main = [];
     foreach (DESIGN_MAIN as $k => [$label, $opt]) $main[] = ['key' => $k, 'label' => $label, 'options' => choice_opts($opt, $d['theme']['main'][$k])];
@@ -486,7 +486,7 @@ function admin_ctx_design(): array
 
     $looks = [];
     $panels = [];
-    $partCss = [];
+    $partCss = array_values(array_filter(array_map(fn($x) => $x['css'], pack_design_parts('menus'))));   // 팩 메뉴 모양 미리보기
     foreach (design_panels() as $k => [$name, $desc, $pcss, $pu]) {
         $panels[] = ['key' => $k, 'cls' => effect_class($k), 'name' => $name, 'desc' => $desc, 'checked' => $k === $d['theme']['panel'],
             'vars' => preg_match('/\{(.*)\}/s', $pcss, $pm) ? $pm[1] : ''];   // 미리보기에 그대로 (--pn-bg · --pn-blur)
@@ -837,7 +837,7 @@ function admin_ctx_main(): array
         'js_boards' => json_encode($boards, JSON_UNESCAPED_UNICODE),
         'js_blocks' => json_encode($blocks, JSON_UNESCAPED_UNICODE),
         'js_room_opts' => json_encode($roomOpts, JSON_UNESCAPED_UNICODE),
-        'js_grid_themes' => json_encode(GRID_THEMES, JSON_UNESCAPED_UNICODE),
+        'js_grid_themes' => json_encode(array_map(fn($t) => $t[0], grid_themes()), JSON_UNESCAPED_UNICODE),
         'js_colors' => json_encode($d['colors']),
         'room_assets' => array_map(fn($a) => $a + ['del' => 'asset_del:' . substr($a['id'], 2), 'edit' => 'asset_edit:' . substr($a['id'], 2), 'key' => substr($a['id'], 2)], $assets),
         'extra_head' => new Html($extra),

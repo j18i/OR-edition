@@ -692,7 +692,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
         <div className={'dz-pv pn-' + ((ctx.panels.find((p: Any) => p.key === d.theme.panel) || {}).cls || 'glass') + ' bt-' + ((ctx.buttons || []).find((b: Any) => b.key === d.theme.button) || { cls: 'basic' }).cls} style={pvStyle} data-pos={d.theme.menu.pos} data-mode={d.theme.menu.mode} data-style={d.theme.menu.style}>
           <div className="pv-shell">
             <div className="pv-menu"><b className="pv-logo">{ctx.site_title}</b>
-              <nav ref={nav} key={d.theme.menu.style + d.theme.menu.pos + d.theme.menu.mode} className={'nav nav-' + d.theme.menu.style} data-nav={d.theme.menu.style}>
+              <nav ref={nav} key={d.theme.menu.style + d.theme.menu.pos + d.theme.menu.mode} className={'nav nav-' + String(d.theme.menu.style).replace('.', '-')} data-nav={d.theme.menu.style}>
                 <span className="nav-ind" />
                 {[['house', 'HOME'], ['note', 'BOARD'], ['chat-circle', 'CHAT'], ['bag', 'SHOP']].map(([ic, t], i) => (
                   <a key={t} className={'nav-i' + (i === 0 ? ' on' : '')} href="#" title={t} onClick={(e) => e.preventDefault()}><i className={icoCls + ' ph-' + ic} /><span className="t">{t}</span></a>))}
