@@ -159,6 +159,8 @@ export function RoomWidgets({ boot, api, csrf, editing: roomEdit, slot }: { boot
   };
   const win = (w: Widget, cls = '') => (
     <div key={w.id + cls} className={'rw-win' + cls + (sel === w.id ? ' sel' : '')} style={{ '--x': w.x, '--y': w.y, '--w': w.w, '--h': w.h, ...(cls ? prevLeft(w) : {}) } as React.CSSProperties}>
+      {/* 제목 줄: 창 모양이 제목 줄을 쓰는 창 · 패널 테마(픽셀 · 98)에서만 보임 */}
+      <div className="rw-win-h" aria-hidden="true"><span className="lbl">{nameOf(w, types)}</span></div>
       <Body html={html[w.id]} />
       {editing && <span className="rw-grip" title={cls ? '펼쳤을 때 크기 (모서리를 끌어 맞춤)' : '끌어서 옮기기 · 눌러서 고치기'} onPointerDown={cls ? undefined : (e) => drag(e, w)} />}
       {editing && <span className="rw-rz" title="끌어서 크기 바꾸기" onPointerDown={(e) => resize(e, w)}><span className="lbl">{w.w}×{w.h}</span></span>}
