@@ -301,30 +301,49 @@ function admin_ctx_menus(): array
 {
     $menus = [];
     foreach (qall('SELECT * FROM {menus} ORDER BY sort, id') as $m) {
-        $menus[] = ['id' => $m['id'], 'label' => $m['label'], 'url' => $m['url'], 'sort' => $m['sort'], 'icon' => (string)($m['icon'] ?? ''), 'levels' => level_options((int)$m['min_level'])];
+        $menus[] = ['id' => (int)$m['id'], 'label' => $m['label'], 'url' => $m['url'], 'sort' => (int)$m['sort'], 'icon' => (string)($m['icon'] ?? ''), 'min_level' => (int)$m['min_level']];
     }
     $boards = [];
     foreach (qall('SELECT slug, name, type FROM {boards} ORDER BY sort, id') as $b) $boards[] = ['name' => $b['name'], 'url' => url('board', ['b' => $b['slug']]), 'icon' => board_types()[board_type($b)][1]];
     return ['menus' => $menus, 'new_levels' => level_options(0), 'board_links' => $boards];
 }
 
+/** 메뉴 한 줄 검사 → [label, url, min_level, sort, icon] */
+function menu_clean(string $label, string $link, int $lv, int $sort, string $icon): array
+{
+    $label = trim($label);
+    $link = trim($link);
+    $icon = strtolower(trim($icon));
+    $who = $label !== '' ? "'" . mb_substr($label, 0, 20) . "': " : '';
+    if ($label === '' || mb_strlen($label) > 60) throw new FormError('메뉴 이름은 1~60자입니다.');
+    if ($link === '' || strlen($link) > 500 || safe_url($link) === '#') throw new FormError($who . '링크는 ./ 로 시작하는 내부 주소나 http(s) 주소만 됩니다.');
+    if ($icon !== '' && !preg_match('/^[a-z0-9\-]{1,40}$/', $icon)) throw new FormError($who . '아이콘 이름은 영문 소문자·숫자·- 만 됩니다. (예: house)');
+    return [$label, $link, clamp($lv, 0, 10), clamp($sort, -9999, 9999), $icon];
+}
+
 function admin_post_menus(): string
 {
-    $id = post_int('id', 0, PHP_INT_MAX);
-    if (input('do') === 'delete') {
-        q('DELETE FROM {menus} WHERE id = ?', [$id]);
-        return '삭제했습니다.';
+    // 모두 저장: 목록 전체(items) + 지울 것(del) 을 한 번에. 고른 메뉴 일괄 수정 · 삭제도 이 길로
+    if (input('do') === 'save_all') {
+        $items = json_decode((string)($_POST['items'] ?? ''), true);
+        if (!is_array($items) || count($items) > 500) throw new FormError('저장할 메뉴를 읽지 못했습니다.');
+        $del = array_values(array_unique(array_filter(array_map('intval', (array)($_POST['del'] ?? [])))));
+        $rows = [];
+        foreach ($items as $it) {
+            if (!is_array($it)) continue;
+            $id = (int)($it['id'] ?? 0);
+            if ($id <= 0 || in_array($id, $del, true)) continue;
+            $rows[$id] = menu_clean((string)($it['label'] ?? ''), (string)($it['url'] ?? ''), (int)($it['min_level'] ?? 0), (int)($it['sort'] ?? 0), (string)($it['icon'] ?? ''));
+        }
+        db_tx(function () use ($rows, $del) {
+            foreach ($del as $id) q('DELETE FROM {menus} WHERE id = ?', [$id]);
+            foreach ($rows as $id => $v) q('UPDATE {menus} SET label=?, url=?, min_level=?, sort=?, icon=? WHERE id=?', [...$v, $id]);
+        });
+        return $del ? '메뉴 ' . count($del) . '개를 삭제하고 저장했습니다.' : '메뉴를 모두 저장했습니다.';
     }
-    $label = input('label');
-    $link = input('url');
-    if ($label === '' || mb_strlen($label) > 60) throw new FormError('메뉴 이름은 1~60자입니다.');
-    if ($link === '' || strlen($link) > 500 || safe_url($link) === '#') throw new FormError('링크는 ./ 로 시작하는 내부 주소나 http(s) 주소만 됩니다.');
-    $icon = strtolower(input('icon'));
-    if ($icon !== '' && !preg_match('/^[a-z0-9\-]{1,40}$/', $icon)) throw new FormError('아이콘 이름은 영문 소문자·숫자·- 만 됩니다. (예: house)');
-    $vals = [$label, $link, post_int('min_level', 0, 10), post_int('sort', -9999, 9999), $icon];
-    if ($id) q('UPDATE {menus} SET label=?, url=?, min_level=?, sort=?, icon=? WHERE id=?', [...$vals, $id]);
-    else q('INSERT INTO {menus} (label, url, min_level, sort, icon) VALUES (?,?,?,?,?)', $vals);
-    return '저장했습니다.';
+    $vals = menu_clean(input('label'), input('url'), post_int('min_level', 0, 10), post_int('sort', -9999, 9999), input('icon'));
+    q('INSERT INTO {menus} (label, url, min_level, sort, icon) VALUES (?,?,?,?,?)', $vals);
+    return '추가했습니다.';
 }
 
 // ---------- 사이트 설정 ----------

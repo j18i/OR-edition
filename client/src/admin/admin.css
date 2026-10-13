@@ -58,9 +58,22 @@
 .adm-app .adm-menu:last-child{border-bottom:0}
 .adm-app .adm-menu-ic{display:grid;place-items:center;width:var(--h-ctl);height:var(--h-ctl);border:1px solid var(--line);border-radius:var(--r1)}
 .adm-app .adm-fill{grid-column:1 / -1;display:flex;flex-direction:column;gap:var(--s2);padding-top:var(--s3);border-top:1px dashed var(--line)}
+/* 메뉴 목록: 고르기 · 칸 · 삭제 한 줄, 아래 '모두 저장' (바뀐 줄은 왼쪽에 포인트 선) */
+.adm-app .adm-mrow{grid-template-columns:auto auto 110px minmax(80px,1fr) minmax(140px,2fr) minmax(96px,1fr) 64px auto;
+  grid-template-areas:"ck pv ic nm url lv so del";box-shadow:inset 0 0 0 transparent;transition:box-shadow var(--ani) var(--ease)}
+.adm-app .adm-m-ck{grid-area:ck;align-self:center;margin-top:14px}
+.adm-app .adm-m-pv{grid-area:pv}.adm-app .adm-m-ic{grid-area:ic}.adm-app .adm-m-nm{grid-area:nm}.adm-app .adm-m-url{grid-area:url}
+.adm-app .adm-m-lv{grid-area:lv}.adm-app .adm-m-so{grid-area:so}.adm-app .adm-m-del{grid-area:del}
+.adm-app .adm-mrow.picked{background:color-mix(in srgb,var(--point) 6%,transparent)}
+.adm-app .adm-mrow.dirty{box-shadow:inset 2px 0 0 var(--point);padding-left:var(--s3)}
+.adm-app .adm-saveall{position:sticky;bottom:0;z-index:1;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:var(--s2);
+  padding:var(--s3) 0;border-top:2px solid var(--text);background:var(--base)}
+.adm-app .adm-saveall .lbl{margin-right:auto}
 @media (max-width:760px){
-  .adm-app .adm-menu{grid-template-columns:auto 1fr 1fr}
-  .adm-app .adm-url,.adm-app .adm-row-btns{grid-column:1 / -1}
+  .adm-app .adm-mrow{grid-template-columns:auto 1fr 1fr auto;grid-template-areas:"ck ic nm nm" "url url url url" "lv lv so del"}
+  .adm-app .adm-m-pv{display:none}
+  .adm-app .adm-menu:not(.adm-mrow){grid-template-columns:auto 1fr 1fr}
+  .adm-app .adm-menu:not(.adm-mrow) :is(.adm-url,.adm-row-btns){grid-column:1 / -1}
 }
 
 /* 팩 */
@@ -179,7 +192,8 @@
 .adm-app .pk-tag i{font-style:normal;font-size:.7em;line-height:1}
 /* 고르기 + 한꺼번에 하기 (회원 · 게시판) */
 .adm-app .adm-bulk{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s2);padding:var(--s2) var(--s3);border:1px dashed var(--line);border-radius:var(--r2)}
-.adm-app .adm-bulk.on{border-style:solid;border-color:var(--point);background:color-mix(in srgb,var(--point) 6%,transparent)}
+/* 고르면 위에 붙어 있음 (아래 줄을 고르는 중에도 할 일이 보이게) */
+.adm-app .adm-bulk.on{position:sticky;top:var(--tabs-h);z-index:2;border-style:solid;border-color:var(--point);background:linear-gradient(color-mix(in srgb,var(--point) 6%,transparent),color-mix(in srgb,var(--point) 6%,transparent)),var(--base)}
 .adm-app .adm-bulk select{width:auto;min-width:0}
 .adm-app .adm-bulk-lv{display:inline-flex;align-items:center;gap:var(--s1)}
 .adm-app .adm-pick{width:16px;height:16px;flex:none;margin:0 var(--s1) 0 0;accent-color:var(--point)}

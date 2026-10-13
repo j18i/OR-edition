@@ -1,5 +1,5 @@
 import { ImgField } from '../ImgField';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Api } from '../api';
 import type { Any } from '../boards/common';
 import { DesignTab } from './DesignTab';
@@ -296,49 +296,118 @@ function Boards({ d, post, toast, nav, url }: TabProps) {
 }
 
 /* ---------- 메뉴 ---------- */
-function MenuRow({ m, d, busy, send, isNew }: { m: Any; d: Any; busy: string; send: ReturnType<typeof useSend>['send']; isNew?: boolean }) {
-  const [icon, setIcon] = useState(m.icon || '');
-  const [label, setLabel] = useState(m.label || '');
-  const [url, setUrl] = useState(m.url || '');
+/** 새 메뉴 추가 칸 */
+function MenuNew({ d, busy, send }: { d: Any; busy: string; send: ReturnType<typeof useSend>['send'] }) {
+  const [icon, setIcon] = useState('');
+  const [label, setLabel] = useState('');
+  const [url, setUrl] = useState('');
   return (
-    <form className="adm-menu" onSubmit={submitter(send, (act) => (act === 'delete' ? `'${m.label}' 메뉴를 지우시겠습니까?` : undefined))}>
-      <input type="hidden" name="id" value={isNew ? 0 : m.id} />
+    <form className="adm-menu" onSubmit={submitter(send)}>
       <span className="adm-menu-ic" aria-hidden="true"><i className={'ph ph-' + (icon || 'dot-outline')} /></span>
       <Field label="아이콘"><input name="icon" value={icon} onChange={(e) => setIcon(e.target.value.toLowerCase())} maxLength={40} placeholder="house" /></Field>
       <Field label="이름"><input name="label" value={label} onChange={(e) => setLabel(e.target.value)} required maxLength={60} /></Field>
       <Field label="링크" cls="adm-url"><input name="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="./?r=board&b=free" required /></Field>
-      <Field label="보이는 등급"><Sel name="min_level" opts={isNew ? d.new_levels : m.levels} /></Field>
-      <Field label="순서" cls="adm-sort"><input name="sort" type="number" defaultValue={isNew ? 0 : m.sort} /></Field>
-      <span className="cluster adm-row-btns">
-        {!isNew && <SaveBtn busy={busy} act="delete" label="삭제" icon="trash" cls="danger" />}
-        <SaveBtn busy={busy} label={isNew ? '추가' : '저장'} icon={isNew ? 'plus' : 'floppy-disk'} />
-      </span>
-      {isNew && (
-        <div className="adm-fill">
-          <span className="lbl">게시판 링크 — 누르면 위 칸이 채워짐</span>
-          <div className="cluster">{d.board_links.map((b: Any) => (
-            <button key={b.url} type="button" className="ghost" title={b.url} onClick={() => { setIcon(b.icon); setLabel(b.name); setUrl(b.url); }}><i className={'ph ph-' + b.icon} />{b.name}</button>
-          ))}</div>
-        </div>
-      )}
+      <Field label="보이는 등급"><Sel name="min_level" opts={d.new_levels} /></Field>
+      <Field label="순서" cls="adm-sort"><input name="sort" type="number" defaultValue={0} /></Field>
+      <span className="cluster adm-row-btns"><SaveBtn busy={busy} label="추가" icon="plus" /></span>
+      <div className="adm-fill">
+        <span className="lbl">게시판 링크: 누르면 위 칸이 채워짐</span>
+        <div className="cluster">{d.board_links.map((b: Any) => (
+          <button key={b.url} type="button" className="ghost" title={b.url} onClick={() => { setIcon(b.icon); setLabel(b.name); setUrl(b.url); }}><i className={'ph ph-' + b.icon} />{b.name}</button>
+        ))}</div>
+      </div>
     </form>
   );
 }
+type MItem = { id: number; icon: string; label: string; url: string; min_level: number; sort: number };
+const mItems = (d: Any): MItem[] => d.menus.map((m: Any) => ({ id: m.id, icon: m.icon, label: m.label, url: m.url, min_level: m.min_level, sort: m.sort }));
 function Menus({ d, post, toast }: TabProps) {
   const { busy, send } = useSend(post, toast);
+  const [rows, setRows] = useState<MItem[]>(() => mItems(d));
+  const [pick, setPick] = useState<number[]>([]);   // 고른 메뉴 (한꺼번에 하기)
+  const [bulkOp, setBulkOp] = useState('level');
+  const [bulkLv, setBulkLv] = useState('0');
+  const [saving, setSaving] = useState('');
+  useEffect(() => { setRows(mItems(d)); setPick((x) => x.filter((id) => d.menus.some((m: Any) => m.id === id))); }, [d]);
+  const orig = new Map(mItems(d).map((m) => [m.id, JSON.stringify(m)]));
+  const changed = rows.filter((r) => orig.get(r.id) !== JSON.stringify(r)).length;
+  const form = useRef<HTMLFormElement>(null);
+  const set = (id: number, k: keyof MItem, v: string | number) => setRows((x) => x.map((r) => (r.id === id ? { ...r, [k]: v } : r)));
+  /** 목록 전체 + 지울 것을 한 번에 저장 */
+  const commit = async (items: MItem[], del: number[], act: string, msg?: string) => {
+    if (saving || busy) return;
+    if (!del.length && form.current && !form.current.reportValidity()) return;
+    const fd = new FormData();
+    fd.set('do', 'save_all');
+    fd.set('items', JSON.stringify(items));
+    del.forEach((id) => fd.append('del[]', String(id)));
+    setSaving(act);
+    const r = await post(fd, msg);
+    setSaving('');
+    if (r) toast(r.msg || '저장했습니다.', true);
+  };
+  const applyBulk = () => {
+    if (!pick.length) return;
+    if (bulkOp === 'delete') {
+      void commit(rows.filter((r) => !pick.includes(r.id)), pick, 'bulk', `고른 메뉴 ${pick.length}개를 지우시겠습니까?`);
+      return;
+    }
+    const next = rows.map((r) => (pick.includes(r.id) ? { ...r, min_level: Number(bulkLv) } : r));
+    setRows(next);
+    void commit(next, [], 'bulk');
+  };
+  const spin = (act: string, icon: string) => <i className={'ph ' + (saving === act ? 'ph-circle-notch adm-spin' : 'ph-' + icon)} />;
+  const lvOpts = d.new_levels as Opt[];
   return (
     <div className="stack">
       <p className="sub adm-note"><i className="ph ph-info" /> 아이콘 이름은 <a href="https://phosphoricons.com" target="_blank" rel="noopener">Phosphor</a>에서 찾을 수 있습니다.</p>
+      {/* 고른 메뉴 한꺼번에: 보이는 등급 · 삭제 (바로 저장됨) */}
+      <div className={'adm-bulk' + (pick.length ? ' on' : '')}>
+        <label className="check"><input type="checkbox" checked={!!rows.length && pick.length === rows.length} aria-label="메뉴 모두 고르기"
+          onChange={(e) => setPick(e.target.checked ? rows.map((r) => r.id) : [])} /> {pick.length ? pick.length + '개 고름' : '모두 고르기'}</label>
+        {pick.length > 0 && <>
+          <select aria-label="할 일" value={bulkOp} onChange={(e) => setBulkOp(e.target.value)}>
+            <option value="level">보이는 등급 바꾸기</option><option value="delete">삭제</option>
+          </select>
+          {bulkOp === 'level' && <select aria-label="바꿀 등급" value={bulkLv} onChange={(e) => setBulkLv(e.target.value)}>
+            {lvOpts.map((o) => <option key={String(o.value)} value={String(o.value)}>{o.label}</option>)}</select>}
+          <button type="button" className={bulkOp === 'delete' ? 'danger' : 'pt'} disabled={!!saving || !!busy} onClick={applyBulk}>{spin('bulk', 'check')}적용</button>
+        </>}
+      </div>
       <section className="panel">
-        <div className="panel-head"><i className="ph ph-list-bullets" /> 메뉴 항목 <span className="lbl">NAV ITEMS</span></div>
-        <div className="panel-body stack tight">
-          {d.menus.map((m: Any) => <MenuRow key={m.id} m={m} d={d} busy={busy} send={send} />)}
-          {!d.menus.length && <p className="sub">메뉴가 없습니다.</p>}
-        </div>
+        <div className="panel-head"><i className="ph ph-list-bullets" /> 메뉴 항목 <span className="lbl">NAV ITEMS · {rows.length}</span></div>
+        <form ref={form} className="panel-body stack tight" onSubmit={(e) => { e.preventDefault(); void commit(rows, [], 'all'); }}>
+          {rows.map((m) => {
+            const on = pick.includes(m.id), dirty = orig.get(m.id) !== JSON.stringify(m);
+            return (
+              <div key={m.id} className={'adm-menu adm-mrow' + (on ? ' picked' : '') + (dirty ? ' dirty' : '')}>
+                <input type="checkbox" className="adm-pick adm-m-ck" checked={on} aria-label={m.label + ' 고르기'}
+                  onChange={(e) => setPick((x) => (e.target.checked ? [...x, m.id] : x.filter((v) => v !== m.id)))} />
+                <span className="adm-menu-ic adm-m-pv" aria-hidden="true"><i className={'ph ph-' + (m.icon || 'dot-outline')} /></span>
+                <Field label="아이콘" cls="adm-m-ic"><input value={m.icon} onChange={(e) => set(m.id, 'icon', e.target.value.toLowerCase())} maxLength={40} placeholder="house" /></Field>
+                <Field label="이름" cls="adm-m-nm"><input value={m.label} onChange={(e) => set(m.id, 'label', e.target.value)} required maxLength={60} /></Field>
+                <Field label="링크" cls="adm-m-url"><input value={m.url} onChange={(e) => set(m.id, 'url', e.target.value)} placeholder="./?r=board&b=free" required /></Field>
+                <Field label="보이는 등급" cls="adm-m-lv"><select value={String(m.min_level)} onChange={(e) => set(m.id, 'min_level', Number(e.target.value))}>
+                  {lvOpts.map((o) => <option key={String(o.value)} value={String(o.value)}>{o.label}</option>)}</select></Field>
+                <Field label="순서" cls="adm-m-so"><input type="number" value={m.sort} onChange={(e) => set(m.id, 'sort', Number(e.target.value) || 0)} /></Field>
+                <button type="button" className="danger sq adm-m-del" title="삭제" disabled={!!saving || !!busy}
+                  onClick={() => void commit(rows.filter((r) => r.id !== m.id), [m.id], 'del', `'${m.label}' 메뉴를 지우시겠습니까?`)}><i className="ph ph-trash" /><span className="sr">삭제</span></button>
+              </div>
+            );
+          })}
+          {!rows.length && <p className="sub">메뉴가 없습니다.</p>}
+          {rows.length > 0 && (
+            <div className="adm-saveall">
+              <span className="lbl">{changed ? `${changed}개 바뀜` : '바뀐 것 없음'}</span>
+              {changed > 0 && <button type="button" className="ghost" onClick={() => setRows(mItems(d))}><i className="ph ph-arrow-counter-clockwise" />되돌리기</button>}
+              <button type="submit" className="pt" disabled={!changed || !!saving || !!busy}>{spin('all', 'floppy-disk')}모두 저장</button>
+            </div>
+          )}
+        </form>
       </section>
       <details className="fold">
         <summary><i className="ph ph-plus-square" /> 새 메뉴 <span className="lbl">NEW ITEM</span></summary>
-        <div className="fold-body"><MenuRow m={{}} d={d} busy={busy} send={send} isNew /></div>
+        <div className="fold-body"><MenuNew d={d} busy={busy} send={send} /></div>
       </details>
     </div>
   );
