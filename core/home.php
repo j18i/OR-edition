@@ -293,6 +293,11 @@ function grid_normalize($in): array
             'x' => clamp((int)($b['x'] ?? 1), 1, $out['cols'] - $w + 1), 'y' => clamp((int)($b['y'] ?? 1), 1, 60),
             'opt' => [],
         ];
+        // 칸은 그대로 두고 보이는 위치만 옮김(px) · 겹칠 때 앞뒤 순서. 0 이면 저장하지 않음
+        foreach (['tx' => 600, 'ty' => 600, 'z' => 9] as $k => $lim) {
+            $v = clamp((int)($b[$k] ?? 0), -$lim, $lim);
+            if ($v) $o[$k] = $v;
+        }
         $op = is_array($b['opt'] ?? null) ? $b['opt'] : [];
         foreach (['title' => 40, 'body' => 600, 'text' => 200, 'caption' => 80, 'label' => 40, 'sub' => 80, 'date' => 10] as $k => $max) {
             if (isset($op[$k])) $o['opt'][$k] = str_opt($op[$k], $max);
@@ -624,8 +629,10 @@ function grid_bento(Tpl $T, array $grid, array $ctx, string $attr = ''): string
         $cls = $b['type'] === 'text' ? ' sz-' . ($b['opt']['size'] ?? 'm') . ' al-' . ($b['opt']['align'] ?? 'left') : '';
         if ($b['type'] === 'shape') $cls .= ' an-' . ($b['opt']['anim'] ?? 'none');
         if (!empty($b['opt']['clear'])) $cls .= ' blk-clear';
+        $mv = (!empty($b['tx']) ? ';--tx:' . (int)$b['tx'] : '') . (!empty($b['ty']) ? ';--ty:' . (int)$b['ty'] : '') . (!empty($b['z']) ? ';--z:' . (int)$b['z'] : '');
+        if (!empty($b['z'])) $cls .= ' has-z';
         $h .= '<article class="blk blk-' . $b['type'] . $cls . ' reveal"' . ($grid['hover'] === 'lift' ? ' data-tilt="2"' : '') . ' data-bi="' . $b['_i'] . '" style="--x:' . $b['x'] . ';--y:' . $b['y'] . ';--w:' . $b['w'] . ';--h:' . $b['h']
-            . ';--mw:' . min($b['w'], 2) . ';--i:' . $i . '">' . $inner . '</article>';
+            . ';--mw:' . min($b['w'], 2) . ';--i:' . $i . $mv . '">' . $inner . '</article>';
     }
     return $h . '</section></div>';
 }

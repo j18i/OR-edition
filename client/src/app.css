@@ -127,7 +127,7 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
 .gl-b.drag{cursor:grabbing;background:color-mix(in srgb,var(--point) 18%,transparent);box-shadow:var(--hover-shadow)}
 .gl-b.bad{border-color:#D7261E;background:color-mix(in srgb,#D7261E 10%,transparent)}
 .gl-layer.dragging .gl-b:not(.drag){opacity:.6}
-.gl-name{position:absolute;left:var(--s1);bottom:var(--s1);display:flex;align-items:center;gap:var(--s1);max-width:calc(100% - 28px);padding:0 var(--s2);height:20px;
+.gl-name{position:absolute;left:var(--s1);top:var(--s1);display:flex;align-items:center;gap:var(--s1);max-width:calc(100% - 28px);padding:0 var(--s2);height:20px;
   font:600 var(--fs-xs) var(--f-sans);color:var(--text);background:var(--pn-bg);border:1px solid var(--line);border-radius:var(--r1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gl-name small{font:var(--fs-xs) var(--f-mono);color:var(--text-sub)}
 .gl-tools{position:absolute;top:var(--s1);right:var(--s1);display:flex;gap:2px;opacity:0;transform:translateY(-2px);
@@ -135,6 +135,12 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
 .gl-b:hover .gl-tools,.gl-b.on .gl-tools,.gl-b:focus-within .gl-tools{opacity:1;transform:none}
 .gl-tools .sq{width:26px;height:26px;min-height:0;min-width:0;padding:0;border-radius:50%;--bg:var(--pn-bg);--bd:var(--text);box-shadow:none}
 .gl-tools .gl-del:hover{color:#D7261E}
+/* 왼쪽 아래: 옮기기(끌기) · 위 · 아래 — 모바일은 옮긴 위치를 쓰지 않으므로 숨김 */
+.gl-mv{position:absolute;left:var(--s1);bottom:var(--s1);display:flex;gap:2px;opacity:0;transition:opacity var(--ani-fast) var(--ease)}
+.gl-b:hover .gl-mv,.gl-b.on .gl-mv,.gl-b:focus-within .gl-mv{opacity:1}
+.gl-mv .sq{width:24px;height:24px;min-height:0;min-width:0;padding:0;border-radius:var(--r1);--bg:var(--pn-bg);--bd:var(--text);box-shadow:none}
+.gl-mv .gl-nudge{cursor:move;touch-action:none;color:var(--point)}
+@media (max-width:640px){ .gl-mv{display:none} }
 .gl-rz{position:absolute;right:0;bottom:0;width:24px;height:24px;cursor:nwse-resize;touch-action:none}
 .gl-rz::after{content:"";position:absolute;right:5px;bottom:5px;width:8px;height:8px;border-right:2px solid var(--point);border-bottom:2px solid var(--point)}
 @media (pointer:coarse){ .gl-tools{opacity:1;transform:none} .gl-b:not(.on) .gl-tools{opacity:0;pointer-events:none} }

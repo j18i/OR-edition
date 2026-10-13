@@ -34,6 +34,9 @@
     });
 
     winFit();
+    winRows();
+    var mx = document.querySelector('.blk.w-max');
+    if (mx) maxFit(mx);
   }
   /* 윈도우 테마 제목줄: 글자가 단추(□ _ ×) 자리까지 오면 단추를 숨김 (.wb-off) — 단추가 글자를 덮지 않게 */
   function winFit() {
@@ -101,6 +104,7 @@
     if (cur && cur !== blk) wbMax(cur, false);
     blk.classList.toggle('w-max', on);
     var wrap = blk.closest('.bento-wrap');
+    if (on) maxFit(blk);
     if (wrap) wrap.classList.toggle('has-max', on);
     if (on && !dim) {
       dim = document.createElement('div');
@@ -117,10 +121,63 @@
     blk.addEventListener('animationend', hide, { once: true });
     setTimeout(hide, 1500);   // 움직임을 끈 경우
     if (id != null) { shut[id] = 1; try { sessionStorage.setItem('or-wclose', JSON.stringify(shut)); } catch (e) {} }
+    restBtn(blk.closest('.bento-wrap'));
   }
+  // 크게 본 창: 판(.bento-wrap)의 가로 자리 안에서만
+  function maxFit(blk) {
+    var wrap = blk.closest('.bento-wrap'); if (!wrap) return;
+    var r = wrap.getBoundingClientRect();
+    blk.style.setProperty('--mx-l', Math.max(8, r.left) + 'px');
+    blk.style.setProperty('--mx-w', Math.min(r.width, window.innerWidth - 16) + 'px');
+  }
+  // 닫은 창이 하나라도 있으면 판 위에 [ 닫힌 창 복구 ] — 누르면 모두 다시 나타남
+  function restBtn(wrap) {
+    if (!wrap) return;
+    var any = !!wrap.querySelector('.blk.w-x, .blk.w-out'), row = wrap.querySelector(':scope > .w-rest-row');
+    if (!any) { if (row) { row.classList.remove('on'); setTimeout(function () { row.remove(); }, 400); } return; }
+    if (row) return;
+    row = document.createElement('div');
+    row.className = 'w-rest-row';
+    row.innerHTML = '<div><button type="button" class="btn ghost w-rest" title="닫은 창을 모두 다시 보이기">[ 닫힌 창 복구 ]</button></div>';
+    wrap.insertBefore(row, wrap.firstChild);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { row.classList.add('on'); }); });
+    row.querySelector('button').addEventListener('click', function () {
+      wrap.querySelectorAll('.blk.w-x, .blk.w-out').forEach(function (b) { b.classList.remove('w-x', 'w-out'); delete shut[b.dataset.bi]; });
+      try { sessionStorage.setItem('or-wclose', JSON.stringify(shut)); } catch (e) {}
+      restBtn(wrap); winRows();
+    });
+  }
+  /* 접은 창이 있으면 판을 다시 정렬: 접혀서 빈 높이만큼, 그 아래(같은 열) 블록이 위로 올라옴 (--wy, translate)
+     위에서부터 블록마다 '그 열들에서 위가 비어 생긴 높이' 중 가장 작은 만큼 올림 → 아래 블록은 그만큼을 물려받음
+     좁은 판(자동 배치 · 모바일)은 CSS 가 접힌 창을 한 줄로 */
+  function winRows() {
+    document.querySelectorAll('.bento-wrap').forEach(function (w) {
+      var g = w.querySelector('.bento'); if (!g) return;
+      var all = Array.prototype.slice.call(g.querySelectorAll(':scope > .blk'));
+      all.forEach(function (b) { b.style.removeProperty('--wy'); });
+      if (!w.querySelector('.blk.w-min') || w.classList.contains('bento-flow') || w.classList.contains('gl-on') || window.innerWidth <= 640) return;
+      var cs = getComputedStyle(g), row = parseFloat(cs.gridAutoRows) || 120, gap = parseFloat(cs.rowGap) || 0;
+      var cols = parseInt(cs.getPropertyValue('--cols'), 10) || 4, freed = [];
+      for (var c = 0; c <= cols; c++) freed.push(0);
+      var num = function (b, k, d) { return parseInt(b.style.getPropertyValue(k), 10) || d; };
+      all.filter(function (b) { return !b.classList.contains('w-x'); })
+        .map(function (b) { return { el: b, x: num(b, '--x', 1), y: num(b, '--y', 1), w: num(b, '--w', 1), h: num(b, '--h', 1) }; })
+        .sort(function (a, b) { return a.y - b.y || a.x - b.x; })
+        .forEach(function (b) {
+          var s = Infinity, c;
+          for (c = b.x; c < b.x + b.w && c <= cols; c++) s = Math.min(s, freed[c]);
+          if (!isFinite(s)) s = 0;
+          if (s) b.el.style.setProperty('--wy', String(Math.round(s)));
+          var add = b.el.classList.contains('w-min') ? Math.max(0, b.h * row + (b.h - 1) * gap - b.el.offsetHeight) : 0;
+          for (c = b.x; c < b.x + b.w && c <= cols; c++) freed[c] = s + add;
+        });
+    });
+  }
+
   // 이번 방문에 닫은 블록은 다시 그려도 닫힌 채로
   function wbRestore(root) {
     (root || document).querySelectorAll('.th-win .blk[data-bi], .th-win98 .blk[data-bi]').forEach(function (b) { if (shut[b.dataset.bi]) b.classList.add('w-x'); });
+    document.querySelectorAll('.bento-wrap').forEach(restBtn);
   }
 
   function start() {
@@ -131,7 +188,7 @@
       var hit = wbHit(e);
       if (!hit) return;
       e.preventDefault(); e.stopPropagation();
-      if (hit.act === 'min') { if (hit.blk.classList.contains('w-max')) wbMax(hit.blk, false); hit.blk.classList.toggle('w-min'); }
+      if (hit.act === 'min') { if (hit.blk.classList.contains('w-max')) wbMax(hit.blk, false); hit.blk.classList.toggle('w-min'); winRows(); }
       else if (hit.act === 'max') { hit.blk.classList.remove('w-min'); wbMax(hit.blk, !hit.blk.classList.contains('w-max')); }
       else wbClose(hit.blk);
     }, true);

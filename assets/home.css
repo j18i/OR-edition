@@ -97,6 +97,13 @@
   .bento{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(var(--row),auto)}
   .blk{grid-column:auto / span var(--mw);grid-row:auto / span var(--h)}
 }
+/* 편집기의 '옮기기': 칸은 그대로, 보이는 위치만 (px). 겹침 순서는 --z. 모바일 · 좁아져 다시 배치된 판에서는 옮기지 않음 */
+.blk{translate:calc(var(--tx,0) * 1px) calc((var(--ty,0) - var(--wy,0)) * 1px)}
+/* 접은 창 아래 블록이 올라오는 움직임 (편집 중에는 바로) */
+.bento-wrap:not(.gl-on) .blk{transition:transform var(--ani) var(--ease),box-shadow var(--ani) var(--ease),border-color var(--ani-fast),translate var(--ani) var(--ease)}
+.blk.has-z,.blk.has-z:hover{z-index:var(--z)}
+.bento-flow .blk{translate:none}
+@media (max-width:640px){ .blk{translate:none} }
 
 /* 최근 글 */
 .blk-posts ul{list-style:none;margin:0;padding:0}
@@ -490,15 +497,25 @@
 .th-win .blk.wb-hot,.th-win98 .blk.wb-hot,.th-win .blk.wb-hot *,.th-win98 .blk.wb-hot *{cursor:pointer}
 .th-win .blk.w-min,.th-win98 .blk.w-min{align-self:start;height:auto;min-height:0}
 .blk.w-min>:not(.blk-h){display:none}
+.bento-flow .blk.w-min{grid-row:auto / span 1}
+@media (max-width:640px){ .bento-wrap .blk.w-min{grid-row:auto / span 1} }
 .th-win .blk.w-min:not(:has(> .blk-h:not([hidden]))),.th-win.no-h .blk.w-min{height:30px}
 .th-win98 .blk.w-min:not(:has(> .blk-h:not([hidden]))),.th-win98.no-h .blk.w-min{height:24px}
 .bento-wrap.has-max .bento,.bento-wrap.has-max{transform:none!important}
 /* 판을 감싼 쌓임 맥락(홈 앱 .app-bento z-index:1)을 크게 보는 동안만 어둡게 덮는 판 위로 올림 */
 :has(> .bento-wrap.has-max),.bento-wrap.has-max{z-index:95!important}
-.bento-wrap .blk.w-max{position:fixed;inset:max(5vh,var(--s4)) max(5vw,var(--s4));z-index:90;transform:none!important;animation:ui-in var(--ani) var(--ease) both}
+.bento-wrap .blk.w-max{position:fixed;top:max(5vh,var(--s4));bottom:max(5vh,var(--s4));left:var(--mx-l,var(--s4));right:auto;width:var(--mx-w,calc(100vw - 16px));z-index:90;
+  transform:none!important;translate:none;animation:ui-in var(--ani) var(--ease) both}
 .w-dim{position:fixed;inset:0;z-index:89;background:color-mix(in srgb,var(--text) 30%,transparent);animation:ui-in var(--ani) var(--ease) both}
 .bento-wrap .blk.w-out{animation:ui-out var(--ani) var(--ease) both;pointer-events:none}
 .bento-wrap .blk.w-x{display:none}
+/* 닫은 창이 있으면 판 위에 슬그머니 나타나는 [ 닫힌 창 복구 ] */
+.w-rest-row{display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--ani) var(--ease)}
+.w-rest-row.on{grid-template-rows:1fr}
+.w-rest-row>div{min-height:0;overflow:hidden;display:flex;justify-content:center}
+.w-rest{margin-bottom:var(--gap,8px);height:24px;min-height:0;padding:0 var(--s3);font:600 var(--fs-xs)/1 var(--f-mono);letter-spacing:.08em;color:var(--text-sub);opacity:0;transition:opacity var(--ani-slow) var(--ease),color var(--ani-fast)}
+.w-rest-row.on .w-rest{opacity:1}
+.w-rest:hover{color:var(--point)}
 
 /* 투명 블록: 테마와 상관없이 바탕·테두리·그림자·제목줄 없이 내용만 (배치용 여백 블록) */
 .bento-wrap .blk.blk-clear{background:transparent;border-color:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}

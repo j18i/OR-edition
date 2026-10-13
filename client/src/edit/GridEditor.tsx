@@ -10,7 +10,7 @@ import { Undo } from './undo';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Any = any;
-export interface Blk { type: string; x: number; y: number; w: number; h: number; opt: Record<string, Any> }
+export interface Blk { type: string; x: number; y: number; w: number; h: number; opt: Record<string, Any>; tx?: number; ty?: number; z?: number }
 export interface Grid { cols: number; row: number; gap: number; theme: string; square: boolean; titles: string; pad: number; hover: string; orient: string; blocks: Blk[] }
 export interface GridData {
   grid: Grid; blocks: Record<string, { label: string; icon: string }>; themes: Record<string, string>; hovers: Record<string, string>; max: number;
@@ -75,7 +75,20 @@ class Core {
       if (!b) return;
       el.style.setProperty('--x', String(b.x)); el.style.setProperty('--y', String(b.y));
       el.style.setProperty('--w', String(b.w)); el.style.setProperty('--h', String(b.h)); el.style.setProperty('--mw', String(Math.min(b.w, 2)));
+      el.style.setProperty('--tx', String(b.tx || 0)); el.style.setProperty('--ty', String(b.ty || 0));
+      if (b.z) el.style.setProperty('--z', String(b.z)); else el.style.removeProperty('--z');
+      el.classList.toggle('has-z', !!b.z);
     });
+  }
+  /** 겹침 순서: 위(+1) · 아래(-1). -9 ~ 9 */
+  layer(i: number, d: number) {
+    const b = this.G.blocks[i]; if (!b) return;
+    const z = clamp((b.z || 0) + d, -9, 9);
+    if (z === (b.z || 0)) return;
+    this.begin();
+    if (z) b.z = z; else delete b.z;
+    this.commit('', false);
+    this.say('겹침 순서 ' + z + (d > 0 ? ' (앞으로)' : ' (뒤로)'));
   }
   /** 서버가 스킨 템플릿으로 판을 다시 그림 (글자를 치는 동안은 잠깐 모았다가) */
   render(now = false) {
@@ -297,6 +310,33 @@ function Layer({ c, wrap }: { c: Core; wrap: HTMLElement }) {
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
   };
 
+  // 옮기기: 단추를 누른 채로 끌면 칸은 그대로 두고 보이는 위치만 (px). 두 번 누르면 제자리
+  const nudge = (e: React.PointerEvent, i: number) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault(); e.stopPropagation();
+    const b = G.blocks[i], st = { tx: b.tx || 0, ty: b.ty || 0, px: e.clientX, py: e.clientY, key: 'nudge' + Date.now() };
+    const target = e.currentTarget as HTMLElement, pid = e.pointerId;
+    try { target.setPointerCapture(pid); } catch { /* 무시 */ }
+    c.sel = i; c.begin(); c.emit(); setDrag(i);
+    const move = (ev: PointerEvent) => {
+      if (ev.pointerId !== pid) return;
+      const tx = clamp(Math.round(st.tx + ev.clientX - st.px), -600, 600), ty = clamp(Math.round(st.ty + ev.clientY - st.py), -600, 600);
+      if (tx === (b.tx || 0) && ty === (b.ty || 0)) return;
+      if (tx) b.tx = tx; else delete b.tx;
+      if (ty) b.ty = ty; else delete b.ty;
+      c.commit(st.key, false);
+    };
+    const end = () => {
+      setDrag(-1);
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end);
+    };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+  };
+  const home = (i: number) => {
+    const b = G.blocks[i]; if (!b || (!b.tx && !b.ty)) return;
+    c.begin(); delete b.tx; delete b.ty; c.commit('', false); c.say('제자리로 돌렸어요');
+  };
+
   return (
     <div ref={layer} className={'gl-layer' + (drag >= 0 ? ' dragging' : '')} style={{ left: pos.l, top: pos.t, width: pos.w, ['--cols' as string]: G.cols, ['--row' as string]: G.row + 'px', ['--gap' as string]: G.gap + 'px' }}>
       {G.blocks.map((b, i) => (
@@ -309,6 +349,12 @@ function Layer({ c, wrap }: { c: Core; wrap: HTMLElement }) {
           <span className="gl-tools">
             <button type="button" className="sq" title="내용 고치기" onClick={() => { c.sel = i; c.panel = 'blk'; c.emit(); }}><i className="ph ph-pencil-simple" /><span className="sr">내용 고치기</span></button>
             <button type="button" className="sq gl-del" title="삭제 (Delete)" onClick={() => c.remove(i)}><i className="ph ph-trash" /><span className="sr">삭제</span></button>
+          </span>
+          <span className="gl-mv">
+            <button type="button" className="sq gl-nudge" title="옮기기: 누른 채로 끌면 칸은 그대로, 보이는 위치만 (두 번 누르면 제자리)"
+              onPointerDown={(e) => nudge(e, i)} onDoubleClick={(e) => { e.stopPropagation(); home(i); }}><i className="ph ph-arrows-out-cardinal" /><span className="sr">옮기기</span></button>
+            <button type="button" className="sq" title={'위로 (겹칠 때 앞) · 지금 ' + (b.z || 0)} onClick={() => c.layer(i, 1)}><i className="ph ph-caret-up" /><span className="sr">위로</span></button>
+            <button type="button" className="sq" title={'아래로 (겹칠 때 뒤) · 지금 ' + (b.z || 0)} onClick={() => c.layer(i, -1)}><i className="ph ph-caret-down" /><span className="sr">아래로</span></button>
           </span>
           <span className="gl-rz" title="크기 바꾸기" onPointerDown={(e) => down(e, i, true)} />
         </div>
