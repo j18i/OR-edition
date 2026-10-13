@@ -35,6 +35,8 @@
     </div>
   </div>
 
+  {{#if is_bbs}}<label class="field">추가 텍스트 <input name="src" value="{{form.src}}" maxlength="120" placeholder="출처·저자 등"></label>{{/if}}
+
   <div class="actions">
     <a class="btn ghost" href="{{board.url}}">취소</a>
     <button class="btn-send pt" type="submit"><i class="ph ph-floppy-disk"></i>저장</button>

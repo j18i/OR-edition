@@ -238,6 +238,7 @@ function page_post(): void
     render_page(board_tpl($type, 'post'), [
         'post' => post_row_ctx($p) + [
             'id' => (int)$p['id'],
+            'src' => (string)(post_meta($p)['src'] ?? ''),   // 긴 글: 본문 아래 추가 텍스트 (출처 · 저자 등)
             'body' => render_body($text, $imgs),
             'updated' => $p['updated_at'] != $p['created_at'] ? fmt_time($p['updated_at']) : '',
             'chunks' => (int)$p['chunk_count'],
@@ -333,7 +334,8 @@ function write_form(array $board, ?array $post): void
         }
     }
     render_page('write', [
-        'form' => $f,
+        'form' => $f + ['src' => (string)($meta['src'] ?? '')],
+        'is_bbs' => $type === 'bbs',
         'error' => $error,
         'is_edit' => (bool)$post,
         'need_name' => $guest && !$post,

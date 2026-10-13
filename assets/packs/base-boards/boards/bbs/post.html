@@ -13,7 +13,7 @@
     </header>
     <div class="body lw-body">{{post.body}}</div>
     {{#if post.rest_images}}<div class="post-imgs">{{#each post.rest_images}}<figure class="pimg"><img src="{{#if thumb}}{{thumb}}{{else}}{{src}}{{/if}}" alt="" loading="lazy" data-zoom="{{src}}"></figure>{{/each}}</div>{{/if}}
-    <p class="lw-end"><span aria-hidden="true"></span>끝</p>
+    {{#if post.src}}<p class="lw-end"><span aria-hidden="true"></span>{{post.src}}</p>{{/if}}
     <p class="lw-meta lbl">{{#if post.updated}}수정 {{post.updated}} · {{/if}}조회 {{post.views}} · {{post.size}}</p>
   </div>
 </article>

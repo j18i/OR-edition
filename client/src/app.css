@@ -426,3 +426,6 @@ body.tb-fade :is(.re-top,.st-drawer,.wd-drawer,.st-panel){opacity:.18;pointer-ev
 .be-hdiv{display:block;position:relative;height:10px;margin-top:-4px;cursor:row-resize;touch-action:none}
 .be-hdiv::after{content:"";position:absolute;left:30%;right:30%;top:4px;height:2px;border-radius:1px;background:var(--line);transition:background var(--ani-fast) var(--ease)}
 .be-hdiv:hover::after,.be-hdiv:active::after{background:var(--point)}
+
+/* 긴 글 글쓰기: 본문 아래 추가 텍스트 (출처 · 저자 등) */
+.wr-src{display:flex;flex-direction:column;gap:var(--s1);margin-top:var(--s3)}

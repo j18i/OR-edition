@@ -344,6 +344,7 @@ export function WriteScreen({ url, api, nav }: Props) {
             </div>
             {pv !== null && <div className="ed-pv post" dangerouslySetInnerHTML={pvInner} />}
             {emoCmd.view}
+            {d.is_bbs && <label className="wr-src"><span className="lbl">추가 텍스트</span><input name="src" defaultValue={d.form.src || ''} maxLength={120} placeholder="출처·저자 등" /></label>}
             <p className="ed-count lbl" aria-live="off">공백 포함 <b>{count[0].toLocaleString()}</b>자 · 공백 제외 <b>{count[1].toLocaleString()}</b>자</p>
           </div>
         </div>

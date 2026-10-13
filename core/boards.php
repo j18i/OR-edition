@@ -158,6 +158,8 @@ function post_images_cleanup(array $before, array $after): void
 function post_meta_from_input(string $type, array $opt): array
 {
     $m = [];
+    // 긴 글: 본문 아래 추가 텍스트 (출처 · 저자 등)
+    if ($type === 'bbs') { $src = trim(str_replace(["\r", "\n"], ' ', input('src'))); if ($src !== '') $m['src'] = mb_substr($src, 0, 120); }
     return $m;
 }
 

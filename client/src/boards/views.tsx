@@ -41,7 +41,7 @@ function LongPost({ c, nav }: { c: Any; nav: Nav }) {
           </header>
           <Html className="body lw-body" html={x.body} />
           {x.rest_images.length > 0 && <div className="post-imgs">{x.rest_images.map((i: Any) => <figure className="pimg" key={i.no}><img src={i.thumb || i.src} alt="" loading="lazy" data-zoom={i.src} /></figure>)}</div>}
-          <p className="lw-end"><span aria-hidden="true" />끝</p>
+          {x.src && <p className="lw-end"><span aria-hidden="true" />{x.src}</p>}
           <p className="lw-meta lbl">{x.updated && `수정 ${x.updated} · `}조회 {x.views} · {x.size}</p>
         </div>
       </article>
