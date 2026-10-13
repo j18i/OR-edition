@@ -1,4 +1,5 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import * as Toolbar from '@radix-ui/react-toolbar';
 
@@ -468,8 +469,9 @@ export default function BlockEditor({ init, imgs, initKeyOf, allowImages, onFile
           </div>
         )) : row(b, true)))}
       </div>
-      {drop && <div className="be-drop" aria-hidden="true" style={{ left: drop.box.x, top: drop.box.y, width: drop.box.w, height: drop.box.h }} />}
-      {drag && <div className="be-ghost" aria-hidden="true" style={{ left: drag.x + 14, top: drag.y + 10 }}>{drag.label}</div>}
+      {/* 놓을 자리 선 · 이름표는 문서 바로 아래에 (창의 흐림 효과가 fixed 의 기준을 창으로 바꿔 엉뚱한 곳에 뜨지 않게) */}
+      {drop && createPortal(<div className="be-drop" aria-hidden="true" style={{ left: drop.box.x, top: drop.box.y, width: drop.box.w, height: drop.box.h }} />, document.body)}
+      {drag && createPortal(<div className="be-ghost" aria-hidden="true" style={{ left: drag.x + 14, top: drag.y + 10 }}>{drag.label}</div>, document.body)}
     </div>
   );
 }
