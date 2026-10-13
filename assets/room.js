@@ -2579,7 +2579,7 @@
     bar.className = 'room-zoom';
     bar.innerHTML = '<button type="button" class="sq" data-z="in" title="확대"><i class="ph ph-plus"></i><span class="sr">확대</span></button>' +
       '<button type="button" class="sq" data-z="out" title="축소"><i class="ph ph-minus"></i><span class="sr">축소</span></button>' +
-      '<button type="button" class="sq" data-z="home" title="기본"><i class="ph ph-arrow-clockwise"></i><span class="sr">기본</span></button>' +
+      '<button type="button" class="sq" data-z="home" title="100%"><i class="ph ph-arrow-clockwise"></i><span class="sr">100%</span></button>' +
       (sec.dataset.admin ? '<span class="room-zoom-sep" aria-hidden="true"></span>' +
         '<button type="button" class="sq" data-z="edit" title="메인 화면 편집"><i class="ph ph-pencil-simple"></i><span class="sr">메인 화면 편집</span></button>' +
         '<button type="button" class="sq" data-z="admin" title="홈페이지 관리자"><i class="ph ph-gear-six"></i><span class="sr">홈페이지 관리자</span></button>' : '');
