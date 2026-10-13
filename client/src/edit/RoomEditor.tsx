@@ -24,7 +24,7 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const toast = (m: string, ok?: boolean) => window.UI?.toast?.(m, ok);
 const OR = (): Any => (window as Any).OrRoom;
 
-/** 편집 상태와 방 고치기 (room-edit.js 와 같은 규칙). React 는 emit() 때마다 다시 그림 */
+/** 편집 상태와 방 고치기. React 는 emit() 때마다 다시 그림 */
 class Core {
   sec: HTMLElement; room: Any; V: Any; data: Any; R: Any; cv: HTMLCanvasElement; stage: HTMLElement; api: Api;
   T: number;

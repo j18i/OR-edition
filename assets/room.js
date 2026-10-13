@@ -2664,12 +2664,8 @@
       var m = i >= 0 && modelOf(items[i].m, data.assets);
       return !!(m && m.pack && (m.pack.vars || []).some(function (v) { return v.h && v.h.length; }));
     }
-    // 메인 화면에서 바로 편집 (관리자): room-edit.js 가 이어받음. 없으면 관리자 편집기로
+    // 메인 화면에서 바로 편집 (관리자): 홈 앱(React)의 편집기가 'room:edit' 를 받음 (sec._or)
     var editing = function () { return sec.classList.contains('room-editing'); };
-    sec.addEventListener('room:edit', function () {
-      if (sec.dataset.appEdit) return;   // 홈 앱(React)의 편집기가 받음 (sec._or)
-      if (window.OrRoomEdit) window.OrRoomEdit(sec, room, V, data); else if (sec.dataset.edit) location.href = sec.dataset.edit;
-    });
     sec._or = { room: room, V: V, data: data };
     sec.dispatchEvent(new CustomEvent('room:ready', { bubbles: true }));
     // 마우스를 올린 가구는 그 가구가 차지한 사각형 안에 있는 동안 그대로 (움직이는 가구·들어 올린 가구에서 깜빡이지 않게)

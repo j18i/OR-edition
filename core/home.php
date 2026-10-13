@@ -442,7 +442,7 @@ function room_html(array $room, bool $menu): Html
         // 방 위젯: 그리드 블록과 같은 움직임(home.js) · 팩 블록 스크립트, 관리자는 편집 칸(grid-fields.js)
         . ($wg['list'] || can(LV_ADMIN) ? '<script src="' . h(asset_url('assets/home.js')) . '" defer></script>' . grid_pack_assets() : '')
         . (can(LV_ADMIN) ? '<script src="' . h(asset_url('assets/grid-fields.js')) . '" defer></script>' : '')
-        . (can(LV_ADMIN) ? '<link rel="stylesheet" href="' . h(asset_url('assets/room-edit.css')) . '">' . (app_build() ? '' : '<script src="' . h(asset_url('assets/room-edit.js')) . '" defer></script>') : '');
+        . (can(LV_ADMIN) ? '<link rel="stylesheet" href="' . h(asset_url('assets/room-edit.css')) . '">' : '');   // 편집 위 줄 모양 (편집기는 홈 앱)
     // 홈 앱(React)이 있으면 방은 앱이 그림 (처음 데이터로 넘김). 편집도 앱이 맡음
     if (app_build()) {
         $links = [];
@@ -466,8 +466,7 @@ function room_html(array $room, bool $menu): Html
         . '<script src="' . h(asset_url('assets/room-models.js')) . '" defer></script>'
         . app_shell()   // 홈 앱 (React: 창 쌓기·전환). 빌드가 없으면 예전 sheet.js
         . '<script src="' . h(asset_url('assets/room.js')) . '" defer></script>'
-        // 관리자: 메인 화면에서 바로 편집 (가구 고르기 → 옮기기 · 돌리기 · 설정)
-        . (can(LV_ADMIN) ? '<link rel="stylesheet" href="' . h(asset_url('assets/room-edit.css')) . '"><script src="' . h(asset_url('assets/room-edit.js')) . '" defer></script>' : '');
+        ;   // (예전: 홈 앱이 없을 때 방 바로 편집 room-edit.js — 지움, 편집은 홈 앱에서만)
     return new Html($h);
 }
 

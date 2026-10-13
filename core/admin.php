@@ -821,8 +821,7 @@ function admin_ctx_main(): array
     $extra = '<link rel="stylesheet" href="' . h(asset_url('assets/home.css')) . '">' . "\n"
         . '<script src="' . h(asset_url('assets/room-models.js')) . '" defer></script>' . "\n"
         . '<script src="' . h(asset_url('assets/room.js')) . '" defer></script>' . "\n"
-        . '<script src="' . h(asset_url('assets/grid-fields.js')) . '" defer></script>' . "\n"
-        . '<script src="' . h(asset_url('assets/admin-main.js')) . '" defer></script>' . "\n";
+        . '<script src="' . h(asset_url('assets/grid-fields.js')) . '" defer></script>' . "\n";   // (예전 PHP 관리 화면의 방 편집기 admin-main.js 는 지움 — 편집은 홈 앱)
 
     return [
         'main' => $main,
