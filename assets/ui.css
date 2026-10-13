@@ -378,7 +378,7 @@ html.or-cur:not(.cur-sys):not(.cur-pr),html.or-cur:not(.cur-sys) *:not(.cur-pr){
 html.or-cur:not(.cur-text) :is(input:not([type=button]):not([type=submit]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),textarea,select,[contenteditable=""],[contenteditable="true"]){cursor:auto !important}
 html.or-cur iframe{cursor:auto !important}
 .or-cursor{position:fixed;left:0;top:0;z-index:2147483000;height:auto;pointer-events:none;image-rendering:pixelated;opacity:0;transform-origin:0 0;
-  transition:opacity var(--ani-fast) var(--ease),scale var(--ani-fast) var(--ease);will-change:transform}
+  transition:opacity var(--ani-fast) var(--ease),scale var(--ani-fast) var(--ease);will-change:translate}
 .or-cursor.on{opacity:1}
 .or-cursor.down{scale:.88}
 

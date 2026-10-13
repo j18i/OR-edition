@@ -38,7 +38,8 @@
     memo.set(t, k);
     return k;
   }
-  function place() { raf = 0; img.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)'; }
+  // 자리는 translate 속성으로 (누를 때 줄이는 scale 이 transform 의 자리까지 줄여서 왼쪽 위로 튀던 것) → scale 은 마우스 끝을 기준으로
+  function place() { raf = 0; img.style.translate = x + 'px ' + y + 'px'; }
   function show(on) { if (on !== shown) { shown = on; img.classList.toggle('on', on); } }
   function move(e) {
     x = e.clientX; y = e.clientY;
