@@ -444,7 +444,7 @@
 .th-win .blk:not(.blk-clear):not(:has(> .blk-h:not([hidden])))::after,.th-win.no-h .blk:not(.blk-clear):not(:has(> .blk-h.keep))::after{content:"";position:absolute;z-index:2;right:6px;top:3px;width:58px;height:16px;background:var(--win-btns);pointer-events:none}
 .th-win.no-h .blk-h:not(.keep){display:none}
 
-/* 윈도우 (98): 둥글기 없음. 바깥 2겹 입체 테두리 + 제목줄(포인트 색) + 입체 단추 _ □ ×. 색은 사이트 색으로 바꿔 씀
+/* 윈도우 (98): 둥글기 없음. 바깥 2겹 입체 테두리 + 제목줄(포인트 → 서브 포인트) + 입체 단추 _ □ ×. 색은 사이트 색으로 바꿔 씀
    --w9f 면 · --w9h 밝은 선 · --w9l 옅은 선 · --w9s 그늘 · --w9d 진한 선 */
 .th-win98{
   --w9f:color-mix(in srgb,var(--base) 86%,var(--text));
@@ -471,8 +471,8 @@
     linear-gradient(var(--w9d),var(--w9d)) 0 0/16px 14px no-repeat,
     linear-gradient(var(--w9d),var(--w9d)) 16px 0/16px 14px no-repeat,
     linear-gradient(var(--w9d),var(--w9d)) 34px 0/16px 14px no-repeat;
-  /* 제목줄 바탕: 포인트 색 한 가지 (그라데이션 없음) */
-  --w9-bar:var(--point)}
+  /* 제목줄 바탕: 메인 포인트 → 서브 포인트 그라데이션 */
+  --w9-bar:linear-gradient(90deg,var(--point),var(--point-sub))}
 .th-win98 .blk,.th-win98 .blk:hover{padding:3px;border:0;border-radius:0;background:var(--w9f);
   box-shadow:inset -1px -1px var(--w9d),inset 1px 1px var(--w9l),inset -2px -2px var(--w9s),inset 2px 2px var(--w9h)}
 .th-win98 .blk-h{position:relative;height:18px;padding:0 56px 0 var(--s2);gap:var(--s2);border:0;background:var(--w9-bar);color:var(--on-point);overflow:hidden}
