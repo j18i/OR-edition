@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Screen, SheetTool } from './types';
 
 interface Props {
@@ -105,11 +105,9 @@ export function Sheet({ s, depth, onBack, onClose, onFrameBack, onLoaded, onTool
         </div>
         {!!s.tools?.length && (
           <div className="as-tools" role="toolbar" aria-label="도구">
-            {s.tools.map((t) => (
-              <button key={t.href} type="button" className="as-tool" title={t.label} onClick={() => onTool?.(t)}>
-                <i className={'ph ph-' + t.icon} aria-hidden="true" /><span>{t.label}</span>
-              </button>
-            ))}
+            {s.tools.filter((t) => t.side === 'left').map((t) => <Tool key={t.label} t={t} onTool={onTool} />)}
+            <span className="as-tools-gap" aria-hidden="true" />
+            {s.tools.filter((t) => t.side !== 'left').map((t) => <Tool key={t.label} t={t} onTool={onTool} />)}
           </div>
         )}
         <div className={'as-body' + (s.kind === 'app' ? ' as-scroll' : '')} data-loaded={s.loaded ? '1' : '0'} ref={body}>
@@ -135,4 +133,49 @@ function iconFor(url: string): string {
     return ({ board: 'note', post: 'article', write: 'pencil-simple-line', edit: 'pencil-simple-line', admin: 'gear-six', me: 'user-circle', account: 'user-circle',
       login: 'sign-in', register: 'user-plus' } as Record<string, string>)[r] || 'app-window';
   } catch { return 'app-window'; }
+}
+
+/** 도구 하나: 주소 열기 · 동작(run) · 하나 고르기(menu — 눌러서 펼친 목록에서) */
+function Tool({ t, onTool }: { t: SheetTool; onTool?: (t: SheetTool) => void }) {
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState({ left: 0, top: 0 });
+  const box = useRef<HTMLSpanElement>(null);
+  // 펼친 목록은 도구 줄(옆으로 밀리는 줄) 밖으로 나와야 해서 화면 기준 자리로
+  const toggle = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    setPos({ left: Math.max(8, Math.min(r.left, innerWidth - 160)), top: r.bottom + 4 });
+    setOpen(!open);
+  };
+  useEffect(() => {
+    if (!open) return;
+    const off = (e: PointerEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', off); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', off); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  if (t.menu) {
+    const cur = t.menu.find((m) => m.value === t.value) || t.menu[0];
+    return (
+      <span className="as-tool-m" ref={box}>
+        <button type="button" className="as-tool" title={t.label + ': ' + cur.label} aria-haspopup="listbox" aria-expanded={open} onClick={toggle}>
+          <i className={'ph ph-' + t.icon} aria-hidden="true" /><span>{cur.label}</span><i className="ph ph-caret-down as-tool-c" aria-hidden="true" />
+        </button>
+        {open && (
+          <span className="as-tool-pop" role="listbox" aria-label={t.label} style={{ left: pos.left, top: pos.top }}>
+            {t.menu.map((m) => (
+              <button key={m.value} type="button" role="option" aria-selected={m.value === cur.value} className={'as-tool-o' + (m.value === cur.value ? ' on' : '')}
+                onClick={() => { setOpen(false); if (m.value !== cur.value) m.on(); }}>
+                <i className={'ph ph-' + (m.value === cur.value ? 'check' : 'dot-outline')} aria-hidden="true" />{m.label}
+              </button>
+            ))}
+          </span>
+        )}
+      </span>
+    );
+  }
+  return (
+    <button type="button" className="as-tool" title={t.label} onClick={() => (t.run ? t.run() : onTool?.(t))}>
+      <i className={'ph ph-' + t.icon} aria-hidden="true" /><span>{t.label}</span>
+    </button>
+  );
 }

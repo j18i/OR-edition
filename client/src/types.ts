@@ -56,7 +56,13 @@ export interface Screen {
   /** 꽉 찬 창: 위 막대 · 도구 줄 없이 창이 화면을 채움 (팩 게시판 full — 닫기는 그 화면이 그림) */
   full?: boolean;
 }
-export interface SheetTool { icon: string; label: string; href: string; wide?: boolean }
+export interface SheetTool {
+  icon: string; label: string; href: string; wide?: boolean;
+  side?: 'left' | 'right';                                  // 도구 줄 왼쪽 · 오른쪽 (기본 오른쪽)
+  run?: () => void;                                         // 주소를 여는 대신 이 동작 (목록 · 새로고침)
+  menu?: { label: string; value: string; on: () => void }[]; // 눌러서 하나를 고르는 도구 (정렬)
+  value?: string;                                           // menu 에서 지금 고른 값
+}
 
 /** 예전 스크립트(room.js · home.js · inpop.js)가 부르는 창 API — window.ORSheet */
 export interface SheetApi {

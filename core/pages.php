@@ -179,18 +179,25 @@ function page_board(): void
     $total = (int)qval('SELECT COUNT(*) FROM {posts} WHERE board_id = ?', [$b['id']]);
     $last = max(1, (int)ceil($total / $per));
     $page = clamp(int_get('p', 1), 1, $last);
+    // 정렬: 최신순(기본) · 오래된순 · 덧글 많은 순. 쪽 넘김 주소에도 이어 붙임
+    $sort = in_array(input_get('s'), ['old', 'cmt'], true) ? input_get('s') : 'new';
+    $order = ['new' => 'id DESC', 'old' => 'id ASC',
+        'cmt' => '(SELECT COUNT(*) FROM {comments} c WHERE c.post_id = {posts}.id AND c.deleted = 0) DESC, id DESC'][$sort];
     $rows = qall('SELECT id, title, author_name, user_id, created_at, views, excerpt, content_bytes, images, meta
-                  FROM {posts} WHERE board_id = ? ORDER BY id DESC LIMIT ' . $per . ' OFFSET ' . (($page - 1) * $per), [$b['id']]);
-    $start = $total - ($page - 1) * $per;
+                  FROM {posts} WHERE board_id = ? ORDER BY ' . $order . ' LIMIT ' . $per . ' OFFSET ' . (($page - 1) * $per), [$b['id']]);
+    $off = ($page - 1) * $per;
     $posts = [];
-    foreach ($rows as $i => $r) $posts[] = post_list_ctx($r, $type, $opt) + ['no' => $start - $i];
+    // 번호: 최신순은 글 번호처럼 큰 수부터, 나머지는 보이는 차례대로
+    foreach ($rows as $i => $r) $posts[] = post_list_ctx($r, $type, $opt) + ['no' => $sort === 'new' ? $total - $off - $i : $off + $i + 1];
+    $base = ['b' => $b['slug']] + ($sort !== 'new' ? ['s' => $sort] : []);
     render_page(board_tpl($type, 'list'), [
         'board' => board_ctx($b, $total),
         'posts' => $posts,
         'featured' => $type === 'article' && $page === 1 && $posts ? $posts[0] : null,
         'others' => $type === 'article' && $page === 1 ? array_slice($posts, 1) : $posts,
-        'pager' => pagination($page, $total, $per, ['board', ['b' => $b['slug']]]),
-        'next_url' => $page < $last ? url('board', ['b' => $b['slug'], 'p' => $page + 1]) : '',
+        'pager' => pagination($page, $total, $per, ['board', $base]),
+        'next_url' => $page < $last ? url('board', $base + ['p' => $page + 1]) : '',
+        'sort' => $sort,
         'can_write' => can((int)$b['write_level']),
         'write_url' => url('write', ['b' => $b['slug']]),
     ], $b['name']);

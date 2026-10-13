@@ -12,7 +12,10 @@ export function boardRoute(url: string): null | { kind: 'board' | 'post'; params
     const u = new URL(url, location.href);
     if (u.origin !== location.origin) return null;
     const r = u.searchParams.get('r');
-    if (r === 'board' && u.searchParams.get('b')) return { kind: 'board', params: { b: u.searchParams.get('b')!, p: u.searchParams.get('p') || '1' } };
+    if (r === 'board' && u.searchParams.get('b')) {
+      const s = u.searchParams.get('s');
+      return { kind: 'board', params: { b: u.searchParams.get('b')!, p: u.searchParams.get('p') || '1', ...(s === 'old' || s === 'cmt' ? { s } : {}) } };
+    }
     if (r === 'post' && u.searchParams.get('id')) return { kind: 'post', params: { id: u.searchParams.get('id')! } };
   } catch { /* 무시 */ }
   return null;
@@ -27,10 +30,30 @@ export function loadBoard(api: Api, url: string, fresh = false) {
   return cached(key, () => api<Any>(r.kind, null, r.params));
 }
 
-/** 창 도구 줄: 서버가 권한이 있을 때만 주소를 줌 (글쓰기 = 쓰기 등급 이상, 설정 = 관리자) */
-function boardTools(b: Any): SheetTool[] {
+/** 게시판마다 마지막으로 고른 정렬 (글 보기에서 '목록'으로 돌아갈 때 그 정렬로) */
+const lastSort: Record<string, string> = {};
+const SORTS = [['new', '최신순'], ['old', '오래된순'], ['cmt', '덧글 많은 순']];
+/** 목록 주소 (정렬 붙임) */
+function listUrl(b: Any, sort: string) {
+  const u = new URL(b.url, location.href);
+  u.searchParams.delete('p');
+  if (sort && sort !== 'new') u.searchParams.set('s', sort); else u.searchParams.delete('s');
+  return u.pathname + u.search;
+}
+/** 창 도구 줄
+ *  왼쪽: 목록(글 보기에서만) · 정렬(최신순 / 오래된순 / 덧글 많은 순) · 새로고침
+ *  오른쪽: 글쓰기 · 설정 — 서버가 권한이 있을 때만 주소를 줌 (글쓰기 = 쓰기 등급 이상, 설정 = 관리자) */
+function boardTools(x: Any, go: (u: string) => void, reload: () => void): SheetTool[] {
+  const b = x?.ctx?.board;
   if (!b) return [];
   const out: SheetTool[] = [];
+  const isPost = x.kind === 'post', sort = isPost ? (lastSort[b.slug] || 'new') : (x.ctx.sort || 'new');
+  if (!isPost) lastSort[b.slug] = sort;
+  if (isPost && b.url) out.push({ icon: 'list', label: '목록', href: '', side: 'left', run: () => go(listUrl(b, lastSort[b.slug] || 'new')) });
+  if (b.url && b.type !== 'todo' && b.type !== 'character')
+    out.push({ icon: 'sort-descending', label: '정렬', href: '', side: 'left', value: sort,
+      menu: SORTS.map(([v, l]) => ({ value: v, label: l, on: () => { lastSort[b.slug] = v; go(listUrl(b, v)); } })) });
+  out.push({ icon: 'arrow-clockwise', label: '새로고침', href: '', side: 'left', run: reload });
   if (b.tool_write && b.type !== 'todo') out.push({ icon: 'pencil-simple', label: '글쓰기', href: b.tool_write });   // 일정 관리는 화면 안의 '새 목표'로
   if (b.tool_admin) out.push({ icon: 'gear-six', label: '설정', href: b.tool_admin, wide: true });
   return out;
@@ -52,7 +75,7 @@ export function BoardScreen({ url, rev, api, nav }: Props) {
     let alive = true;
     setErr('');
     loadBoard(api, url, r > 0 || rev > 0)
-      .then((x) => { if (alive) { setD(x); nav.setTitle(String(x.title || '').split(' · ')[0]); nav.setTools?.(boardTools(x?.ctx?.board)); nav.setFull?.(!!x.full); } })
+      .then((x) => { if (alive) { setD(x); nav.setTitle(String(x.title || '').split(' · ')[0]); nav.setTools?.(boardTools(x, nav.setUrl, () => setR((v) => v + 1))); nav.setFull?.(!!x.full); } })
       .catch((e) => { if (alive) setErr(String(e.message || e)); });
     return () => { alive = false; };
   }, [url, rev, r]);   // eslint-disable-line react-hooks/exhaustive-deps

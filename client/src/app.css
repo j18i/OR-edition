@@ -72,6 +72,16 @@ html body .as-sheet.full .as-body{border-radius:inherit}
 /* 도구 줄: 제목 막대 바로 아래 (폴더 창의 파일 · 편집 줄처럼). 버튼이 없으면 그리지 않음 */
 .as-tools{display:flex;align-items:center;gap:var(--s1);min-height:32px;padding:var(--s1) var(--s2);border-bottom:1px solid var(--line);flex:none;overflow-x:auto;scrollbar-width:none}
 .as-tools::-webkit-scrollbar{display:none}
+.as-tools-gap{flex:1;min-width:var(--s2)}   /* 왼쪽 묶음 | 오른쪽 묶음 */
+.as-tool-m{position:relative;display:inline-flex;flex:none}
+.as-tool-c{font-size:10px!important;color:var(--text-sub)!important}
+.as-tool-pop{position:fixed;z-index:200;display:flex;flex-direction:column;min-width:140px;padding:var(--s1);background:var(--pn-bg,var(--base));
+  -webkit-backdrop-filter:var(--pn-blur,none);backdrop-filter:var(--pn-blur,none);border:1px solid var(--text);border-radius:var(--r2);box-shadow:var(--hover-shadow);animation:ui-in var(--ani) var(--ease) both}
+.as-tool-o{display:flex;align-items:center;gap:var(--s2);height:28px;padding:0 var(--s3);border:0;border-radius:var(--r1);--bg:transparent;box-shadow:none;font-size:var(--fs-s);justify-content:flex-start;white-space:nowrap}
+.as-tool-o:hover{--bg:var(--text-op);transform:none;box-shadow:none}
+.as-tool-o .ph{font-size:13px;color:var(--text-sub)}
+.as-tool-o.on{font-weight:700;color:var(--point)}
+.as-tool-o.on .ph{color:var(--point)}
 .as-tool{display:inline-flex;align-items:center;gap:var(--s2);height:28px;min-width:0;padding:0 var(--s4);flex:none;font-size:var(--fs-s);font-weight:600;white-space:nowrap;
   --bg:transparent;--bd:transparent;box-shadow:none;border-radius:var(--r2)}
 .as-tool:hover{--bg:var(--text-op);transform:none;box-shadow:none}
