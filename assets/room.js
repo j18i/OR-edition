@@ -2151,6 +2151,14 @@
       this.px[kk] = c; this.id[kk] = 0; this.pid[kk] = pid; this.grp[kk] = pid; this.face[kk] = 9; this.wF[kk] = 0;
       return true;
     }.bind(this);
+    // 발밑 그림자: 바닥에 납작한 타원 하나 (테두리 없이 옅게 어둡힘, 픽셀 단위). 물에 잠겼으면 없음
+    var shR = Math.max(3, Math.round(dw * .3)), shV = Math.max(2, Math.round(shR * .45));
+    if (!ch.sink) {
+      for (var sy2 = -shV; sy2 <= shV; sy2++) for (var sx2 = -shR; sx2 <= shR; sx2++) {
+        if ((sx2 * sx2) / (shR * shR) + (sy2 * sy2) / (shV * shV) > 1) continue;
+        put(Math.round(foot[0]) + sx2, Math.round(foot[1]) + sy2, 0xFF000000, 60);   // 검정을 약 24% 섞음
+      }
+    }
     for (var yy = 0; yy < dh; yy++) {
       var Y = y0 + yy;
       if (Y >= water - k) continue;
@@ -2172,7 +2180,7 @@
         }
       });
     }
-    ch.rect = [x0 - 2 * k, y0 - 4 * k, x0 + dw + 4 * k, y0 + dh + 2 * k];
+    ch.rect = [x0 - 2 * k, y0 - 4 * k, x0 + dw + 4 * k, y0 + dh + Math.max(2 * k, shV + k)];   // 그림자까지
     ch.hitBox = [x0, y0, x0 + dw, y0 + dh];   // 잡기 범위: 그림 네모 (픽셀 하나하나가 아니라)
   };
   /** 캔버스 픽셀 (px, py) 에 그려진 캐릭터 → 그 상태 (없으면 null) */
