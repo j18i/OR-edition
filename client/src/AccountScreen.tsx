@@ -146,14 +146,16 @@ function Me({ api, nav }: { api: Api; nav: Nav }) {
 
       <form className="me-sec" onSubmit={(e) => { e.preventDefault(); void send(e.currentTarget, 'avatar'); }}>
         <h2 className="lbl"><i className="ph ph-image-square" /> 프로필 사진</h2>
-        <label className="field"><span>새 사진 (PNG · JPG · GIF · WebP, {d.avatar_kb}KB 이하)</span>
-          <input type="file" name="avatar" accept="image/png,image/jpeg,image/gif,image/webp" required
-            onChange={(e) => { const f = e.target.files?.[0]; setPick(f ? URL.createObjectURL(f) : null); }} /></label>
+        <label className="me-pick" tabIndex={0} role="button" aria-label="새 사진 고르기 (고르면 바로 올라갑니다)"
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (e.currentTarget.querySelector('input') as HTMLInputElement | null)?.click(); } }}>
+          <span className="me-big" aria-hidden="true">{busy === 'avatar' ? <i className="ph ph-circle-notch adm-spin" /> : pick || me.avatar ? <img src={pick || me.avatar} alt="" /> : <i className="ph ph-image-square" />}</span>
+          <span className="sub small">눌러서 사진 고르기 — 고르면 바로 올라갑니다<br />PNG · JPG · GIF · WebP, {d.avatar_kb}KB 이하</span>
+          <input type="file" name="avatar" accept="image/png,image/jpeg,image/gif,image/webp" hidden disabled={!!busy}
+            onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; setPick(URL.createObjectURL(f)); void send(e.currentTarget.form!, 'avatar'); }} />
+        </label>
         <div className="me-acts">
           {me.avatar && <button type="button" className="ghost danger" disabled={!!busy}
             onClick={(e) => { if (confirm('프로필 사진을 지울까요?')) void send(e.currentTarget.form!, 'avatar_del'); }}><i className="ph ph-trash" />사진 지우기</button>}
-          <span className="grow" />
-          <button type="submit" className="pt" disabled={!!busy}><i className="ph ph-upload-simple" />올리기</button>
         </div>
       </form>
 

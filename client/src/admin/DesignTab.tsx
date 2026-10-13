@@ -2,6 +2,16 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Any } from '../boards/common';
 import type { TabProps } from './tabs';
 
+/** 커서 종류 [칸, 이름, 빈 칸 아이콘, 설명] — core/design.php DESIGN_CURSORS 와 같은 순서 */
+const CURSORS: [string, string, string, string][] = [
+  ['img', '기본', 'cursor', '평소 마우스. 다른 종류에 그림이 없으면 이것'],
+  ['pointer', '누르는 곳', 'hand-pointing', '링크 · 단추 위'],
+  ['text', '글자 입력', 'cursor-text', '입력칸 · 글 위. 없으면 원래 글자 커서'],
+  ['grab', '잡기 · 옮기기', 'hand-grabbing', '끌어서 옮기는 곳'],
+  ['wait', '기다림', 'hourglass', '불러오는 중'],
+  ['deny', '안 됨', 'prohibit', '누를 수 없는 단추 위'],
+];
+
 /* 관리 > 디자인 (홈 앱). 디자인 값 전체를 상태로 들고, 미리보기·색 고르기·로고·버튼 반응을 그 상태에서 바로 계산.
    저장은 예전과 같은 이름의 칸(colors[…] · base[…] · fonts[…] · theme[…])으로 보내고 서버(design_normalize)가 검사함 */
 
@@ -91,6 +101,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
   }, [loadOpen]);
   const [sendPlay, setSendPlay] = useState(0);   // 전송 버튼 모양을 고르면 시험 단추가 한 번 움직임
   const form = useRef<HTMLFormElement>(null);
+  const busyKey = useRef('');   // 같은 동작(커서 올리기)이 여러 칸일 때 어느 칸이 도는지
   const ready = useHead(ctx.head);
   const FAM: Record<string, string> = ctx.fams || {};
   // 폰트 id → 지원 언어 (라이브러리 'EN · KO' 표기에서)
@@ -238,7 +249,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
     ['pos', 'mode', 'style', 'round', 'dock'].forEach((k) => fd.set(`theme[menu][${k}]`, d.theme.menu[k] ?? (k === 'dock' ? 'basic' : '3')));
     Object.keys(d.theme.main).forEach((k) => fd.set(`theme[main][${k}]`, String(d.theme.main[k])));
     ['motion', 'look', 'panel', 'button', 'pack', 'modal'].forEach((k) => fd.set(`theme[${k}]`, d.theme[k] || ''));
-    fd.set('theme[cursor][img]', (d.theme.cursor || {}).img || ''); fd.set('theme[cursor][size]', String((d.theme.cursor || {}).size || 32));
+    CURSORS.forEach(([k]) => fd.set(`theme[cursor][${k}]`, (d.theme.cursor || {})[k] || '')); fd.set('theme[cursor][size]', String((d.theme.cursor || {}).size || 32));
     const fo = d.theme.fx_opts || {};
     Object.keys(fo).forEach((id) => Object.keys(fo[id] || {}).forEach((k) => fd.set(`theme[fx_opts][${id}][${k}]`, String(fo[id][k]))));
     Object.keys(d.theme.logo).forEach((k) => fd.set(`theme[logo][${k}]`, String(d.theme.logo[k])));
@@ -262,7 +273,19 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
     toast(r.msg || '저장했습니다.', true);
     if (keep && r.ctx) setLists(r.ctx);
   };
-  const fileOf = (name: string) => (form.current?.elements.namedItem(name) as HTMLInputElement | null)?.files?.[0];
+  /** 그림 칸: 누르면 파일 고르기가 뜨고, 고르면 바로 올림 (따로 '올리기' 없음). Enter · Space 로도 */
+  const pickImg = (o: { act: string; field: string; accept: string; label: string; pv: React.ReactNode; empty: string; extra?: Record<string, string>; cls?: string }) => (
+    <label className={'bgimg-pv pick' + (o.pv ? '' : ' empty') + (o.cls ? ' ' + o.cls : '')} tabIndex={0} role="button" aria-label={o.label + ' 고르기 (고르면 바로 올라갑니다)'} title="눌러서 그림 고르기 — 고르면 바로 올라갑니다"
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (e.currentTarget.querySelector('input') as HTMLInputElement | null)?.click(); } }}>
+      {busy === o.act && (!o.extra || busyKey.current === JSON.stringify(o.extra)) ? <i className="ph ph-circle-notch adm-spin" /> : (o.pv || <i className={'ph ph-' + o.empty} />)}
+      <input type="file" hidden accept={o.accept} disabled={!!busy} onChange={(e) => {
+        const f = e.target.files?.[0]; e.target.value = '';
+        if (!f) return;
+        busyKey.current = JSON.stringify(o.extra || null);
+        void send(o.act, { [o.field]: f, ...(o.extra || {}) });
+      }} />
+    </label>
+  );
 
   const Btn = ({ act, children, cls = '', title, extra, keep, confirmMsg, onClick }: { act: string; children: React.ReactNode; cls?: string; title?: string; extra?: () => Record<string, string | Blob> | null; keep?: boolean; confirmMsg?: string; onClick?: () => void }) => (
     <button type="button" className={cls} title={title} disabled={!!busy} onClick={() => {
@@ -305,7 +328,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
   );
 
   const lg = d.theme.logo, logoImg = lg.img ? 'assets/uploads/logo/' + lg.img : '';
-  const cur = d.theme.cursor || { img: '', size: 32 }, curImg = cur.img ? 'assets/uploads/cursor/' + cur.img : '';
+  const cur = d.theme.cursor || { img: '', size: 32 };
   return (
     <form ref={form} className={'set dz' + (pvOpen ? ' pv-open' : '')} onSubmit={(e) => { e.preventDefault(); void send('save'); }} key={ver}>
       <nav className="set-toc" aria-label="디자인 목차">
@@ -326,12 +349,10 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
                 <div className="set-k"><b>{row.label}</b><span className="sub small">{row.hint}</span></div>
                 {row.is_image ? (
                   <div className="set-v bgimg">
-                    {d.base.bg_img ? <><span className="bgimg-pv" style={{ backgroundImage: `url('assets/uploads/bg/${d.base.bg_img}')` }} />
-                      <Btn act="bg_del" cls="danger" confirmMsg="배경 이미지를 지울까요?"><i className="ph ph-trash" />지우기</Btn></>
-                      : <span className="bgimg-pv empty"><i className="ph ph-image" /></span>}
-                    <input type="file" name="bg_file" accept="image/png,image/jpeg,image/gif,image/webp" aria-label="배경 이미지 파일" />
-                    <Btn act="bg_upload" title="지금 설정과 함께 저장됩니다" extra={() => { const f = fileOf('bg_file'); if (!f) { toast('그림 파일을 골라 주세요.', false); return null; } return { bg_file: f }; }}><i className="ph ph-upload-simple" />올리기</Btn>
-                    <span className="sub small">PNG · JPG · GIF · WebP, 3MB 이하</span>
+                    {pickImg({ act: 'bg_upload', field: 'bg_file', accept: 'image/png,image/jpeg,image/gif,image/webp', label: '배경 이미지', empty: 'image',
+                      pv: d.base.bg_img ? <span className="pick-img" style={{ backgroundImage: `url('assets/uploads/bg/${d.base.bg_img}')` }} /> : null })}
+                    {d.base.bg_img ? <Btn act="bg_del" cls="danger" confirmMsg="배경 이미지를 지울까요?"><i className="ph ph-trash" />지우기</Btn> : null}
+                    <span className="sub small">칸을 눌러 고르면 바로 올라갑니다 (지금 설정과 함께 저장). PNG · JPG · GIF · WebP, 3MB 이하</span>
                   </div>
                 ) : row.is_range ? rng(row.label, ['base', row.key], d.base[row.key], row.min, row.max, row.step, row.unit || '')
                   : seg(`base[${row.key}]`, row.options, d.base[row.key], (v) => set(['base', row.key], v), row.label)}
@@ -590,15 +611,18 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
         <section className="panel set-sec" id="d-theme-cursor">
           <div className="panel-head"><span className="no">B9</span> 커서 <span className="lbl">MOUSE POINTER · PNG · GIF</span></div>
           <div className="panel-body">
-            <div className="set-row"><div className="set-k"><b>커서 그림</b><span className="sub small">사이트에서 마우스 대신 보일 그림. GIF 는 움직임 그대로. 그림의 왼쪽 위가 누르는 끝</span></div>
-              <div className="set-v bgimg">
-                {curImg ? <><span className="bgimg-pv cur-pv"><img src={curImg} alt="" style={{ width: (+cur.size || 32) + 'px' }} /></span>
-                  <Btn act="cursor_del" cls="danger" confirmMsg="커서 그림을 지울까요?"><i className="ph ph-trash" />지우기</Btn></>
-                  : <span className="bgimg-pv empty"><i className="ph ph-cursor" /></span>}
-                <input type="file" name="cursor_file" accept="image/png,image/gif,image/webp" aria-label="커서 그림 파일" />
-                <Btn act="cursor_upload" title="지금 설정과 함께 저장됩니다" extra={() => { const f = fileOf('cursor_file'); if (!f) { toast('그림 파일을 골라 주세요.', false); return null; } return { cursor_file: f }; }}><i className="ph ph-upload-simple" />올리기</Btn>
-                <span className="sub small">PNG · GIF · WebP, 512KB · 256×256 이하</span>
-              </div></div>
+            <p className="sub small set-note"><i className="ph ph-info" /> 사이트에서 마우스 대신 보일 그림을 커서 종류마다 올립니다. 칸을 눌러 고르면 바로 올라갑니다. 그림이 없는 종류는 기본 그림, 기본도 없으면 원래 마우스 모양. GIF 는 움직임 그대로, 그림의 왼쪽 위가 누르는 끝. PNG · GIF · WebP, 512KB · 256×256 이하</p>
+            {CURSORS.map(([k, label, icon, hint]) => {
+              const f = cur[k] || '';
+              return (
+                <div key={k} className="set-row"><div className="set-k"><b>{label}</b><span className="sub small">{hint}</span></div>
+                  <div className="set-v bgimg">
+                    {pickImg({ act: 'cursor_upload', field: 'cursor_file', accept: 'image/png,image/gif,image/webp', label: '커서 그림 (' + label + ')', empty: icon, extra: { kind: k }, cls: 'cur-pv',
+                      pv: f ? <img src={'assets/uploads/cursor/' + f} alt="" style={{ width: (+cur.size || 32) + 'px' }} /> : null })}
+                    {f ? <Btn act="cursor_del" cls="danger" confirmMsg={'커서 그림(' + label + ')을 지울까요?'} extra={() => ({ kind: k })}><i className="ph ph-trash" />지우기</Btn> : null}
+                  </div></div>
+              );
+            })}
             <div className="set-row"><div className="set-k"><b>크기</b><span className="sub small">화면에 보이는 가로 폭 (세로는 비율대로)</span></div>{rng('커서 크기', ['theme', 'cursor', 'size'], cur.size, 12, 96, 2, 'px')}</div>
           </div>
         </section>
@@ -608,12 +632,10 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
           <div className="panel-body">
             <div className="set-row"><div className="set-k"><b>로고 이미지</b><span className="sub small">올리면 이미지 로고. 없으면 아래 글자 로고</span></div>
               <div className="set-v bgimg">
-                {logoImg ? <><span className="bgimg-pv" style={{ backgroundImage: `url('${logoImg}')`, backgroundSize: 'contain' }} />
-                  <Btn act="logo_del" cls="danger" confirmMsg="로고 이미지를 지울까요?"><i className="ph ph-trash" />지우기</Btn></>
-                  : <span className="bgimg-pv empty"><i className="ph ph-image" /></span>}
-                <input type="file" name="logo_file" accept="image/png,image/jpeg,image/gif,image/webp" aria-label="로고 이미지 파일" />
-                <Btn act="logo_upload" title="지금 설정과 함께 저장됩니다" extra={() => { const f = fileOf('logo_file'); if (!f) { toast('그림 파일을 골라 주세요.', false); return null; } return { logo_file: f }; }}><i className="ph ph-upload-simple" />올리기</Btn>
-                <span className="sub small">PNG · JPG · GIF · WebP, 1MB 이하 (투명 PNG 추천)</span>
+                {pickImg({ act: 'logo_upload', field: 'logo_file', accept: 'image/png,image/jpeg,image/gif,image/webp', label: '로고 이미지', empty: 'image',
+                  pv: logoImg ? <span className="pick-img" style={{ backgroundImage: `url('${logoImg}')`, backgroundSize: 'contain' }} /> : null })}
+                {logoImg ? <Btn act="logo_del" cls="danger" confirmMsg="로고 이미지를 지울까요?"><i className="ph ph-trash" />지우기</Btn> : null}
+                <span className="sub small">칸을 눌러 고르면 바로 올라갑니다. PNG · JPG · GIF · WebP, 1MB 이하 (투명 PNG 추천)</span>
               </div></div>
             <div className="set-row"><div className="set-k"><b>이미지 높이</b></div>{rng('로고 이미지 높이', ['theme', 'logo', 'img_h'], lg.img_h, 16, 96, 1, 'px')}</div>
             <div className="set-row"><div className="set-k"><b>글자 로고</b><span className="sub small">비우면 사이트 이름. 줄을 바꾸면 로고도 여러 줄</span></div>

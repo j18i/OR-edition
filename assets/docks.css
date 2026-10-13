@@ -51,8 +51,8 @@ body.dock-hud.dock-hud.home-room .room-stage{padding-bottom:40px}
    - 플레이어를 누르면 레일 옆으로 펼쳐짐
    - 좁은 화면: 레일 → 아래 탭 막대, 조작 패널은 그 위 */
 body.dock-rail.dock-rail{--rail-w:56px}
-body.dock-rail.dock-rail .top{position:fixed;z-index:30;left:var(--s2);top:var(--s2);bottom:var(--s2);width:var(--rail-w);right:auto;transform:none;
-  background:var(--pn-bg,var(--base-op));backdrop-filter:var(--pn-blur,blur(8px));-webkit-backdrop-filter:var(--pn-blur,blur(8px));border:1px solid var(--text);border-radius:var(--r3);overflow:visible;pointer-events:auto}
+body.dock-rail.dock-rail .top{position:fixed;z-index:30;left:0;top:0;bottom:0;width:var(--rail-w);right:auto;transform:none;
+  background:var(--pn-bg,var(--base-op));backdrop-filter:var(--pn-blur,blur(8px));-webkit-backdrop-filter:var(--pn-blur,blur(8px));border:0;border-right:1px solid var(--text);border-radius:0;overflow:visible;pointer-events:auto}   /* 화면 위아래 끝까지, 둥글기 없음 */
 body.dock-rail.dock-rail .top-in{flex-direction:column;align-items:center;height:100%;min-height:0;padding:var(--s2) 0;gap:var(--s2);max-width:none;margin:0;display:flex}
 body.dock-rail.dock-rail .menu{flex:none;width:100%;margin:0;padding:0;border:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:0;overflow:visible}
 body.dock-rail.dock-rail .nav{flex-direction:column;align-items:center;gap:var(--s1)}
@@ -66,7 +66,7 @@ body.dock-rail.dock-rail .nav-i::before,body.dock-rail.dock-rail .nav-i::after{d
 body.dock-rail.dock-rail .nav-ind{display:none}
 body.dock-rail.dock-rail main.wrap,body.dock-rail.dock-rail .foot{padding-left:calc(var(--rail-w) + var(--s4) * 2)}
 /* 조작 패널: 레일 아래쪽 (플레이어 원판 위) */
-body.dock-rail.dock-rail section.room .room-zoom,body.dock-rail.dock-rail .gz-dock{position:fixed;left:var(--s2);right:auto;top:auto;bottom:calc(var(--s2) + 64px);width:var(--rail-w);transform:none}
+body.dock-rail.dock-rail section.room .room-zoom,body.dock-rail.dock-rail .gz-dock{position:fixed;left:0;right:auto;top:auto;bottom:calc(var(--s2) + 64px);width:var(--rail-w);transform:none}
 body.dock-rail.dock-rail .gz-dock .room-zoom{position:static}
 body.dock-rail.dock-rail .room-zoom{flex-direction:column;align-items:center;width:var(--rail-w);border:0;border-top:1px solid var(--line);border-radius:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;z-index:31}
 body.dock-rail.dock-rail .room-zoom .room-me{flex-direction:column}
@@ -74,12 +74,12 @@ body.dock-rail.dock-rail .room-zoom .room-me-t{display:none}
 body.dock-rail.dock-rail .room-zoom .room-me-a{padding:0}
 body.dock-rail.dock-rail .room-zoom-sep{width:auto;height:1px;align-self:stretch;margin:var(--s1)}
 /* 플레이어: 레일 맨 아래 원판, 패널은 레일 오른쪽으로 */
-body.dock-rail.dock-rail .mp{left:var(--s2);right:auto;top:auto;bottom:var(--s2);flex-direction:row;align-items:flex-end;z-index:31}
+body.dock-rail.dock-rail .mp{left:0;right:auto;top:auto;bottom:var(--s2);flex-direction:row;align-items:flex-end;z-index:31}
 body.dock-rail.dock-rail .mp-face{width:var(--rail-w);height:56px;display:grid;place-items:center;overflow:visible}
 body.dock-rail.dock-rail .mp-face>*:not(.sr){transform:scale(.5);transform-origin:center}
 body.dock-rail.dock-rail .mp.open .mp-panel{margin-left:var(--s2)}
 @media (max-width:640px){
-  body.dock-rail.dock-rail .top{left:0;right:0;top:auto;bottom:0;width:auto;height:56px;border-radius:var(--r3) var(--r3) 0 0;border-width:1px 0 0}
+  body.dock-rail.dock-rail .top{left:0;right:0;top:auto;bottom:0;width:auto;height:56px;border-radius:0;border:0;border-top:1px solid var(--text)}
   body.dock-rail.dock-rail .top-in{flex-direction:row;height:56px;padding:0 var(--s2);justify-content:center}
   body.dock-rail.dock-rail .nav{flex-direction:row}
   body.dock-rail.dock-rail .nav-i .t{display:none}
@@ -93,11 +93,11 @@ body.dock-rail.dock-rail .mp.open .mp-panel{margin-left:var(--s2)}
 
 /* 사이드 레일 — 오른쪽 가장자리 (왼쪽과 거울로) */
 @media (min-width:641px){
-  body.dock-rail.dock-rail.menu-right .top{left:auto;right:var(--s2)}
+  body.dock-rail.dock-rail.menu-right .top{left:auto;right:0;border-right:0;border-left:1px solid var(--text)}
   body.dock-rail.dock-rail.menu-right main.wrap,body.dock-rail.dock-rail.menu-right .foot{padding-left:var(--s4);padding-right:calc(var(--rail-w) + var(--s4) * 2);margin-right:0}
   body.dock-rail.dock-rail.menu-right .nav-i .t{left:auto;right:calc(100% + var(--s3))}
-  body.dock-rail.dock-rail.menu-right section.room .room-zoom,body.dock-rail.dock-rail.menu-right .gz-dock{left:auto;right:var(--s2)}
-  body.dock-rail.dock-rail.menu-right .mp{left:auto;right:var(--s2);flex-direction:row-reverse}
+  body.dock-rail.dock-rail.menu-right section.room .room-zoom,body.dock-rail.dock-rail.menu-right .gz-dock{left:auto;right:0}
+  body.dock-rail.dock-rail.menu-right .mp{left:auto;right:0;flex-direction:row-reverse}
   body.dock-rail.dock-rail.menu-right .mp.open .mp-panel{margin-left:0;margin-right:var(--s2)}
 }
 /* 사이드 레일의 모양: 도크(네모 칸) · 알약(동그라미) · 도장(테두리만) */
@@ -106,3 +106,5 @@ body.dock-rail.dock-rail .nav-stamp .nav-i{border-radius:var(--r1)}
 body.dock-rail.dock-rail .nav-stamp .nav-i.on{background:transparent;color:var(--point);box-shadow:inset 0 0 0 1.5px var(--point)}
 body.dock-rail.dock-rail .nav-stamp .nav-i:hover{box-shadow:inset 0 0 0 1px var(--line)}
 body.dock-rail.dock-rail .nav-dock .nav-i{border-radius:min(var(--nav-r,var(--r2)),var(--r2))}
+/* 레일 · 도크: 지금 메뉴는 아이콘 색만 (바탕 없음) */
+body.dock-rail.dock-rail .nav-dock .nav-i.on{background:transparent;color:var(--point);box-shadow:none}

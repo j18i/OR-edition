@@ -385,8 +385,11 @@ function Settings({ d, post, toast, api }: TabProps) {
           <p className="sub small"><i className="ph ph-info" /> 휴대폰 브라우저의 '홈 화면에 추가'로 앱처럼 설치됩니다 (https 주소에서만). 색은 디자인의 포인트·베이스 색을 씁니다.</p>
           <Row k="앱 아이콘" sub="정사각형 PNG, 192~1024px (512px 권장). 없으면 사이트 이름 첫 글자 + 포인트 색으로 자동">
             <div className="stack tight">
-              <span className="cluster"><img className="adm-appicon" src={icon || d.app_icon_url} alt="지금 앱 아이콘" width={48} height={48} />
-                <input type="file" name="app_icon" accept="image/png" aria-label="앱 아이콘 PNG" onChange={(e) => { const f = e.target.files?.[0]; setIcon(f ? URL.createObjectURL(f) : null); }} /></span>
+              <span className="cluster"><label className="adm-appicon-pick" tabIndex={0} role="button" title="눌러서 아이콘 고르기 (저장할 때 올라감)" aria-label="앱 아이콘 고르기"
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (e.currentTarget.querySelector('input') as HTMLInputElement | null)?.click(); } }}>
+                  <img className="adm-appicon" src={icon || d.app_icon_url} alt="지금 앱 아이콘" width={48} height={48} />
+                  <input type="file" name="app_icon" accept="image/png" hidden onChange={(e) => { const f = e.target.files?.[0]; setIcon(f ? URL.createObjectURL(f) : null); }} /></label>
+                <span className="sub small">아이콘을 눌러 고르기{icon ? ' — 저장하면 올라갑니다' : ''}</span></span>
               {d.app_icon && <label className="check"><input type="checkbox" name="app_icon_del" value="1" /> 올린 아이콘 지우기 (자동 아이콘으로)</label>}
             </div>
           </Row>

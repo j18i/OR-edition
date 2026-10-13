@@ -99,6 +99,10 @@
 .me-card{display:flex;align-items:center;gap:var(--s4);padding:var(--s4);border:var(--bw) solid var(--text);border-radius:var(--r3);background:var(--base)}
 .me-big{display:grid;place-items:center;width:64px;height:64px;flex:none;border-radius:50%;overflow:hidden;background:var(--point);color:var(--on-point);font:800 var(--fs-h1)/1 var(--f-display)}
 .me-big img,.cmt-av img,.pf-av img{width:100%;height:100%;object-fit:cover;display:block}
+/* 내 정보: 사진 칸을 누르면 고르기 → 바로 올림 */
+.me-pick{display:flex;align-items:center;gap:var(--s4);cursor:pointer;border-radius:var(--r2)}
+.me-pick:hover .me-big,.me-pick:focus-visible .me-big{outline:2px solid var(--point);outline-offset:2px}
+.me-pick:focus-visible{outline:none}
 .me-name{font-size:var(--fs-h3)}
 .me-sec{display:flex;flex-direction:column;gap:var(--s3);padding:var(--s4);border:var(--bw) solid var(--line);border-radius:var(--r3);background:var(--base)}
 .me-sec h2{margin:0;display:flex;align-items:center;gap:var(--s2)}

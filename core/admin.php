@@ -682,21 +682,25 @@ function admin_post_design(): string
         return '로고를 올리고 저장했습니다.';
     }
     // 커서 그림: 올리면 지금 설정과 함께 저장, 예전 그림은 지움. 파일을 그대로 두므로 GIF 의 움직임도 그대로
+    // kind = 커서 종류 (img 기본 · pointer · text · grab · wait · deny)
     if ($do === 'cursor_upload') {
+        $ck = isset(DESIGN_CURSORS[$_POST['kind'] ?? '']) ? (string)$_POST['kind'] : 'img';
         $name = admin_upload_image('cursor_file', 'cursor', 512, 256, [IMAGETYPE_PNG => 'png', IMAGETYPE_GIF => 'gif', IMAGETYPE_WEBP => 'webp']);
         $d = design_from_post(false);
-        $old = $d['theme']['cursor']['img'] ?? '';
-        $d['theme']['cursor']['img'] = $name;
+        $old = $d['theme']['cursor'][$ck] ?? '';
+        $d['theme']['cursor'][$ck] = $name;
         setting_set('design', json_encode($d));
-        if ($old !== '' && design_cursor_ok($old)) @unlink(ROOT . '/assets/uploads/cursor/' . $old);
-        return '커서를 올리고 저장했습니다.';
+        if ($old !== '' && $old !== $name && design_cursor_ok($old) && !in_array($old, $d['theme']['cursor'], true)) @unlink(ROOT . '/assets/uploads/cursor/' . $old);
+        return '커서(' . DESIGN_CURSORS[$ck] . ')를 올리고 저장했습니다.';
     }
     if ($do === 'cursor_del') {
+        $ck = isset(DESIGN_CURSORS[$_POST['kind'] ?? '']) ? (string)$_POST['kind'] : 'img';
         $d = design_get();
-        if (($d['theme']['cursor']['img'] ?? '') !== '' && design_cursor_ok($d['theme']['cursor']['img'])) @unlink(ROOT . '/assets/uploads/cursor/' . $d['theme']['cursor']['img']);
-        $d['theme']['cursor']['img'] = '';
+        $old = (string)($d['theme']['cursor'][$ck] ?? '');
+        $d['theme']['cursor'][$ck] = '';
         setting_set('design', json_encode($d));
-        return '커서 그림을 지웠습니다. 기본 마우스 모양으로 돌아갑니다.';
+        if ($old !== '' && design_cursor_ok($old) && !in_array($old, $d['theme']['cursor'], true)) @unlink(ROOT . '/assets/uploads/cursor/' . $old);
+        return '커서 그림(' . DESIGN_CURSORS[$ck] . ')을 지웠습니다.';
     }
     if ($do === 'logo_del') {
         $d = design_get();

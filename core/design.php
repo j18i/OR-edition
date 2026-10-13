@@ -269,7 +269,7 @@ function design_default(): array
         'theme' => [
             'menu' => ['pos' => 'top', 'mode' => 'attach', 'style' => 'bar', 'round' => '3', 'dock' => 'basic'],
             'modal' => 'center',   // 넓은 화면의 창 열림 (DESIGN_MODAL)
-            'cursor' => ['img' => '', 'size' => 32],   // 마우스 커서 그림 (PNG · GIF · WebP — GIF 는 움직임 그대로, assets/cursor.js)
+            'cursor' => ['img' => '', 'size' => 32, 'pointer' => '', 'text' => '', 'grab' => '', 'wait' => '', 'deny' => ''],   // 마우스 커서 그림 (PNG · GIF · WebP — GIF 는 움직임 그대로, assets/cursor.js)
             'main' => ['type' => 'oneroom', 'room_menu' => '1'],
             'motion' => 'smooth',
             'look' => 'none',
@@ -368,7 +368,7 @@ function design_normalize($in, bool $strict = false): array
     if (isset(DESIGN_MODAL[$md])) $d['theme']['modal'] = $md;
     elseif (($in['theme']['menu']['sheet'] ?? '') === 'right') $d['theme']['modal'] = 'push';   // 예전 메뉴 설정 '넓은 화면 창: 우측' → 밀어내며
     $cu = is_array($in['theme']['cursor'] ?? null) ? $in['theme']['cursor'] : [];
-    if (isset($cu['img']) && ($cu['img'] === '' || design_cursor_ok((string)$cu['img']))) $d['theme']['cursor']['img'] = (string)$cu['img'];
+    foreach (DESIGN_CURSORS as $ck => $_) if (isset($cu[$ck]) && ($cu[$ck] === '' || design_cursor_ok((string)$cu[$ck]))) $d['theme']['cursor'][$ck] = (string)$cu[$ck];
     if (isset($cu['size']) && is_numeric($cu['size'])) $d['theme']['cursor']['size'] = (int)max(12, min(96, (int)$cu['size']));
     $pn = (string)($in['theme']['panel'] ?? '');
     if (isset(design_panels()[$pn])) $d['theme']['panel'] = $pn;
@@ -399,6 +399,9 @@ function design_normalize($in, bool $strict = false): array
     if (isset(DESIGN_MUSIC_CORNERS[$mu['corner'] ?? ''])) $d['theme']['music']['corner'] = $mu['corner'];
     return $d;
 }
+
+/** 커서 종류: 칸 이름 => 이름. img = 기본(나머지 종류에 그림이 없으면 이것) */
+const DESIGN_CURSORS = ['img' => '기본', 'pointer' => '누르는 곳 (링크 · 단추)', 'text' => '글자 입력', 'grab' => '잡기 · 옮기기', 'wait' => '기다림', 'deny' => '안 됨'];
 
 /** 커서 그림 파일 이름 검사 (assets/uploads/cursor/ 안에 실제로 있어야 함) */
 function design_cursor_ok(string $f): bool
@@ -606,9 +609,12 @@ function head_assets(bool $site): Html
     $h .= '<script src="' . h(asset_url('assets/ui.js')) . '" defer></script>' . "\n";
     if ($site) $h .= '<script src="' . h(asset_url('assets/board.js')) . '" defer></script>' . "\n";
     // 마우스 커서 그림: 그림 하나를 마우스에 붙여 따라다니게 (CSS cursor 는 GIF 를 움직이지 않으므로)
+    // 종류마다 그림 (data-img 기본 · data-pointer · data-text …) — 하나라도 있으면 켬
     $cur = design_get()['theme']['cursor'] ?? [];
-    if ($site && ($cur['img'] ?? '') !== '' && design_cursor_ok((string)$cur['img']))
-        $h .= '<script src="' . h(asset_url('assets/cursor.js')) . '" data-src="' . h(asset_url('assets/uploads/cursor/' . $cur['img'])) . '" data-size="' . (int)$cur['size'] . '" defer></script>' . "\n";
+    $ca = '';
+    foreach (DESIGN_CURSORS as $ck => $_) if (($cur[$ck] ?? '') !== '' && design_cursor_ok((string)$cur[$ck])) $ca .= ' data-' . $ck . '="' . h(asset_url('assets/uploads/cursor/' . $cur[$ck])) . '"';
+    if ($site && $ca !== '')
+        $h .= '<script src="' . h(asset_url('assets/cursor.js')) . '"' . $ca . ' data-size="' . (int)$cur['size'] . '" defer></script>' . "\n";
     // 뮤직 플레이어가 켜져 있으면 안쪽 화면에서 틀의 플레이어와 이어 주는 스크립트 (그리드 블록·원룸 가구·바깥 링크)
     if ($site && music_cfg()['active']) $h .= '<link rel="stylesheet" href="' . h(asset_url('assets/music.css')) . '">' . "\n"
         . '<script src="' . h(asset_url('assets/music-in.js')) . '" defer></script>' . "\n";

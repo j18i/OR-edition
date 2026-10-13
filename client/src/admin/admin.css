@@ -83,6 +83,8 @@
 .adm-app .set-v{min-width:0}
 .adm-app .set-v>input,.adm-app .set-v>select{width:100%}
 .adm-app .adm-appicon{width:48px;height:48px;border-radius:var(--r2);object-fit:cover;border:1px solid var(--line)}
+.adm-app .adm-appicon-pick{display:block;cursor:pointer;border-radius:var(--r2)}
+.adm-app .adm-appicon-pick:hover .adm-appicon,.adm-app .adm-appicon-pick:focus-visible .adm-appicon{border-color:var(--point)}
 @media (max-width:640px){ .adm-app .set-row{grid-template-columns:1fr} }
 /* 아래 저장 줄 */
 .adm-app .adm-bar{position:sticky;bottom:var(--s4);z-index:4;display:flex;align-items:center;gap:var(--s3);padding:var(--s2) var(--s2) var(--s2) var(--s4);

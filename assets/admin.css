@@ -371,6 +371,12 @@
 .bgimg{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
 .bgimg-pv{width:56px;height:36px;border:1px solid var(--line);border-radius:var(--r2);background:var(--base-sub) center/cover no-repeat;display:grid;place-items:center;color:var(--text-sub)}
 .bgimg input[type=file]{max-width:220px;font-size:var(--fs-s)}
+/* 누르면 파일 고르기가 뜨는 그림 칸 */
+.bgimg-pv.pick{position:relative;cursor:pointer;overflow:hidden;transition:border-color var(--ani-fast),color var(--ani-fast)}
+.bgimg-pv.pick:hover,.bgimg-pv.pick:focus-visible{border-color:var(--point);color:var(--point)}
+.bgimg-pv.pick:focus-visible{outline:2px solid var(--point);outline-offset:1px}
+.bgimg-pv.pick.empty{border-style:dashed}
+.bgimg-pv .pick-img{position:absolute;inset:0;background:center/cover no-repeat}
 .dz-presets .th-card .dz-preset{width:100%}
 .cp-save{flex-wrap:nowrap}
 .cp-save .set-bar-name{width:220px}
