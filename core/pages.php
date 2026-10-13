@@ -142,6 +142,7 @@ function post_list_ctx(array $r, string $type, array $opt): array
         $text = content_load((int)$r['id']);
         $c['body'] = render_body(strlen($text) > 3000 ? mb_strcut($text, 0, 3000, 'UTF-8') . '…' : $text, $imgs);
         $c['can_edit'] = can_edit_post($r);
+        $c['cmt_n'] = (int)qval('SELECT COUNT(*) FROM {comments} WHERE post_id = ? AND deleted = 0', [$r['id']]);   // 카드 모서리의 덧글 수
     }
     if ($type === 'timeline') {
         // 로드비: 본문을 그 자리에서 읽음 (아주 긴 글은 앞부분만)

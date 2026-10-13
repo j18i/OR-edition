@@ -241,7 +241,8 @@ function page_api(): void
                 $data = ['title' => $cap['title'], 'kind' => $a, 'type' => $type, 'ctx' => $ctx];
                 // 팩이 더한 게시판 유형: 앱에 그 유형의 React 화면이 없으므로 서버 템플릿으로 그린 HTML(+ 팩의 view.js 가 있으면 그 주소)
                 $bt = board_types()[$type] ?? null;
-                if ($bt && $bt[3] !== 'base-boards') {
+                // (기본 팩이라도 홈 앱에 React 화면이 없는 유형 — 메모 — 은 같은 방식)
+                if ($bt && ($bt[3] !== 'base-boards' || !in_array($type, ['bbs', 'gallery', 'timeline', 'article', 'card'], true))) {
                     $data['html'] = (new Tpl(skin_dirs()))->render($cap['tpl'], $cap['ctx'] + common_ctx());
                     $pk = pack_get($bt[3]);
                     foreach ((array)($pk['j']['boards'] ?? []) as $b) {
