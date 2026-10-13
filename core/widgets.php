@@ -54,6 +54,7 @@ function widgets_html(array $list): array
         $inner = $T->render((isset(GRID_BLOCKS[$w['type']]) ? 'block_' : 'blocks/') . $w['type'], grid_block_ctx($b) + $ctx);
         $cls = $w['type'] === 'text' ? ' sz-' . ($w['opt']['size'] ?? 'm') . ' al-' . ($w['opt']['align'] ?? 'left') : '';
         if ($w['type'] === 'shape') $cls .= ' an-' . ($w['opt']['anim'] ?? 'none');
+        if (!empty($w['opt']['clear'])) $cls .= ' blk-clear';   // 투명 블록 (그리드와 같은 옵션)
         $out[$w['id']] = '<article class="blk blk-' . $w['type'] . $cls . '">' . $inner . '</article>';
     }
     return $out;
