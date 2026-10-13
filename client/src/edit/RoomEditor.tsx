@@ -633,7 +633,7 @@ function Mats({ c }: { c: Core }) {
     Object.keys(O.WALLS).forEach((v) => chips.push({ key: 'wall', v, name: O.WALLS[v], sw: O.swatch('w' + v, R.palette, tok) }));
     (pk.walls || []).forEach((m: Any) => chips.push({ key: 'wall', v: 'pk:' + m.id, name: m.name, img: m.src || m.l }));
   } else if (c.tool === 'step') {
-    [['0', '평평하게'], ['1', '낮은 단차'], ['2', '높은 단차']].forEach((o) => chips.push({ key: 'step', v: o[0], name: o[1] }));
+    [['-1', '납작하게'], ['0', '평평하게'], ['1', '낮은 단차'], ['2', '높은 단차']].forEach((o) => chips.push({ key: 'step', v: o[0], name: o[1] }));
   }
   if (!chips.length) return null;
   return (

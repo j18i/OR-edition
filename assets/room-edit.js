@@ -110,7 +110,7 @@
         Object.keys(OR.WALLS).forEach(function (v) { chip('wall', v, OR.WALLS[v], OR.swatch('w' + v, R.palette, tok)); });
         (pk.walls || []).forEach(function (m) { chip('wall', 'pk:' + m.id, m.name, null, m.src || m.l); });
       } else if (tool === 'step') {
-        [['0', '평평하게'], ['1', '낮은 단차'], ['2', '높은 단차']].forEach(function (o) { chip('step', o[0], o[1]); });
+        [['-1', '납작하게'], ['0', '평평하게'], ['1', '낮은 단차'], ['2', '높은 단차']].forEach(function (o) { chip('step', o[0], o[1]); });
       }
       mats.hidden = !mats.firstChild;
     }

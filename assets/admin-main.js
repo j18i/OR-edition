@@ -194,7 +194,7 @@
       toolsEl.appendChild(box);
     }
     if (mode === 'paint') { chips(OrRoom.FLOORS, 'm', function (v) { return 'f_' + v; }, '바닥 재질'); packChips(packs.mats || [], 'm', '바닥'); }
-    if (mode === 'step') chips({ 0: '0 · 평평하게', 1: '1 · 낮은 단차', 2: '2 · 높은 단차' }, 'step', null, '단차');
+    if (mode === 'step') chips({ '-1': '납작하게', 0: '0 · 평평하게', 1: '1 · 낮은 단차', 2: '2 · 높은 단차' }, 'step', null, '단차');
     if (mode === 'wall') { chips(OrRoom.WALLS, 'wall', function (v) { return 'w' + v; }, '벽 재질'); packChips(packs.walls || [], 'wall', '벽지'); }
   }
   /** 고른 재질 → 칸에 적을 글자 (팩 재질은 방의 목록에 더하고 A~Z) */

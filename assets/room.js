@@ -9,7 +9,8 @@
 (function () {
   'use strict';
   var T = 8;                  // 한 칸 = 8 단위
-  var STEP = [0, 2, 5];       // 단차: 0 / 1(낮음) / 2(높음)
+  var STEP = [0, 2, 5];       // 단차: 0 / 1(낮음) / 2(높음). -1(납작하게)은 평평보다 1단위 낮음 — 저장은 숫자 9
+  function stepZ(h) { return h < 0 ? -1 : STEP[h] || 0; }
   var SLAB = 4;               // 위층 바닥판 두께
   var RAISE = 2;              // 1층 방바닥(마루·타일 등)의 높이
   var GROUND = { g: 1, o: 1, w: 0, f: 1, b: 0, x: 0, h: 0 }; // 땅(잔디·꽃밭·콘크리트)은 방바닥보다 반 단 아래, 물(물·빛나는 물·독·온천)은 땅보다 반 단 더 아래
@@ -100,7 +101,7 @@
     if (!lv || x < 0 || y < 0) return null;
     var row = lv.tiles[y] || '', s = row.substr(x * 2, 2);
     if (s.length < 2 || s[0] === '.') return null;
-    return { m: s[0], h: Math.min(2, parseInt(s[1], 10) || 0) };
+    return { m: s[0], h: s[1] === '9' ? -1 : Math.min(2, parseInt(s[1], 10) || 0) };
   }
   function tileAt(R, x, y, L) { return x >= R.w || y >= R.d ? null : tileOf(R.levels[L || 0], x, y); }
   function setTile(R, x, y, t, L) {
@@ -108,7 +109,7 @@
     while (rows.length < R.d) rows.push('');
     var row = rows[y];
     while (row.length < R.w * 2) row += '..';
-    rows[y] = row.substr(0, x * 2) + (t ? t.m + Math.max(0, Math.min(2, t.h)) : '..') + row.substr(x * 2 + 2);
+    rows[y] = row.substr(0, x * 2) + (t ? t.m + (t.h < 0 ? '9' : Math.max(0, Math.min(2, t.h))) : '..') + row.substr(x * 2 + 2);
   }
   function wallList(R, L) {
     return (R.levels[L || 0].walls || []).map(function (s) { var p = s.split(','); return { x: +p[0], y: +p[1], s: p[2], m: p[3] || 'a' }; });
@@ -121,7 +122,7 @@
   }
   function levelZ(R, L) { return (L || 0) * (R.wh || 32); }
   /** 타일 윗면이 층 바닥에서 얼마나 높은지: 1층 방바닥은 RAISE 만큼 위, 땅은 0, 그 위에 단차 */
-  function tileLift(t, L) { return ((L || 0) === 0 ? (t.m in GROUND ? GROUND[t.m] : RAISE) : 0) + STEP[t.h]; }
+  function tileLift(t, L) { return ((L || 0) === 0 ? (t.m in GROUND ? GROUND[t.m] : RAISE) : 0) + stepZ(t.h); }
   function groundAt(R, L, x, y) { var t = tileAt(R, x, y, L); return levelZ(R, L) + (t ? tileLift(t, L) : 0); }
   /** 벽(울타리)이 서는 높이: 벽을 사이에 둔 두 칸 중 높은 쪽 (앞쪽 가장자리 울타리도 바닥에 맞게) */
   function wallGround(R, L, w) {
@@ -806,7 +807,7 @@
             // 단차 없는 1층 바닥은 무엇보다 먼저 (겹침 순서를 어떻게 바꿔도 가구를 가리지 않게). 바닥끼리는 앞뒤 순서대로
             // 위층 바닥판은 아래층 무엇보다 나중에 (아래층 캐릭터 · 가구 · 벽 가구가 위층 바닥을 뚫고 나오지 않게)
             var lk = L + ':' + x + ',' + y;
-            (landing[lk] ? function (f) { landFn[lk] = f; } : function (f) { queue.push([L === 0 && t.h === 0 ? x + y - 1000 : x + y, L, 0, f]); })(function () {
+            (landing[lk] ? function (f) { landFn[lk] = f; } : function (f) { queue.push([L === 0 && t.h <= 0 ? x + y - 1000 : x + y, L, 0, f]); })(function () {
               var c = dark(pal['f_' + t.m] || pal.f_n), ids = { item: 0, part: pidN++, grp: 800000 + L * 100 + H, tile: L * 4096 + y * R.w + x + 1 };
               var mat = 'f_' + t.m;
               // 팩 바닥: 32px 타일의 윗면 마름모(꼭짓점 16,4)를 칸마다 그대로 이어 붙임, 옆면은 타일 두께 색

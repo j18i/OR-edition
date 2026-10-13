@@ -181,7 +181,7 @@ function room_normalize($in): array
             $row = '';
             for ($x = 0; $x < $out['w']; $x++) {
                 $cell = substr($src, $x * 2, 2);
-                if (preg_match('/^([' . ROOM_FLOORS . 'A-Z])([0-6])$/', $cell, $m)) $row .= $m[1] . min(2, (int)$m[2]);
+                if (preg_match('/^([' . ROOM_FLOORS . 'A-Z])([0-69])$/', $cell, $m)) $row .= $m[1] . ($m[2] === '9' ? '9' : min(2, (int)$m[2]));   // 9 = 납작하게 (평평보다 한 단 낮음)
                 else $row .= '..';
             }
             $rows[] = $row;
