@@ -90,11 +90,29 @@
           h('div', { className: 'memo-cm-in' }, open && x.comments ? h(ui.Comments, { init: x.comments, nav: p.nav, compact: true }) : null)));
     }
 
+    /* 메이슨리: 카드마다 들어갈 줄을 순서대로 정해 둠 (i % 줄 수) — 카드가 펼쳐져 높이가 바뀌어도 다른 줄로 옮겨 가지 않음 */
+    function Masonry(p) {
+      var box = useRef(null), ns = useState(1), n = ns[0], setN = ns[1];
+      useEffect(function () {
+        var el = box.current;
+        if (!el) return;
+        var fit = function () { setN(Math.max(1, Math.floor((el.clientWidth + 12) / 252))); };   // 240px 칸 + 간격
+        fit();
+        var ro = window.ResizeObserver ? new ResizeObserver(fit) : null;
+        if (ro) ro.observe(el); else addEventListener('resize', fit);
+        return function () { if (ro) ro.disconnect(); else removeEventListener('resize', fit); };
+      }, []);
+      var cols = [];
+      for (var k = 0; k < n; k++) cols.push([]);
+      p.items.forEach(function (x, i) { cols[i % n].push(h(Card, { key: x.id, x: x, i: i, nav: p.nav })); });
+      return h('div', { ref: box, className: 'memo-m', style: { '--n': n } }, cols.map(function (cl, k) { return h('ul', { key: k, className: 'memo-col' }, cl); }));
+    }
+
     function List(p) {
       var c = p.c, posts = c.posts || [];
       return h('div', { className: 'memo' },
         c.can_write ? h(Quick, { nav: p.nav, slug: c.board.slug }) : null,
-        posts.length ? h('ul', { className: 'memo-m' }, posts.map(function (x, i) { return h(Card, { key: x.id, x: x, i: i, nav: p.nav }); }))
+        posts.length ? h(Masonry, { items: posts, nav: p.nav })
           : h('p', { className: 'memo-empty sub' }, '아직 남긴 글이 없어요.'),
         h(ui.Pager, { p: c.pager }));
     }

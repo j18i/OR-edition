@@ -10,8 +10,9 @@
 .memo-q-n{color:var(--text-sub);white-space:nowrap}
 .memo-q-b button{flex:none;margin-left:auto}
 /* 메이슨리: 칸 폭에 맞춰 줄 수가 바뀌고, 카드는 위에서 아래로 쌓임 */
-.memo-m{columns:240px;column-gap:var(--s4);margin:0;padding:0;list-style:none}
-.memo-c{break-inside:avoid;margin:0 0 var(--s4);background:var(--base);border:var(--bw) solid var(--line);border-radius:var(--r2);overflow:hidden;
+.memo-m{display:grid;grid-template-columns:repeat(var(--n,1),minmax(0,1fr));gap:var(--s4);align-items:start}
+.memo-col{display:flex;flex-direction:column;gap:var(--s4);margin:0;padding:0;list-style:none;min-width:0}
+.memo-c{margin:0;background:var(--base);border:var(--bw) solid var(--line);border-radius:var(--r2);overflow:hidden;
   animation:ui-in var(--ani) var(--ease) calc(var(--i, 0) * 30ms) both;transition:border-color var(--ani-fast),box-shadow var(--ani) var(--ease)}
 .memo-c:hover,.memo-c.is-open{border-color:var(--point-sub);box-shadow:var(--hover-shadow)}
 /* 카드 몸: 글 · 추신 · (마우스를 올리면) 글쓴이 · 시각 */
@@ -19,14 +20,14 @@
 .memo-b{margin:0;font:var(--fs)/1.85 var(--f-sans);overflow-wrap:anywhere;white-space:normal}
 .memo-b img{max-width:100%;height:auto}
 .memo-src{margin:0;font-size:var(--fs-s);color:var(--text-sub);overflow-wrap:anywhere}
-.memo-f{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s2);max-height:0;margin-top:calc(var(--s3) * -1);opacity:0;overflow:hidden;color:var(--text-sub);
-  transition:max-height var(--ani) var(--ease),opacity var(--ani-fast),margin var(--ani) var(--ease)}
+/* 글쓴이 · 시각: 자리는 늘 잡아 두고(카드 높이가 바뀌지 않게) 글자만 나타남 */
+.memo-f{display:flex;flex-wrap:nowrap;align-items:center;gap:0 var(--s2);min-height:22px;opacity:0;overflow:hidden;white-space:nowrap;color:var(--text-sub);transition:opacity var(--ani-fast)}
 .memo-f b{color:var(--text);font-weight:700}
 .memo-f>span{margin-left:auto}
 .memo-go{display:grid;place-items:center;width:22px;height:22px;border-radius:var(--r1);color:var(--text-sub);text-decoration:none}
 .memo-go:hover{background:var(--text-op);color:var(--point)}
-.memo-c:hover .memo-f,.memo-c.is-open .memo-f,.memo-a:focus-visible .memo-f,.memo-c.is-one .memo-f{max-height:28px;margin-top:0;opacity:1}
-@media (hover:none){ .memo-f{max-height:28px;margin-top:0;opacity:1} }
+.memo-c:hover .memo-f,.memo-c.is-open .memo-f,.memo-a:focus-visible .memo-f,.memo-c.is-one .memo-f{opacity:1}
+@media (hover:none){ .memo-f{opacity:1} }
 /* 덧글 수: 오른쪽 위 동그라미 숫자 */
 .memo-n{position:absolute;top:var(--s2);right:var(--s3);font:400 var(--fs-h3)/1 var(--f-sans);color:var(--point)}
 .memo-c:has(.memo-n) .memo-b{padding-right:20px}
