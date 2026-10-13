@@ -167,3 +167,10 @@
 .adm-app .adm-uedit .grow{flex:1}
 .adm-app .adm-lock{opacity:.55;cursor:not-allowed}
 .adm-app .adm-right{justify-content:flex-end}
+/* 누르면 파일 고르기가 뜨는 그림 칸 */
+.adm-app .bgimg-pv.pick{position:relative;cursor:pointer;overflow:hidden;transition:border-color var(--ani-fast),color var(--ani-fast),transform var(--ani) var(--ease),box-shadow var(--ani) var(--ease)}
+.adm-app .bgimg-pv.pick:hover{transform:translateY(var(--lift));box-shadow:var(--hover-shadow)}
+.adm-app .bgimg-pv.pick:hover,.adm-app .bgimg-pv.pick:focus-visible{border-color:var(--point);color:var(--point)}
+.adm-app .bgimg-pv.pick:focus-visible{outline:2px solid var(--point);outline-offset:1px}
+.adm-app .bgimg-pv.pick.empty{border-style:dashed}
+.adm-app .bgimg-pv .pick-img{position:absolute;inset:0;background:center/cover no-repeat}
