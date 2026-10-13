@@ -143,6 +143,8 @@ function post_list_ctx(array $r, string $type, array $opt): array
         $c['body'] = render_body(strlen($text) > 3000 ? mb_strcut($text, 0, 3000, 'UTF-8') . '…' : $text, $imgs);
         $c['can_edit'] = can_edit_post($r);
         $c['cmt_n'] = (int)qval('SELECT COUNT(*) FROM {comments} WHERE post_id = ? AND deleted = 0', [$r['id']]);   // 카드 모서리의 덧글 수
+        // 그 자리에서 펼치는 덧글 (목록 화면으로 돌아오게)
+        $c['comments'] = comments_ctx($r, ['comment_level' => $opt['_comment_level'] ?? 1], url('board', ['b' => $opt['_slug'] ?? '']) . '#memo-' . (int)$r['id']);
     }
     if ($type === 'timeline') {
         // 로드비: 본문을 그 자리에서 읽음 (아주 긴 글은 앞부분만)

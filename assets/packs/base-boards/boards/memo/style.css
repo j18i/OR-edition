@@ -1,36 +1,43 @@
-/* 기본 게시판 — 메모 (글귀 · 가사 스크랩 · 방명록): 발췌 카드. 색은 토큰만, 패딩 8px 까지 */
+/* 기본 게시판 — 메모 (글귀 · 가사 스크랩 · 방명록). 색은 토큰만, 패딩 8px 까지 */
 .memo{display:flex;flex-direction:column;gap:var(--s4)}
-/* 바로 쓰기: 큰 여는 따옴표 + 옮겨 적는 칸, 아래 줄에 — 출처 */
-.memo-q{position:relative;display:flex;flex-direction:column;gap:var(--s2);padding:var(--s3) var(--s3) var(--s3) 34px;background:var(--base);border:var(--bw) solid var(--line);border-radius:var(--r2);transition:border-color var(--ani-fast)}
+/* 바로 쓰기: 내용 + 아래 줄에 추신 · 이름 · 남기기 */
+.memo-q{display:flex;flex-direction:column;gap:var(--s2);padding:var(--s3);background:var(--base);border:var(--bw) solid var(--line);border-radius:var(--r2);transition:border-color var(--ani-fast)}
 .memo-q:focus-within{border-color:var(--point)}
-.memo-q-mark{position:absolute;left:8px;top:0;font:700 40px/1 var(--f-display);color:var(--point-sub);pointer-events:none}
-.memo-q textarea{width:100%;min-height:var(--h-ctl);resize:none;border:0;background:transparent;box-shadow:none;padding:var(--s1) var(--s2);font:var(--fs)/1.75 var(--f-head);color:var(--text);outline:none}
+.memo-q textarea{width:100%;min-height:var(--h-ctl);resize:none;border:0;background:transparent;box-shadow:none;padding:var(--s1) var(--s2);font:var(--fs)/1.75 var(--f-sans);color:var(--text);outline:none}
 .memo-q-b{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap}
-.memo-q-src{display:flex;align-items:center;gap:var(--s1);flex:1 1 160px;min-width:0;color:var(--text-sub)}
-.memo-q .memo-q-src input{flex:1;min-width:0;border-width:0 0 1px;border-radius:0;background:transparent;box-shadow:none;font-style:italic}
+.memo-q .memo-q-src{flex:1 1 160px;min-width:0}
 .memo-q .memo-q-nm{width:110px;flex:0 1 110px;min-width:0}
 .memo-q-n{color:var(--text-sub);white-space:nowrap}
 .memo-q-b button{flex:none;margin-left:auto}
 /* 메이슨리: 칸 폭에 맞춰 줄 수가 바뀌고, 카드는 위에서 아래로 쌓임 */
 .memo-m{columns:240px;column-gap:var(--s4);margin:0;padding:0;list-style:none}
-.memo-c{break-inside:avoid;margin:0 0 var(--s4);animation:ui-in var(--ani) var(--ease) calc(var(--i, 0) * 30ms) both}
-/* 발췌 카드: 종이 위에 옮겨 적은 글 — 큰 따옴표 · 글 · 오른쪽 맞춤 출처 · 아래 이름과 날짜 */
-.memo-a,.memo-c.is-one{position:relative;display:flex;flex-direction:column;gap:var(--s3);padding:var(--s4) var(--s4) var(--s3);color:var(--text);text-decoration:none;
-  background:var(--base);border:var(--bw) solid var(--line);border-radius:var(--r2);
-  transition:transform var(--ani) var(--ease),box-shadow var(--ani) var(--ease),border-color var(--ani-fast)}
-.memo-a:hover{transform:translateY(var(--lift));box-shadow:var(--hover-shadow);border-color:var(--point-sub)}
-.memo-a:active{transform:scale(var(--press))}
-.memo-mark{display:block;height:20px;margin-bottom:calc(var(--s2) * -1);font:700 44px/1 var(--f-display);color:var(--point-sub)}
-.memo-b{margin:0;padding-left:var(--s3);border-left:2px solid var(--point-sub);font:var(--fs)/1.85 var(--f-head);letter-spacing:.01em;overflow-wrap:anywhere;white-space:normal}
+.memo-c{break-inside:avoid;margin:0 0 var(--s4);background:var(--base);border:var(--bw) solid var(--line);border-radius:var(--r2);overflow:hidden;
+  animation:ui-in var(--ani) var(--ease) calc(var(--i, 0) * 30ms) both;transition:border-color var(--ani-fast),box-shadow var(--ani) var(--ease)}
+.memo-c:hover,.memo-c.is-open{border-color:var(--point-sub);box-shadow:var(--hover-shadow)}
+/* 카드 몸: 글 · 추신 · (마우스를 올리면) 글쓴이 · 시각 */
+.memo-a,.memo-c.is-one{position:relative;display:flex;flex-direction:column;gap:var(--s3);padding:var(--s4);color:var(--text);cursor:pointer;outline-offset:-2px}
+.memo-b{margin:0;font:var(--fs)/1.85 var(--f-sans);overflow-wrap:anywhere;white-space:normal}
 .memo-b img{max-width:100%;height:auto}
-.memo-src{align-self:flex-end;max-width:100%;font-size:var(--fs-s);font-style:italic;color:var(--text-sub);text-align:right;overflow-wrap:anywhere}
-.memo-f{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--s2);padding-top:var(--s2);border-top:1px dashed var(--line);color:var(--text-sub)}
+.memo-src{margin:0;font-size:var(--fs-s);color:var(--text-sub);overflow-wrap:anywhere}
+.memo-f{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s2);max-height:0;margin-top:calc(var(--s3) * -1);opacity:0;overflow:hidden;color:var(--text-sub);
+  transition:max-height var(--ani) var(--ease),opacity var(--ani-fast),margin var(--ani) var(--ease)}
 .memo-f b{color:var(--text);font-weight:700}
 .memo-f>span{margin-left:auto}
+.memo-go{display:grid;place-items:center;width:22px;height:22px;border-radius:var(--r1);color:var(--text-sub);text-decoration:none}
+.memo-go:hover{background:var(--text-op);color:var(--point)}
+.memo-c:hover .memo-f,.memo-c.is-open .memo-f,.memo-a:focus-visible .memo-f,.memo-c.is-one .memo-f{max-height:28px;margin-top:0;opacity:1}
+@media (hover:none){ .memo-f{max-height:28px;margin-top:0;opacity:1} }
 /* 덧글 수: 오른쪽 위 동그라미 숫자 */
 .memo-n{position:absolute;top:var(--s2);right:var(--s3);font:400 var(--fs-h3)/1 var(--f-sans);color:var(--point)}
+.memo-c:has(.memo-n) .memo-b{padding-right:20px}
+/* 펼치는 덧글: 카드 아래로 열림 */
+.memo-cm{display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--ani) var(--ease)}
+.memo-c.is-open .memo-cm{grid-template-rows:1fr}
+.memo-cm-in{min-height:0;overflow:hidden}
+.memo-c.is-open .memo-cm-in{border-top:1px dashed var(--line);padding:var(--s3) var(--s4) var(--s4);cursor:auto}
+.memo-cm .cmt{margin:0}
 .memo-empty{margin:0;padding:var(--s4) 0;text-align:center}
 .memo-one{max-width:640px;margin:0 auto;width:100%}
-.memo-c.is-one{margin:0}
+.memo-c.is-one{margin:0;cursor:auto}
 .memo-c.is-one .memo-b{font-size:var(--fs-h3)}
 @media (prefers-reduced-motion:reduce){ .memo-c{animation:none} }
