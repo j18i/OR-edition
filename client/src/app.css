@@ -75,7 +75,7 @@ html body .as-sheet.full .as-body{border-radius:inherit}
 .as-tools-gap{flex:1;min-width:var(--s2)}   /* 왼쪽 묶음 | 오른쪽 묶음 */
 .as-tool-m{position:relative;display:inline-flex;flex:none}
 .as-tool-c{font-size:10px!important;color:var(--text-sub)!important}
-.as-tool-pop{position:fixed;z-index:200;display:flex;flex-direction:column;min-width:140px;padding:var(--s1);background:var(--pn-bg,var(--base));
+.as-tool-pop{position:fixed;z-index:300;display:flex;flex-direction:column;min-width:140px;padding:var(--s1);background:var(--pn-bg,var(--base));
   -webkit-backdrop-filter:var(--pn-blur,none);backdrop-filter:var(--pn-blur,none);border:1px solid var(--text);border-radius:var(--r2);box-shadow:var(--hover-shadow);animation:ui-in var(--ani) var(--ease) both}
 .as-tool-o{display:flex;align-items:center;gap:var(--s2);height:28px;padding:0 var(--s3);border:0;border-radius:var(--r1);--bg:transparent;box-shadow:none;font-size:var(--fs-s);justify-content:flex-start;white-space:nowrap}
 .as-tool-o:hover{--bg:var(--text-op);transform:none;box-shadow:none}

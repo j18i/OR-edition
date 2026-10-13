@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { Screen, SheetTool } from './types';
 
 interface Props {
@@ -139,7 +140,7 @@ function iconFor(url: string): string {
 function Tool({ t, onTool }: { t: SheetTool; onTool?: (t: SheetTool) => void }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState({ left: 0, top: 0 });
-  const box = useRef<HTMLSpanElement>(null);
+  const box = useRef<HTMLSpanElement>(null), pop = useRef<HTMLSpanElement>(null);
   // 펼친 목록은 도구 줄(옆으로 밀리는 줄) 밖으로 나와야 해서 화면 기준 자리로
   const toggle = (e: React.MouseEvent<HTMLButtonElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -148,7 +149,7 @@ function Tool({ t, onTool }: { t: SheetTool; onTool?: (t: SheetTool) => void }) 
   };
   useEffect(() => {
     if (!open) return;
-    const off = (e: PointerEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
+    const off = (e: PointerEvent) => { const n = e.target as Node; if (box.current?.contains(n) || pop.current?.contains(n)) return; setOpen(false); };
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
     document.addEventListener('pointerdown', off); document.addEventListener('keydown', esc);
     return () => { document.removeEventListener('pointerdown', off); document.removeEventListener('keydown', esc); };
@@ -160,16 +161,16 @@ function Tool({ t, onTool }: { t: SheetTool; onTool?: (t: SheetTool) => void }) 
         <button type="button" className="as-tool" title={t.label + ': ' + cur.label} aria-haspopup="listbox" aria-expanded={open} onClick={toggle}>
           <i className={'ph ph-' + t.icon} aria-hidden="true" /><span>{cur.label}</span><i className="ph ph-caret-down as-tool-c" aria-hidden="true" />
         </button>
-        {open && (
-          <span className="as-tool-pop" role="listbox" aria-label={t.label} style={{ left: pos.left, top: pos.top }}>
+        {open && createPortal(
+          // 문서 바로 아래에 그림: 창(.as-card)의 흐림 효과(backdrop-filter)가 fixed 의 기준을 창으로 바꿔 멀리 뜨던 것
+          <span className="as-tool-pop" ref={pop} role="listbox" aria-label={t.label} style={{ left: pos.left, top: pos.top }}>
             {t.menu.map((m) => (
               <button key={m.value} type="button" role="option" aria-selected={m.value === cur.value} className={'as-tool-o' + (m.value === cur.value ? ' on' : '')}
                 onClick={() => { setOpen(false); if (m.value !== cur.value) m.on(); }}>
                 <i className={'ph ph-' + (m.value === cur.value ? 'check' : 'dot-outline')} aria-hidden="true" />{m.label}
               </button>
             ))}
-          </span>
-        )}
+          </span>, document.body)}
       </span>
     );
   }
