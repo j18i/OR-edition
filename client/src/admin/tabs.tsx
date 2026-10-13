@@ -404,7 +404,7 @@ function Settings({ d, post, toast, api }: TabProps) {
               <input type="password" name="gate_pw2" autoComplete="new-password" placeholder="한 번 더" aria-label="대문 비밀번호 확인" />
             </div>
           </Row>
-          <Row k="힌트 (선택)" sub="비밀번호 칸 아래에 보이는 한 줄. 비우면 안 보임"><input name="gate_hint" defaultValue={d.gate_hint} maxLength={100} placeholder="예) 우리 고양이 이름" aria-label="힌트" /></Row>
+          <Row k="힌트 (선택)" sub="비밀번호 칸 아래에 보이는 한 줄. 비우면 안 보임"><input name="gate_hint" defaultValue={d.gate_hint} maxLength={100} placeholder="힌트" aria-label="힌트" /></Row>
         </div>
       </section>
       <section className="panel">

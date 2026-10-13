@@ -151,8 +151,8 @@
           <div class="fold-body stack">
             <p class="sub small">Google Fonts 같은 CSS 주소(<code>https://fonts.googleapis.com/css2?family=…</code>) 또는 폰트 파일 주소(<code>.woff2</code> 등)를 넣고, CSS에 적힌 글꼴 이름(font-family)을 그대로 적어 주세요.</p>
             <div class="fields" style="--col:160px">
-              <label class="field"><span>표시 이름</span><input name="newfont[name]" placeholder="나눔명조"></label>
-              <label class="field"><span>글꼴 이름 (font-family)</span><input name="newfont[family]" placeholder="Nanum Myeongjo"></label>
+              <label class="field"><span>표시 이름</span><input name="newfont[name]" placeholder="표시 이름"></label>
+              <label class="field"><span>글꼴 이름 (font-family)</span><input name="newfont[family]" placeholder="Font Family"></label>
               <label class="field fl-url"><span>주소</span><input name="newfont[url]" placeholder="https://…"></label>
               <label class="field"><span>분류</span><select name="newfont[cat]">{{#each font_cats}}<option value="{{value}}"{{#if checked}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
               <div class="field"><span>지원 언어</span><span class="cluster"><label class="check"><input type="checkbox" name="newfont[langs][]" value="en"> EN</label><label class="check"><input type="checkbox" name="newfont[langs][]" value="ja"> JA</label><label class="check"><input type="checkbox" name="newfont[langs][]" value="ko"> KO</label></span></div>

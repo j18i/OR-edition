@@ -301,8 +301,8 @@
 /* 이미지 슬라이더 */
 .blk-slider{padding:0}
 .sl{position:relative;width:100%;height:100%;overflow:hidden;cursor:pointer;outline-offset:-3px}
-.sl img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.06);transition:opacity calc(var(--ani) * 3) var(--ease),transform calc(var(--ani) * 12) linear}
-.sl img.on{opacity:1;transform:none}
+.sl img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity calc(var(--ani) * 3) var(--ease)}   /* 그림끼리 겹쳐 바뀌기만 (크기 변화 없음) */
+.sl img.on{opacity:1}
 .sl-dots{position:absolute;right:var(--s3);bottom:var(--s3);display:flex;gap:3px}
 .sl-dots i{width:5px;height:5px;border-radius:3px;background:var(--base-op);box-shadow:0 0 0 1px var(--text-op);transition:width var(--ani) var(--ease)}
 .sl-dots i.on{width:14px;background:var(--base)}

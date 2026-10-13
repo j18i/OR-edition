@@ -455,8 +455,8 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
               <div className="fold-body stack nf">
                 <p className="sub small">Google Fonts 같은 CSS 주소(<code>https://fonts.googleapis.com/css2?family=…</code>) 또는 폰트 파일 주소(<code>.woff2</code> 등)를 넣고, CSS에 적힌 글꼴 이름(font-family)을 그대로 적어 주세요.</p>
                 <div className="fields" style={{ ['--col' as string]: '160px' }}>
-                  <label className="field"><span>표시 이름</span><input name="newfont[name]" placeholder="나눔명조" /></label>
-                  <label className="field"><span>글꼴 이름 (font-family)</span><input name="newfont[family]" placeholder="Nanum Myeongjo" /></label>
+                  <label className="field"><span>표시 이름</span><input name="newfont[name]" placeholder="표시 이름" /></label>
+                  <label className="field"><span>글꼴 이름 (font-family)</span><input name="newfont[family]" placeholder="Font Family" /></label>
                   <label className="field fl-url"><span>주소</span><input name="newfont[url]" placeholder="https://…" /></label>
                   <label className="field"><span>분류</span><select name="newfont[cat]" defaultValue="etc">{ctx.font_cats.map((o: Any) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
                   <div className="field"><span>지원 언어</span><span className="cluster">{LANGS.map((l) => <label key={l} className="check"><input type="checkbox" name="newfont[langs][]" value={l} /> {l.toUpperCase()}</label>)}</span></div>

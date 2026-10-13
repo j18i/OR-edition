@@ -143,9 +143,10 @@
     });
   }
 
+  var hush = false;   // 플레이어 소리 단추로 끔: 환경음도 들리지 않게 (음량 값은 그대로 둠)
   function apply(id) {
     if (!ctx) return;
-    var c = ch[id], v = (vols[id] || 0) / 100, on = v > 0;
+    var c = ch[id], v = hush ? 0 : (vols[id] || 0) / 100, on = v > 0;
     c.out.gain.setTargetAtTime(v * v * 0.9, ctx.currentTime, 0.15);   // 귀로 듣기에 고르게 (제곱)
     if (on && !c.on) { c.on = true; c.next = 0; if (id === 'rain' || id === 'wind') startBed(id); }
     if (!on && c.on) { c.on = false; setTimeout(function () { if (!c.on) stopBed(id); }, 600); }
@@ -160,6 +161,7 @@
       if (vols[id] > 0) this.start();
       apply(id);
     },
+    mute: function (m) { hush = !!m; if (ctx) LIST.forEach(function (s) { apply(s.id); }); },
     // 방문자의 첫 동작 뒤에 부름 (소리 켜기 허용)
     start: function () {
       if (!boot()) return;

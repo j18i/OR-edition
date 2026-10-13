@@ -22,6 +22,8 @@
   var LIST = box.dataset.list || '', VIDEO = box.dataset.video || '', SKIN = FACE[box.dataset.skin] ? box.dataset.skin : 'modern', KEY = 'or-music:' + (LIST || VIDEO);
   var SONG = !!(LIST || VIDEO), AMB = box.dataset.ambient === '1' && !!window.ORAmbient;
   var yt = null, ready = false, muted = true, heard = false, subs = [];
+  // 방문자가 소리 단추로 직접 끈 상태 (기억함): 이때는 다른 곳을 눌러도 · 재생 단추를 눌러도 켜지지 않고, 소리 단추로만 켜짐. 환경음도 함께 꺼짐
+  var userMuted = SONG && !!store('or-music-muted', undefined, true);   // 노래가 없으면(환경음만) 소리 단추가 없으므로 끈 상태도 없음
   var st = { playing: false, title: '', id: '', i: 0, n: 0, t: 0, d: 0, muted: true, vol: 70 };
 
   function store(k, v, local) {
@@ -45,8 +47,8 @@
 
   /* ---------- 첫 동작에서 소리 켜기 (음악 + 환경음) ---------- */
   function gesture() {
-    if (!heard) { heard = true; if (AMB) ORAmbient.start(); }
-    if (!muted || !((yt && ready) || (ov && ovReady))) return;
+    if (!heard) { heard = true; if (AMB) { if (ORAmbient.mute) ORAmbient.mute(userMuted); ORAmbient.start(); } }
+    if (userMuted || !muted || !((yt && ready) || (ov && ovReady))) return;
     muted = false;
     // 캐릭터 BGM 이 대신 나오는 중이면 바닥 목록은 멈춘 채로 두고 BGM 만 소리를 켬
     try { if (yt && ready) { yt.unMute(); yt.setVolume(st.vol); if (!ovId && yt.getPlayerState() !== 1) yt.playVideo(); } } catch (e) {}
@@ -57,7 +59,8 @@
     if (!doc || doc._mpHooked) return;
     doc._mpHooked = 1;
     // 소리 단추 자체를 누른 것은 빼고 (그 단추의 click 이 켜고 끔 — 여기서 먼저 켜면 click 이 다시 꺼서 두 번 눌린 것처럼 됨)
-    var first = function (e) { if (e.target && e.target.closest && e.target.closest('[data-act=mute]')) return; gesture(); };
+    // 플레이어 안을 누른 것도 빼고 (패널을 여는 것만으로 소리가 켜지지 않게 — 재생 · 넘기기 단추는 자기가 켬)
+    var first = function (e) { if (e.target && e.target.closest && e.target.closest('[data-act=mute], #mp')) return; gesture(); };
     ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) { doc.addEventListener(ev, first, { capture: true, passive: true }); });
   }
   hookGesture(document);
@@ -224,7 +227,8 @@
     if (a === 'seek') { e.stopPropagation(); var r = b.getBoundingClientRect(); ORMusic.seek(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); return; }
     if (a === 'mute') {
       if (!yt && !ov) return;
-      if (muted) gesture(); else { muted = true; try { if (yt) yt.mute(); } catch (x) {} try { if (ov) ov.mute(); } catch (x) {} update(); }
+      if (muted) { userMuted = false; store('or-music-muted', false, true); if (AMB && ORAmbient.mute) ORAmbient.mute(false); gesture(); }
+      else { muted = true; userMuted = true; store('or-music-muted', true, true); if (AMB && ORAmbient.mute) ORAmbient.mute(true); try { if (yt) yt.mute(); } catch (x) {} try { if (ov) ov.mute(); } catch (x) {} update(); }
       return;
     }
     if (ORMusic[a]) ORMusic[a]();
