@@ -32,6 +32,17 @@
       g.style.setProperty('--fc', fit);
       g.querySelectorAll('.blk').forEach(function (b) { b.style.setProperty('--wf', Math.min(parseInt(b.style.getPropertyValue('--w'), 10) || 1, fit)); });
     });
+
+    winFit();
+  }
+  /* 윈도우 테마 제목줄: 글자가 단추(□ _ ×) 자리까지 오면 단추를 숨김 (.wb-off) — 단추가 글자를 덮지 않게 */
+  function winFit() {
+    document.querySelectorAll('.th-win .blk-h, .th-win98 .blk-h').forEach(function (h) {
+      var cs = getComputedStyle(h), gap = parseFloat(cs.columnGap) || 0, need = parseFloat(cs.paddingLeft) || 0, n = 0;
+      Array.prototype.forEach.call(h.children, function (c) { if (getComputedStyle(c).display === 'none') return; need += c.scrollWidth; n++; });
+      need += gap * Math.max(0, n - 1);
+      h.classList.toggle('wb-off', need > h.clientWidth - (h.closest('.th-win98') ? 56 : 70));
+    });
   }
 
   /* ---------- 시계: 눈금자 / 아날로그 / 디지털 (문서 안의 시계를 1초마다 한꺼번에) ---------- */
@@ -58,6 +69,7 @@
       }
       if (dig) dig.style.setProperty('--p', (s / 59).toFixed(3));
     });
+    if (!tick.fit) { tick.fit = true; winFit(); }   // 시계 날짜가 처음 들어간 뒤 한 번 더 잼
   }
 
   // 처음 한 번: 보기 단추 · 화면 크기 · 시계 타이머

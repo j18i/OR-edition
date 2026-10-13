@@ -410,7 +410,7 @@
   @keyframes ge-up{from{transform:translateY(100%)}}
 }
 
-/* 윈도우 창 (레트로 OS): 블록마다 창. 제목줄(26px) = 색 띠 + □ _ × 단추, 두꺼운 선과 딱딱한 그림자. 판 바탕은 사이트 배경 그대로
+/* 윈도우: 블록마다 창. 제목줄(26px) = 색 띠 + □ _ × 단추, 두꺼운 선과 딱딱한 그림자. 판 바탕은 사이트 배경 그대로
    제목줄은 모든 블록이 같은 높이 (머리글이 없는 블록도 같은 띠와 단추) */
 .th-win{
   /* □ _ × 단추 그림 (58×16): 위에서부터 × 두 획 · _ · □(안·밖) · 단추 안쪽 바탕 3개 · 단추 테두리 3개 */
@@ -430,23 +430,71 @@
 .th-win .blk:nth-child(3n+2){--wc:color-mix(in srgb,var(--point) 70%,var(--base))}
 .th-win .blk:nth-child(3n){--wc:color-mix(in srgb,var(--text-sub) 70%,var(--base))}
 .th-win .blk:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--text)}
-/* 제목줄: 글자는 단추 자리(오른쪽 70px) 앞에서 말줄임 — 단추가 글자를 가리지 않게 */
+/* 제목줄: 글자가 단추 자리(오른쪽 70px)까지 오면 단추를 숨기고 글자를 그대로 (home.js winFit → .wb-off) */
 .th-win .blk-h{position:relative;height:26px;padding:0 70px 0 var(--bpad,8px);background:var(--wc);border-bottom:2px solid var(--text);color:var(--text);overflow:hidden}
 .th-win .blk-h>*{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .th-win .blk-h>.ph{flex:none}
 .th-win .blk-h .lbl{color:inherit;font-weight:800;letter-spacing:.06em}
 .th-win .blk-h::after{content:"";position:absolute;right:6px;top:3px;width:58px;height:16px;background:var(--win-btns)}
+.th-win .blk-h.wb-off,.th-win98 .blk-h.wb-off{padding-right:var(--s2)}
+.th-win .blk-h.wb-off::after,.th-win98 .blk-h.wb-off::after{display:none}
 /* 머리글 없는 블록 (또는 제목 숨김): 같은 높이의 띠 + 단추 */
-.th-win .blk:not(:has(> .blk-h:not([hidden])))::before,.th-win.no-h .blk:not(:has(> .blk-h.keep))::before{content:"";display:block;height:26px;flex:none;box-sizing:border-box;
+.th-win .blk:not(.blk-clear):not(:has(> .blk-h:not([hidden])))::before,.th-win.no-h .blk:not(.blk-clear):not(:has(> .blk-h.keep))::before{content:"";display:block;height:26px;flex:none;box-sizing:border-box;
   background:var(--wc);border-bottom:2px solid var(--text)}
-.th-win .blk:not(:has(> .blk-h:not([hidden])))::after,.th-win.no-h .blk:not(:has(> .blk-h.keep))::after{content:"";position:absolute;z-index:2;right:6px;top:3px;width:58px;height:16px;background:var(--win-btns);pointer-events:none}
+.th-win .blk:not(.blk-clear):not(:has(> .blk-h:not([hidden])))::after,.th-win.no-h .blk:not(.blk-clear):not(:has(> .blk-h.keep))::after{content:"";position:absolute;z-index:2;right:6px;top:3px;width:58px;height:16px;background:var(--win-btns);pointer-events:none}
 .th-win.no-h .blk-h:not(.keep){display:none}
+
+/* 윈도우 (98): 둥글기 없음. 바깥 2겹 입체 테두리 + 제목줄(그라데이션) + 입체 단추 _ □ ×. 색은 사이트 색으로 바꿔 씀
+   --w9f 면 · --w9h 밝은 선 · --w9l 옅은 선 · --w9s 그늘 · --w9d 진한 선 */
+.th-win98{
+  --w9f:color-mix(in srgb,var(--base) 86%,var(--text));
+  --w9h:var(--base);
+  --w9l:color-mix(in srgb,var(--base) 93%,var(--text));
+  --w9s:color-mix(in srgb,var(--base) 50%,var(--text));
+  --w9d:var(--text);
+  /* _ □ × 단추 (50×14): 단추 16×14 셋, □ 와 × 사이 2px. 위에서부터 그림 → 단추 면 → 그늘 → 밝은 선 → 진한 선 */
+  --w9-btns:
+    linear-gradient(45deg,transparent 39%,var(--w9d) 39% 61%,transparent 61%) 38px 3px/8px 8px no-repeat,
+    linear-gradient(-45deg,transparent 39%,var(--w9d) 39% 61%,transparent 61%) 38px 3px/8px 8px no-repeat,
+    linear-gradient(var(--w9d),var(--w9d)) 4px 9px/6px 2px no-repeat,
+    linear-gradient(var(--w9f),var(--w9f)) 20px 4px/7px 6px no-repeat,
+    linear-gradient(var(--w9d),var(--w9d)) 19px 2px/9px 9px no-repeat,
+    linear-gradient(var(--w9f),var(--w9f)) 1px 1px/13px 11px no-repeat,
+    linear-gradient(var(--w9f),var(--w9f)) 17px 1px/13px 11px no-repeat,
+    linear-gradient(var(--w9f),var(--w9f)) 35px 1px/13px 11px no-repeat,
+    linear-gradient(var(--w9s),var(--w9s)) 1px 1px/14px 12px no-repeat,
+    linear-gradient(var(--w9s),var(--w9s)) 17px 1px/14px 12px no-repeat,
+    linear-gradient(var(--w9s),var(--w9s)) 35px 1px/14px 12px no-repeat,
+    linear-gradient(var(--w9h),var(--w9h)) 0 0/15px 13px no-repeat,
+    linear-gradient(var(--w9h),var(--w9h)) 16px 0/15px 13px no-repeat,
+    linear-gradient(var(--w9h),var(--w9h)) 34px 0/15px 13px no-repeat,
+    linear-gradient(var(--w9d),var(--w9d)) 0 0/16px 14px no-repeat,
+    linear-gradient(var(--w9d),var(--w9d)) 16px 0/16px 14px no-repeat,
+    linear-gradient(var(--w9d),var(--w9d)) 34px 0/16px 14px no-repeat;
+  /* 제목줄 바탕: 커서가 올라간 창만 활성(포인트 색), 나머지는 비활성(회색조) */
+  --w9-act:linear-gradient(90deg,var(--point),color-mix(in srgb,var(--point) 55%,var(--base)));
+  --w9-off:linear-gradient(90deg,var(--w9s),color-mix(in srgb,var(--w9s) 45%,var(--base)))}
+.th-win98 .blk,.th-win98 .blk:hover{padding:3px;border:0;border-radius:0;background:var(--w9f);
+  box-shadow:inset -1px -1px var(--w9d),inset 1px 1px var(--w9l),inset -2px -2px var(--w9s),inset 2px 2px var(--w9h)}
+.th-win98 .blk-h{position:relative;height:18px;padding:0 56px 0 var(--s2);gap:var(--s2);border:0;background:var(--w9-off);color:var(--base);overflow:hidden}
+.th-win98 .blk:hover .blk-h,.th-win98 .blk:focus-within .blk-h{background:var(--w9-act);color:var(--on-point)}
+.th-win98 .blk-h>*{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.th-win98 .blk-h>.ph{flex:none}
+.th-win98 .blk-h .lbl{color:inherit;font-weight:700;letter-spacing:.04em}
+.th-win98 .blk-h::after{content:"";position:absolute;right:2px;top:2px;width:50px;height:14px;background:var(--w9-btns)}
+/* 머리글 없는 블록 (또는 제목 숨김): 같은 제목줄 + 단추 */
+.th-win98 .blk:not(.blk-clear):not(:has(> .blk-h:not([hidden])))::before,.th-win98.no-h .blk:not(.blk-clear):not(:has(> .blk-h.keep))::before{content:"";display:block;height:18px;flex:none;background:var(--w9-off)}
+.th-win98 .blk:not(.blk-clear):hover::before{background:var(--w9-act)}
+.th-win98 .blk:not(.blk-clear):not(:has(> .blk-h:not([hidden])))::after,.th-win98.no-h .blk:not(.blk-clear):not(:has(> .blk-h.keep))::after{content:"";position:absolute;z-index:2;right:5px;top:5px;width:50px;height:14px;background:var(--w9-btns);pointer-events:none}
+.th-win98.no-h .blk-h:not(.keep){display:none}
+.th-win98 .blk.blk-clear{padding:0}
 
 /* 투명 블록: 테마와 상관없이 바탕·테두리·그림자·제목줄 없이 내용만 (배치용 여백 블록) */
 .bento-wrap .blk.blk-clear{background:transparent;border-color:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 .bento-wrap .blk.blk-clear::before,.bento-wrap .blk.blk-clear::after{display:none}
 .bento-wrap .blk.blk-clear:hover{box-shadow:none}
-.bento-wrap .blk.blk-clear .blk-h{background:none;border-color:transparent}
+.bento-wrap .blk.blk-clear .blk-h{background:none;border-color:transparent;margin:0}
+.bento-wrap .blk.blk-clear .blk-h::after{display:none}
 
 /* 홈 위 창 (sheet.js): 가운데 기둥 폭, 관리 화면은 화면 전체, 좁은 화면은 꽉 채움 */
 .sheet{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--text) 22%,transparent);animation:ui-in var(--ani) var(--ease) both}

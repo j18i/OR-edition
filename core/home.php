@@ -81,9 +81,9 @@ function cal_day(string $d): array
     return ['date' => $d, 'posts' => $posts, 'done' => $done];
 }
 /** 위젯 테마: 블록 모양만 바꿈 (색은 사이트 토큰을 그대로 씀) */
-const GRID_THEMES = ['hud' => 'HUD (선·눈금)', 'glass' => '유리', 'win' => '윈도우 창 (레트로)'];
+const GRID_THEMES = ['hud' => 'HUD (선·눈금)', 'glass' => '유리', 'win' => '윈도우', 'win98' => '윈도우 (98)'];
 /** 테마마다 블록 제목(머리글)을 기본으로 보일지 */
-const GRID_THEME_TITLES = ['hud' => true, 'glass' => false, 'win' => true];
+const GRID_THEME_TITLES = ['hud' => true, 'glass' => false, 'win' => true, 'win98' => true];
 /** 마우스를 올렸을 때 반응 */
 const GRID_HOVERS = ['lift' => '떠오르기', 'heat' => '열 지도 (커서 주변이 포인트 색으로)', 'push' => '눌려 밀리기 (블록)', 'tilt' => '판 전체가 기울기', 'none' => '없음'];
 /** 블록 옵션 중 여러 줄 글 (한 줄 = 항목 하나, 칸은 " | " 로 나눔) */
