@@ -81,10 +81,10 @@ function inline(src: string, look: Look) {
   s = s.replace(/\*\*(?=\S)(.+?)(?<=\S)\*\*/g, '<strong>$1</strong>').replace(/~~(?=\S)(.+?)(?<=\S)~~/g, '<s>$1</s>').replace(/==(?=\S)(.+?)(?<=\S)==/g, '<mark class="b-hl">$1</mark>');   // 마크다운 **굵게** ~~취소선~~
   s = s.replace(/(^|[^="\w])(https:\/\/[^\s<]{3,300})/g, '$1<a>$2</a>');
   s = s.replace(/\[emo:([a-f0-9]{12})\]/g, (_, id) => { const e = look.emo[id]; return e ? `<img class="b-emo b-emo-${e.size}" src="${esc(e.src)}" alt="">` : '<span class="be-bad">[이모티콘 없음]</span>'; });
-  const pairs: [string, string][] = [['b', 'strong'], ['i', 'em'], ['u', 'u'], ['s', 's']];
+  const pairs: [string, string][] = [['b', 'strong'], ['i', 'em'], ['u', 'u'], ['s', 's'], ['hl', 'mark class="b-hl"'], ['u2', 'span class="b-u2"'], ['pa', 'span class="b-pa"'], ['sq', 'span class="b-sq"']];
   for (let k = 0; k < 8; k++) {
     const before = s;
-    for (const [t, el] of pairs) s = s.replace(new RegExp(`\\[${t}\\]((?:(?!\\[${t}\\])[\\s\\S])*?)\\[/${t}\\]`, 'g'), `<${el}>$1</${el}>`);
+    for (const [t, el] of pairs) s = s.replace(new RegExp(`\\[${t}\\]((?:(?!\\[${t}\\])[\\s\\S])*?)\\[/${t}\\]`, 'g'), `<${el}>$1</${el.split(' ')[0]}>`);
     s = s.replace(/\[font=([a-z0-9_:-]{1,40})\]((?:(?!\[font=)[\s\S])*?)\[\/font\]/g, (_, id, x) => {
       const f = look.fonts[id];
       return f ? `<span style="font-family:&quot;${esc(f)}&quot;,var(--f-sans)">${x}</span>` : x;

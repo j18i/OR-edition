@@ -236,3 +236,15 @@ ol.b-list li::marker{font:600 var(--fs-s) var(--f-mono);color:var(--text-sub)}
 
 /* ==형광펜== : 줄 아래쪽 반만 서브 포인트 색 (줄이 바뀌어도 줄마다) */
 mark.b-hl{background:linear-gradient(transparent 60%,color-mix(in srgb,var(--point-sub) 55%,transparent) 60%);color:inherit;padding:0 1px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+
+/* 밑줄 효과 — 빨간 두 줄 · 그림 괄호 ( ) · 그림 대괄호 [ ] (포인트색 펜, 글자를 밀거나 가리지 않게 폭 0 으로 앞뒤 빈칸 위에) */
+.b-u2{text-decoration:underline double #D7261E;text-decoration-thickness:1px;text-underline-offset:.28em;-webkit-text-decoration:underline double #D7261E}
+.b-pa,.b-sq{-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.b-pa::before,.b-pa::after,.b-sq::before,.b-sq::after{content:"";display:inline-block;width:.3em;height:1.45em;vertical-align:-.36em;background:var(--point);
+  -webkit-mask:var(--pen) no-repeat center/contain;mask:var(--pen) no-repeat center/contain;pointer-events:none}
+.b-pa::before,.b-sq::before{margin:0 .01em 0 -.31em}
+.b-pa::after,.b-sq::after{margin:0 -.31em 0 .01em}
+.b-pa::before{--pen:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 32'%3E%3Cpath d='M8.2 1.2C3.4 6 1.6 11.6 1.9 16.6c.3 5.3 2.4 10.4 6.6 14.2' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E")}
+.b-pa::after{--pen:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 32'%3E%3Cpath d='M1.8 1.4c4.6 4.4 6.6 9.8 6.3 15.2-.3 5.1-2.3 10-6.4 14.1' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E")}
+.b-sq::before{--pen:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 32'%3E%3Cpath d='M8.6 1.6 3.1 1.9c-.4 9.6-.6 18.8-.3 28.3l5.9.2' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.b-sq::after{--pen:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 32'%3E%3Cpath d='M1.4 1.8 6.9 1.5c.3 9.7.5 19 .2 28.4l-5.8.4' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}

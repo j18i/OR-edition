@@ -74,7 +74,7 @@ function make_excerpt(string $text, int $len = 120): string
  *   [cols=1:2] … [col] … [/cols]   가로로 나눈 단 (2~3단, 숫자 = 폭 비율). 단 안에는 글 · 이미지 (단 안에 단은 없음)
  *   - 항목 / * 항목         글머리 목록      1. 항목  번호 목록
  *   > 인용                  인용             # 제목 · ## 소제목 · ### 작은 제목     --- 구분선
- *  글자 단위: [b]굵게[/b] (**굵게**) [i]기울임[/i] [u]밑줄[/u] [s]취소선[/s] (~~취소선~~) [font=글꼴id]…[/font] (겹쳐도 됨), [emo:id] 이모티콘, https:// 주소는 자동 링크
+ *  글자 단위: [b]굵게[/b] (**굵게**) [i]기울임[/i] [u]밑줄[/u] [s]취소선[/s] (~~취소선~~) [hl]형광펜[/hl] (==형광펜==) [u2]빨간 두 줄[/u2] [pa]괄호[/pa] [sq]대괄호[/sq] [font=글꼴id]…[/font] (겹쳐도 됨), [emo:id] 이모티콘, https:// 주소는 자동 링크
  */
 function render_body(string $text, array $images = []): Html
 {
@@ -228,10 +228,11 @@ function body_inline(string $s): string
         return $e ? '<img class="b-emo b-emo-' . $e['size'] . '" src="' . h($e['src']) . '" alt="" loading="lazy">' : '';
     }, $s);
     // 겹친 표기: 안쪽(같은 표기가 다시 열리지 않는 것)부터 차례로 → [font=a]…[font=b]…[/font]…[/font] 도 짝이 맞음
-    $pairs = ['b' => 'strong', 'i' => 'em', 'u' => 'u', 's' => 's'];
+    // 밑줄 효과: [hl] 형광펜 · [u2] 빨간 두 줄 · [pa] ( 괄호 ) · [sq] [ 대괄호 ] — 괄호 둘은 포인트색 펜 그림 (글자 폭을 차지하지 않음)
+    $pairs = ['b' => 'strong', 'i' => 'em', 'u' => 'u', 's' => 's', 'hl' => 'mark class="b-hl"', 'u2' => 'span class="b-u2"', 'pa' => 'span class="b-pa"', 'sq' => 'span class="b-sq"'];
     for ($k = 0; $k < 8; $k++) {
         $before = $s;
-        foreach ($pairs as $tag => $el) $s = preg_replace('~\[' . $tag . '\]((?:(?!\[' . $tag . '\]).)*?)\[/' . $tag . '\]~su', "<$el>$1</$el>", $s);
+        foreach ($pairs as $tag => $el) $s = preg_replace('~\[' . $tag . '\]((?:(?!\[' . $tag . '\]).)*?)\[/' . $tag . '\]~su', "<$el>$1</" . strtok($el, ' ') . '>', $s);
         $s = preg_replace_callback('~\[font=([a-z0-9_:\-]{1,40})\]((?:(?!\[font=).)*?)\[/font\]~su', function ($m) {
             $f = font_library()[$m[1]] ?? null;
             if (!$f || !font_name_ok((string)$f['family'])) return $m[2];

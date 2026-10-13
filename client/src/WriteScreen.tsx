@@ -320,7 +320,13 @@ export function WriteScreen({ url, api, nav }: Props) {
               <B ic="text-h-one" t="제목 (# )" on={() => heading(1)} />
               <B ic="text-h-two" t="소제목 (## )" on={() => heading(2)} />
               <B ic="text-h-three" t="작은 제목 (### )" on={() => heading(3)} />
-              <B ic="highlighter" t="형광펜 (==글자==)" on={() => wrap('==', '==', '강조할 문장')} />
+              <select className="ed-font ed-mark" aria-label="밑줄 효과" title="밑줄 효과 (고른 글자에)" value="" onChange={(e) => { const v = e.target.value; if (v) wrap(`[${v}]`, `[/${v}]`, '강조할 문장'); }}>
+                <option value="">밑줄 효과</option>
+                <option value="hl">형광펜</option>
+                <option value="u2">빨간 두 줄</option>
+                <option value="pa">( 괄호 )</option>
+                <option value="sq">[ 대괄호 ]</option>
+              </select>
               <B ic="minus" t="구분선 (---)" on={() => { const s = sel(), v = t().value; const pre = s.a > 0 && v[s.a - 1] !== '\n' ? '\n' : ''; put(pre + '---\n', s.a, s.b); }} />
               <span className="ed-sep" aria-hidden="true" />
               <B ic="caret-circle-down" t="접기·펼치기" label="접기" on={() => { const x = prompt('접기 제목 (누르면 펼쳐지는 글자)', '더 보기'); if (x !== null) block(`[fold=${x.replace(/[\]\n]/g, '')}]`, '[/fold]', '숨길 내용'); }} />
