@@ -365,6 +365,7 @@ function design_normalize($in, bool $strict = false): array
         if (isset($opt[$v])) $d['theme']['main'][$k] = $v;
     }
     $m = (string)($in['theme']['motion'] ?? '');
+    if ($m === 'retro') $m = 'snappy';   // RETRO 는 없어짐 (끊겨 보임) → 가장 비슷한 SNAPPY
     if (isset(DESIGN_MOTIONS[$m])) $d['theme']['motion'] = $m;
     $l = (string)($in['theme']['look'] ?? '');
     // 예전 글로우 셋(pack-a.glow-peach · blush · sky)은 하나(pack-a.glow)로 합쳐짐 → 색 테마로 옮김
