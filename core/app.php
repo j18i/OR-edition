@@ -3,7 +3,7 @@ defined('APP') || exit;
 
 /**
  * 홈 앱 (React, client/ 에서 빌드 → assets/app/). 서버에는 빌드 결과만 올라감.
- * - app_shell(): 홈 화면에 앱 자리(#or-app)와 처음 데이터, 빌드한 JS·CSS 를 넣음. 빌드가 없으면 예전 창 스크립트(sheet.js)로
+ * - app_shell(): 홈 화면에 앱 자리(#or-app)와 처음 데이터, 빌드한 JS·CSS 를 넣음. 빌드가 없으면 비움
  * - page_api(): 앱이 쓰는 JSON API (?r=api&a=…). 응답은 {ok, msg, data}
  */
 
@@ -57,7 +57,7 @@ function app_me(): array
 }
 
 /** 주소창으로 들어온 게시판·글·내 정보 등 → 홈 앱을 띄우고 그 페이지를 창으로 (앱 밖으로 나가지 않게) */
-const APP_HOSTED_ROUTES = ['board', 'post', 'me', 'login', 'register'];
+const APP_HOSTED_ROUTES = ['board', 'post', 'me', 'login', 'register', 'admin'];
 function app_should_host(string $route): bool
 {
     if (!app_build() || !in_array($route, APP_HOSTED_ROUTES, true)) return false;
@@ -81,7 +81,7 @@ function app_home_headers(): void
 function app_shell(array $extra = []): string
 {
     $b = app_build();
-    if (!$b) return '<script src="' . h(asset_url('assets/sheet.js')) . '" defer></script>';
+    if (!$b) return '';
     $h = '';
     foreach ($b['css'] as $c) $h .= '<link rel="stylesheet" href="' . h($c) . '">';
     return $h . '<div id="or-app" data-boot="' . h(json_encode(app_boot($extra), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) . '"></div>'
@@ -242,7 +242,7 @@ function page_api(): void
                 // 팩이 더한 게시판 유형: 앱에 그 유형의 React 화면이 없으므로 서버 템플릿으로 그린 HTML(+ 팩의 view.js 가 있으면 그 주소)
                 $bt = board_types()[$type] ?? null;
                 // (기본 팩이라도 홈 앱에 React 화면이 없는 유형 — 메모 — 은 같은 방식)
-                if ($bt && ($bt[3] !== 'base-boards' || !in_array($type, ['bbs', 'gallery', 'timeline', 'article', 'card'], true))) {
+                if ($bt && ($bt[3] !== 'base-boards' || !in_array($type, ['bbs', 'gallery', 'timeline', 'article'], true))) {
                     $data['html'] = (new Tpl(skin_dirs()))->render($cap['tpl'], $cap['ctx'] + common_ctx());
                     $pk = pack_get($bt[3]);
                     foreach ((array)($pk['j']['boards'] ?? []) as $b) {

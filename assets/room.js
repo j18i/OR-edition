@@ -2613,7 +2613,7 @@
     function open(href, title) {
       var u = internal(href);
       if (!u) { window.open(href, '_blank', 'noopener'); return; }
-      // 홈 위 창(sheet.js)이 있으면 실제 페이지를 창 안에 (글쓰기·로그인·저장까지 메인 화면 안에서)
+      // 홈 위 창(홈 앱)이 있으면 실제 페이지를 창 안에 (글쓰기·로그인·저장까지 메인 화면 안에서)
       if (window.ORSheet) { window.ORSheet.open(u.href, title, u.searchParams.get('r') === 'admin'); return; }
       u.searchParams.set('frag', '1');
       lastFocus = document.activeElement;

@@ -1,4 +1,4 @@
-/* 그리드 블록 편집 칸 — 관리자 > 메인 화면 편집기와 메인 화면 바로 편집(grid-edit.js)이 같이 씀.
+/* 그리드 블록 편집 칸 — 관리자 > 메인 화면 편집기와 메인 화면 바로 편집(홈 앱)이 같이 씀.
    GridFields.build(type, opt, env, onChange) → 칸 요소 배열
      env = { boards: [{value,label}], links: [{url,label}], upload: function(file) → Promise(주소) }
    여러 줄 옵션(일정·디데이·할 일·링크·슬라이드)은 줄 편집기로 보여 주고, 저장은 "칸 | 칸" 한 줄씩 (서버 형식 그대로) */

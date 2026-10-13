@@ -132,11 +132,10 @@ description: OR-edition 홈페이지 엔진의 디자인 지침. 스킨·관리�
 - **그리드(벤토)**: 블록 바깥 틀은 엔진이, 안쪽은 스킨의 `block_<종류>.html`이 만든다. 블록은 `.blk-h`(코드 라벨 머리줄) + `.blk-b`(본문) 구조. 640px 이하에서는 2열로, 위→아래 순서로 쌓인다.
   - 블록 반응: hover 시 `--hover-shadow`, 누를 때 `--press`, 등장 `.reveal`, 마우스 `data-tilt`. 블록마다 고유한 작은 움직임(막대 올라오기, 도형 회전, 흐르는 글 일시정지)을 하나씩 준다.
 
-## 8-3. 게시판 스킨 6종
-- 유형: `bbs` · `gallery`(메이슨리/슬라이드) · `timeline`(로드비) · `article` · `card`(카드스티커) · `character`(비주얼노벨). 관리자 > 게시판에서 고름.
+## 8-3. 게시판 유형
+- 기본: `bbs` · `gallery`(메이슨리/슬라이드) · `timeline`(로드비) · `article` · `memo`(짧은 글). 팩: `todo` · `character`. 관리자 > 게시판에서 고름.
 - 템플릿: 스킨에 `board_<유형>.html` / `post_<유형>.html` 이 있으면 그것을, 없으면 `board.html` / `post.html`. 공통 조각 `board_head`, `post_actions`.
 - 글 이미지: `post.images[] {src, no, w, h}`, 대표 `thumb`/`hero`. 본문에 `[img:2]` 줄이 있으면 그 자리에 이미지, 나머지는 `rest_images`. 크게 보기는 `<img data-zoom>`.
-- 카드스티커는 글마다 `card.style`(ticket/label/round/receipt/polaroid/note/tag/stamp) · `card.tone` · `card.rot` 이 정해짐(글쓴이가 고르거나 글 번호로 자동). 기울기를 쓰는 요소에는 `.reveal` 대신 자기 등장 애니메이션을 준다 (`.reveal.in` 의 transform 이 기울기를 덮어씀).
 - 캐릭터: 스탠딩·대사·이름표 색·태그·관리자 정의 항목. 목록과 글 보기가 같은 화면이며 새로고침 없이 캐릭터를 바꾼다(`board.js`).
 
 ## 8-4. 원룸 칸 크기

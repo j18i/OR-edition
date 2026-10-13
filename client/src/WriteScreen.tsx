@@ -188,16 +188,6 @@ export function WriteScreen({ url, api, nav }: Props) {
         {d.is_timeline ? <input type="hidden" name="title" defaultValue={d.form.title} />
           : <label>제목 <input name="title" defaultValue={d.form.title} maxLength={200} required /></label>}
 
-        {d.is_card && (
-          <section className="wr-box">
-            <span className="lbl">STICKER</span>
-            <div className="fields" style={{ ['--col' as string]: '160px' }}>
-              <label className="field"><span>스티커 모양</span><select name="card_style" defaultValue={(d.card_styles.find((x: Any) => x.selected) || {}).value}>{d.card_styles.map((o: Any) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
-              <label className="field"><span>색</span><select name="card_tone" defaultValue={(d.card_tones.find((x: Any) => x.selected) || {}).value}>{d.card_tones.map((o: Any) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
-            </div>
-          </section>
-        )}
-
         <div className="wr-main">
           {d.allow_images && (
             <section className={'wr-box wr-img' + (drag ? ' drag' : '')} {...dropZone}>

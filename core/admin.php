@@ -15,51 +15,24 @@ const ADMIN_TABS = [
 /** 입력 오류. 메시지는 사용자에게 그대로 보여줌 */
 final class FormError extends RuntimeException {}
 
-/** fetch 로 보낸 요청이면 JSON 으로 답함 (전송 버튼 애니메이션용) */
-function wants_json(): bool
-{
-    return ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'fetch';
-}
-
+/** 관리 저장 (POST): 홈 앱의 관리 화면 · 그리드 편집 칸이 fetch 로 보냄. 화면은 홈 앱이 그림 (주소창 ?r=admin 도 앱이 띄움) */
 function page_admin(): void
 {
     require_level(LV_ADMIN);
     $a = input_get('a', 'users');
     if (!isset(ADMIN_TABS[$a])) throw new HttpError('없는 메뉴입니다.', 404);
-    $self = url('admin', ['a' => $a] + (int_get('p') ? ['p' => int_get('p')] : []) + (input_get('embed') === '1' ? ['embed' => '1'] : []));
-
-    if (is_post()) {
-        csrf_check();
-        try {
-            $ok = true;
-            $msg = ('admin_post_' . $a)();
-        } catch (FormError $e) {
-            $ok = false;
-            $msg = $e->getMessage();
-        }
-        if (wants_json()) {
-            header('Content-Type: application/json; charset=utf-8');
-            // 처리 함수가 더 돌려줄 값이 있으면 $GLOBALS['admin_json'] 에 담음 (예: 올린 그림 주소)
-            echo json_encode(['ok' => $ok, 'msg' => $msg] + ($ok ? ($GLOBALS['admin_json'] ?? []) : []), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-            return;
-        }
-        flash_set($msg);
-        redirect($self);
+    if (!is_post()) redirect('./');
+    csrf_check();
+    try {
+        $ok = true;
+        $msg = ('admin_post_' . $a)();
+    } catch (FormError $e) {
+        $ok = false;
+        $msg = $e->getMessage();
     }
-
-    $tabs = [];
-    $n = 0;
-    foreach (ADMIN_TABS as $k => [$label, $icon, $code]) {
-        $tabs[] = ['label' => $label, 'icon' => $icon, 'code' => $code, 'no' => sprintf('%02d', ++$n),
-                   'url' => url('admin', ['a' => $k]), 'active' => $k === $a];
-    }
-    [$label, $icon, $code] = ADMIN_TABS[$a];
-    $ctx = ('admin_ctx_' . $a)() + [
-        'tabs' => $tabs, 'action' => $self, 'home_url' => './',
-        'embed' => input_get('embed') === '1',   // 홈 앱 관리 화면 안(아직 옮기지 않은 탭): 머리줄·탭은 앱이 그림
-        'tab' => ['label' => $label, 'icon' => $icon, 'code' => $code, 'no' => sprintf('%02d', array_search($a, array_keys(ADMIN_TABS), true) + 1)],
-    ];
-    render_admin('admin_' . $a, $ctx, $label);
+    header('Content-Type: application/json; charset=utf-8');
+    // 처리 함수가 더 돌려줄 값이 있으면 $GLOBALS['admin_json'] 에 담음 (예: 올린 그림 주소)
+    echo json_encode(['ok' => $ok, 'msg' => $msg] + ($ok ? ($GLOBALS['admin_json'] ?? []) : []), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 }
 
 /* ---------- 홈 앱의 관리 화면 (React) 이 쓰는 JSON API: ./?r=api&a=admin&t=<탭> ----------

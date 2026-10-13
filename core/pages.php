@@ -129,15 +129,6 @@ function post_list_ctx(array $r, string $type, array $opt): array
         'id' => (int)$r['id'], 'images' => images_ctx($imgs), 'thumb' => $imgs[0]['src'] ?? '', 'img_count' => count($imgs),
         'has_more_img' => count($imgs) > 1, 'initial' => mb_substr((string)$r['author_name'], 0, 1),
     ];
-    if ($type === 'card') {
-        // 카드: 글 보기 화면 없이 카드에 본문을 그대로 (아주 긴 글은 앞부분만), 그 자리에서 수정 · 삭제
-        $c['card'] = card_look((int)$r['id'], $meta);
-        $text = content_load((int)$r['id']);
-        $c['body'] = render_body(strlen($text) > 3000 ? mb_strcut($text, 0, 3000, 'UTF-8') . '…' : $text, $imgs);
-        $c['can_edit'] = can_edit_post($r);
-        $c['edit_url'] = url('edit', ['id' => $r['id']]);
-        $c['csrf'] = $c['can_edit'] ? csrf_token() : '';
-    }
     // 팩이 목록에서 본문까지 보여 주는 유형(list_body: 메모 · 방명록 등): 본문을 그대로 (아주 긴 글은 앞부분만)
     if (board_pack_flag($type, 'list_body')) {
         $text = content_load((int)$r['id']);
@@ -175,7 +166,7 @@ function page_board(): void
     $opt = board_opt($b);
     $per = $type === 'timeline' ? min(10, (int)$b['per_page']) : clamp((int)$b['per_page'], 5, 100);
     $opt['_comment_level'] = (int)$b['comment_level']; $opt['_slug'] = $b['slug'];
-    if ($type === 'gallery' || $type === 'card') $per = max($per, 24);
+    if ($type === 'gallery') $per = max($per, 24);
     $total = (int)qval('SELECT COUNT(*) FROM {posts} WHERE board_id = ?', [$b['id']]);
     $last = max(1, (int)ceil($total / $per));
     $page = clamp(int_get('p', 1), 1, $last);
@@ -233,7 +224,6 @@ function page_post(): void
             'images' => $all,
             'hero' => $all[0] ?? null,
             'rest_images' => array_values(array_filter($all, fn($i) => !in_array($i['no'], $refs, true))),
-            'card' => $type === 'card' ? card_look((int)$p['id'], post_meta($p)) : null,
         ],
         'board' => board_ctx($b),
         'can_edit' => can_edit_post($p),
@@ -322,10 +312,6 @@ function write_form(array $board, ?array $post): void
             redirect(url('post', ['id' => $id]));
         }
     }
-    $styles = [['value' => 'auto', 'label' => '자동 (글마다 다르게)', 'selected' => ($meta['style'] ?? 'auto') === 'auto']];
-    foreach (CARD_STYLES as $k => $l) $styles[] = ['value' => $k, 'label' => $l, 'selected' => ($meta['style'] ?? '') === $k];
-    $tones = [['value' => 'auto', 'label' => '자동', 'selected' => ($meta['tone'] ?? 'auto') === 'auto']];
-    foreach (CARD_TONES as $k => $l) $tones[] = ['value' => $k, 'label' => $l, 'selected' => ($meta['tone'] ?? '') === $k];
     render_page('write', [
         'form' => $f,
         'error' => $error,
@@ -338,7 +324,6 @@ function write_form(array $board, ?array $post): void
         'allow_images' => $opt['img'], 'img_max' => $opt['img_max'], 'img_kb' => $opt['img_kb'],
         'images_required' => $type === 'gallery',
         'old_images' => images_ctx($images),
-        'is_card' => $type === 'card', 'card_styles' => $styles, 'card_tones' => $tones,
         'is_timeline' => $type === 'timeline',
         'js_fonts' => json_encode(array_values(array_map(fn($id, $f) => ['id' => $id, 'name' => $f['name'], 'family' => $f['family'], 'langs' => $f['langs'], 'cat' => $f['cat']], array_keys(font_library()), font_library())), JSON_UNESCAPED_UNICODE),
         // 에디터 글꼴 고르기 · 글 블록에서 글꼴이 바로 보이게: 모든 글꼴의 CSS (unicode-range 로 쓰는 글자만 받음)

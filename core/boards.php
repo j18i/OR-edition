@@ -2,13 +2,11 @@
 defined('APP') || exit;
 
 /**
- * 게시판 유형 — 게시판 팩(kind=board)이 정함. 기본 6유형은 assets/packs/base-boards (BBS · 갤러리 · 로드비 · 아티클 · 카드스티커 · 캐릭터).
+ * 게시판 유형 — 게시판 팩(kind=board)이 정함. 기본 5유형은 assets/packs/base-boards (BBS · 갤러리 · 로드비 · 아티클 · 짧은 글).
  * 화면은 유형마다 폴더: boards/<유형>/ list.html · post.html · style.css · script.js — 스킨에 있으면 스킨 것, 없으면 팩 것 (core/packs.php board_types)
  * (없는 파일은 boards/bbs/ 것을 씀. 유형 CSS·JS 는 그 유형 화면에서만 불러옴)
  * 글 이미지: posts.images = [{src, w, h}] (올린 파일 또는 https 주소), 추가 정보: posts.meta = {…}
  */
-const CARD_STYLES = ['ticket' => '티켓', 'label' => '라벨', 'round' => '동그라미', 'receipt' => '영수증', 'polaroid' => '폴라로이드', 'note' => '메모지', 'tag' => '꼬리표', 'stamp' => '우표'];
-const CARD_TONES = ['point' => '메인 포인트', 'sub' => '서브 포인트', 'paper' => '종이', 'ink' => '먹색'];
 
 /** 게시판 옵션 (유형에 따라 쓰는 것만) */
 function board_opt(array $b): array
@@ -153,24 +151,10 @@ function post_images_cleanup(array $before, array $after): void
     }
 }
 
-/** 글쓰기 폼 → 추가 정보 (카드 모양, 캐릭터 항목 등) */
+/** 글쓰기 폼 → 추가 정보 (유형별 항목) */
 function post_meta_from_input(string $type, array $opt): array
 {
     $m = [];
-    if ($type === 'card') {
-        $m['style'] = isset(CARD_STYLES[$_POST['card_style'] ?? '']) ? $_POST['card_style'] : 'auto';
-        $m['tone'] = isset(CARD_TONES[$_POST['card_tone'] ?? '']) ? $_POST['card_tone'] : 'auto';
-    }
     return $m;
-}
-
-/** 카드스티커: 글마다 모양·색·기울기 (직접 고른 게 없으면 글 번호로 정해짐 → 새로고침해도 같음) */
-function card_look(int $id, array $meta): array
-{
-    $styles = array_keys(CARD_STYLES);
-    $tones = array_keys(CARD_TONES);
-    $style = isset(CARD_STYLES[$meta['style'] ?? '']) ? $meta['style'] : $styles[($id * 7 + 3) % count($styles)];
-    $tone = isset(CARD_TONES[$meta['tone'] ?? '']) ? $meta['tone'] : $tones[($id * 5 + 1) % count($tones)];
-    return ['style' => $style, 'tone' => $tone, 'rot' => (($id * 37) % 9) - 4, 'code' => sprintf('%03d', $id % 1000)];
 }
 

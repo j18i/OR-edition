@@ -109,25 +109,3 @@ function render_page(string $tpl, array $ctx, string $title, ?callable $extra = 
     $ctx['content'] = new Html($T->render($tpl, $ctx));
     echo $T->render('layout', $ctx);
 }
-
-/** 관리자 화면은 스킨을 쓰지 않음 (스킨 코드가 관리자 화면에 끼어들지 못하게) */
-function render_admin(string $tpl, array $ctx, string $title): void
-{
-    $T = new Tpl([ROOT . '/core/views']);
-    $u = current_user();
-    $ctx += [
-        'site' => ['title' => (string)setting('site_title', '내 홈페이지')],
-        'user' => ['nickname' => $u['nickname'] ?? ''],
-        'flash' => flash_take(),
-        'csrf' => csrf_token(),
-        'page_title' => $title,
-        // 관리자 화면은 사이트 색을 따르지 않음 (색을 잘못 골라도 관리자 화면은 항상 읽을 수 있게)
-        'assets' => head_assets(false),
-        'admin_css' => asset_url('assets/admin.css'),
-        'admin_js' => asset_url('assets/admin.js'),
-        'version' => ENGINE_VERSION,
-    ];
-    $ctx['content'] = new Html($T->render($tpl, $ctx));
-    header('Content-Type: text/html; charset=utf-8');
-    echo $T->render('admin_layout', $ctx);
-}

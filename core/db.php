@@ -156,7 +156,7 @@ function comments_schema(string $driver): array
     ];
 }
 
-const SCHEMA_VERSION = 7;
+const SCHEMA_VERSION = 8;
 
 /**
  * 설치된 DB를 새 버전에 맞게 고침. 한 번 끝나면 settings.schema 로 기록되어 다시 하지 않음.
@@ -166,6 +166,7 @@ const SCHEMA_VERSION = 7;
  * 5: 회원 프로필 사진
  * 6: 프로필 사진에 바깥 주소 (칸 넓힘)
  * 7: 회원 이메일
+ * 8: 카드스티커 유형 없앰 → 그 게시판은 BBS
  */
 function db_migrate(): void
 {
@@ -200,5 +201,6 @@ function db_migrate(): void
     if ($v < 6 && db_driver() !== 'sqlite') {
         try { db()->exec(sql('ALTER TABLE {users} MODIFY avatar VARCHAR(500) NULL')); } catch (Throwable $e) { /* 그대로 */ }
     }
+    if ($v < 8) q("UPDATE {boards} SET type = 'bbs' WHERE type = 'card'");
     setting_set('schema', (string)SCHEMA_VERSION);
 }

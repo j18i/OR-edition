@@ -484,7 +484,7 @@ function room_html(array $room, bool $menu): Html
         . ($list !== '' ? '<nav class="room-list il-wrap" aria-label="방 메뉴">' . $list . '</nav>' : '')
         . '</section>'
         . '<script src="' . h(asset_url('assets/room-models.js')) . '" defer></script>'
-        . app_shell()   // 홈 앱 (React: 창 쌓기·전환). 빌드가 없으면 예전 sheet.js
+        . app_shell()   // 홈 앱 (React: 창 쌓기·전환). 빌드가 있어야 함
         . '<script src="' . h(asset_url('assets/room.js')) . '" defer></script>'
         ;   // (예전: 홈 앱이 없을 때 방 바로 편집 room-edit.js — 지움, 편집은 홈 앱에서만)
     return new Html($h);
@@ -663,17 +663,7 @@ function grid_html(Tpl $T, array $grid, array $ctx): Html
 {
     $edit = can(LV_ADMIN) && !isset($GLOBALS['home_preview']);
     $app = app_build() && !isset($GLOBALS['home_preview']);
-    $data = '';
-    if ($edit && !$app) {
-        // 예전 화면(앱 빌드 없음): grid-edit.js 가 읽는 편집 자료
-        $data = json_encode([
-            'action' => url('admin', ['a' => 'main']), 'csrf' => csrf_token(),
-            'blocks' => array_map(fn($b) => ['type' => $b['type'], 'opt' => (object)$b['opt']], $grid['blocks']),
-            'labels' => grid_block_types(),
-            'boards' => array_map(fn($r) => ['value' => $r['slug'], 'label' => $r['name']], qall('SELECT slug, name FROM {boards} ORDER BY sort, id')),
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-    }
-    $bento = grid_bento($T, $grid, $ctx, $data !== '' ? ' data-grid-edit="' . h($data) . '"' : '');
+    $bento = grid_bento($T, $grid, $ctx);
     // 왼쪽 아래: 내 정보 상자 + 단추 줄 (확대 = 가로로 펼침 · 축소 = 모바일처럼 좁게 · 처음 / 관리자: 블록 편집 · 관리)
     $dock = '';
     if (!isset($GLOBALS['home_preview'])) {
@@ -687,7 +677,7 @@ function grid_html(Tpl $T, array $grid, array $ctx): Html
     }
     $scripts = '<script src="' . h(asset_url('assets/home.js')) . '" defer></script>' . grid_pack_assets()
         . ($edit ? '<script src="' . h(asset_url('assets/grid-fields.js')) . '" defer></script>'
-            . ($app ? '<link rel="stylesheet" href="' . h(asset_url('assets/room-edit.css')) . '">' : '<script src="' . h(asset_url('assets/grid-edit.js')) . '" defer></script>') : '');
+            . ($app ? '<link rel="stylesheet" href="' . h(asset_url('assets/room-edit.css')) . '">' : '') : '');
     // 홈 앱(React)이 있으면: 판(스킨 템플릿으로 서버가 만든 HTML)과 단추 줄을 앱이 받아 띄움. 편집도 앱이 맡음
     if ($app) return new Html($scripts . app_shell(['view' => 'grid', 'stickers' => stickers_for('grid'), 'grid' => ['html' => $bento, 'dock' => $dock, 'edit' => $edit]]));
     return new Html($bento . $dock . $scripts . app_shell());

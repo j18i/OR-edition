@@ -14,16 +14,6 @@
   <label>제목 <input name="title" value="{{form.title}}" maxlength="200" required></label>
   {{/if}}
 
-  {{#if is_card}}
-  <section class="wr-box">
-    <span class="lbl">STICKER</span>
-    <div class="fields" style="--col:160px">
-      <label class="field"><span>스티커 모양</span><select name="card_style">{{#each card_styles}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
-      <label class="field"><span>색</span><select name="card_tone">{{#each card_tones}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
-    </div>
-  </section>
-  {{/if}}
-
   <div class="wr-main">
     {{#if allow_images}}
     <section class="wr-box wr-img" data-ed-tray>

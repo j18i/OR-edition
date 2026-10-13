@@ -104,7 +104,7 @@ export function BoardScreen({ url, rev, api, nav }: Props) {
 
   if (err) return <div className="as-page"><p className="flash">{err}</p></div>;
   if (!d) return null;
-  // 기본 6유형은 앱 안의 React 화면, 팩 유형은 팩의 React 화면(view.js) 또는 서버 템플릿 HTML
+  // 기본 유형은 앱 안의 React 화면, 팩 유형은 팩의 React 화면(view.js) 또는 서버 템플릿 HTML
   const view = BOARDS[d.type] || packView || (d.html ? null : BOARDS.bbs);
   if (!view) return <div className={'as-page bt-' + d.type} onClick={onClick}><PackHtml html={d.html} /></div>;
   const C = d.kind === 'board' ? view.List : view.Post;

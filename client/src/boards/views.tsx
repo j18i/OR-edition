@@ -1,10 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useRef, useState } from 'react';
 import { Html, Pager, WriteBtn, PostActions, Comments, type Any, type Nav } from './common';
-import { grow, shrink, originOf, type Origin } from '../morph';
 
 /*
- * 기본 게시판 스킨 6종 (기본 board 팩). 목록 = page_board 데이터, 글 = page_post 데이터.
+ * 기본 게시판 스킨 4종 (기본 board 팩). 목록 = page_board 데이터, 글 = page_post 데이터.
  * 마크업·클래스는 스킨 템플릿(skins/default/boards/<유형>/) 과 같음 → 스킨 CSS 가 그대로 적용됨.
  * 판매용 게시판 팩도 같은 모양(List · Post 컴포넌트)으로 등록하면 됨 (5단계).
  */
@@ -233,121 +231,6 @@ const article: BoardView = {
   ),
 };
 
-/* ---------- 카드스티커: 글 보기 화면 없이 카드에 본문까지. 메이슨리 배치(카드 높이대로 빈틈 없이 쌓되 순서는 왼→오), 마우스를 올리면 수정 · 삭제 ---------- */
-function CardBoard({ c, nav }: { c: Any; nav: Nav }) {
-  const box = useRef<HTMLDivElement>(null);
-  // 메이슨리: 격자 한 줄 = 4px, 카드마다 자기 높이만큼 줄을 차지 (그림이 늦게 실려도 다시 잼)
-  useEffect(() => {
-    const el = box.current; if (!el) return;
-    const fit = () => {
-      const gap = parseFloat(getComputedStyle(el).rowGap) || 0;
-      el.querySelectorAll<HTMLElement>(':scope > .cd-cell').forEach((x) => {
-        const h = ((x.firstElementChild as HTMLElement | null)?.offsetHeight || 0) + 12;   // 카드 + 칸 안 여백(위아래 6px)
-        x.style.gridRowEnd = 'span ' + Math.max(1, Math.ceil((h + gap) / (4 + gap)));
-      });
-    };
-    fit();
-    const ro = new ResizeObserver(fit);
-    el.querySelectorAll(':scope > .cd-cell > .cd').forEach((x) => ro.observe(x));
-    return () => ro.disconnect();
-  }, [c.posts]);
-  const del = async (p: Any) => {
-    if (!confirm('이 글을 삭제하시겠습니까?')) return;
-    try { await nav.api('delete', { csrf: p.csrf }, { id: String(p.id) }); window.UI?.toast?.('글을 삭제했습니다.', true); setZoom(null); nav.reload(); }
-    catch (e) { window.UI?.toast?.(String((e as Error).message), false); }
-  };
-  // 카드 상세: 누른 카드가 그 자리에서 커지며 가운데로 (닫으면 제자리로 줄어 들어감). 원래 카드는 그동안 비워 둠
-  const [zoom, setZoom] = useState<{ p: Any; o: Origin; el: HTMLElement } | null>(null);
-  const open = (p: Any, el: HTMLElement) => { el.style.visibility = 'hidden'; setZoom({ p, o: originOf(el), el }); };
-  const closed = () => { if (zoom) zoom.el.style.visibility = ''; setZoom(null); };
-  return (
-    <>
-      <div className="cd-board" ref={box}>
-        {c.posts.length ? c.posts.map((p: Any, i: number) => (
-          <div className="cd-cell" key={p.id} style={{ ['--i' as string]: i }}>
-            <article className={`cd cd-in cd-${p.card.style} tone-${p.card.tone}`} style={{ ['--rot' as string]: p.card.rot + 'deg' }}
-              tabIndex={0} aria-label={p.title + ' 크게 보기'}
-              onClick={(e) => { if (!(e.target as Element).closest('a, button')) open(p, e.currentTarget); }}
-              onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); open(p, e.currentTarget); } }}>
-              <span className="cd-code lbl">No.{p.card.code}</span>
-              {p.thumb && <span className="cd-img"><img src={p.thumb} alt="" loading="lazy" /></span>}
-              <b className="cd-t">{p.title}</b>
-              {p.body ? <Html className="cd-x body" html={p.body} /> : <span className="cd-x">{p.excerpt}</span>}
-              <span className="cd-f"><time>{p.date}</time><span>{p.author}</span></span><span className="cd-bar" aria-hidden="true" />
-              {p.can_edit && (
-                <span className="cd-act">
-                  <a className="btn sq" href={p.edit_url} title="수정"><i className="ph ph-pencil-simple" /><span className="sr">수정</span></a>
-                  <button type="button" className="sq danger" title="삭제" onClick={() => del(p)}><i className="ph ph-trash" /><span className="sr">삭제</span></button>
-                </span>
-              )}
-            </article>
-          </div>
-        )) : <p className="empty">아직 글이 없습니다.</p>}
-      </div>
-      <Pager p={c.pager} />
-      <WriteBtn c={c} />
-      {zoom && <CardZoom z={zoom} onClosed={closed} onDel={del} />}
-    </>
-  );
-}
-
-/** 카드 크게 보기: 화면 위에 띄움 (창 안의 transform 에 갇히지 않게 body 로). 바깥 · Esc · 닫기 단추로 닫으면 원래 카드 자리로 줄어 들어감 */
-function CardZoom({ z, onClosed, onDel }: { z: { p: Any; o: Origin }; onClosed(): void; onDel(p: Any): void }) {
-  const card = useRef<HTMLElement>(null), back = useRef<HTMLDivElement>(null), p = z.p;
-  const closing = useRef(false);
-  useLayoutEffect(() => { if (card.current) grow(card.current, z.o, card.current.children); card.current?.focus(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
-  const close = () => {
-    if (closing.current) return;
-    closing.current = true;
-    back.current?.classList.add('out');
-    if (card.current) shrink(card.current, z.o, onClosed, card.current.children); else onClosed();
-  };
-  useEffect(() => {
-    // 창(Sheet)의 Esc 보다 먼저: 카드만 닫음
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); close(); } };
-    addEventListener('keydown', k, true);
-    return () => removeEventListener('keydown', k, true);
-  });
-  return createPortal(
-    <div className="cd-zoom" ref={back} role="dialog" aria-modal="true" aria-label={p.title} onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
-      <article ref={card} tabIndex={-1} className={`cd cd-big cd-${p.card.style} tone-${p.card.tone}`}>
-        <span className="cd-code lbl">No.{p.card.code}</span>
-        {p.thumb && <span className="cd-img"><img src={p.thumb} alt="" data-zoom="" /></span>}
-        <b className="cd-t">{p.title}</b>
-        {p.body ? <Html className="cd-x body" html={p.body} /> : <span className="cd-x">{p.excerpt}</span>}
-        <span className="cd-f"><time>{p.date}</time><span>{p.author}</span></span><span className="cd-bar" aria-hidden="true" />
-        <span className="cd-zact">
-          {p.can_edit && <>
-            <a className="btn sq" href={p.edit_url} title="수정" onClick={() => close()}><i className="ph ph-pencil-simple" /><span className="sr">수정</span></a>
-            <button type="button" className="sq danger" title="삭제" onClick={() => onDel(p)}><i className="ph ph-trash" /><span className="sr">삭제</span></button>
-          </>}
-          <button type="button" className="sq" title="닫기 (Esc)" onClick={close}><i className="ph ph-x" /><span className="sr">닫기</span></button>
-        </span>
-      </article>
-    </div>,
-    document.body,
-  );
-}
-const card: BoardView = {
-  List: ({ c, nav }) => <CardBoard c={c} nav={nav} />,
-  Post: ({ c, nav }) => (
-    <>
-      <div className="cd-post">
-        <div className={`cd cd-big cd-${c.post.card.style} tone-${c.post.card.tone}`} style={{ ['--rot' as string]: c.post.card.rot + 'deg' }}>
-          <span className="cd-code lbl">No.{c.post.card.code}</span>
-          {c.post.hero && <span className="cd-img"><img src={c.post.hero.src} alt="" data-zoom="" /></span>}
-          <b className="cd-t">{c.post.title}</b><span className="cd-f"><time>{c.post.date}</time><span>{c.post.author}</span></span><span className="cd-bar" aria-hidden="true" />
-        </div>
-        <article className="post">
-          <Html className="body" html={c.post.body} />
-          {c.post.rest_images.length > 1 && <div className="post-imgs">{c.post.rest_images.slice(1).map((i: Any) => <figure className="pimg" key={i.no}><img src={i.src} alt="" loading="lazy" data-zoom="" /></figure>)}</div>}
-        </article>
-      </div>
-      <PostActions c={c} nav={nav} />
-    </>
-  ),
-};
-
 
 /** 기본 board 팩 등록부 (유형 → 화면). 없는 유형은 BBS 로 */
-export const BOARDS: Record<string, BoardView> = { bbs, gallery, timeline, article, card };   // 캐릭터 시트는 D 팩
+export const BOARDS: Record<string, BoardView> = { bbs, gallery, timeline, article };   // 캐릭터 시트는 D 팩

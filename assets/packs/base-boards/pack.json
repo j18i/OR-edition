@@ -1,11 +1,11 @@
 {
   "id": "base-boards",
   "kind": "board",
-  "name": "기본 게시판 6종",
+  "name": "기본 게시판 5종",
   "version": "1.0.0",
   "author": "OR-edition",
   "license": "엔진과 같은 조건으로 함께 배포",
-  "desc": "긴 글 · 갤러리 · 로드비 · 아티클 · 카드스티커 · 짧은 글",
+  "desc": "긴 글 · 갤러리 · 로드비 · 아티클 · 짧은 글",
   "boards": [
     {
       "type": "bbs",
@@ -30,12 +30,6 @@
       "name": "아티클",
       "icon": "newspaper",
       "desc": "잡지 같은 대표 글과 칼럼"
-    },
-    {
-      "type": "card",
-      "name": "카드스티커",
-      "icon": "sticker",
-      "desc": "글마다 다른 스티커 카드"
     },
     {
       "type": "memo",
