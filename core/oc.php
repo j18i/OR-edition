@@ -145,7 +145,7 @@ function oc_clean($in, array $opt, int $nimg, bool $top = true): array
         'scanbox' => oc_scanbox($in['scanbox'] ?? null),
         // 글꼴 테마: 고딕 · 명조 · 픽셀 (색 테마 theme 과 따로)
         'font' => in_array($in['font'] ?? '', OC_FONTS, true) || preg_match('/^p:[a-z0-9]{1,12}$/', (string)($in['font'] ?? '')) ? $in['font'] : 'gothic',
-        'fields' => [], 'imgs' => [], 'items' => [], 'pages' => [], 'lines' => [], 'exprs' => [], 'outfits' => [],
+        'fields' => [], 'info' => null, 'no' => '', 'imgs' => [], 'items' => [], 'pages' => [], 'lines' => [], 'exprs' => [], 'outfits' => [],
     ];
     // 옷장: 기본 옷(B 그림) 말고 더한 벌 — 이름 · 스틸컷 보이는 부분 (그림은 o1_… 자리)
     $taken = [];
@@ -162,6 +162,16 @@ function oc_clean($in, array $opt, int $nimg, bool $top = true): array
         $o['exprs'][] = ['n' => oc_s(is_array($e) ? ($e['n'] ?? '') : $e, 12), 'k' => oc_key(is_array($e) ? ($e['k'] ?? '') : '', 'e', OC_EXPRS, $taken)];
     }
     foreach ($opt['fields'] as $f) $o['fields'][$f['k']] = oc_s($in['fields'][$f['k']] ?? '', 60);
+    // 캐릭터 번호 (직접 정함, 비우면 등록 순서) · 추가 정보 [{k, v}] (항목을 더하고 뺄 수 있음, 20개까지)
+    $o['no'] = oc_s($in['no'] ?? '', 8);
+    if (isset($in['info']) && is_array($in['info'])) {
+        $o['info'] = [];
+        foreach (array_slice($in['info'], 0, 20) as $r) {
+            if (!is_array($r)) continue;
+            $k = oc_s($r['k'] ?? '', 20); $v = oc_s($r['v'] ?? '', 60);
+            if ($k !== '' || $v !== '') $o['info'][] = ['k' => $k, 'v' => $v];
+        }
+    }
     if ($top) foreach (OC_SLOTS as $k) {
         $v = $in['imgs'][$k] ?? null;
         if (is_int($v) || (is_string($v) && ctype_digit($v))) { $v = (int)$v; if ($v >= 0 && $v < $nimg) $o['imgs'][$k] = $v; }

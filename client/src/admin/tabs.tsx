@@ -281,7 +281,7 @@ function Boards({ d, post, toast, nav, url }: TabProps) {
         </>}
       </form>
       {d.boards.map((b: Any, i: number) => (
-        <details key={b.id} className={'fold' + (pick.includes(String(b.id)) ? ' picked' : '')} data-bo={b.slug} open={hasFocus ? b.slug === focus : i === 0}>
+        <details key={b.id} className={'fold' + (pick.includes(String(b.id)) ? ' picked' : '')} data-bo={b.slug} open={hasFocus && b.slug === focus}>
           <summary><input type="checkbox" className="adm-pick" checked={pick.includes(String(b.id))} aria-label={b.name + ' 고르기'} onClick={(e) => e.stopPropagation()}
             onChange={(e) => setPick((x) => e.target.checked ? [...x, String(b.id)] : x.filter((v) => v !== String(b.id)))} /> <span className="tag ink">{i + 1}</span> <i className={'ph ph-' + b.type_icon} /> {b.name} <span className="lbl">/{b.slug} · {b.type_name}</span> <span className="tag">{b.posts} POSTS</span></summary>
           <div className="fold-body"><BoardForm b={b} d={d} busy={busy} send={send} open={nav.open} /></div>
