@@ -158,7 +158,7 @@ export function WriteScreen({ url, api, nav }: Props) {
     e.preventDefault();
     if (busy) return;
     const body = ed.current?.text() || '';
-    if (!body.trim() && !(d.is_timeline && (kept.length || urlList.length || added.length))) { window.UI?.toast?.('내용을 입력하세요.', false); return; }
+    if (!body.trim() && !(d.is_timeline && (kept.length || urlList.length || added.length))) { window.UI?.toast?.('내용을 입력해 주십시오.', false); return; }
     const fd = new FormData(form.current!);
     fd.set('content', body);
     added.forEach((a) => fd.append('img_files[]', a.file));
@@ -182,7 +182,7 @@ export function WriteScreen({ url, api, nav }: Props) {
   const cat = (f: Any) => (f.langs && !f.langs.includes('ko') ? ' · ' + f.langs.map((l: string) => LANG[l] || l).join('/') + '만' : '');
   return (
     <div className="as-page">
-      <form ref={form} className={'form wr' + (d.is_timeline ? ' wr-tl' : '')} onSubmit={save} onInput={() => guard.set('write', '쓰던 글이 있어요.')}>
+      <form ref={form} className={'form wr' + (d.is_timeline ? ' wr-tl' : '')} onSubmit={save} onInput={() => guard.set('write', '작성 중인 글이 있습니다.')}>
         <input type="hidden" name="csrf" value={d.csrf} />
         {d.need_name && <label>이름 <input name="author_name" defaultValue={d.form.author_name} maxLength={20} required /></label>}
         {d.is_timeline ? <input type="hidden" name="title" defaultValue={d.form.title} />

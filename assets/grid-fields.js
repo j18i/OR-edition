@@ -113,7 +113,7 @@
       list.slice(0, 200).forEach(function (n) {
         g.appendChild(h('button', { type: 'button', class: 'ghost sq' + (n === ip.cur ? ' on' : ''), title: n, onclick: function () { ip.hidden = true; ip.done(n); } }, [icon(n)]));
       });
-      ip.querySelector('.gf-ipk-n').textContent = list.length + ' ICONS' + (list.length > 200 ? ' · 검색으로 좁히세요' : '');
+      ip.querySelector('.gf-ipk-n').textContent = list.length + ' ICONS' + (list.length > 200 ? ' · 일부만 표시합니다' : '');
     }
     ip.cur = cur; ip.done = done; ip.hidden = false;
     var r = btn.getBoundingClientRect();
@@ -189,7 +189,7 @@
         var v = url.value.trim();
         if (v === nameOf(cur)) return;
         if (!v) { url.value = nameOf(cur); return; }
-        if (!/^https:\/\//.test(v)) { window.UI && UI.toast('https:// 로 시작하는 그림 주소를 넣어 주세요.', false); url.value = nameOf(cur); return; }
+        if (!/^https:\/\//.test(v)) { window.UI && UI.toast('https:// 로 시작하는 그림 주소를 입력해 주십시오.', false); url.value = nameOf(cur); return; }
         put(v);
       }
       url.addEventListener('change', commit);

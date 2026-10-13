@@ -294,9 +294,9 @@
           var d = j && j.ok ? j.data : { posts: [], done: [] };
           d.posts.forEach(function (x) { list.appendChild(li('note-pencil', x.title, x.url, x.board + ' · ' + x.time)); });
           (d.done || []).forEach(function (x) { list.appendChild(li('check-square', x.t, x.url, x.path || '')); });
-          if (list.children.length === 1) { var n = document.createElement('li'); n.className = 'sub'; n.textContent = '이날은 기록이 없어요'; list.appendChild(n); }
+          if (list.children.length === 1) { var n = document.createElement('li'); n.className = 'sub'; n.textContent = '이날은 기록이 없습니다'; list.appendChild(n); }
         })
-        .catch(function () { if (mine === seq) wait.textContent = '불러오지 못했어요'; });
+        .catch(function () { if (mine === seq) wait.textContent = '불러오지 못했습니다'; });
     }
     g.addEventListener('click', function (e) {
       var c = e.target.closest && e.target.closest('[data-iso]'); if (!c) return;

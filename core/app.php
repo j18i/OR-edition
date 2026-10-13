@@ -141,7 +141,7 @@ function page_api(): void
                 $err = register_do(['username' => input('username'), 'nickname' => input('nickname')]);
                 if ($err) { $out(false, $err); return; }
                 $pending = registration_mode() === 'approve';
-                $out(true, $pending ? '가입 신청을 받았습니다. 관리자가 승인하면 로그인할 수 있어요.' : '가입을 환영합니다!', ['pending' => $pending]);
+                $out(true, $pending ? '가입 신청을 받았습니다. 관리자가 승인하면 로그인할 수 있습니다.' : '가입을 환영합니다!', ['pending' => $pending]);
                 return;
             case 'me':
                 // 회원정보: GET = 화면 데이터, POST = 고치기 한 가지 (do)
@@ -369,7 +369,7 @@ function page_api(): void
                 api_admin(true);
                 $grid = grid_get();
                 $bi = post_int('bi', 0, GRID_BLOCK_MAX, -1);
-                if (!isset($grid['blocks'][$bi])) throw new FormError('블록을 찾을 수 없습니다. 새로 고친 뒤 다시 해 주세요.');
+                if (!isset($grid['blocks'][$bi])) throw new FormError('블록을 찾을 수 없습니다. 새로고침한 뒤 다시 시도해 주십시오.');
                 $opt = json_decode((string)($_POST['opt'] ?? ''), true);
                 if (!is_array($opt)) throw new FormError('내용이 올바르지 않습니다.');
                 $grid['blocks'][$bi]['opt'] = $opt;
@@ -493,6 +493,6 @@ function live_ping(string $url, string $key): string
     $ms = (int)round((microtime(true) - $t) * 1000);
     if ($code >= 200 && $code < 300) return "연결됐습니다. (HTTP $code · {$ms}ms)";
     if ($code === 401 || $code === 403) throw new FormError("서버에는 닿았지만 키가 맞지 않습니다. (HTTP $code)");
-    if ($code > 0) throw new FormError("서버가 HTTP $code 로 답했습니다. 주소/health 를 확인해 주세요.");
+    if ($code > 0) throw new FormError("서버가 HTTP $code 로 답했습니다. 주소/health 를 확인해 주십시오.");
     throw new FormError('서버에 닿지 못했습니다.' . ($err !== '' ? " ($err)" : ''));
 }

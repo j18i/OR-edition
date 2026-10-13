@@ -81,7 +81,7 @@ export function EmojiPalette({ api, onPick, onPacks, manage = false }: { api: Ap
         </div>
       )}
 
-      {!form && !p && <p className="muted small">{admin ? '아직 팔레트가 없어요. + 새 팔레트로 그림이나 글자 이모티콘을 등록하세요.' : '아직 등록된 이모티콘이 없어요.'}</p>}
+      {!form && !p && <p className="muted small">{admin ? '아직 팔레트가 없습니다.' : '아직 등록된 이모티콘이 없습니다.'}</p>}
       {!form && p && (
         <>
           <div className={'emo-grid emo-' + p.kind}>
@@ -90,10 +90,10 @@ export function EmojiPalette({ api, onPick, onPacks, manage = false }: { api: Ap
                 <button type="button" className="emo-b" title={p.kind === 'img' ? '넣기' : it.t} onClick={() => onPick?.(p.kind === 'img' ? `[emo:${it.id}]` : it.t || '', it, p)} disabled={!onPick}>
                   {p.kind === 'img' ? <img src={it.src} alt="" loading="lazy" /> : <span>{it.t}</span>}
                 </button>
-                {edit && admin && <button type="button" className="emo-x" title="지우기" disabled={busy} onClick={() => { if (confirm('이 이모티콘을 지울까요? 이미 쓴 글에서도 보이지 않게 됩니다.')) call('emo_item_del', { id: p.id, n: String(n) }); }}><i className="ph ph-x" /><span className="sr">지우기</span></button>}
+                {edit && admin && <button type="button" className="emo-x" title="지우기" disabled={busy} onClick={() => { if (confirm('이 이모티콘을 지우시겠습니까? 이미 쓴 글에서도 보이지 않게 됩니다.')) call('emo_item_del', { id: p.id, n: String(n) }); }}><i className="ph ph-x" /><span className="sr">지우기</span></button>}
               </span>
             ))}
-            {!p.items.length && <small className="muted">비어 있어요{admin ? ' — 아래에서 더하세요' : ''}</small>}
+            {!p.items.length && <small className="muted">비어 있습니다</small>}
           </div>
           {edit && admin && (
             <div className="emo-add">
@@ -115,7 +115,7 @@ export function EmojiPalette({ api, onPick, onPacks, manage = false }: { api: Ap
               <button type="button" className="sq ghost" title="앞으로" disabled={busy} onClick={() => call('emo_move', { id: p.id, dir: '-1' })}><i className="ph ph-caret-left" /><span className="sr">앞으로</span></button>
               <button type="button" className="sq ghost" title="뒤로" disabled={busy} onClick={() => call('emo_move', { id: p.id, dir: '1' })}><i className="ph ph-caret-right" /><span className="sr">뒤로</span></button>
               <button type="button" className="ghost danger" disabled={busy} onClick={async () => {
-                if (!confirm(`'${p.name}' 팔레트를 지울까요? 안의 그림도 지워집니다.`)) return;
+                if (!confirm(`'${p.name}' 팔레트를 지우시겠습니까? 안의 그림도 지워집니다.`)) return;
                 const r = await call('emo_pack_del', { id: p.id }); if (r) setCur(r[0]?.id || '');
               }}><i className="ph ph-trash" />팔레트 지우기</button>
             </div>

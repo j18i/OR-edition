@@ -7,7 +7,7 @@
     <div class="tl-av" aria-hidden="true">{{initial}}</div>
     <div class="tl-main">
       <header class="tl-h"><b>{{author}}</b><time>{{date}}</time><a href="{{url}}" class="lbl tl-link" title="이 글만 보기">#{{no}}</a>
-        {{#if can_edit}}<span class="tl-act"><a class="btn ghost sq" href="{{edit_url}}" title="수정"><i class="ph ph-pencil-simple"></i><span class="sr">수정</span></a><form method="post" action="{{delete_url}}" class="inline" data-confirm="이 글을 삭제할까요?"><input type="hidden" name="csrf" value="{{csrf}}"><button class="ghost sq danger" type="submit" title="삭제"><i class="ph ph-trash"></i><span class="sr">삭제</span></button></form></span>{{/if}}</header>
+        {{#if can_edit}}<span class="tl-act"><a class="btn ghost sq" href="{{edit_url}}" title="수정"><i class="ph ph-pencil-simple"></i><span class="sr">수정</span></a><form method="post" action="{{delete_url}}" class="inline" data-confirm="이 글을 삭제하시겠습니까?"><input type="hidden" name="csrf" value="{{csrf}}"><button class="ghost sq danger" type="submit" title="삭제"><i class="ph ph-trash"></i><span class="sr">삭제</span></button></form></span>{{/if}}</header>
       <div class="tl-body">{{body}}</div>
       {{#if rest_images}}<div class="b-imgs n{{img_n}}">{{#each rest_images}}<img src="{{src}}" alt="" loading="lazy" data-zoom>{{/each}}</div>{{/if}}
       {{#if is_long}}<a href="{{url}}" class="btn ghost tl-full"><i class="ph ph-article"></i>전체 읽기</a>{{/if}}
@@ -18,7 +18,7 @@
       </details>
     </div>
   </article>
-  {{else}}<p class="empty">아직 글이 없어요.</p>
+  {{else}}<p class="empty">아직 글이 없습니다.</p>
   {{/each}}
 </div>
 {{#if next_url}}<button type="button" class="tl-more" data-more="{{next_url}}"><i class="ph ph-arrow-down"></i>더 보기</button>{{/if}}

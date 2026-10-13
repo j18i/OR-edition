@@ -99,7 +99,7 @@ function todo_save(string $slug, int $id, $goal): array
     $b = todo_board($slug);
     $g = is_array($goal) ? $goal : [];
     $title = str_opt((string)($g['title'] ?? ''), 60);
-    if ($title === '') throw new FormError('목표 이름을 넣어 주세요.');
+    if ($title === '') throw new FormError('목표 이름을 입력해 주십시오.');
     $existing = null;
     if ($id) {
         $existing = post_by_id($id);
@@ -139,7 +139,7 @@ function todo_check(int $id, string $item, bool $done, string $d): array
         };
         $walk($g['items']);
     }
-    if (!$hit) throw new FormError('항목을 찾을 수 없습니다. 새로 고친 뒤 다시 해 주세요.');
+    if (!$hit) throw new FormError('항목을 찾을 수 없습니다. 새로고침한 뒤 다시 시도해 주십시오.');
     $meta['todo'] = $g;
     q('UPDATE {posts} SET meta = ?, updated_at = ? WHERE id = ?', [json_encode($meta, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), time(), $id]);
     return ['goal' => ['id' => $id, 'title' => (string)$p['title']] + $g];

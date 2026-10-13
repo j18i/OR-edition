@@ -67,7 +67,7 @@ function gate_check(string $r): void
     if ($r === 'api') {
         http_response_code(403);
         header('Content-Type: application/json; charset=utf-8');
-        echo json_encode(['ok' => false, 'msg' => '대문 비밀번호를 넣어야 볼 수 있어요.', 'gate' => true], JSON_UNESCAPED_UNICODE);
+        echo json_encode(['ok' => false, 'msg' => '비밀번호를 입력해야 볼 수 있습니다.', 'gate' => true], JSON_UNESCAPED_UNICODE);
         exit;
     }
     page_gate();
@@ -85,13 +85,13 @@ function page_gate(): void
             $err = auth_login(input('username'), (string)($_POST['password'] ?? '')) ?? '';
         } else {
             $key = 'gate:ip:' . client_ip();
-            if (rate_count($key, 900) >= 10) $err = '시도가 너무 많아요. 15분 뒤에 다시 해 주세요.';
+            if (rate_count($key, 900) >= 10) $err = '시도가 너무 많습니다. 15분 뒤에 다시 시도해 주십시오.';
             elseif (password_verify((string)($_POST['gate_pw'] ?? ''), $g['hash'])) {
                 session_boot(true);
                 session_regenerate_id(true);
                 $_SESSION['gate'] = gate_token($g['hash']);
                 gate_remember($g['hash']);
-            } else { rate_record($key); usleep(300000); $err = '비밀번호가 맞지 않아요.'; }
+            } else { rate_record($key); usleep(300000); $err = '비밀번호가 맞지 않습니다.'; }
         }
         if (!$err) {
             // 처음 열려던 주소로 (같은 사이트 안의 ?… 만)

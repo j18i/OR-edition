@@ -121,7 +121,7 @@ function auth_login(string $username, string $password): ?string
     $ipKey = 'lf:ip:' . client_ip();
     $uKey = 'lf:u:' . sha1($username);
     if (rate_count($ipKey, 900) >= 10 || rate_count($uKey, 900) >= 5) {
-        return '로그인 시도가 너무 많습니다. 15분 뒤에 다시 시도하세요.';
+        return '로그인 시도가 너무 많습니다. 15분 뒤에 다시 시도해 주십시오.';
     }
     $row = q1('SELECT * FROM {users} WHERE username = ?', [$username]);
     $ok = password_verify($password, $row['password_hash'] ?? DUMMY_HASH);
@@ -130,7 +130,7 @@ function auth_login(string $username, string $password): ?string
         rate_record($uKey);
         return '아이디 또는 비밀번호가 올바르지 않습니다.';
     }
-    if ((int)$row['is_banned'] === REG_PENDING) return '가입 승인을 기다리는 중입니다. 관리자가 승인하면 로그인할 수 있어요.';
+    if ((int)$row['is_banned'] === REG_PENDING) return '가입 승인을 기다리는 중입니다. 관리자가 승인하면 로그인할 수 있습니다.';
     if ((int)$row['is_banned']) return '이용이 제한된 계정입니다.';
     if (password_needs_rehash($row['password_hash'], PASSWORD_DEFAULT)) {
         $row['password_hash'] = password_hash($password, PASSWORD_DEFAULT);   // 유지 쿠키 서명도 새 해시로
@@ -184,7 +184,7 @@ function auth_register(string $username, string $nickname, string $password, str
     if (!hash_equals($password, $password2)) return '비밀번호 확인이 일치하지 않습니다.';
     if (q1('SELECT id FROM {users} WHERE username = ?', [$username])) return '이미 사용 중인 아이디입니다.';
     if (q1('SELECT id FROM {users} WHERE nickname = ?', [$nickname])) return '이미 사용 중인 닉네임입니다.';
-    if (!rate_allow('reg:ip:' . client_ip(), 3, 3600)) return '가입 시도가 너무 많습니다. 잠시 후 다시 시도하세요.';
+    if (!rate_allow('reg:ip:' . client_ip(), 3, 3600)) return '가입 시도가 너무 많습니다. 잠시 후 다시 시도해 주십시오.';
     $level = clamp((int)setting('default_level', '1'), 1, 9);
     $id = create_user($username, $nickname, $password, $level);
     if (registration_mode() === 'approve') q('UPDATE {users} SET is_banned = ? WHERE id = ?', [REG_PENDING, $id]);

@@ -137,7 +137,7 @@
               onReady: function () { ovReady = true; if (ovId) { if (ovId !== id) ov.loadVideoById(ovId); ovStart(); } else { try { ov.pauseVideo(); } catch (e) {} } update(); },
               onStateChange: function (ev) { if (ev.data === 0) { try { ov.seekTo(0, true); ov.playVideo(); } catch (e) {} } update(); },
               // 못 트는 곡(다른 사이트 재생이 막힘 · 라이브 등): 플레이어 제목 자리에 알림
-              onError: function (ev) { st.title = ev.data === 101 || ev.data === 150 ? 'BGM: 다른 사이트에서 재생할 수 없게 막힌 곡이에요' : 'BGM: 곡을 불러올 수 없어요'; paint(); }
+              onError: function (ev) { st.title = ev.data === 101 || ev.data === 150 ? 'BGM: 외부 재생이 막힌 곡입니다' : 'BGM: 곡을 불러올 수 없습니다'; paint(); }
             } });
         } else if (ovReady) {
           // 다른 BGM 으로: 지금 것을 줄인 뒤 바꿔서 키움
@@ -287,10 +287,10 @@
         // 101·150: 다른 사이트 재생이 막힌 곡 → 다음 곡으로 (목록에 곡이 더 있을 때)
         var pl = []; try { pl = yt.getPlaylist() || []; } catch (e) {}
         if (LIST && (ev.data === 101 || ev.data === 150) && pl.length > 1 && (st.skip = (st.skip || 0) + 1) < pl.length) { try { yt.nextVideo(); } catch (e) {} return; }
-        st.title = ev.data === 2 ? '유튜브 주소가 올바르지 않아요'
-          : ev.data === 100 ? '비공개이거나 없는 곡·목록이에요'
-          : ev.data === 101 || ev.data === 150 ? '이 곡은 다른 사이트에서 재생할 수 없게 막혀 있어요'
-          : '곡을 불러올 수 없어요';
+        st.title = ev.data === 2 ? '유튜브 주소가 올바르지 않습니다'
+          : ev.data === 100 ? '비공개이거나 없는 곡 · 목록입니다'
+          : ev.data === 101 || ev.data === 150 ? '외부 재생이 막힌 곡입니다'
+          : '곡을 불러올 수 없습니다';
         paint();
       },
       onStateChange: function (ev) {

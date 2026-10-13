@@ -101,7 +101,7 @@ function emo_api(string $a): array
             $i = emo_find($packs, input('id'));
             if ($packs[$i]['kind'] !== 'img') throw new FormError('글자 팔레트에는 그림을 넣을 수 없습니다.');
             $F = $_FILES['files'] ?? null;
-            if (!$F || !is_array($F['name'] ?? null)) throw new FormError('그림 파일을 골라 주세요.');
+            if (!$F || !is_array($F['name'] ?? null)) throw new FormError('그림 파일을 골라 주십시오.');
             $n = 0; $err = '';
             foreach (array_keys($F['name']) as $k) {
                 if (count($packs[$i]['items']) >= EMO_ITEMS) { $err = '팔레트 하나에 ' . EMO_ITEMS . '개까지 넣을 수 있습니다.'; break; }
@@ -122,7 +122,7 @@ function emo_api(string $a): array
                 if (trim($l) === '' || count($packs[$i]['items']) >= EMO_ITEMS) continue;
                 $packs[$i]['items'][] = ['t' => $l]; $n++;
             }
-            if (!$n) throw new FormError('넣을 글자를 한 줄에 하나씩 써 주세요.');
+            if (!$n) throw new FormError('넣을 글자를 한 줄에 하나씩 입력해 주십시오.');
             $msg = $n . '개를 넣었습니다.';
             break;
         case 'emo_item_del':

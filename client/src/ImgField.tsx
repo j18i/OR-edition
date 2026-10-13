@@ -21,7 +21,7 @@ export function ImgField(p: {
     const v = t.trim();
     if (v === show) return;
     if (!v || !p.onUrl) { setT(show); return; }
-    if (!isUrl(v)) { toast('https:// 로 시작하는 그림 주소를 넣어 주세요.', false); setT(show); return; }
+    if (!isUrl(v)) { toast('https:// 로 시작하는 그림 주소를 입력해 주십시오.', false); setT(show); return; }
     p.onUrl(v);
   };
   return (

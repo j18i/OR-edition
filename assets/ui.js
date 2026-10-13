@@ -243,7 +243,7 @@
       finish(btn, !!res.ok, reload ? function () { location.reload(); } : null);
       if (res.ok) form.dispatchEvent(new CustomEvent('sent', { detail: res }));
     }).catch(function () {
-      toast('연결이 끊겼습니다. 다시 시도해 주세요.', false);
+      toast('연결이 끊겼습니다. 다시 시도해 주십시오.', false);
       finish(btn, false);
     });
   });

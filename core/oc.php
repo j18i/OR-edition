@@ -293,7 +293,7 @@ function oc_preset_save(string $slug, string $kind, string $do, $data): array
     $cur = oc_presets($slug);
     if ($do === 'del') $cur[$kind] = array_values(array_filter($cur[$kind], fn($x) => $x['id'] !== (string)$data));
     else {
-        if (count($cur[$kind]) >= 30) throw new FormError('프리셋은 30개까지 만들 수 있어요.');
+        if (count($cur[$kind]) >= 30) throw new FormError('프리셋은 30개까지 만들 수 있습니다.');
         $d = is_array($data) ? $data : [];
         $d['id'] = bin2hex(random_bytes(4));
         $cur[$kind][] = $d;
@@ -341,9 +341,9 @@ function oc_save(string $slug, int $id, $sheet, string $name): array
         $existing = post_by_id($id);
         if ((int)$existing['board_id'] !== (int)$b['id'] || !can_edit_post($existing)) deny();
     } elseif (!can((int)$b['write_level'])) deny();
-    if (!can(LV_ADMIN) && !rate_allow('write:' . rate_actor(), 10, 60)) throw new FormError('너무 빠르게 저장하고 있어요. 잠시 뒤에 다시 해 주세요.');
+    if (!can(LV_ADMIN) && !rate_allow('write:' . rate_actor(), 10, 60)) throw new FormError('너무 빠르게 저장하고 있습니다. 잠시 후 다시 시도해 주십시오.');
     $name = oc_s($name, 60);
-    if ($name === '') throw new FormError('캐릭터 이름을 넣어 주세요.');
+    if ($name === '') throw new FormError('캐릭터 이름을 입력해 주십시오.');
 
     // 그림: 지금 있는 것 → 자리별로 남기기 · 바꾸기 · 빼기 (자리가 없는 그림은 정리)
     $before = $existing ? post_images($existing) : [];

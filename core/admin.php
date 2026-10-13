@@ -132,7 +132,7 @@ function admin_ctx_users(): array
             'id' => $r['id'], 'username' => $r['username'], 'nickname' => $r['nickname'], 'level' => (int)$r['level'],
             'levels' => level_options((int)$r['level']), 'level_name' => level_name((int)$r['level']),
             'banned' => (int)$r['is_banned'] === 1, 'is_me' => (int)$r['id'] === $me, 'super' => $super, 'last_admin' => $last,
-            'lock' => $last ? '최고 관리자가 한 명뿐이라 지울 수 없어요' : ((int)$r['id'] === $me ? '자기 계정은 여기서 지울 수 없어요' : ''),
+            'lock' => $last ? '최고 관리자가 한 명뿐이라 지울 수 없습니다' : ((int)$r['id'] === $me ? '자기 계정은 여기서 지울 수 없습니다' : ''),
             'joined' => fmt_time($r['created_at']), 'last_login' => fmt_time($r['last_login_at']),
             'posts' => $posts[(int)$r['id']] ?? 0,
         ];
@@ -170,8 +170,8 @@ function admin_post_users(): string
         return '가입 신청을 거절했습니다.';
     }
     if ($do === 'delete') {
-        if ($me) throw new FormError('자기 계정은 여기서 지울 수 없어요.');
-        if ($last) throw new FormError('최고 관리자가 한 명뿐이라 지울 수 없어요. 다른 회원을 최고 관리자로 올린 뒤 지우세요.');
+        if ($me) throw new FormError('자기 계정은 여기서 지울 수 없습니다.');
+        if ($last) throw new FormError('최고 관리자가 한 명뿐이라 지울 수 없습니다. 다른 회원을 최고 관리자로 올린 뒤 지워 주십시오.');
         // 쓴 글 · 댓글은 남기고(이름 그대로) 계정과의 연결만 끊음
         q('UPDATE {posts} SET user_id = NULL WHERE user_id = ?', [$id]);
         q('UPDATE {comments} SET user_id = NULL WHERE user_id = ?', [$id]);
@@ -189,7 +189,7 @@ function admin_post_users(): string
     if (!$me) {
         $level = post_int('level', 1, 10, (int)$u['level']);
         $banned = isset($_POST['banned']) ? 1 : 0;
-        if ($last && ($level < LV_ADMIN || $banned)) throw new FormError('하나뿐인 최고 관리자의 등급을 내리거나 차단할 수 없어요.');
+        if ($last && ($level < LV_ADMIN || $banned)) throw new FormError('하나뿐인 최고 관리자의 등급을 내리거나 차단할 수 없습니다.');
         q('UPDATE {users} SET level = ?, is_banned = ? WHERE id = ?', [$level, $banned, $id]);
     }
     $pw = (string)($_POST['new_pw'] ?? '');
@@ -199,7 +199,7 @@ function admin_post_users(): string
         $hash = password_hash($pw, PASSWORD_DEFAULT);
         q('UPDATE {users} SET password_hash = ?, pw_ver = ? WHERE id = ?', [$hash, $ver, $id]);
         if ($me) { $_SESSION['pw_ver'] = $ver; remember_set(['id' => $id, 'pw_ver' => $ver, 'password_hash' => $hash], (int)($_SESSION['rem_exp'] ?? 0)); }
-        return '저장했습니다. 새 비밀번호를 그 회원에게 알려 주세요.';
+        return '저장했습니다. 새 비밀번호를 그 회원에게 알려 주십시오.';
     }
     return '저장했습니다.';
 }
@@ -230,7 +230,7 @@ function admin_post_boards(): string
 {
     $id = post_int('id', 0, PHP_INT_MAX);
     if (input('do') === 'delete') {
-        if (!isset($_POST['confirm'])) throw new FormError('삭제 확인에 체크해 주세요.');
+        if (!isset($_POST['confirm'])) throw new FormError('삭제 확인에 체크해 주십시오.');
         db_tx(function () use ($id) {
             foreach (qall('SELECT id, images FROM {posts} WHERE board_id = ?', [$id]) as $p) { content_delete((int)$p['id']); post_images_cleanup(post_images($p), []); }
             q('DELETE FROM {posts} WHERE board_id = ?', [$id]);
@@ -324,7 +324,7 @@ function admin_post_settings(): string
     // 라이브 서버 연결 확인: 저장하지 않고 지금 칸의 주소·키(비우면 저장된 키)로
     if (input('do') === 'live_test') {
         $url = live_url_clean(input('live_url'));
-        if ($url === null) throw new FormError('서버 주소를 https://… 로 적어 주세요.');
+        if ($url === null) throw new FormError('서버 주소를 https://… 로 입력해 주십시오.');
         $key = (string)($_POST['live_key'] ?? '') !== '' ? (string)$_POST['live_key'] : (string)setting('live_key', '');
         return live_ping($url, $key);
     }
@@ -358,7 +358,7 @@ function admin_post_settings(): string
     // 라이브 서버 (선택): 키는 비워 두면 그대로
     $lu = trim(input('live_url'));
     $clean = $lu === '' ? '' : live_url_clean($lu);
-    if ($clean === null) throw new FormError('라이브 서버 주소는 https://… 로 적어 주세요.');
+    if ($clean === null) throw new FormError('라이브 서버 주소를 https://… 로 입력해 주십시오.');
     setting_set('live_url', $clean);
     if (!empty($_POST['live_key_del'])) setting_set('live_key', '');
     $key = (string)($_POST['live_key'] ?? '');
@@ -377,7 +377,7 @@ function admin_post_settings(): string
         $g['hash'] = password_hash($gp, PASSWORD_DEFAULT);
     }
     $g['on'] = !empty($_POST['gate_on']);
-    if ($g['on'] && $g['hash'] === '') throw new FormError('대문 비밀번호를 켜려면 비밀번호를 정해 주세요.');
+    if ($g['on'] && $g['hash'] === '') throw new FormError('대문 비밀번호를 켜려면 비밀번호를 정해 주십시오.');
     $g['hint'] = trim(str_replace(["\r", "\n"], ' ', input('gate_hint')));
     gate_set($g);
     return '저장했습니다.';
@@ -587,7 +587,7 @@ function admin_post_design(): string
 
     if ($do === 'preset_save') {
         $name = input('preset_name');
-        if ($name === '' || mb_strlen($name) > 30) throw new FormError('프리셋 이름을 1~30자로 적어 주세요.');
+        if ($name === '' || mb_strlen($name) > 30) throw new FormError('프리셋 이름을 1~30자로 입력해 주십시오.');
         $list = design_presets();
         $data = design_from_post(true);
         $found = false;
@@ -620,7 +620,7 @@ function admin_post_design(): string
         $cat = isset(FONT_CATS[$f['cat'] ?? '']) ? (string)$f['cat'] : 'etc';
         if (!font_name_ok($family)) throw new FormError('글꼴 이름(font-family)은 글자·숫자·공백·-·_ 만 1~60자입니다.');
         if (!font_url_ok($url)) throw new FormError('주소는 https:// 로 시작해야 하고 따옴표·괄호·공백이 없어야 합니다.');
-        if (!$langs) throw new FormError('지원 언어를 하나 이상 고르세요.');
+        if (!$langs) throw new FormError('지원 언어를 하나 이상 골라 주십시오.');
         $list = json_decode((string)setting('fonts_url', '[]'), true);
         $list = is_array($list) ? $list : [];
         if (count($list) >= 50) throw new FormError('URL 폰트는 50개까지 연결할 수 있습니다.');
@@ -640,7 +640,7 @@ function admin_post_design(): string
 
     if ($do === 'color_save') {
         $name = input('color_name');
-        if ($name === '' || mb_strlen($name) > 30) throw new FormError('색 프리셋 이름을 1~30자로 적어 주세요.');
+        if ($name === '' || mb_strlen($name) > 30) throw new FormError('색 프리셋 이름을 1~30자로 입력해 주십시오.');
         $colors = design_from_post(true)['colors'];
         $list = array_map(fn($p) => ['id' => $p['id'], 'name' => $p['name'], 'colors' => $p['colors']], color_presets());
         $found = false;
@@ -685,7 +685,7 @@ function admin_post_design(): string
     // 바깥 주소(https)로 정하기: 배경 · 로고 · 커서. 예전에 올린 파일은 지움 (지금 설정과 함께 저장)
     if (in_array($do, ['bg_url', 'logo_url', 'cursor_url'], true)) {
         $u = trim((string)($_POST['url'] ?? ''));
-        if (!design_is_url($u)) throw new FormError('https:// 로 시작하는 그림 주소를 넣어 주세요.');
+        if (!design_is_url($u)) throw new FormError('https:// 로 시작하는 그림 주소를 입력해 주십시오.');
         $d = design_from_post(false);
         if ($do === 'bg_url') { $old = $d['base']['bg_img']; $d['base']['bg_img'] = $u; $dir = 'bg'; }
         elseif ($do === 'logo_url') { $old = $d['theme']['logo']['img']; $d['theme']['logo']['img'] = $u; $dir = 'logo'; }
@@ -747,7 +747,7 @@ function admin_upload_file(?array $f, string $sub, int $maxKB, int $maxPx, array
 {
     if (!$f || !is_array($f) || ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) {
         if (($f['error'] ?? 0) === UPLOAD_ERR_INI_SIZE || ($f['error'] ?? 0) === UPLOAD_ERR_FORM_SIZE) throw new FormError('파일이 너무 큽니다.');
-        throw new FormError('그림 파일을 골라 주세요.');
+        throw new FormError('그림 파일을 골라 주십시오.');
     }
     if ($f['size'] > $maxKB * 1024) throw new FormError("그림은 {$maxKB}KB 이하만 올릴 수 있습니다.");
     $info = @getimagesize($f['tmp_name']);
@@ -755,7 +755,7 @@ function admin_upload_file(?array $f, string $sub, int $maxKB, int $maxPx, array
     if (!$ext) throw new FormError(strtoupper(implode(' · ', array_unique($types))) . ' 그림만 올릴 수 있습니다.');
     if ($info[0] > $maxPx || $info[1] > $maxPx) throw new FormError("그림 크기는 {$maxPx}×{$maxPx} 픽셀 이하여야 합니다.");
     $dir = ROOT . '/assets/uploads/' . $sub;
-    if (!is_dir($dir) && !@mkdir($dir, 0755, true)) throw new FormError('assets/uploads 폴더를 만들 수 없습니다. 쓰기 권한(707)을 확인해 주세요.');
+    if (!is_dir($dir) && !@mkdir($dir, 0755, true)) throw new FormError('assets/uploads 폴더를 만들 수 없습니다. 쓰기 권한(707)을 확인해 주십시오.');
     $ht = ROOT . '/assets/uploads/.htaccess';
     if (!is_file($ht)) @file_put_contents($ht, "Options -Indexes -ExecCGI\nRemoveHandler .php .phtml .phar .cgi .pl\n<FilesMatch \"\\.(php\\d?|phtml|phar|cgi|pl)$\">\n  Require all denied\n</FilesMatch>\n");
     $name = bin2hex(random_bytes(6)) . '.' . $ext;
@@ -797,7 +797,7 @@ function admin_post_packs(): string
         $f = $_FILES['pack'] ?? null;
         if (!$f || ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) {
             if (in_array($f['error'] ?? 0, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) throw new FormError('파일이 서버 업로드 한도보다 큽니다. FTP 로 assets/packs/ 에 폴더째 올려도 됩니다.');
-            throw new FormError('팩 zip 파일을 골라 주세요.');
+            throw new FormError('팩 zip 파일을 골라 주십시오.');
         }
         $p = pack_install_zip($f['tmp_name']);
         return "'{$p['name']}' 팩을 설치했습니다." . ($p['version'] !== '' ? " (v{$p['version']})" : '');
@@ -894,7 +894,7 @@ function admin_post_main(): string
     if ($do === 'block_save') {
         $grid = grid_get();
         $bi = post_int('bi', 0, GRID_BLOCK_MAX, -1);
-        if (!isset($grid['blocks'][$bi])) throw new FormError('블록을 찾을 수 없습니다. 새로 고친 뒤 다시 해 주세요.');
+        if (!isset($grid['blocks'][$bi])) throw new FormError('블록을 찾을 수 없습니다. 새로고침한 뒤 다시 시도해 주십시오.');
         $opt = json_decode((string)($_POST['opt'] ?? ''), true);
         if (!is_array($opt)) throw new FormError('내용이 올바르지 않습니다.');
         $grid['blocks'][$bi]['opt'] = $opt;
@@ -924,7 +924,7 @@ function admin_post_main(): string
     if ($do === 'asset_upload') {
         $mask = input('asset_kind') === 'mask';
         $f = $_FILES['asset'] ?? null;
-        if (!$f || !is_array($f['name'] ?? null)) throw new FormError('그림 파일을 골라 주세요.');
+        if (!$f || !is_array($f['name'] ?? null)) throw new FormError('그림 파일을 골라 주십시오.');
         $base = room_get()['base'] === 64 ? 64 : 32;
         $hints = json_decode((string)($_POST['asset_hint'] ?? ''), true);
         $list = json_decode((string)setting('room_assets', '[]'), true);
@@ -949,7 +949,7 @@ function admin_post_main(): string
             } catch (FormError $e) { $errs[] = $e->getMessage(); }
         }
         setting_set('room_assets', json_encode($list, JSON_UNESCAPED_UNICODE));
-        if (!$n) throw new FormError($errs ? implode(' / ', $errs) : '그림 파일을 골라 주세요.');
+        if (!$n) throw new FormError($errs ? implode(' / ', $errs) : '그림 파일을 골라 주십시오.');
         return "가구 그림 {$n}개를 올렸습니다." . ($errs ? ' (못 올린 것: ' . implode(' / ', $errs) . ')' : '');
     }
 

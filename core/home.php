@@ -117,7 +117,7 @@ function grid_default(): array
     return [
         'cols' => 4, 'row' => 120, 'gap' => 8, 'theme' => 'hud', 'square' => false, 'titles' => 'auto', 'pad' => 16, 'hover' => 'lift',
         'blocks' => [
-            ['type' => 'text', 'x' => 1, 'y' => 1, 'w' => 2, 'h' => 2, 'opt' => ['title' => 'WELCOME', 'body' => "어서 오세요.\n관리자 > 메인 화면에서 블록을 바꿀 수 있어요.", 'size' => 'l']],
+            ['type' => 'text', 'x' => 1, 'y' => 1, 'w' => 2, 'h' => 2, 'opt' => ['title' => 'WELCOME', 'body' => "어서 오세요.\n관리자 > 메인 화면에서 블록을 바꿀 수 있습니다.", 'size' => 'l']],
             ['type' => 'clock', 'x' => 3, 'y' => 1, 'w' => 1, 'h' => 1, 'opt' => ['title' => 'LOCAL TIME']],
             ['type' => 'shape', 'x' => 4, 'y' => 1, 'w' => 1, 'h' => 1, 'opt' => ['kind' => 'blob', 'tone' => 'text-sub']],
             ['type' => 'gauge', 'x' => 3, 'y' => 2, 'w' => 2, 'h' => 1, 'opt' => ['title' => 'POSTS', 'mode' => 'posts', 'goal' => 100]],

@@ -45,7 +45,7 @@
         if (e) e.preventDefault();
         var body = text.trim();
         if (!body || busy) return;
-        if (guest && !name.trim()) { toast('이름을 적어 주세요.', false); return; }
+        if (guest && !name.trim()) { toast('이름을 입력해 주십시오.', false); return; }
         var first = chars(body.split('\n')[0].trim()), src = source.trim();
         var fd = new FormData();
         fd.append('title', src ? chars(src).slice(0, 80).join('') : first.slice(0, 40).join('') + (first.length > 40 ? '…' : ''));
@@ -55,7 +55,7 @@
         setBusy(true);
         p.nav.api('write', fd, { b: p.slug }).then(function () {
           setText(''); setSource(''); if (ta.current) ta.current.style.height = '';
-          toast('남겼어요.', true);
+          toast('남겼습니다.', true);
           p.nav.reload();
         }).catch(function (x) { toast(String(x.message || x), false); }).then(function () { setBusy(false); });
       };
@@ -113,7 +113,7 @@
       return h('div', { className: 'memo' },
         c.can_write ? h(Quick, { nav: p.nav, slug: c.board.slug }) : null,
         posts.length ? h(Masonry, { items: posts, nav: p.nav })
-          : h('p', { className: 'memo-empty sub' }, '아직 남긴 글이 없어요.'),
+          : h('p', { className: 'memo-empty sub' }, '아직 남긴 글이 없습니다.'),
         h(ui.Pager, { p: c.pager }));
     }
 

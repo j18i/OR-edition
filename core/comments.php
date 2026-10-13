@@ -82,7 +82,7 @@ function comment_do(array $p, array $in): array
         if (!$c || $c['deleted']) return ['ok' => false, 'msg' => '이미 지워진 덧글입니다.', 'id' => null];
         $ok = can_delete_comment($c);
         if (!$ok && !$c['user_id'] && $c['pw_hash']) {
-            if (!rate_allow('cpw:' . client_ip(), 10, 600)) return ['ok' => false, 'msg' => '비밀번호를 너무 많이 틀렸습니다. 잠시 후 다시 시도하세요.', 'id' => (int)$c['id']];
+            if (!rate_allow('cpw:' . client_ip(), 10, 600)) return ['ok' => false, 'msg' => '비밀번호를 너무 많이 틀렸습니다. 잠시 후 다시 시도해 주십시오.', 'id' => (int)$c['id']];
             $ok = password_verify((string)($in['pw'] ?? ''), $c['pw_hash']);
             if (!$ok) return ['ok' => false, 'msg' => '비밀번호가 맞지 않습니다.', 'id' => (int)$c['id']];
         }
@@ -111,7 +111,7 @@ function comment_do(array $p, array $in): array
     $name = $u ? (string)$u['nickname'] : trim((string)($in['author_name'] ?? ''));
     $pw = (string)($in['pw'] ?? '');
     $err = '';
-    if ($body === '') $err = '덧글 내용을 입력하세요.';
+    if ($body === '') $err = '덧글 내용을 입력해 주십시오.';
     elseif (mb_strlen($body) > COMMENT_MAX) $err = '덧글은 ' . COMMENT_MAX . '자까지입니다.';
     elseif (!$u) {
         $nl = mb_strlen($name);
@@ -120,7 +120,7 @@ function comment_do(array $p, array $in): array
         elseif (strlen($pw) < 4 || strlen($pw) > 100) $err = '비밀번호는 4자 이상입니다. (덧글을 지울 때 씀)';
     }
     if (!$err && (int)qval('SELECT COUNT(*) FROM {comments} WHERE post_id = ?', [$p['id']]) >= COMMENT_PER_POST) $err = '이 글에는 덧글을 더 달 수 없습니다.';
-    if (!$err && !can(LV_ADMIN) && !rate_allow('comment:' . rate_actor(), 6, 60)) $err = '덧글을 너무 빠르게 쓰고 있습니다. 잠시 후 다시 시도하세요.';
+    if (!$err && !can(LV_ADMIN) && !rate_allow('comment:' . rate_actor(), 6, 60)) $err = '덧글을 너무 빠르게 쓰고 있습니다. 잠시 후 다시 시도해 주십시오.';
     $parent = null;
     $pid = max(0, (int)($in['parent'] ?? 0));
     if (!$err && $pid) {

@@ -4,7 +4,7 @@
 <div class="gl-slide" data-slider>
   <div class="gl-track">
     {{#each posts}}<a class="gl-s" href="{{url}}">{{#if thumb}}<img src="{{thumb}}" alt="{{title}}" loading="lazy">{{else}}<span class="gl-noimg">{{title}}</span>{{/if}}
-      <span class="gl-cap"><b>{{title}}</b><time>{{date}}</time></span></a>{{else}}<p class="empty">아직 글이 없어요.</p>{{/each}}
+      <span class="gl-cap"><b>{{title}}</b><time>{{date}}</time></span></a>{{else}}<p class="empty">아직 글이 없습니다.</p>{{/each}}
   </div>
   <button type="button" class="sq gl-btn gl-prev" data-prev title="이전"><i class="ph ph-caret-left"></i><span class="sr">이전</span></button>
   <button type="button" class="sq gl-btn gl-next" data-next title="다음"><i class="ph ph-caret-right"></i><span class="sr">다음</span></button>
@@ -16,7 +16,7 @@
     {{#if thumb}}<img src="{{thumb}}" alt="{{title}}" loading="lazy">{{else}}<span class="gl-noimg">{{title}}</span>{{/if}}
     <span class="gl-cap"><b>{{title}}</b><time>{{date}}</time></span>
     {{#if has_more_img}}<span class="tag ink gl-n"><i class="ph ph-copy"></i>{{img_count}}</span>{{/if}}
-  </a>{{else}}<p class="empty">아직 글이 없어요.</p>{{/each}}
+  </a>{{else}}<p class="empty">아직 글이 없습니다.</p>{{/each}}
 </div>
 {{/if}}
 {{> pager}}

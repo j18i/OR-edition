@@ -136,7 +136,7 @@ function post_image_store(array $f, array $opt, ?string &$error): ?array
     $ext = [IMAGETYPE_PNG => 'png', IMAGETYPE_JPEG => 'jpg', IMAGETYPE_GIF => 'gif', IMAGETYPE_WEBP => 'webp'][$info[2] ?? 0] ?? null;
     if (!$ext) { $error = "'$name' 은(는) PNG·JPG·GIF·WebP 그림이 아닙니다."; return null; }
     $dir = ROOT . '/assets/uploads/post/' . date('Ym');
-    if (!is_dir($dir) && !@mkdir($dir, 0755, true)) { $error = 'assets/uploads 폴더에 쓸 수 없습니다. 권한(707)을 확인해 주세요.'; return null; }
+    if (!is_dir($dir) && !@mkdir($dir, 0755, true)) { $error = 'assets/uploads 폴더에 쓸 수 없습니다. 권한(707)을 확인해 주십시오.'; return null; }
     $ht = ROOT . '/assets/uploads/.htaccess';
     if (!is_file($ht)) @file_put_contents($ht, "Options -Indexes -ExecCGI\nRemoveHandler .php .phtml .phar .cgi .pl\n<FilesMatch \"\\.(php\\d?|phtml|phar|cgi|pl)$\">\n  Require all denied\n</FilesMatch>\n");
     $file = bin2hex(random_bytes(6)) . '.' . $ext;

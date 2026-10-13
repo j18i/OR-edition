@@ -275,7 +275,7 @@ export default function BlockEditor({ init, imgs, initKeyOf, allowImages, onFile
                   </span>
                   <span className="grow" />
                   <button type="button" className="ghost be-cb" title="단 풀기 (내용은 위아래로)" onClick={() => unwrap(b)}><i className="ph ph-rows" /><span>풀기</span></button>
-                  <button type="button" className="sq ghost danger be-cb" title="단 지우기 (안의 내용도)" onClick={() => { if (confirm('이 단을 안의 내용과 함께 지울까요?')) remove(b.id); }}><i className="ph ph-trash" /><span className="sr">단 지우기</span></button>
+                  <button type="button" className="sq ghost danger be-cb" title="단 지우기 (안의 내용도)" onClick={() => { if (confirm('이 단을 안의 내용과 함께 지우시겠습니까?')) remove(b.id); }}><i className="ph ph-trash" /><span className="sr">단 지우기</span></button>
                 </div>
                 <div className="be-cgrid" style={{ gridTemplateColumns: b.ratio.map((r) => `minmax(0,${r}fr)`).join(' ') }}>
                   {b.cells.map((c, i) => <div key={i} className="be-cell">{c.map(leaf)}</div>)}
@@ -316,7 +316,7 @@ function TextBlock({ init, look, onRef, onFocus, onKeys, onFiles }: {
   return (
     <div className={'be-tb-wrap' + (view ? ' be-viewing' : '')}>
       {view && <div className="be-view post-body" aria-hidden="true" dangerouslySetInnerHTML={{ __html: render(v, look) }} />}
-      <textarea ref={(t) => { el.current = t; onRef(t); }} className="be-text" defaultValue={init} rows={2} placeholder="여기에 글을 쓰세요"
+      <textarea ref={(t) => { el.current = t; onRef(t); }} className="be-text" defaultValue={init} rows={2} placeholder="내용"
         onInput={(e) => { setV(e.currentTarget.value); fit(); }} onFocus={() => { setFocus(true); onFocus(); }} onBlur={() => setFocus(false)} onKeyDown={onKeys}
         onPaste={(e) => { const f = e.clipboardData?.files; if (onFiles && f && f.length) { e.preventDefault(); onFiles(Array.from(f)); } }} />
     </div>

@@ -64,8 +64,8 @@ class Core {
     if (!same) this.stale = true;
     this.vars(); this.render(true); this.emit();
   }
-  doUndo() { if (this.undo.back()) this.say('되돌렸어요'); }
-  doRedo() { if (this.undo.fwd()) this.say('다시 했어요'); }
+  doUndo() { if (this.undo.back()) this.say('되돌렸습니다'); }
+  doRedo() { if (this.undo.fwd()) this.say('다시 실행했습니다'); }
 
   /** 보이는 판의 블록 자리를 바로 바꿈 (서버를 거치지 않음) */
   vars() {
@@ -100,7 +100,7 @@ class Core {
         if (id !== this.seq) return;
         this.stale = false;
         this.onHtml(r.html);
-      } catch (e) { toast(String((e as Error).message || '미리 보지 못했어요.'), false); }
+      } catch (e) { toast(String((e as Error).message || '미리보기를 불러오지 못했습니다.'), false); }
     };
     if (now) void go(); else this.timer = window.setTimeout(go, 280);
   }
@@ -112,7 +112,7 @@ class Core {
   /** 블록 추가: 맨 위부터 들어가는 첫 빈자리 */
   add(type: string) {
     const G = this.G;
-    if (G.blocks.length >= this.d.max) { toast('블록은 ' + this.d.max + '개까지 둘 수 있어요.', false); return; }
+    if (G.blocks.length >= this.d.max) { toast('블록은 ' + this.d.max + '개까지 둘 수 있습니다.', false); return; }
     const s = (GF()?.SIZE || {})[type] || [1, 1], w = Math.min(s[0], G.cols);
     this.begin();
     for (let y = 1; y < 80; y++) for (let x = 1; x <= G.cols - w + 1; x++) {
@@ -123,7 +123,7 @@ class Core {
       this.sel = G.blocks.length - 1; this.panel = narrow ? null : 'blk'; this.stale = true;
       if (narrow) window.setTimeout(() => this.wrap?.querySelectorAll('.gl-b')[this.sel]?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 400);
       this.commit('', true, true);
-      this.say(this.label(G.blocks[this.sel]) + ' 블록을 넣었어요. 끌어서 옮기세요');
+      this.say(this.label(G.blocks[this.sel]) + ' 블록을 넣었습니다. 끌어서 옮길 수 있습니다');
       return;
     }
   }
@@ -138,7 +138,7 @@ class Core {
   }
   dup(i: number) {
     const b = this.G.blocks[i]; if (!b) return;
-    if (this.G.blocks.length >= this.d.max) { toast('블록은 ' + this.d.max + '개까지 둘 수 있어요.', false); return; }
+    if (this.G.blocks.length >= this.d.max) { toast('블록은 ' + this.d.max + '개까지 둘 수 있습니다.', false); return; }
     this.begin();
     const c: Blk = JSON.parse(JSON.stringify(b));
     let y = b.y + b.h;
@@ -165,7 +165,7 @@ class Core {
       this.G = r.grid; this.orig = this.snap = JSON.stringify(r.grid); this.dirty = false; this.stale = false;
       this.savedHtml = r.html; this.onHtml(r.html);
       toast('메인 화면을 저장했습니다.', true);
-    } catch (e) { toast(String((e as Error).message || '저장하지 못했어요.'), false); }
+    } catch (e) { toast(String((e as Error).message || '저장하지 못했습니다.'), false); }
     this.saving = false; this.emit();
   }
   key(e: KeyboardEvent) {
@@ -201,7 +201,7 @@ export function GridEditor({ data, wrap, api, csrf, html, onHtml, onClose }: {
   useEffect(() => {
     const off = c.sub(rerender);
     c.begin();
-    c.say(coarse() ? '블록을 길게 누른 채 끌면 옮겨져요. 모서리로 크기를 바꿔요' : '블록을 끌어 옮기고, 오른쪽 아래 모서리로 크기를 바꿔요');
+    c.say(coarse() ? '블록을 길게 누른 채 끌어 옮기고, 모서리로 크기를 바꿉니다' : '블록을 끌어 옮기고, 오른쪽 아래 모서리로 크기를 바꿉니다');
     const k = (e: KeyboardEvent) => c.key(e);
     const bu = (e: BeforeUnloadEvent) => { if (c.dirty) { e.preventDefault(); e.returnValue = ''; } };
     document.addEventListener('keydown', k);
@@ -219,7 +219,7 @@ export function GridEditor({ data, wrap, api, csrf, html, onHtml, onClose }: {
   }, [wrap, c]);
 
   const close = () => {
-    if (c.dirty && !confirm('저장하지 않은 바뀐 점이 있어요. 버리고 끝낼까요?')) return;
+    if (c.dirty && !confirm('저장하지 않은 변경 사항이 있습니다. 버리고 끝내시겠습니까?')) return;
     if (c.dirty) onHtml(c.savedHtml);
     setOut(true);
     window.setTimeout(onClose, parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ani')) || 240);
@@ -334,7 +334,7 @@ function Layer({ c, wrap }: { c: Core; wrap: HTMLElement }) {
   };
   const home = (i: number) => {
     const b = G.blocks[i]; if (!b || (!b.tx && !b.ty)) return;
-    c.begin(); delete b.tx; delete b.ty; c.commit('', false); c.say('제자리로 돌렸어요');
+    c.begin(); delete b.tx; delete b.ty; c.commit('', false); c.say('제자리로 돌렸습니다');
   };
 
   return (
@@ -398,7 +398,7 @@ function BlockFields({ c, i, csrf }: { c: Core; i: number; csrf: string }) {
     const env = { boards: [{ value: '', label: '전체 게시판' }].concat(c.d.boards || []), upload: gf.uploader(c.d.upload, csrf) };
     const kids: HTMLElement[] = gf.build(b.type, b.opt, env, (k: string) => c.commit('opt' + i + k, true));
     kids.forEach((k) => el.appendChild(k));
-    if (!kids.length) el.appendChild(gf.h('p', { class: 'sub small', text: '이 블록은 고칠 내용이 없어요.' }));
+    if (!kids.length) el.appendChild(gf.h('p', { class: 'sub small', text: '이 블록은 고칠 내용이 없습니다.' }));
     // 되돌리기로 내용이 바뀌면 칸을 다시 만들도록 key 가 바뀌지 않으므로, 열 때의 내용으로 만듦
   }, [c, i, b, csrf]);
   return (

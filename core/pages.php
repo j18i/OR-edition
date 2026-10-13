@@ -249,7 +249,7 @@ function post_validate(array $f, bool $guest): ?string
 {
     $tl = mb_strlen($f['title']);
     if ($tl < 1 || $tl > 200) return '제목은 1~200자입니다.';
-    if (trim($f['content']) === '') return '내용을 입력하세요.';
+    if (trim($f['content']) === '') return '내용을 입력해 주십시오.';
     if (strlen($f['content']) > max_post_bytes()) return '글이 너무 깁니다. (최대 ' . fmt_bytes(max_post_bytes()) . ')';
     if ($guest) {
         $nl = mb_strlen($f['author_name']);
@@ -303,7 +303,7 @@ function write_form(array $board, ?array $post): void
         $meta = post_meta_from_input($type, $opt);
         $error = post_validate($f, $guest && !$post) ?? '';
         // 도배 제한 (관리자는 제외)
-        if (!$error && !can(LV_ADMIN) && !rate_allow('write:' . rate_actor(), 5, 60)) $error = '글을 너무 빠르게 쓰고 있습니다. 잠시 후 다시 시도하세요.';
+        if (!$error && !can(LV_ADMIN) && !rate_allow('write:' . rate_actor(), 5, 60)) $error = '글을 너무 빠르게 쓰고 있습니다. 잠시 후 다시 시도해 주십시오.';
         if (!$error) {
             $imgErr = null;
             $images = post_images_from_input($opt, $old, $imgErr);
@@ -401,7 +401,7 @@ function page_login(): void
 /** 가입 한 번 (페이지·홈 앱 API 공용) → 오류 문구 또는 null. 승인제가 아니면 바로 로그인까지 */
 function register_do(array $f): ?string
 {
-    if (registration_mode() === 'closed') return '지금은 가입을 받지 않아요.';
+    if (registration_mode() === 'closed') return '지금은 가입을 받지 않습니다.';
     if (input('website') !== '') return '가입할 수 없습니다.'; // 봇 함정 칸
     $err = auth_register($f['username'], $f['nickname'], (string)($_POST['password'] ?? ''), (string)($_POST['password2'] ?? ''));
     if ($err) return $err;
@@ -420,7 +420,7 @@ function page_register(): void
         $error = register_do($f) ?? '';
         if (!$error) {
             if (registration_mode() === 'approve') {
-                flash_set('가입 신청을 받았습니다. 관리자가 승인하면 로그인할 수 있어요.');
+                flash_set('가입 신청을 받았습니다. 관리자가 승인하면 로그인할 수 있습니다.');
                 redirect(url('login'));
             }
             flash_set('가입을 환영합니다!');
@@ -446,7 +446,7 @@ function page_preview(): void
 {
     if (!is_post()) throw new HttpError('잘못된 요청입니다.', 405);
     csrf_check();
-    if (!rate_allow('pv:' . rate_actor(), 60, 60)) throw new HttpError('잠시 후 다시 시도하세요.', 429);
+    if (!rate_allow('pv:' . rate_actor(), 60, 60)) throw new HttpError('잠시 후 다시 시도해 주십시오.', 429);
     $text = mb_substr(input_raw('content'), 0, 200000);
     $imgs = [];
     foreach (array_slice((array)json_decode((string)($_POST['images'] ?? '[]'), true), 0, 60) as $i => $src) {

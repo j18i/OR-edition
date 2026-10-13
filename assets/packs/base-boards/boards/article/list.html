@@ -10,6 +10,6 @@
   {{#each others}}<a class="ar-card reveal" href="{{url}}" style="--i:{{@index}}">
     {{#if thumb}}<span class="ar-img"><img src="{{thumb}}" alt="" loading="lazy"></span>{{/if}}
     <span class="lbl">No.{{no}} · {{date}}</span><h3>{{title}}</h3><p class="sub">{{excerpt}}</p>
-  </a>{{else}}{{#if !featured}}<p class="empty">아직 글이 없어요.</p>{{/if}}{{/each}}
+  </a>{{else}}{{#if !featured}}<p class="empty">아직 글이 없습니다.</p>{{/if}}{{/each}}
 </div>
 {{> pager}}

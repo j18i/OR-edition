@@ -50,7 +50,7 @@ function csrf_check(): void
     session_boot(false);
     $t = $_POST['csrf'] ?? '';
     if (!is_string($t) || empty($_SESSION['csrf']) || !hash_equals($_SESSION['csrf'], $t)) {
-        throw new HttpError('요청이 만료되었습니다. 새로고침 후 다시 시도하세요.', 400);
+        throw new HttpError('요청이 만료되었습니다. 새로고침 후 다시 시도해 주십시오.', 400);
     }
 }
 

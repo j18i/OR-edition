@@ -25,7 +25,7 @@ function avatar_delete(?string $name): void
 function me_do(array $u, string $do): string
 {
     if ($do === 'avatar') {
-        if (!rate_allow('avatar:' . $u['id'], 10, 600)) throw new FormError('잠시 후 다시 시도하세요.');
+        if (!rate_allow('avatar:' . $u['id'], 10, 600)) throw new FormError('잠시 후 다시 시도해 주십시오.');
         $name = admin_upload_image('avatar', 'avatar', AVATAR_KB, AVATAR_PX, [IMAGETYPE_PNG => 'png', IMAGETYPE_JPEG => 'jpg', IMAGETYPE_GIF => 'gif', IMAGETYPE_WEBP => 'webp']);
         q('UPDATE {users} SET avatar = ? WHERE id = ?', [$name, $u['id']]);
         avatar_delete($u['avatar'] ?? null);
@@ -33,7 +33,7 @@ function me_do(array $u, string $do): string
     }
     if ($do === 'avatar_url') {
         $url = trim((string)($_POST['url'] ?? ''));
-        if (!preg_match('~^https://[^\s"\'<>()\\\\]{1,490}$~', $url)) throw new FormError('https:// 로 시작하는 그림 주소를 넣어 주세요.');
+        if (!preg_match('~^https://[^\s"\'<>()\\\\]{1,490}$~', $url)) throw new FormError('https:// 로 시작하는 그림 주소를 입력해 주십시오.');
         q('UPDATE {users} SET avatar = ? WHERE id = ?', [$url, $u['id']]);
         avatar_delete($u['avatar'] ?? null);
         return '프로필 사진을 바꿨습니다.';
@@ -60,7 +60,7 @@ function me_do(array $u, string $do): string
     }
     if ($do === 'pw') {
         $row = q1('SELECT password_hash, pw_ver FROM {users} WHERE id = ?', [$u['id']]);
-        if (!rate_allow('pwchk:' . $u['id'], 6, 900)) throw new FormError('너무 많이 시도했습니다. 15분 뒤에 다시 하세요.');
+        if (!rate_allow('pwchk:' . $u['id'], 6, 900)) throw new FormError('너무 많이 시도했습니다. 15분 뒤에 다시 시도해 주십시오.');
         if (!password_verify((string)($_POST['current'] ?? ''), $row['password_hash'])) throw new FormError('지금 비밀번호가 맞지 않습니다.');
         $new = (string)($_POST['password'] ?? '');
         if (strlen($new) < 8 || strlen($new) > 200) throw new FormError('새 비밀번호는 8자 이상입니다.');

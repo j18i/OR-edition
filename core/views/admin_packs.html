@@ -30,7 +30,7 @@
       <span class="cluster adm-row-btns">
         {{#if url}}<a class="btn ghost sq" href="{{url}}" target="_blank" rel="noopener" title="만든 곳"><i class="ph ph-arrow-square-out"></i><span class="sr">만든 곳</span></a>{{/if}}
         {{#if !locked}}<button name="do" value="{{#if on}}off{{else}}on{{/if}}" class="btn-send ghost">{{#if on}}<i class="ph ph-toggle-right"></i>끄기{{else}}<i class="ph ph-toggle-left"></i>켜기{{/if}}</button>{{/if}}
-        {{#if !base}}<button name="do" value="delete" class="btn-send danger sq" title="삭제" data-confirm="'{{name}}' 팩을 지울까요? 이 팩의 가구·효과·프리셋을 쓰던 곳은 기본으로 돌아갑니다."><i class="ph ph-trash"></i><span class="sr">삭제</span></button>{{/if}}
+        {{#if !base}}<button name="do" value="delete" class="btn-send danger sq" title="삭제" data-confirm="'{{name}}' 팩을 지우시겠습니까? 이 팩의 가구·효과·프리셋을 쓰던 곳은 기본으로 돌아갑니다."><i class="ph ph-trash"></i><span class="sr">삭제</span></button>{{/if}}
       </span>
     </form>
   {{else}}<p class="sub">설치된 팩이 없습니다.</p>

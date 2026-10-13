@@ -64,7 +64,7 @@ const bbs: BoardView = {
               </li>
             ))}
           </ol>
-        ) : <p className="lw-empty sub">아직 쓴 글이 없어요. 첫 문장을 기다리고 있어요.</p>}
+        ) : <p className="lw-empty sub">아직 쓴 글이 없습니다.</p>}
       </div>
       <Pager p={c.pager} />
       <WriteBtn c={c} />
@@ -91,7 +91,7 @@ function Slider({ posts }: { posts: Any[] }) {
         {posts.length ? posts.map((p) => (
           <a className="gl-s" href={p.url} key={p.id}>{p.thumb ? <img src={p.thumb} alt={p.title} loading="lazy" /> : <span className="gl-noimg">{p.title}</span>}
             <span className="gl-cap"><b>{p.title}</b><time>{p.date}</time></span></a>
-        )) : <p className="empty">아직 글이 없어요.</p>}
+        )) : <p className="empty">아직 글이 없습니다.</p>}
       </div>
       <button type="button" className="sq gl-btn gl-prev" title="이전" onClick={() => go(page - 1)}><i className="ph ph-caret-left" /><span className="sr">이전</span></button>
       <button type="button" className="sq gl-btn gl-next" title="다음" onClick={() => go(page + 1 >= n ? 0 : page + 1)}><i className="ph ph-caret-right" /><span className="sr">다음</span></button>
@@ -110,7 +110,7 @@ const gallery: BoardView = {
               <span className="gl-cap"><b>{p.title}</b><time>{p.date}</time></span>
               {p.has_more_img && <span className="tag ink gl-n"><i className="ph ph-copy" />{p.img_count}</span>}
             </a>
-          )) : <p className="empty">아직 글이 없어요.</p>}
+          )) : <p className="empty">아직 글이 없습니다.</p>}
         </div>
       )}
       <Pager p={c.pager} />
@@ -134,7 +134,7 @@ const gallery: BoardView = {
 function TimelineItem({ p, nav, b }: { p: Any; nav: Nav; b?: Any }) {
   const [open, setOpen] = useState(p.comments.count > 0);
   const del = async () => {
-    if (!confirm('이 글을 삭제할까요?')) return;
+    if (!confirm('이 글을 삭제하시겠습니까?')) return;
     try { await nav.api('delete', { csrf: p.csrf }, { id: String(p.id) }); nav.reload(); }
     catch (e) { window.UI?.toast?.(String((e as Error).message), false); }
   };
@@ -188,7 +188,7 @@ function TimelineList({ c, nav }: { c: Any; nav: Nav }) {
   });
   return (
     <>
-      <div className="tl">{posts.length ? posts.map((p) => <TimelineItem key={p.id} p={p} nav={nav} b={c.board} />) : <p className="empty">아직 글이 없어요.</p>}</div>
+      <div className="tl">{posts.length ? posts.map((p) => <TimelineItem key={p.id} p={p} nav={nav} b={c.board} />) : <p className="empty">아직 글이 없습니다.</p>}</div>
       <div ref={end} />
       {next && <button type="button" className="tl-more" onClick={more} disabled={busy}><i className="ph ph-arrow-down" />더 보기</button>}
       <WriteBtn c={c} />
@@ -213,7 +213,7 @@ const article: BoardView = {
             {p.thumb && <span className="ar-img"><img src={p.thumb} alt="" loading="lazy" /></span>}
             <span className="lbl">No.{p.no} · {p.date}</span><h3>{p.title}</h3><p className="sub">{p.excerpt}</p>
           </a>
-        )) : !c.featured && <p className="empty">아직 글이 없어요.</p>}
+        )) : !c.featured && <p className="empty">아직 글이 없습니다.</p>}
       </div>
       <Pager p={c.pager} />
       <WriteBtn c={c} />
@@ -252,7 +252,7 @@ function CardBoard({ c, nav }: { c: Any; nav: Nav }) {
     return () => ro.disconnect();
   }, [c.posts]);
   const del = async (p: Any) => {
-    if (!confirm('이 글을 삭제할까요?')) return;
+    if (!confirm('이 글을 삭제하시겠습니까?')) return;
     try { await nav.api('delete', { csrf: p.csrf }, { id: String(p.id) }); window.UI?.toast?.('글을 삭제했습니다.', true); setZoom(null); nav.reload(); }
     catch (e) { window.UI?.toast?.(String((e as Error).message), false); }
   };
@@ -282,7 +282,7 @@ function CardBoard({ c, nav }: { c: Any; nav: Nav }) {
               )}
             </article>
           </div>
-        )) : <p className="empty">아직 글이 없어요.</p>}
+        )) : <p className="empty">아직 글이 없습니다.</p>}
       </div>
       <Pager p={c.pager} />
       <WriteBtn c={c} />

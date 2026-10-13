@@ -53,7 +53,7 @@ export function WriteBtn(_p: { c: Any }) {
 /** 글 아래: 목록 · 수정 · 삭제 + 덧글 */
 export function PostActions({ c, nav }: { c: Any; nav: Nav }) {
   const del = async () => {
-    if (!confirm('이 글을 삭제할까요?')) return;
+    if (!confirm('이 글을 삭제하시겠습니까?')) return;
     try {
       await nav.api('delete', { csrf: c.csrf }, { id: String(c.post.id) });
       window.UI?.toast?.('글을 삭제했습니다.', true);
@@ -104,7 +104,7 @@ export function Comments({ init, nav, compact }: { init: Any; nav: Nav; compact?
     if (await send(data)) { f.reset(); setReply(null); }
   };
   const remove = async (id: number, pw?: string) => {
-    if (pw === undefined && !confirm('이 덧글을 지울까요?')) return;
+    if (pw === undefined && !confirm('이 덧글을 지우시겠습니까?')) return;
     await send({ do: 'del', cid: String(id), ...(pw !== undefined ? { pw } : {}) });
   };
 
@@ -114,7 +114,7 @@ export function Comments({ init, nav, compact }: { init: Any; nav: Nav; compact?
         <button type="button" className="ghost sq" title="답글 취소" onClick={() => setReply(null)}><i className="ph ph-x" /><span className="sr">답글 취소</span></button></p>}
       {c.need_name && <div className="cmt-who"><input name="author_name" maxLength={20} placeholder="이름" aria-label="이름" required autoComplete="nickname" />
         <input type="password" name="pw" minLength={4} maxLength={100} placeholder="비밀번호 (지울 때 씀)" aria-label="비밀번호" required autoComplete="new-password" /></div>}
-      <textarea name="body" rows={3} maxLength={c.max} placeholder="덧글을 남겨 주세요" aria-label="덧글" required
+      <textarea name="body" rows={3} maxLength={c.max} placeholder="덧글" aria-label="덧글" required
         onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); form.current?.requestSubmit(); } }} />
       <div className="split"><span className="lbl">CTRL + ENTER</span><button type="submit" className="pt" disabled={busy}><i className="ph ph-paper-plane-tilt" />남기기</button></div>
     </form>
@@ -143,7 +143,7 @@ export function Comments({ init, nav, compact }: { init: Any; nav: Nav; compact?
             </li>
           ))}
         </ol>
-      ) : <p className="cmt-empty sub small">첫 덧글을 남겨 주세요.</p>}
+      ) : <p className="cmt-empty sub small">아직 덧글이 없습니다.</p>}
       {!reply && formEl}
     </section>
   );

@@ -11,7 +11,7 @@ export const guard = {
   ok(): boolean {
     if (!held.size) return true;
     const msg = [...held.values()][0];
-    if (!window.confirm(msg + '\n저장하지 않고 닫을까요?')) return false;
+    if (!window.confirm(msg + '\n저장하지 않고 닫으시겠습니까?')) return false;
     held.clear();
     return true;
   },

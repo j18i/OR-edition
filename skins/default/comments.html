@@ -12,7 +12,7 @@
         <div class="cmt-t">{{#if to}}<a class="cmt-to" href="#c{{parent}}">@{{to}}</a>{{/if}}{{#each lines}}<p>{{l}}</p>{{/each}}</div>
         <div class="cmt-a">
           {{#if comments.can_write}}<button type="button" class="ghost" data-reply="{{id}}" data-reply-name="{{author}}"><i class="ph ph-arrow-bend-down-right"></i><span>답글</span></button>{{/if}}
-          {{#if can_del}}<form method="post" action="{{comments.action}}" class="inline" data-confirm="이 덧글을 지울까요?"><input type="hidden" name="csrf" value="{{comments.csrf}}">{{#if comments.back}}<input type="hidden" name="back" value="{{comments.back}}">{{/if}}<input type="hidden" name="do" value="del"><input type="hidden" name="cid" value="{{id}}"><button type="submit" class="ghost danger"><i class="ph ph-trash"></i><span>지우기</span></button></form>{{/if}}
+          {{#if can_del}}<form method="post" action="{{comments.action}}" class="inline" data-confirm="이 덧글을 지우시겠습니까?"><input type="hidden" name="csrf" value="{{comments.csrf}}">{{#if comments.back}}<input type="hidden" name="back" value="{{comments.back}}">{{/if}}<input type="hidden" name="do" value="del"><input type="hidden" name="cid" value="{{id}}"><button type="submit" class="ghost danger"><i class="ph ph-trash"></i><span>지우기</span></button></form>{{/if}}
           {{#if need_pw}}<details class="cmt-pw"><summary class="lbl"><i class="ph ph-lock-simple"></i> 지우기</summary><form method="post" action="{{comments.action}}" class="inline"><input type="hidden" name="csrf" value="{{comments.csrf}}">{{#if comments.back}}<input type="hidden" name="back" value="{{comments.back}}">{{/if}}<input type="hidden" name="do" value="del"><input type="hidden" name="cid" value="{{id}}"><input type="password" name="pw" placeholder="비밀번호" aria-label="비밀번호" required autocomplete="off"><button type="submit" class="danger"><span>지우기</span></button></form></details>{{/if}}
         </div>
         {{/if}}
@@ -20,7 +20,7 @@
     </li>
     {{/each}}
   </ol>
-  {{else}}<p class="cmt-empty sub small">첫 덧글을 남겨 주세요.</p>{{/if}}
+  {{else}}<p class="cmt-empty sub small">아직 덧글이 없습니다.</p>{{/if}}
 
   {{#if comments.can_write}}
   <form method="post" action="{{comments.action}}" class="cmt-f">
@@ -30,7 +30,7 @@
     <input type="hidden" name="parent" value="">
     <p class="cmt-re lbl" hidden><i class="ph ph-arrow-bend-down-right"></i> <span></span> 님에게 답글 <button type="button" class="ghost sq" data-reply-cancel title="답글 취소"><i class="ph ph-x"></i><span class="sr">답글 취소</span></button></p>
     {{#if comments.need_name}}<div class="cmt-who"><input name="author_name" maxlength="20" placeholder="이름" aria-label="이름" required autocomplete="nickname"><input type="password" name="pw" minlength="4" maxlength="100" placeholder="비밀번호 (지울 때 씀)" aria-label="비밀번호" required autocomplete="new-password"></div>{{/if}}
-    <textarea name="body" rows="3" maxlength="{{comments.max}}" placeholder="덧글을 남겨 주세요" aria-label="덧글" required></textarea>
+    <textarea name="body" rows="3" maxlength="{{comments.max}}" placeholder="덧글" aria-label="덧글" required></textarea>
     <div class="split"><span class="lbl">CTRL + ENTER</span><button type="submit" class="btn-send pt"><i class="ph ph-paper-plane-tilt"></i>남기기</button></div>
   </form>
   {{else}}<p class="sub small cmt-login"><i class="ph ph-lock-simple"></i> 덧글을 쓸 수 없는 등급입니다. <a href="{{comments.login_url}}">로그인</a></p>{{/if}}

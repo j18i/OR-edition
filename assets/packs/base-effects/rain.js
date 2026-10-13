@@ -320,6 +320,8 @@
   function ready() {
     if (!BG) { start(); return; }
     img = new Image();
+    // 바깥 주소 배경: 그대로 그리면 캔버스가 오염돼 WebGL 에 못 올림 → CORS 로 받고, 막혀 있으면 배경 없이
+    try { if (new URL(BG, location.href).origin !== location.origin) img.crossOrigin = 'anonymous'; } catch (e) { /* 그대로 */ }
     img.onload = start;
     img.onerror = function () { img = null; start(); };
     img.src = BG;

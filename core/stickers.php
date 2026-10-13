@@ -66,7 +66,7 @@ function sticker_files(): array
 function sticker_upload(): array
 {
     $F = $_FILES['files'] ?? null;
-    if (!$F || !is_array($F['name'] ?? null)) throw new FormError('그림 파일을 골라 주세요.');
+    if (!$F || !is_array($F['name'] ?? null)) throw new FormError('그림 파일을 골라 주십시오.');
     $done = []; $err = '';
     foreach (array_keys($F['name']) as $i) {
         if (count(sticker_files()) >= 200) { $err = '스티커 그림은 200장까지 올릴 수 있습니다.'; break; }

@@ -68,7 +68,7 @@
               <span class="dz-strip">{{#each swatches}}<i style="--c:{{this}}"></i>{{/each}}</span>
               <span class="split"><b>{{name}}</b><span class="lbl">{{#if mine}}MY{{else}}C-0{{@number}}{{/if}}</span></span>
             </button>
-            {{#if mine}}<button name="do" value="{{del}}" class="btn-send danger sq th-del" title="색 프리셋 삭제" data-reload data-confirm="이 색 프리셋을 삭제할까요?"><i class="ph ph-trash"></i><span class="sr">삭제</span></button>{{/if}}
+            {{#if mine}}<button name="do" value="{{del}}" class="btn-send danger sq th-del" title="색 프리셋 삭제" data-reload data-confirm="이 색 프리셋을 삭제하시겠습니까?"><i class="ph ph-trash"></i><span class="sr">삭제</span></button>{{/if}}
           </div>
           {{/each}}
         </div>
@@ -149,7 +149,7 @@
         <details class="fold">
           <summary><i class="ph ph-link"></i> URL로 폰트 연결 <span class="lbl">ADD WEB FONT</span></summary>
           <div class="fold-body stack">
-            <p class="sub small">Google Fonts 같은 CSS 주소(<code>https://fonts.googleapis.com/css2?family=…</code>) 또는 폰트 파일 주소(<code>.woff2</code> 등)를 넣고, CSS에 적힌 글꼴 이름(font-family)을 그대로 적어 주세요.</p>
+            <p class="sub small">CSS 주소(Google Fonts 등) 또는 폰트 파일 주소와 글꼴 이름(font-family)을 입력합니다.</p>
             <div class="fields" style="--col:160px">
               <label class="field"><span>표시 이름</span><input name="newfont[name]" placeholder="표시 이름"></label>
               <label class="field"><span>글꼴 이름 (font-family)</span><input name="newfont[family]" placeholder="Font Family"></label>
@@ -167,7 +167,7 @@
     <section class="panel set-sec" id="d-theme">
       <div class="panel-head"><span class="no">D</span> 테마 <span class="lbl">FULL SET · CLICK TO LOAD</span></div>
       <div class="panel-body stack">
-        <p class="sub small set-note"><i class="ph ph-info"></i> 전체 테마는 기본 화면·컬러·폰트·메뉴·메인·애니메이션을 한 번에 바꿉니다. 불러온 뒤 아래 항목을 따로 바꿀 수 있고, 저장을 눌러야 사이트에 적용됩니다. 지금 설정은 아래 바에서 이름을 붙여 프리셋으로 저장하세요.</p>
+        <p class="sub small set-note"><i class="ph ph-info"></i> 테마를 고르면 아래 설정이 한 번에 바뀝니다. 저장해야 사이트에 적용됩니다.</p>
         <div class="th-grid">
           {{#each themes}}
           <div class="th-card{{#if mine}} mine{{/if}}">
@@ -175,7 +175,7 @@
               <span class="dz-strip">{{#each swatches}}<i style="--c:{{this}}"></i>{{/each}}</span>
               <b>{{name}}</b><span class="sub small">{{desc}}</span>
             </button>
-            {{#if mine}}<button name="do" value="{{del}}" class="btn-send danger sq th-del" title="프리셋 삭제" data-reload data-confirm="이 프리셋을 삭제할까요?"><i class="ph ph-trash"></i><span class="sr">삭제</span></button>{{/if}}
+            {{#if mine}}<button name="do" value="{{del}}" class="btn-send danger sq th-del" title="프리셋 삭제" data-reload data-confirm="이 프리셋을 삭제하시겠습니까?"><i class="ph ph-trash"></i><span class="sr">삭제</span></button>{{/if}}
           </div>
           {{/each}}
         </div>
@@ -233,7 +233,7 @@
           </div>
         </div>
         {{/each}}
-        <p class="sub small set-note"><i class="ph ph-info"></i> 마우스오버 선택지에 마우스를 올리면 그 효과가 보입니다. 전송 버튼은 오른쪽 미리보기의 '전송'을 눌러 보세요.</p>
+        <p class="sub small set-note"><i class="ph ph-info"></i> 선택지에 마우스를 올리면 효과를 미리 볼 수 있습니다.</p>
       </div>
     </section>
 
@@ -323,7 +323,7 @@
           </label>
           {{/each}}
         </div>
-        <p class="sub small set-note"><i class="ph ph-info"></i> 페이지를 옮겨도 노래가 끊기지 않도록 사이트를 바깥 틀 안에 띄웁니다(주소창은 지금 페이지 주소로 바뀜). 브라우저 규칙상 처음엔 소리 없이 재생되다가, 방문자가 화면을 처음 누르는 순간 소리가 켜집니다. 원룸 가구는 편집기에서 '음악과 연결'을 켜면 누를 때 재생·정지되고, 재생 중엔 통통 튀며 음표가 나옵니다. 그리드에는 '뮤직 플레이어' 블록을 놓을 수 있어요.</p>
+        <p class="sub small set-note"><i class="ph ph-info"></i> 페이지를 옮겨도 노래가 끊기지 않도록 사이트를 바깥 틀 안에 띄웁니다(주소창은 지금 페이지 주소로 바뀜). 브라우저 규칙상 처음엔 소리 없이 재생되다가, 방문자가 화면을 처음 누르는 순간 소리가 켜집니다. 원룸 가구는 편집기에서 '음악과 연결'을 켜면 누를 때 재생·정지되고, 재생 중엔 통통 튀며 음표가 나옵니다. 그리드에는 '뮤직 플레이어' 블록을 놓을 수 있습니다.</p>
       </div>
     </section>
   </div>

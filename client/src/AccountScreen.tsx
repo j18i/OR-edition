@@ -57,7 +57,7 @@ function Auth({ kind, api, nav }: { kind: 'login' | 'register'; api: Api; nav: N
     try {
       const r = await api<Any>(kind, fd);
       if (kind === 'register' && r && r.pending) {
-        toast('가입 신청을 받았습니다. 관리자가 승인하면 로그인할 수 있어요.', true);
+        toast('가입 신청을 받았습니다. 관리자가 승인하면 로그인할 수 있습니다.', true);
         nav.setUrl(info.login);
         return;
       }
@@ -67,7 +67,7 @@ function Auth({ kind, api, nav }: { kind: 'login' | 'register'; api: Api; nav: N
   };
 
   if (!info) return err ? <p className="flash">{err}</p> : null;
-  if (info.user) return <div className="narrow"><p className="muted">이미 로그인되어 있어요.</p></div>;
+  if (info.user) return <div className="narrow"><p className="muted">이미 로그인되어 있습니다.</p></div>;
   if (kind === 'login') {
     return (
       <div className="narrow">
@@ -78,16 +78,16 @@ function Auth({ kind, api, nav }: { kind: 'login' | 'register'; api: Api; nav: N
           <label>비밀번호 <input type="password" name="password" autoComplete="current-password" required /></label>
           <button className="btn pt" type="submit" disabled={busy}><i className="ph ph-sign-in" />로그인</button>
         </form>
-        {info.mode !== 'closed' && <p className="muted">계정이 없나요? <a href={info.register} onClick={(e) => { e.preventDefault(); nav.setUrl(info.register); }}>가입하기</a></p>}
+        {info.mode !== 'closed' && <p className="muted">계정이 없으십니까? <a href={info.register} onClick={(e) => { e.preventDefault(); nav.setUrl(info.register); }}>가입하기</a></p>}
       </div>
     );
   }
   return (
     <div className="narrow">
       <h1>회원가입</h1>
-      {info.mode === 'closed' ? <p className="muted">지금은 가입을 받지 않아요.</p> : (
+      {info.mode === 'closed' ? <p className="muted">지금은 가입을 받지 않습니다.</p> : (
         <>
-          {info.mode === 'approve' && <p className="muted">가입을 신청하면 관리자가 승인한 뒤에 로그인할 수 있어요.</p>}
+          {info.mode === 'approve' && <p className="muted">가입을 신청하면 관리자가 승인한 뒤 로그인할 수 있습니다.</p>}
           {err && <p className="error" role="alert">{err}</p>}
           <form ref={form} className="form" onSubmit={submit}>
             <label>아이디 <small className="muted">영문 소문자·숫자·_ 3~20자</small>
@@ -99,7 +99,7 @@ function Auth({ kind, api, nav }: { kind: 'login' | 'register'; api: Api; nav: N
             <div className="hp" aria-hidden="true"><label>웹사이트 <input name="website" tabIndex={-1} autoComplete="off" /></label></div>
             <button className="btn pt" type="submit" disabled={busy}><i className="ph ph-user-plus" />가입</button>
           </form>
-          <p className="muted">계정이 있나요? <a href={info.login} onClick={(e) => { e.preventDefault(); nav.setUrl(info.login); }}>로그인</a></p>
+          <p className="muted">계정이 있으십니까? <a href={info.login} onClick={(e) => { e.preventDefault(); nav.setUrl(info.login); }}>로그인</a></p>
         </>
       )}
     </div>
@@ -153,7 +153,7 @@ function Me({ api, nav }: { api: Api; nav: Nav }) {
           <ImgField value={me.avatar_name || ''} src={pick || me.avatar || ''} label="프로필 사진" empty="image-square" cover busy={busy === 'avatar' || busy === 'avatar_url'} disabled={!!busy}
             onFile={(f) => { setPick(URL.createObjectURL(f)); const fd = new FormData(); fd.set('avatar', f); void sendFd(fd, 'avatar'); }}
             onUrl={(u) => { const fd = new FormData(); fd.set('url', u); void sendFd(fd, 'avatar_url'); }}
-            onDel={() => { if (confirm('프로필 사진을 지울까요?')) void sendFd(new FormData(), 'avatar_del'); }} />
+            onDel={() => { if (confirm('프로필 사진을 지우시겠습니까?')) void sendFd(new FormData(), 'avatar_del'); }} />
           <span className="sub small">그림 칸을 눌러 고르면 바로 올라갑니다. 옆 칸에 바깥 그림 주소를 넣어도 됩니다. PNG · JPG · GIF · WebP, {d.avatar_kb}KB 이하</span>
         </div>
       </div>

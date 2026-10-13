@@ -18,8 +18,8 @@ export function makeApi(boot: Boot): Api {
       init.body = fd;
     }
     const r = await fetch(u.href, init);
-    const j = await r.json().catch(() => ({ ok: false, msg: '서버 응답을 읽지 못했어요.' }));
-    if (!j.ok) throw Object.assign(new Error(j.msg || '요청이 실패했어요.'), { data: j.data });
+    const j = await r.json().catch(() => ({ ok: false, msg: '서버 응답을 읽지 못했습니다.' }));
+    if (!j.ok) throw Object.assign(new Error(j.msg || '요청이 실패했습니다.'), { data: j.data });
     return j.data as T;
   };
 }

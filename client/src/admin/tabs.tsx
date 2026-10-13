@@ -76,7 +76,7 @@ function Users({ d, post, toast, params, setParams, ver }: TabProps) {
         <section className="panel">
           <div className="panel-head"><span className="no">A</span> 가입 신청 <span className={'tag ' + (d.pending_n ? 'pt' : 'ink')}>{d.pending_n}</span><span className="lbl">SIGN-UP REQUESTS · {d.reg_label}</span></div>
           <div className="panel-body stack">
-            {d.reg_mode !== 'approve' && <p className="sub small"><i className="ph ph-info" /> 지금 가입 방식은 &lsquo;{d.reg_label}&rsquo;입니다. 신청을 받으려면 사이트 설정 &gt; 회원가입에서 &lsquo;가입 신청 후 승인&rsquo;을 고르세요.</p>}
+            {d.reg_mode !== 'approve' && <p className="sub small"><i className="ph ph-info" /> 지금 가입 방식은 &lsquo;{d.reg_label}&rsquo;입니다. 신청을 받으려면 사이트 설정에서 &lsquo;가입 신청 후 승인&rsquo;을 골라 주십시오.</p>}
             {d.pending.length > 0 ? (
               <>
                 <div className="adm-users">
@@ -92,12 +92,12 @@ function Users({ d, post, toast, params, setParams, ver }: TabProps) {
                   ))}
                 </div>
                 {d.pending.length > 1 && (
-                  <form className="cluster adm-right" onSubmit={submitter(send, () => `가입 신청 ${d.pending_n}건을 모두 수락할까요?`)}>
+                  <form className="cluster adm-right" onSubmit={submitter(send, () => `가입 신청 ${d.pending_n}건을 모두 수락하시겠습니까?`)}>
                     <SaveBtn busy={busy} act="approve_all" label={`모두 수락 (${d.pending_n})`} icon="checks" cls="ghost" />
                   </form>
                 )}
               </>
-            ) : <p className="sub small">기다리는 가입 신청이 없어요.</p>}
+            ) : <p className="sub small">대기 중인 가입 신청이 없습니다.</p>}
           </div>
         </section>
       )}
@@ -122,7 +122,7 @@ function Users({ d, post, toast, params, setParams, ver }: TabProps) {
                   {u.lock ? (
                     <button type="button" className="ghost adm-lock" disabled title={u.lock} aria-label={'삭제 잠김: ' + u.lock}><i className="ph ph-lock-simple" />삭제</button>
                   ) : (
-                    <form onSubmit={submitter(send, () => `'${u.username}' 회원을 지울까요? 쓴 글 ${u.posts}개와 댓글은 이름만 남고, 되돌릴 수 없습니다.`)}>
+                    <form onSubmit={submitter(send, () => `'${u.username}' 회원을 지우시겠습니까? 쓴 글 ${u.posts}개와 댓글은 이름만 남고, 되돌릴 수 없습니다.`)}>
                       <input type="hidden" name="id" value={u.id} />
                       <SaveBtn busy={busy} act="delete" label="삭제" icon="trash" cls="ghost danger" />
                     </form>
@@ -204,7 +204,7 @@ function BoardForm({ b, isNew, d, busy, send, open }: { b: Any; isNew?: boolean;
           {type === 'timeline' ? <>
             <Field label="큰 그림 가로 기준 (px)"><input type="number" name="bo[tl_big]" min={100} max={4000} step={10} defaultValue={opt.tl_big ?? 600} title="원본 가로가 이 값 이상이면 가로를 꽉 채워 보임" /></Field>
             <Field label="옆 그림 가로 (px)"><input type="number" name="bo[tl_side]" min={80} max={480} step={10} defaultValue={opt.tl_side ?? 220} title="기준보다 작은 그림은 이 폭으로 왼쪽에 붙고 본문은 오른쪽" /></Field>
-            <p className="sub small adm-wide"><i className="ph ph-info" /> 원본 가로가 '큰 그림 가로 기준' 이상인 그림은 가로를 꽉 채우고, 그보다 작은 그림은 '옆 그림 가로' 폭으로 줄여 왼쪽에 붙이고 본문을 오른쪽에 둡니다. 좁은 화면(560px 이하)에서는 모두 꽉 채웁니다.</p>
+            <p className="sub small adm-wide"><i className="ph ph-info" /> 기준 이상인 그림은 가로를 꽉 채우고, 작은 그림은 '옆 그림 가로' 폭으로 왼쪽에 붙습니다.</p>
           </> : <><input type="hidden" name="bo[tl_big]" value={opt.tl_big ?? 600} /><input type="hidden" name="bo[tl_side]" value={opt.tl_side ?? 220} /></>}
           {type === 'character' ? <Field label="캐릭터 항목 (한 줄에 하나)" cls="adm-wide"><textarea name="bo[fields]" rows={4} placeholder={'나이\n키\n생일'} defaultValue={opt.fields_text} /></Field>
             : <input type="hidden" name="bo[fields]" value={opt.fields_text} />}
@@ -234,7 +234,7 @@ function Boards({ d, post, toast, nav, url }: TabProps) {
   }, [focus, hasFocus]);
   return (
     <div className="stack">
-      <p className="sub adm-note"><i className="ph ph-info" /> 등급 0 = 손님(비회원). 설정한 등급 이상만 읽기·쓰기·댓글이 됩니다.</p>
+      <p className="sub adm-note"><i className="ph ph-info" /> 등급 0 = 손님(비회원)</p>
       {d.boards.map((b: Any, i: number) => (
         <details key={b.id} className="fold" data-bo={b.slug} open={hasFocus ? b.slug === focus : i === 0}>
           <summary><span className="tag ink">{i + 1}</span> <i className={'ph ph-' + b.type_icon} /> {b.name} <span className="lbl">/{b.slug} · {b.type_name}</span> <span className="tag">{b.posts} POSTS</span></summary>
@@ -255,7 +255,7 @@ function MenuRow({ m, d, busy, send, isNew }: { m: Any; d: Any; busy: string; se
   const [label, setLabel] = useState(m.label || '');
   const [url, setUrl] = useState(m.url || '');
   return (
-    <form className="adm-menu" onSubmit={submitter(send, (act) => (act === 'delete' ? `'${m.label}' 메뉴를 지울까요?` : undefined))}>
+    <form className="adm-menu" onSubmit={submitter(send, (act) => (act === 'delete' ? `'${m.label}' 메뉴를 지우시겠습니까?` : undefined))}>
       <input type="hidden" name="id" value={isNew ? 0 : m.id} />
       <span className="adm-menu-ic" aria-hidden="true"><i className={'ph ph-' + (icon || 'dot-outline')} /></span>
       <Field label="아이콘"><input name="icon" value={icon} onChange={(e) => setIcon(e.target.value.toLowerCase())} maxLength={40} placeholder="house" /></Field>
@@ -282,7 +282,7 @@ function Menus({ d, post, toast }: TabProps) {
   const { busy, send } = useSend(post, toast);
   return (
     <div className="stack">
-      <p className="sub adm-note"><i className="ph ph-info" /> 스킨의 메뉴 자리에 나오는 항목입니다. 아이콘은 메뉴가 좁아지거나 도크 모양일 때 대신 보입니다(<a href="https://phosphoricons.com" target="_blank" rel="noopener">아이콘 이름</a>). "보이는 등급" 미만에게는 숨겨집니다.</p>
+      <p className="sub adm-note"><i className="ph ph-info" /> 아이콘 이름은 <a href="https://phosphoricons.com" target="_blank" rel="noopener">Phosphor</a>에서 찾을 수 있습니다.</p>
       <section className="panel">
         <div className="panel-head"><i className="ph ph-list-bullets" /> 메뉴 항목 <span className="lbl">NAV ITEMS</span></div>
         <div className="panel-body stack tight">
@@ -303,7 +303,7 @@ function Packs({ d, post, toast }: TabProps) {
   const { busy, send } = useSend(post, toast);
   return (
     <div className="stack">
-      <p className="sub adm-note"><i className="ph ph-info" /> 판매·배포용 팩입니다. 원룸 가구 · 디자인 프리셋 · 화면 효과 · 게시판 스킨을 zip 하나로 설치합니다. 끈 팩은 사이트와 고르는 목록에서 빠집니다.</p>
+      <p className="sub adm-note"><i className="ph ph-info" /> 끈 팩은 사이트와 선택 목록에서 빠집니다.</p>
       <section className="panel">
         <div className="panel-head"><i className="ph ph-upload-simple" /> 팩 설치 <span className="lbl">INSTALL · ZIP</span></div>
         <div className="panel-body stack">
@@ -311,7 +311,7 @@ function Packs({ d, post, toast }: TabProps) {
             <Field label="팩 파일 (.zip)"><input type="file" name="pack" accept=".zip,application/zip" required /></Field>
             <SaveBtn busy={busy} act="install" label="설치" icon="package" />
           </form>
-          <p className="sub small">zip 맨 위(또는 폴더 하나 안)에 <code>pack.json</code> 이 있어야 합니다. 같은 id 의 팩을 올리면 새 버전으로 바뀝니다.
+          <p className="sub small">같은 id 의 팩을 올리면 새 버전으로 바뀝니다.
             그림·CSS·JS·글꼴·소리·게시판 템플릿만 받고, 서버 실행 파일은 받지 않습니다. 이 서버가 받는 파일 크기 한도: <b>{d.upload_max}</b></p>
           {!d.zip && <p className="flash"><i className="ph ph-warning" /> 이 서버에는 zip 기능(ZipArchive)이 없어 설치할 수 없습니다. 팩 폴더를 FTP 로 assets/packs/ 에 올려도 됩니다.</p>}
         </div>
@@ -321,7 +321,7 @@ function Packs({ d, post, toast }: TabProps) {
           <div className="panel-head"><span className="no">{k.no}</span><i className={'ph ph-' + k.icon} /> {k.label} <span className="lbl">{k.code} · {k.count}</span></div>
           <div className="panel-body stack tight">
             {k.packs.map((p: Any) => (
-              <form key={p.id} className={'adm-pack' + (p.on ? '' : ' off')} onSubmit={submitter(send, (act) => (act === 'delete' ? `'${p.name}' 팩을 지울까요? 이 팩의 가구·효과·프리셋을 쓰던 곳은 기본으로 돌아갑니다.` : undefined))}>
+              <form key={p.id} className={'adm-pack' + (p.on ? '' : ' off')} onSubmit={submitter(send, (act) => (act === 'delete' ? `'${p.name}' 팩을 지우시겠습니까? 이 팩의 가구·효과·프리셋을 쓰던 곳은 기본으로 돌아갑니다.` : undefined))}>
                 <input type="hidden" name="id" value={p.id} />
                 <div className="adm-pack-i">
                   <div className="adm-pack-t"><b>{p.name}</b><span className="lbl">{p.id}{p.version && ' · v' + p.version}</span>{p.base && <span className="tag ink">기본</span>}{!p.on && <span className="tag">꺼짐</span>}</div>
@@ -358,24 +358,24 @@ function Settings({ d, post, toast, api }: TabProps) {
       <section className="panel">
         <div className="panel-head"><span className="no">A</span> 기본 <span className="lbl">GENERAL</span></div>
         <div className="panel-body set-rows">
-          <Row k="사이트 이름" sub="브라우저 탭·로고 자리에 나옴"><input name="site_title" defaultValue={d.site_title} required maxLength={100} aria-label="사이트 이름" /></Row>
-          <Row k="스킨" sub="skins/ 폴더 안의 스킨"><Sel name="skin" opts={d.skins} label="스킨" /></Row>
+          <Row k="사이트 이름"><input name="site_title" defaultValue={d.site_title} required maxLength={100} aria-label="사이트 이름" /></Row>
+          <Row k="스킨"><Sel name="skin" opts={d.skins} label="스킨" /></Row>
         </div>
       </section>
       <section className="panel">
         <div className="panel-head"><span className="no">B</span> 회원가입 <span className="lbl">SIGN UP</span></div>
         <div className="panel-body set-rows">
-          <Row k="가입 받기" sub="승인제면 관리자 > 회원에서 승인해야 로그인할 수 있음 · 받지 않으면 가입 링크가 사라짐">
+          <Row k="가입 받기" sub="승인제는 관리자가 승인해야 로그인할 수 있습니다.">
             <div className="seg" role="radiogroup" aria-label="가입 받기">{d.reg_opts.map((o: Opt) => (
               <label key={o.value}><input type="radio" name="registration" value={o.value} defaultChecked={o.checked} /><span>{o.label}</span></label>))}</div>
           </Row>
-          <Row k="가입 시 등급" sub="새 회원이 처음 받는 등급"><Sel name="default_level" opts={d.default_levels} label="가입 시 등급" /></Row>
+          <Row k="가입 시 등급"><Sel name="default_level" opts={d.default_levels} label="가입 시 등급" /></Row>
         </div>
       </section>
       <section className="panel">
         <div className="panel-head"><span className="no">C</span> 등급 이름 <span className="lbl">LEVEL NAMES · 0–10</span></div>
         <div className="panel-body stack">
-          <p className="sub small"><i className="ph ph-info" /> 0 = 손님(비회원), 10 = 관리자. 비워 두면 기본 이름(Guest, Lv.1 ~ Lv.10)이 쓰입니다.</p>
+          <p className="sub small"><i className="ph ph-info" /> 비워 두면 기본 이름(Guest, Lv.1 ~ Lv.10)을 씁니다.</p>
           <div className="fields" style={{ ['--col' as string]: '110px' }}>
             {d.level_names.map((l: Any) => <Field key={l.level} label={'LV.' + l.level}><input name="level_names[]" defaultValue={l.name} maxLength={20} /></Field>)}
           </div>
@@ -384,40 +384,40 @@ function Settings({ d, post, toast, api }: TabProps) {
       <section className="panel">
         <div className="panel-head"><span className="no">D</span> 앱 설치 <span className="lbl">PWA · HOME SCREEN</span></div>
         <div className="panel-body set-rows">
-          <p className="sub small"><i className="ph ph-info" /> 휴대폰 브라우저의 '홈 화면에 추가'로 앱처럼 설치됩니다 (https 주소에서만). 색은 디자인의 포인트·베이스 색을 씁니다.</p>
-          <Row k="앱 아이콘" sub="정사각형 PNG, 192~1024px (512px 권장). 없으면 사이트 이름 첫 글자 + 포인트 색으로 자동">
+          <p className="sub small"><i className="ph ph-info" /> 휴대폰의 '홈 화면에 추가'로 앱처럼 설치됩니다 (https 에서만).</p>
+          <Row k="앱 아이콘" sub="정사각형 PNG, 512px 권장. 비워 두면 자동으로 만듭니다.">
             <div className="stack tight">
               {/* 앱 아이콘은 설정과 함께 저장할 때 올라감 (홈 화면 아이콘은 이 사이트의 PNG 라야 해서 바깥 주소는 받지 않음) */}
               <ImgField value={iconDel ? '' : icon ? '새 파일 — 저장하면 올라감' : d.app_icon ? d.app_icon_name || '' : '자동 아이콘'} src={icon || d.app_icon_url} label="앱 아이콘" accept="image/png" fileName="app_icon" keepFile empty="app-window"
                 onFile={(f) => { setIcon(URL.createObjectURL(f)); setIconDel(false); }} onDel={(d.app_icon && !iconDel) || icon ? () => { setIcon(null); setIconDel(!!d.app_icon); } : undefined} />
               {iconDel && <input type="hidden" name="app_icon_del" value="1" />}
-              <span className="sub small">그림 칸을 눌러 고르고 아래 저장을 누르면 올라갑니다.{iconDel ? ' 저장하면 자동 아이콘으로 돌아갑니다.' : ''}</span>
+              <span className="sub small">저장할 때 올라갑니다.{iconDel ? ' 저장하면 자동 아이콘으로 돌아갑니다.' : ''}</span>
             </div>
           </Row>
-          <Row k="짧은 이름" sub="홈 화면 아이콘 아래 이름 (12자). 비우면 사이트 이름"><input name="app_short" defaultValue={d.app_short} maxLength={12} placeholder={d.site_title} aria-label="짧은 이름" /></Row>
+          <Row k="짧은 이름" sub="비워 두면 사이트 이름을 씁니다."><input name="app_short" defaultValue={d.app_short} maxLength={12} placeholder={d.site_title} aria-label="짧은 이름" /></Row>
         </div>
       </section>
       <section className="panel">
         <div className="panel-head"><span className="no">E</span> 대문 비밀번호 <span className="lbl">GATE · OPTIONAL</span></div>
         <div className="panel-body set-rows">
-          <p className="sub small"><i className="ph ph-info" /> 켜면 사이트에 들어올 때 로고 아래 비밀번호 칸이 먼저 나옵니다. 로그인한 회원은 그냥 지나가고, 대문에서 회원 로그인도 할 수 있습니다. 비밀번호는 암호화해서 저장하고 화면으로는 보내지 않으므로 여기서도 다시 볼 수 없습니다. 바꾸면 이미 들어온 사람도 다시 넣어야 합니다.</p>
+          <p className="sub small"><i className="ph ph-info" /> 켜면 사이트에 들어올 때 비밀번호를 먼저 묻습니다. 로그인한 회원은 묻지 않습니다. 비밀번호는 암호화해 저장하므로 다시 볼 수 없습니다.</p>
           <Row k="대문 잠그기"><label className="check"><input type="checkbox" name="gate_on" value="1" defaultChecked={d.gate_on} /> 비밀번호를 넣어야 들어오기</label></Row>
-          <Row k="비밀번호" sub={d.gate_set ? '정해져 있음 — 바꿀 때만 새로 입력' : '아직 없음 (4자 이상)'}>
+          <Row k="비밀번호" sub={d.gate_set ? '바꿀 때만 입력합니다.' : '4자 이상'}>
             <div className="stack tight">
               <input type="password" name="gate_pw" autoComplete="new-password" placeholder={d.gate_set ? '바꿀 때만 입력' : '대문 비밀번호'} aria-label="대문 비밀번호" />
               <input type="password" name="gate_pw2" autoComplete="new-password" placeholder="한 번 더" aria-label="대문 비밀번호 확인" />
             </div>
           </Row>
-          <Row k="힌트 (선택)" sub="비밀번호 칸 아래에 보이는 한 줄. 비우면 안 보임"><input name="gate_hint" defaultValue={d.gate_hint} maxLength={100} placeholder="힌트" aria-label="힌트" /></Row>
+          <Row k="힌트 (선택)"><input name="gate_hint" defaultValue={d.gate_hint} maxLength={100} placeholder="힌트" aria-label="힌트" /></Row>
         </div>
       </section>
       <section className="panel">
         <div className="panel-head"><span className="no">F</span> 라이브 서버 <span className="lbl">LIVE · OPTIONAL</span></div>
         <div className="panel-body set-rows">
-          <p className="sub small"><i className="ph ph-info" /> 채팅·접속자 같은 실시간 기능을 위한 선택 연결입니다. 꺼 두면 사이트는 지금처럼 동작합니다. 키는 이 서버에만 저장되고 방문자 브라우저로는 보내지 않습니다.</p>
+          <p className="sub small"><i className="ph ph-info" /> 채팅 · 접속자 같은 실시간 기능을 위한 연결입니다. 키는 이 서버에만 저장됩니다.</p>
           <Row k="연결"><label className="check"><input type="checkbox" name="live_on" value="1" defaultChecked={d.live_on} /> 라이브 서버 쓰기</label></Row>
-          <Row k="서버 주소" sub="https://… (로컬 시험은 http://localhost 도 됨)"><input name="live_url" defaultValue={d.live_url} placeholder="https://live.example.com" inputMode="url" aria-label="라이브 서버 주소" /></Row>
-          <Row k="API 키" sub={d.live_key_set ? <>저장된 키: {d.live_key_mask} — 바꿀 때만 새로 입력</> : '아직 없음'}>
+          <Row k="서버 주소" ><input name="live_url" defaultValue={d.live_url} placeholder="https://live.example.com" inputMode="url" aria-label="라이브 서버 주소" /></Row>
+          <Row k="API 키" sub={d.live_key_set ? <>저장된 키: {d.live_key_mask}</> : ''}>
             <div className="stack tight">
               <input type="password" name="live_key" autoComplete="off" placeholder={d.live_key_set ? '바꿀 때만 입력' : 'API 키'} aria-label="API 키" />
               {d.live_key_set && <label className="check"><input type="checkbox" name="live_key_del" value="1" /> 저장된 키 지우기</label>}
@@ -431,7 +431,7 @@ function Settings({ d, post, toast, api }: TabProps) {
     <section className="panel">
       <div className="panel-head"><span className="no">G</span> 이모티콘 <span className="lbl">EMOTICON · 바로 저장</span></div>
       <div className="panel-body stack">
-        <p className="sub small"><i className="ph ph-info" /> 글쓰기 에디터의 이모티콘 팔레트입니다. 그림 팔레트는 본문에 그림으로, 글자 팔레트는 글자 그대로 들어갑니다. 에디터의 팔레트에서도 관리자는 바로 등록할 수 있습니다.</p>
+        <p className="sub small"><i className="ph ph-info" /> 글쓰기 에디터의 이모티콘 팔레트입니다.</p>
         <EmojiPalette api={api} manage />
       </div>
     </section>

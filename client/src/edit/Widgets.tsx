@@ -254,7 +254,7 @@ function WidgetPanel({ list, types, boot, csrf, sel, setSel, save, onClose, onFo
                 <button type="button" className="pt" disabled={list.length >= MAX} onClick={create}><i className="ph ph-plus" />추가</button>
               </span>
             </label>
-            <p className="muted small">방 위에 그리드 블록을 띄워요. 펼친 창은 늘 보이고, 아이콘은 눌러야 펼쳐져요. 무대에서 끌어 옮기고, 오른쪽 아래 모서리를 끌어 크기를 바꿔요. 좁은 화면에서는 모두 아이콘으로 오른쪽 위에 모여요.</p>
+            <p className="muted small">방 위에 그리드 블록을 띄웁니다. 끌어서 옮기고, 오른쪽 아래 모서리로 크기를 바꿉니다.</p>
             <ol className="rw-list">
               {list.map((w, i) => (
                 <li key={w.id}>
@@ -264,7 +264,7 @@ function WidgetPanel({ list, types, boot, csrf, sel, setSel, save, onClose, onFo
                   </button>
                 </li>
               ))}
-              {!list.length && <li className="sub small">아직 위젯이 없어요.</li>}
+              {!list.length && <li className="sub small">아직 위젯이 없습니다.</li>}
             </ol>
           </>
         )}
@@ -321,12 +321,12 @@ function Fields({ w, boot, csrf, onChange }: { w: Widget; boot: WidgetBoot; csrf
     const el = box.current, gf = GF();
     if (!el) return;
     el.innerHTML = '';
-    if (!gf) { el.textContent = '편집 칸을 불러오지 못했어요.'; return; }
+    if (!gf) { el.textContent = '편집 칸을 불러오지 못했습니다.'; return; }
     if (Array.isArray(w.opt) || !w.opt) w.opt = {};
     const env = { boards: [{ value: '', label: '전체 게시판' }].concat(boot.boards || []), upload: gf.uploader(boot.upload, csrf) };
     const kids: HTMLElement[] = gf.build(w.type, w.opt, env, () => cb.current());
     kids.forEach((k) => el.appendChild(k));
-    if (!kids.length) el.appendChild(gf.h('p', { class: 'sub small', text: '이 블록은 고칠 내용이 없어요.' }));
+    if (!kids.length) el.appendChild(gf.h('p', { class: 'sub small', text: '이 블록은 고칠 내용이 없습니다.' }));
   }, [w.id, w.type]);   // eslint-disable-line react-hooks/exhaustive-deps
   return <div ref={box} className="gl-fields" />;
 }

@@ -9,7 +9,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { err: Err
     if (!this.state.err) return this.props.children;
     return (
       <div className="as-page">
-        <p className="flash"><i className="ph ph-warning" /> 이 화면을 그리지 못했어요. 닫았다가 다시 열어 주세요.</p>
+        <p className="flash"><i className="ph ph-warning" /> 화면을 표시하지 못했습니다. 닫았다가 다시 열어 주십시오.</p>
         <button type="button" className="ghost" onClick={() => this.setState({ err: null })}><i className="ph ph-arrow-clockwise" />다시 그리기</button>
       </div>
     );

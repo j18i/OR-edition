@@ -53,7 +53,7 @@
     var label = D.labels[info.type] || [info.type, 'square'];
     blk.classList.add('ge-cur');
     var body = h('div', { class: 'ge-body' }, GF.build(info.type, opt, env));
-    if (!body.children.length) body.appendChild(h('p', { class: 'sub small', text: '이 블록은 고칠 내용이 없어요. (위치·크기는 관리자 > 메인 화면)' }));
+    if (!body.children.length) body.appendChild(h('p', { class: 'sub small', text: '이 블록은 고칠 내용이 없습니다. (위치·크기는 관리자 > 메인 화면)' }));
     var save = h('button', { type: 'button', class: 'pt' }, [h('i', { class: 'ph ph-floppy-disk' }), '저장']);
     panel = h('div', { class: 'ge-panel', role: 'dialog', 'aria-label': label[0] + ' 고치기' }, [
       h('div', { class: 'ge-head' }, [h('i', { class: 'ph ph-' + label[1] }), h('b', { text: label[0] }), h('span', { class: 'lbl', text: '#' + (bi + 1) }),

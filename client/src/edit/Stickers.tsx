@@ -137,7 +137,7 @@ export function Stickers({ kind, init, editing, api, csrf, getHost, room, onSlot
     } catch (e) { setState(''); window.UI?.toast?.(String((e as Error).message), false); }
   };
   const delFile = async (f: string) => {
-    if (!confirm('이 그림을 지울까요? 붙여 둔 스티커에서도 빠집니다.')) return;
+    if (!confirm('이 그림을 지우시겠습니까? 붙여 둔 스티커에서도 빠집니다.')) return;
     try {
       const d = await api<Any>('sticker_del', { csrf, f });
       setLib((x) => (x ? { ...x, files: d.files } : x));

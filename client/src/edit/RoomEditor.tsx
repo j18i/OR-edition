@@ -19,7 +19,7 @@ export interface RoomLink { i: number; href: string; label: string }
 
 const TOOLS: [Tool, string, string][] = [['item', 'armchair', '가구'], ['paint', 'paint-brush', '바닥 칠하기'], ['erase', 'eraser', '바닥 지우기'], ['step', 'stairs', '단차'],
   ['wall', 'wall', '벽 그리기'], ['wallerase', 'selection-slash', '벽 지우기']];
-const IDLE = '가구를 누르면 고르고, 고른 가구를 끌면 옮겨져요';
+const IDLE = '가구를 눌러 고르고, 끌어서 옮깁니다';
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const toast = (m: string, ok?: boolean) => window.UI?.toast?.(m, ok);
 const OR = (): Any => (window as Any).OrRoom;
@@ -60,8 +60,8 @@ class Core {
   say(t: string) { this.hint = t; this.emit(); }
   toolHint() {
     const t = this.tool;
-    this.say(t === 'item' ? IDLE : t === 'paint' ? '칸을 누르거나 끌어서 바닥을 칠해요' : t === 'erase' ? '칸을 누르거나 끌어서 바닥을 지워요'
-      : t === 'step' ? '칸을 눌러 단차를 정해요' : t === 'wall' ? '칸의 모서리를 따라 끌면 벽이 이어져요' : '벽을 누르거나 모서리를 따라 끌어서 지워요');
+    this.say(t === 'item' ? IDLE : t === 'paint' ? '칸을 누르거나 끌어서 바닥을 칠합니다' : t === 'erase' ? '칸을 누르거나 끌어서 바닥을 지웁니다'
+      : t === 'step' ? '칸을 눌러 단차를 정합니다' : t === 'wall' ? '칸의 모서리를 따라 끌면 벽이 이어집니다' : '벽을 누르거나 모서리를 따라 끌어서 지웁니다');
   }
   setTool(t: Tool) {
     if (this.tool === t) return;
@@ -79,7 +79,7 @@ class Core {
       OR().registerPacks(this.info.packs);
       this.emit();
       return this.info;
-    } catch (e) { toast(String((e as Error).message || '편집 자료를 불러오지 못했어요.'), false); return null; }
+    } catch (e) { toast(String((e as Error).message || '편집 자료를 불러오지 못했습니다.'), false); return null; }
   }
 
   /* ---------- 바뀐 점 · 되돌리기 ---------- */
@@ -98,8 +98,8 @@ class Core {
     this.dirty = s !== this.orig;
     this.rebuild(size);
   }
-  doUndo() { if (this.undo.back()) this.say('되돌렸어요'); }
-  doRedo() { if (this.undo.fwd()) this.say('다시 했어요'); }
+  doUndo() { if (this.undo.back()) this.say('되돌렸습니다'); }
+  doRedo() { if (this.undo.fwd()) this.say('다시 실행했습니다'); }
 
   /* ---------- 고른 가구 위 단추 줄 ---------- */
   bar() {
@@ -246,7 +246,7 @@ class Core {
     }
     this.before();
     items.push(it); this.sel = items.length - 1; this.changed();   // 목록은 열어 둠 (여러 개를 이어서 추가)
-    this.say('가장 앞쪽 빈자리에 놓았어요. 끌어서 옮기세요');
+    this.say('가장 앞쪽 빈자리에 놓았습니다. 끌어서 옮길 수 있습니다');
     return true;
   }
   addItem(id: string) {
@@ -267,7 +267,7 @@ class Core {
   matCode(v: string, list: string) {
     if (String(v).indexOf('pk:') !== 0) return v;
     const c = OR().packCode(this.R, list, v.slice(3));
-    if (!c) { toast('한 방에서 팩 재질은 26가지까지 쓸 수 있어요.', false); return null; }
+    if (!c) { toast('한 방에서 팩 재질은 26가지까지 쓸 수 있습니다.', false); return null; }
     return c;
   }
   floorPoint(e: Any) { const c = this.room.cellAt(e, this.curL); return { x: c.x + c.fx, y: c.y + c.fy }; }
@@ -379,7 +379,7 @@ class Core {
       if (this.drag && this.drag.id === e.pointerId) {
         const moved = this.drag.moved;
         this.drag = null; cv.style.cursor = '';
-        if (moved) { this.justDragged = true; setTimeout(() => { this.justDragged = false; }, 0); this.changed(); this.say('옮겼어요. 저장해야 반영돼요'); }
+        if (moved) { this.justDragged = true; setTimeout(() => { this.justDragged = false; }, 0); this.changed(); this.say('옮겼습니다. 저장해야 반영됩니다'); }
       }
     };
     on(cv, 'pointerup', up);
@@ -391,10 +391,10 @@ class Core {
         const m = this.model(this.placing!), it: Any = { m: this.placing, label: '', link: '' };
         if (!m.wall) it.lv = OR().levelOf(it, m);
         if (m.kind === 'hang') it.lift = OR().hangLift(this.R);
-        if (!this.placeAt(it, e)) { this.say('그 자리에는 놓을 수 없어요. 다른 곳을 누르세요'); return; }
+        if (!this.placeAt(it, e)) { this.say('그 자리에는 놓을 수 없습니다. 다른 곳을 눌러 주십시오'); return; }
         this.before();
         this.items.push(it); this.sel = this.items.length - 1; this.mode = null; this.placing = null; this.changed();
-        this.say('놓았어요. 설정에서 연결할 메뉴를 고르세요');
+        this.say('놓았습니다. 설정에서 연결할 메뉴를 골라 주십시오');
         return;
       }
       this.sel = this.room.hit(e);
@@ -493,7 +493,7 @@ class Core {
   setSize(k: 'w' | 'd', v: number) { this.before('size'); this.R[k] = clamp(v || 7, 1, 16); this.reshape(); }
   setFloors(n: number) {
     const R = this.R;
-    if (n < R.floors && this.items.some((it) => (it.f || 0) >= n) && !confirm((n + 1) + '층 위의 가구와 바닥이 지워집니다. 계속할까요?')) { this.emit(); return; }
+    if (n < R.floors && this.items.some((it) => (it.f || 0) >= n) && !confirm((n + 1) + '층 위의 가구와 바닥이 지워집니다. 계속하시겠습니까?')) { this.emit(); return; }
     this.before();
     R.floors = n; OR().norm(R);
     R.levels = R.levels.slice(0, n);
@@ -519,7 +519,7 @@ class Core {
       this.orig = JSON.stringify(this.R); this.dirty = false;
       this.onSaved(r.links || []);
       toast('방을 저장했습니다.', true);
-    } catch (e) { toast(String((e as Error).message || '저장하지 못했어요.'), false); }
+    } catch (e) { toast(String((e as Error).message || '저장하지 못했습니다.'), false); }
     this.saving = false; this.emit();
   }
   /** 끝내기: 저장하지 않은 것은 버리고 처음 상태로 */
@@ -550,7 +550,7 @@ export function RoomEditor({ sec, api, onClose, onSaved, onPaint }: { sec: HTMLE
   useEffect(() => { onPaint(c.tool !== 'item'); }, [c.tool, onPaint]);
 
   const close = () => {
-    if (c.dirty && !confirm('저장하지 않은 바뀐 점이 있어요. 버리고 끝낼까요?')) return;
+    if (c.dirty && !confirm('저장하지 않은 변경 사항이 있습니다. 버리고 끝내시겠습니까?')) return;
     c.finish();
     setOut(true);
     window.setTimeout(onClose, (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ani')) || 240));
@@ -734,7 +734,7 @@ function CharSettings({ c }: { c: Core }) {
     <section className="re-char">
       <div className="re-char-head"><span className="lbl">CHARACTERS · {list.length}/{CH_MAX} · 혼자 돌아다님</span>
         <button type="button" className="ghost" disabled={list.length >= CH_MAX} onClick={add}><i className="ph ph-plus" />캐릭터 추가</button></div>
-      {!list.length && <p className="lbl">캐릭터를 추가하고 그림을 올리면 방 안을 혼자 돌아다녀요.</p>}
+      {!list.length && <p className="lbl">캐릭터를 추가하고 그림을 올리면 방 안을 혼자 돌아다닙니다.</p>}
       {list.map((ch) => {
         const thumb = ch.sp.f[0] || ch.sp.l[0] || ch.sp.r[0] || ch.sp.b[0];
         const isOpen = open === ch.id;
@@ -747,7 +747,7 @@ function CharSettings({ c }: { c: Core }) {
               <input className="re-char-name" value={ch.name} maxLength={20} aria-label="캐릭터 이름" onChange={(e) => upd('name', (x) => { x.name = e.target.value; })} />
               <label className="check" title="방에 두기"><input type="checkbox" checked={ch.on === '1'} onChange={(e) => upd('on', (x) => { x.on = e.target.checked ? '1' : '0'; })} /><span className="sr">방에 두기</span></label>
               <button type="button" className="sq ghost" title={isOpen ? '접기' : '펼치기'} onClick={() => setOpen(isOpen ? null : ch.id)}><i className={'ph ph-caret-' + (isOpen ? 'up' : 'down')} /></button>
-              <button type="button" className="sq ghost danger" title="캐릭터 빼기" onClick={() => { if (confirm(`'${ch.name}' 을(를) 뺄까요?`)) setList('del', (l) => { l.splice(l.findIndex((y) => y.id === ch.id), 1); }); }}><i className="ph ph-trash" /><span className="sr">빼기</span></button>
+              <button type="button" className="sq ghost danger" title="캐릭터 빼기" onClick={() => { if (confirm(`'${ch.name}' 을(를) 빼시겠습니까?`)) setList('del', (l) => { l.splice(l.findIndex((y) => y.id === ch.id), 1); }); }}><i className="ph ph-trash" /><span className="sr">빼기</span></button>
             </div>
             {isOpen && <>
               <div className="re-char-grid" role="group" aria-label={ch.name + ' 그림'}>
@@ -778,7 +778,7 @@ function CharSettings({ c }: { c: Core }) {
           </div>
         );
       })}
-      {list.length > 0 && <p className="lbl">원본 64 칸 기준 PNG · GIF · WEBP (투명 배경). 빠진 칸은 같은 방향 서 있기 → 반대쪽 뒤집기 → 앞 그림으로 채워요. 벽 · 울타리 · 가구 · 서로에게 막히고 물에서는 조금 잠겨요.</p>}
+      {list.length > 0 && <p className="lbl">원본 64 칸 기준 PNG · GIF · WEBP (투명 배경). 빠진 칸은 비슷한 그림으로 채웁니다.</p>}
     </section>
   );
 }
@@ -901,7 +901,7 @@ function AddList({ c }: { c: Core }) {
             <span className="re-img"><Thumb e={e} /></span><span className="re-n">{e.name}</span>
           </button>
         ))}
-        {!list.length && <p className="sub small">없어요.</p>}
+        {!list.length && <p className="sub small">없습니다.</p>}
       </div>
     </>
   );

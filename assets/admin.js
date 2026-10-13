@@ -77,7 +77,7 @@
       });
       g.appendChild(b);
     });
-    ip.querySelector('.ipk-n').textContent = list.length + ' ICONS' + (list.length > 240 ? ' · 앞 240개 표시 — 검색으로 좁히세요' : '');
+    ip.querySelector('.ipk-n').textContent = list.length + ' ICONS' + (list.length > 240 ? ' · 앞 240개만 표시합니다' : '');
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-icon-pick]');

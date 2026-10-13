@@ -74,7 +74,7 @@ export function MainTab({ d, post, toast, nav }: TabProps & { nav: TabProps['nav
               </div></div>
           ))}
           <div className="split adm-actions">
-            <p className="sub small set-note"><i className="ph ph-info" /> 원룸·그리드는 둘 다 저장되어 있어 언제든 바꿀 수 있습니다. 디자인 &gt; 테마 &gt; 메인 화면과 같은 설정입니다.</p>
+            <p className="sub small set-note"><i className="ph ph-info" /> 원룸 · 그리드는 둘 다 저장되어 있어 언제든 바꿀 수 있습니다.</p>
             <span className="grow" />
             <button type="submit" className="pt" disabled={!!busy}><Spin act="main_type" icon="floppy-disk" />저장</button>
           </div>
@@ -84,10 +84,10 @@ export function MainTab({ d, post, toast, nav }: TabProps & { nav: TabProps['nav
       <section className="panel">
         <div className="panel-head"><span className="no">B</span> 배치 편집 <span className="lbl">ON THE HOME SCREEN</span></div>
         <div className="panel-body stack">
-          <p className="sub small set-note"><i className="ph ph-info" /> 원룸(가구·바닥·벽·층·방 설정)과 그리드(블록 옮기기·크기·내용·판 설정)는 홈 화면에서 바로 편집합니다. 되돌리기·다시 하기와 Ctrl+S 저장을 쓸 수 있습니다.</p>
+          <p className="sub small set-note"><i className="ph ph-info" /> 자세한 설정은 홈 화면에서 편집합니다.</p>
           <div className="cluster">
             <button type="button" className="pt" onClick={() => nav.editHome?.(type)}><i className="ph ph-pencil-simple" />홈에서 {type === 'grid' ? '그리드' : '원룸'} 편집</button>
-            {cur('type') !== type && <span className="sub small">메인 종류를 바꿨으면 먼저 저장하세요.</span>}
+            {cur('type') !== type && <span className="sub small">메인 종류를 바꿨다면 먼저 저장해 주십시오.</span>}
           </div>
         </div>
       </section>
@@ -95,7 +95,7 @@ export function MainTab({ d, post, toast, nav }: TabProps & { nav: TabProps['nav
       <section className="panel">
         <div className="panel-head"><span className="no">C</span> 가구 그림 올리기 <span className="lbl">CUSTOM SPRITE · PNG/GIF/WEBP</span></div>
         <div className="panel-body stack">
-          <p className="sub small set-note"><i className="ph ph-info" /> 투명 배경의 도트 그림을 여러 장 한 번에 올릴 수 있습니다. 이름은 파일 이름, 칸 수와 보정은 지금 원본 칸 크기를 보고 자동으로 계산하며, 올린 뒤 아래 목록에서 고칠 수 있습니다. 그림의 <b>아래 가운데</b>가 가구 칸의 맨 앞 모서리에 맞춰집니다. <b>그대로 쓰기</b>는 그림 색 그대로, <b>색 입히기</b>는 왼쪽 절반(선·명암) + 오른쪽 절반(색 영역) 두 칸 그림이며 방에서 색을 바꿀 수 있습니다. 512KB 이하.</p>
+          <p className="sub small set-note"><i className="ph ph-info" /> 투명 배경의 도트 그림을 여러 장 한 번에 올릴 수 있습니다. <b>색 입히기</b>는 왼쪽 절반(선 · 명암) + 오른쪽 절반(색 영역) 두 칸 그림입니다. 512KB 이하.</p>
           {d.room_assets.length > 0 && (
             <div className="as-grid">
               {d.room_assets.map((a: Any) => (
@@ -104,7 +104,7 @@ export function MainTab({ d, post, toast, nav }: TabProps & { nav: TabProps['nav
                   <form className="as-edit" onSubmit={(e) => {
                     e.preventDefault();
                     const b = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null, del = b?.dataset.do === 'del';
-                    void send(del ? a.del : a.edit, new FormData(e.currentTarget), del ? '이 그림을 지울까요? 방에 놓인 것도 사라집니다.' : undefined);
+                    void send(del ? a.del : a.edit, new FormData(e.currentTarget), del ? '이 그림을 지우시겠습니까? 방에 놓인 것도 사라집니다.' : undefined);
                   }}>
                     <label className="field"><span>이름</span><input name={`ae[${a.key}][name]`} defaultValue={a.name} maxLength={30} /></label>
                     <label className="field"><span>기본 색</span><input name={`ae[${a.key}][tint]`} defaultValue={a.tint} placeholder="#E0866A" maxLength={9} /></label>
@@ -125,7 +125,7 @@ export function MainTab({ d, post, toast, nav }: TabProps & { nav: TabProps['nav
           )}
           <form className="stack" onSubmit={(e) => {
             e.preventDefault();
-            if (!files.length) { toast('그림 파일을 골라 주세요.', false); return; }
+            if (!files.length) { toast('그림 파일을 골라 주십시오.', false); return; }
             const fd = new FormData(e.currentTarget);
             fd.delete('asset[]'); files.forEach((f) => fd.append('asset[]', f));
             fd.set('asset_hint', hint.json);
