@@ -529,9 +529,11 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
           <div className="panel-body set-rows">
             <div className="set-row"><div className="set-k"><b>애니메이션 시간</b><span className="sub small">모든 움직임의 기준 시간</span></div>
               <div className="set-v ani-v">
-                <input type="range" min={0} max={1000} step={20} value={d.ani} aria-label="애니메이션 시간 조절" onChange={(e) => set(['ani'], e.target.value)} />
-                <label className="dz-hex"><span className="sr">애니메이션 시간(ms)</span><input type="number" min={0} max={ctx.ani_max} step={20} value={d.ani} onChange={(e) => set(['ani'], e.target.value)} /></label>
-                <span className="lbl">ms</span>
+                {/* 저장은 그대로 ms, 보이는 것과 고치는 것은 초 단위 */}
+                <input type="range" min={0} max={1000} step={10} value={d.ani} aria-label="애니메이션 시간 (초)" onChange={(e) => set(['ani'], e.target.value)} />
+                <label className="dz-hex"><span className="sr">애니메이션 시간(초)</span><input type="number" min={0} max={(ctx.ani_max || 2000) / 1000} step={0.01} value={(+d.ani / 1000).toFixed(2)}
+                  onChange={(e) => set(['ani'], String(Math.round(Math.max(0, +e.target.value || 0) * 1000)))} /></label>
+                <span className="lbl">초</span>
               </div></div>
             {ctx.btn_rows.map((b: Any) => (
               <div key={b.key} className="set-row"><div className="set-k"><b>{b.label}</b><span className="sub small">{b.hint}</span></div>

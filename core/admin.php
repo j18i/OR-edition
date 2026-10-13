@@ -109,14 +109,14 @@ function admin_ctx_users(): array
     $where = 'WHERE is_banned <> ?';
     $params = [REG_PENDING];
     if ($search !== '') {
-        $where .= ' AND (username LIKE ? OR nickname LIKE ?)';
+        $where .= ' AND (username LIKE ? OR nickname LIKE ? OR email LIKE ?)';
         $like = '%' . addcslashes($search, '%_\\') . '%';
-        $params = [REG_PENDING, $like, $like];
+        $params = [REG_PENDING, $like, $like, $like];
     }
     $total = (int)qval("SELECT COUNT(*) FROM {users} $where", $params);
     $last = max(1, (int)ceil($total / $per));
     $page = clamp(int_get('p', 1), 1, $last);
-    $rows = qall("SELECT id, username, nickname, level, is_banned, created_at, last_login_at FROM {users} $where
+    $rows = qall("SELECT id, username, nickname, email, level, is_banned, created_at, last_login_at FROM {users} $where
                   ORDER BY id DESC LIMIT $per OFFSET " . (($page - 1) * $per), $params);
     $me = (int)current_user()['id'];
     $admins = admin_count();
@@ -129,7 +129,7 @@ function admin_ctx_users(): array
         $super = (int)$r['level'] >= LV_ADMIN;
         $last = $super && $admins <= 1;   // 하나뿐인 최고 관리자: 고칠 수는 있어도 지우기 · 등급 내리기 · 차단은 못 함
         $users[] = [
-            'id' => $r['id'], 'username' => $r['username'], 'nickname' => $r['nickname'], 'level' => (int)$r['level'],
+            'id' => $r['id'], 'username' => $r['username'], 'nickname' => $r['nickname'], 'email' => (string)($r['email'] ?? ''), 'level' => (int)$r['level'],
             'levels' => level_options((int)$r['level']), 'level_name' => level_name((int)$r['level']),
             'banned' => (int)$r['is_banned'] === 1, 'is_me' => (int)$r['id'] === $me, 'super' => $super, 'last_admin' => $last,
             'lock' => $last ? '최고 관리자가 한 명뿐이라 지울 수 없습니다' : ((int)$r['id'] === $me ? '자기 계정은 여기서 지울 수 없습니다' : ''),
@@ -137,10 +137,10 @@ function admin_ctx_users(): array
             'posts' => $posts[(int)$r['id']] ?? 0,
         ];
     }
-    $pending = array_map(fn($r) => ['id' => $r['id'], 'username' => $r['username'], 'nickname' => $r['nickname'], 'joined' => fmt_time($r['created_at'])],
-        qall('SELECT id, username, nickname, created_at FROM {users} WHERE is_banned = ? ORDER BY id LIMIT 200', [REG_PENDING]));
+    $pending = array_map(fn($r) => ['id' => $r['id'], 'username' => $r['username'], 'nickname' => $r['nickname'], 'email' => (string)($r['email'] ?? ''), 'joined' => fmt_time($r['created_at'])],
+        qall('SELECT id, username, nickname, email, created_at FROM {users} WHERE is_banned = ? ORDER BY id LIMIT 200', [REG_PENDING]));
     return [
-        'users' => $users, 'total' => $total, 'q' => $search, 'admins' => $admins,
+        'users' => $users, 'total' => $total, 'q' => $search, 'admins' => $admins, 'levels' => level_options(1),
         'pending' => $pending, 'pending_n' => (int)qval('SELECT COUNT(*) FROM {users} WHERE is_banned = ?', [REG_PENDING]),
         'reg_mode' => registration_mode(), 'reg_label' => ['open' => '무조건 가입', 'approve' => '가입 신청 후 승인', 'closed' => '받지 않음'][registration_mode()] ?? '',
         'pager' => pagination($page, $total, $per, ['admin', ['a' => 'users'] + ($search !== '' ? ['q' => $search] : [])]),
@@ -158,8 +158,37 @@ function admin_post_users(): string
     $do = input('do', 'save');
     // 가입 신청 한꺼번에
     if ($do === 'approve_all') { q('UPDATE {users} SET is_banned = 0 WHERE is_banned = ?', [REG_PENDING]); return '가입 신청을 모두 승인했습니다.'; }
+    // 고른 회원 한꺼번에: 등급 바꾸기 · 차단 · 차단 풀기 · 삭제 (본인 · 하나뿐인 최고 관리자는 건너뜀)
+    if ($do === 'bulk') {
+        $ids = array_values(array_unique(array_filter(array_map('intval', (array)($_POST['ids'] ?? [])))));
+        if (!$ids) throw new FormError('고른 회원이 없습니다.');
+        $op = input('op');
+        if (!in_array($op, ['level', 'ban', 'unban', 'delete'], true)) throw new FormError('할 일을 골라 주십시오.');
+        $lv = $op === 'level' ? post_int('level', 1, 10, 0) : 0;
+        if ($op === 'level' && !$lv) throw new FormError('등급을 골라 주십시오.');
+        $meId = (int)current_user()['id'];
+        $n = $skip = 0;
+        foreach ($ids as $uid) {
+            $u = q1('SELECT id, level, is_banned, avatar FROM {users} WHERE id = ?', [$uid]);
+            if (!$u || (int)$u['is_banned'] === REG_PENDING) continue;
+            $lastAdmin = (int)$u['level'] >= LV_ADMIN && (int)$u['is_banned'] === 0 && admin_count() <= 1;
+            if ($uid === $meId || ($lastAdmin && ($op !== 'level' || $lv < LV_ADMIN) && $op !== 'unban')) { $skip++; continue; }
+            if ($op === 'level') q('UPDATE {users} SET level = ? WHERE id = ?', [$lv, $uid]);
+            elseif ($op === 'ban') q('UPDATE {users} SET is_banned = 1 WHERE id = ?', [$uid]);
+            elseif ($op === 'unban') q('UPDATE {users} SET is_banned = 0 WHERE id = ?', [$uid]);
+            else {
+                q('UPDATE {posts} SET user_id = NULL WHERE user_id = ?', [$uid]);
+                q('UPDATE {comments} SET user_id = NULL WHERE user_id = ?', [$uid]);
+                avatar_delete($u['avatar']);
+                q('DELETE FROM {users} WHERE id = ?', [$uid]);
+            }
+            $n++;
+        }
+        $msg = ['level' => "회원 {$n}명의 등급을 바꿨습니다.", 'ban' => "회원 {$n}명을 차단했습니다.", 'unban' => "회원 {$n}명의 차단을 풀었습니다.", 'delete' => "회원 {$n}명을 지웠습니다."][$op];
+        return $msg . ($skip ? " (본인 · 하나뿐인 최고 관리자 {$skip}명은 건너뛰었습니다.)" : '');
+    }
     $id = post_int('id', 0, PHP_INT_MAX);
-    $u = q1('SELECT id, nickname, level, is_banned, pw_ver, avatar FROM {users} WHERE id = ?', [$id]);
+    $u = q1('SELECT id, nickname, email, level, is_banned, pw_ver, avatar FROM {users} WHERE id = ?', [$id]);
     if (!$u) throw new FormError('회원을 찾을 수 없습니다.');
     $me = $id === (int)current_user()['id'];
     $last = (int)$u['level'] >= LV_ADMIN && admin_count() <= 1;
@@ -185,6 +214,13 @@ function admin_post_users(): string
         if ($e = validate_account('valid_name', $nick, str_repeat('x', 8))) throw new FormError($e);
         if (q1('SELECT id FROM {users} WHERE nickname = ? AND id <> ?', [$nick, $id])) throw new FormError('이미 쓰는 닉네임입니다.');
         q('UPDATE {users} SET nickname = ? WHERE id = ?', [$nick, $id]);
+    }
+    if (isset($_POST['email'])) {
+        $em = email_norm(input('email'));
+        if ($em !== (string)($u['email'] ?? '')) {
+            if ($em !== '' && ($e = email_error($em, $id))) throw new FormError($e);
+            q('UPDATE {users} SET email = ? WHERE id = ?', [$em !== '' ? $em : null, $id]);
+        }
     }
     if (!$me) {
         $level = post_int('level', 1, 10, (int)$u['level']);
@@ -228,6 +264,30 @@ function admin_ctx_boards(): array
 
 function admin_post_boards(): string
 {
+    // 고른 게시판 한꺼번에: 읽기 · 쓰기 · 덧글 등급 (비운 것은 그대로) · 삭제(글까지)
+    if (input('do') === 'bulk') {
+        $ids = array_values(array_unique(array_filter(array_map('intval', (array)($_POST['ids'] ?? [])))));
+        if (!$ids) throw new FormError('고른 게시판이 없습니다.');
+        if (input('op') === 'delete') {
+            if (!isset($_POST['confirm'])) throw new FormError('삭제 확인에 체크해 주십시오.');
+            db_tx(function () use ($ids) {
+                foreach ($ids as $bid) {
+                    foreach (qall('SELECT id, images FROM {posts} WHERE board_id = ?', [$bid]) as $p) { content_delete((int)$p['id']); post_images_cleanup(post_images($p), []); }
+                    q('DELETE FROM {posts} WHERE board_id = ?', [$bid]);
+                    q('DELETE FROM {boards} WHERE id = ?', [$bid]);
+                }
+            });
+            return '게시판 ' . count($ids) . '개와 글을 모두 삭제했습니다.';
+        }
+        $set = [];
+        foreach (['read_level', 'write_level', 'comment_level'] as $k) {
+            $v = $_POST[$k] ?? '';
+            if (is_string($v) && preg_match('/^\d{1,2}$/', $v)) $set[$k] = clamp((int)$v, 0, 10);
+        }
+        if (!$set) throw new FormError('바꿀 등급을 골라 주십시오.');
+        foreach ($ids as $bid) q('UPDATE {boards} SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($set))) . ' WHERE id = ?', array_merge(array_values($set), [$bid]));
+        return '게시판 ' . count($ids) . '개의 등급을 바꿨습니다.';
+    }
     $id = post_int('id', 0, PHP_INT_MAX);
     if (input('do') === 'delete') {
         if (!isset($_POST['confirm'])) throw new FormError('삭제 확인에 체크해 주십시오.');

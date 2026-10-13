@@ -69,6 +69,9 @@ function Users({ d, post, toast, params, setParams, ver }: TabProps) {
   const { busy, send } = useSend(post, toast);
   const [q, setQ] = useState(d.q || '');
   const [open, setOpen] = useState<number | null>(null);   // 고치는 중인 회원
+  const [pick, setPick] = useState<string[]>([]);           // 고른 회원 (한꺼번에 하기)
+  const [bulkOp, setBulkOp] = useState('level');
+  useEffect(() => { setPick([]); }, [ver, d.users]);   // 목록이 바뀌면(저장 · 쪽 넘김 · 검색) 고른 것은 비움
   const req = d.pending_n > 0 || d.reg_mode === 'approve';
   return (
     <div className="stack">
@@ -106,17 +109,35 @@ function Users({ d, post, toast, params, setParams, ver }: TabProps) {
           <span className="lbl">MEMBER INDEX · 최고 관리자 {d.admins}</span></div>
         <div className="panel-body stack">
           <form className="cluster adm-search" onSubmit={(e) => { e.preventDefault(); setParams({ ...params, q, p: '1' }); }}>
-            <label className="grow"><span className="sr">검색어</span><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="아이디 · 닉네임 검색" /></label>
+            <label className="grow"><span className="sr">검색어</span><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="아이디 · 닉네임 · 이메일 검색" /></label>
             <button type="submit"><i className="ph ph-magnifying-glass" /><span>검색</span></button>
+          </form>
+          {/* 고른 회원 한꺼번에: 등급 · 차단 · 차단 풀기 · 삭제 */}
+          <form className={'adm-bulk' + (pick.length ? ' on' : '')} onSubmit={submitter(send, (_act, f) => {
+            const op = (f.elements.namedItem('op') as HTMLSelectElement).value;
+            return op === 'delete' ? `고른 회원 ${pick.length}명을 지우시겠습니까? 쓴 글과 댓글은 이름만 남고, 되돌릴 수 없습니다.` : undefined;
+          })}>
+            <label className="check"><input type="checkbox" checked={!!d.users.length && pick.length === d.users.length} aria-label="이 쪽 회원 모두 고르기"
+              onChange={(e) => setPick(e.target.checked ? d.users.map((u: Any) => String(u.id)) : [])} /> {pick.length ? pick.length + '명 고름' : '모두 고르기'}</label>
+            {pick.map((id) => <input key={id} type="hidden" name="ids[]" value={id} />)}
+            {pick.length > 0 && <>
+              <select name="op" aria-label="할 일" value={bulkOp} onChange={(e) => setBulkOp(e.target.value)}>
+                <option value="level">등급 바꾸기</option><option value="ban">차단</option><option value="unban">차단 풀기</option><option value="delete">삭제</option>
+              </select>
+              {bulkOp === 'level' && <Sel name="level" opts={d.levels} skip0 label="바꿀 등급" />}
+              <SaveBtn busy={busy} act="bulk" label="적용" icon="check" cls={bulkOp === 'delete' ? 'danger' : 'pt'} />
+            </>}
           </form>
           <div className="adm-users">
             {d.users.map((u: Any) => (
-              <div key={u.id + ':' + ver} className={'adm-user' + (open === u.id ? ' on' : '')}>
-                <span className="adm-user-i"><span className="lbl">#{u.id}</span><b>{u.username}</b><span>{u.nickname}</span>
+              <div key={u.id + ':' + ver} className={'adm-user' + (open === u.id ? ' on' : '') + (pick.includes(String(u.id)) ? ' picked' : '')}>
+                <span className="adm-user-i"><input type="checkbox" className="adm-pick" checked={pick.includes(String(u.id))} aria-label={u.username + ' 고르기'}
+                  onChange={(e) => setPick((x) => e.target.checked ? [...x, String(u.id)] : x.filter((v) => v !== String(u.id)))} />
+                  <span className="lbl">#{u.id}</span><b>{u.username}</b><span>{u.nickname}</span>
                   <span className={'tag' + (u.super ? ' pt' : '')}>{u.super && <i className="ph ph-crown-simple" />}{u.level_name}</span>
                   {u.is_me && <span className="tag ink">본인</span>}
                   {u.banned && <span className="tag danger">차단</span>}
-                  <span className="sub small">가입 {u.joined} · 최근 {u.last_login || '—'} · 글 {u.posts}</span></span>
+                  <span className="sub small">{u.email && <>{u.email} · </>}가입 {u.joined} · 최근 {u.last_login || '—'} · 글 {u.posts}</span></span>
                 <span className="cluster">
                   <button type="button" className={'ghost' + (open === u.id ? ' on' : '')} aria-expanded={open === u.id} onClick={() => setOpen(open === u.id ? null : u.id)}><i className="ph ph-pencil-simple" />편집</button>
                   {u.lock ? (
@@ -133,6 +154,7 @@ function Users({ d, post, toast, params, setParams, ver }: TabProps) {
                     <input type="hidden" name="id" value={u.id} />
                     <div className="fields" style={{ ['--col' as string]: '150px' }}>
                       <Field label="닉네임"><input name="nickname" defaultValue={u.nickname} maxLength={20} required /></Field>
+                      <Field label="이메일"><input type="email" name="email" defaultValue={u.email} maxLength={190} /></Field>
                       <Field label={'등급' + (u.is_me ? ' (본인은 못 바꿈)' : u.last_admin ? ' (하나뿐인 최고 관리자)' : '')}>
                         {u.is_me || u.last_admin ? <select disabled aria-label="등급"><option>{u.level_name}</option></select> : <Sel name="level" opts={u.levels} skip0 label="등급" />}</Field>
                       <Field label="새 비밀번호 (바꿀 때만, 8자 이상)"><input type="password" name="new_pw" autoComplete="new-password" minLength={8} placeholder="비우면 그대로" /></Field>
@@ -224,6 +246,9 @@ function BoardForm({ b, isNew, d, busy, send, open }: { b: Any; isNew?: boolean;
 }
 function Boards({ d, post, toast, nav, url }: TabProps) {
   const { busy, send } = useSend(post, toast);
+  const [pick, setPick] = useState<string[]>([]);   // 고른 게시판 (한꺼번에 하기)
+  const [bulkOp, setBulkOp] = useState('levels');
+  useEffect(() => { setPick((x) => x.filter((id) => d.boards.some((b: Any) => String(b.id) === id))); }, [d.boards]);
   let focus = '';
   try { focus = new URL(url || '', location.href).searchParams.get('bo') || ''; } catch { /* 무시 */ }
   const hasFocus = d.boards.some((b: Any) => b.slug === focus);
@@ -235,9 +260,30 @@ function Boards({ d, post, toast, nav, url }: TabProps) {
   return (
     <div className="stack">
       <p className="sub adm-note"><i className="ph ph-info" /> 등급 0 = 손님(비회원)</p>
+      {/* 고른 게시판 한꺼번에: 읽기 · 쓰기 · 덧글 등급 (비운 것은 그대로) · 삭제 */}
+      <form className={'adm-bulk' + (pick.length ? ' on' : '')} onSubmit={submitter(send, (_act, f) => {
+        const op = (f.elements.namedItem('op') as HTMLSelectElement).value;
+        if (op !== 'delete') return undefined;
+        return (f.elements.namedItem('confirm') as HTMLInputElement)?.checked ? `고른 게시판 ${pick.length}개와 글을 모두 지우시겠습니까? 되돌릴 수 없습니다.` : undefined;
+      })}>
+        <label className="check"><input type="checkbox" checked={!!d.boards.length && pick.length === d.boards.length} aria-label="게시판 모두 고르기"
+          onChange={(e) => setPick(e.target.checked ? d.boards.map((b: Any) => String(b.id)) : [])} /> {pick.length ? pick.length + '개 고름' : '모두 고르기'}</label>
+        {pick.map((id) => <input key={id} type="hidden" name="ids[]" value={id} />)}
+        {pick.length > 0 && <>
+          <select name="op" aria-label="할 일" value={bulkOp} onChange={(e) => setBulkOp(e.target.value)}>
+            <option value="levels">등급 바꾸기</option><option value="delete">삭제</option>
+          </select>
+          {bulkOp === 'levels' ? [['read_level', '읽기'], ['write_level', '쓰기'], ['comment_level', '덧글']].map(([k, l]) => (
+            <label key={k} className="adm-bulk-lv"><span className="lbl">{l}</span>
+              <select name={k} defaultValue="" aria-label={l + ' 등급'}><option value="">그대로</option>{d.new_read.map((o: Opt) => <option key={String(o.value)} value={String(o.value)}>{o.label}</option>)}</select></label>
+          )) : <label className="check danger-check"><input type="checkbox" name="confirm" /> 글까지 전부 삭제</label>}
+          <SaveBtn busy={busy} act="bulk" label="적용" icon="check" cls={bulkOp === 'delete' ? 'danger' : 'pt'} />
+        </>}
+      </form>
       {d.boards.map((b: Any, i: number) => (
-        <details key={b.id} className="fold" data-bo={b.slug} open={hasFocus ? b.slug === focus : i === 0}>
-          <summary><span className="tag ink">{i + 1}</span> <i className={'ph ph-' + b.type_icon} /> {b.name} <span className="lbl">/{b.slug} · {b.type_name}</span> <span className="tag">{b.posts} POSTS</span></summary>
+        <details key={b.id} className={'fold' + (pick.includes(String(b.id)) ? ' picked' : '')} data-bo={b.slug} open={hasFocus ? b.slug === focus : i === 0}>
+          <summary><input type="checkbox" className="adm-pick" checked={pick.includes(String(b.id))} aria-label={b.name + ' 고르기'} onClick={(e) => e.stopPropagation()}
+            onChange={(e) => setPick((x) => e.target.checked ? [...x, String(b.id)] : x.filter((v) => v !== String(b.id)))} /> <span className="tag ink">{i + 1}</span> <i className={'ph ph-' + b.type_icon} /> {b.name} <span className="lbl">/{b.slug} · {b.type_name}</span> <span className="tag">{b.posts} POSTS</span></summary>
           <div className="fold-body"><BoardForm b={b} d={d} busy={busy} send={send} open={nav.open} /></div>
         </details>
       ))}

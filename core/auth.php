@@ -66,7 +66,7 @@ function current_user(bool $reload = false): ?array
     $u = null;
     if (empty($_SESSION['uid']) && !empty($_COOKIE[REMEMBER_COOKIE]) && !(session_boot(false) && !empty($_SESSION['uid']))) remember_login();
     if (session_boot(false) && !empty($_SESSION['uid'])) {
-        $row = q1('SELECT id, username, nickname, level, is_banned, pw_ver, avatar FROM {users} WHERE id = ?', [(int)$_SESSION['uid']]);
+        $row = q1('SELECT id, username, nickname, email, level, is_banned, pw_ver, avatar FROM {users} WHERE id = ?', [(int)$_SESSION['uid']]);
         // 차단되었거나 비밀번호가 바뀌었으면 기존 세션 무효
         if ($row && !(int)$row['is_banned'] && (int)$row['pw_ver'] === (int)($_SESSION['pw_ver'] ?? -1)) {
             $row['level'] = (int)$row['level'];
@@ -168,14 +168,27 @@ function validate_account(string $username, string $nickname, string $password):
     return null;
 }
 
-function create_user(string $username, string $nickname, string $password, int $level): int
+function create_user(string $username, string $nickname, string $password, int $level, string $email = ''): int
 {
-    q('INSERT INTO {users} (username, nickname, password_hash, level, created_at) VALUES (?, ?, ?, ?, ?)',
-        [$username, $nickname, password_hash($password, PASSWORD_DEFAULT), $level, time()]);
+    q('INSERT INTO {users} (username, nickname, password_hash, level, created_at, email) VALUES (?, ?, ?, ?, ?, ?)',
+        [$username, $nickname, password_hash($password, PASSWORD_DEFAULT), $level, time(), $email !== '' ? $email : null]);
     return (int)db()->lastInsertId();
 }
 
-function auth_register(string $username, string $nickname, string $password, string $password2): ?string
+/** 이메일 정리 + 검사: 소문자로 · 형식 · 길이. 틀리면 메시지 */
+function email_norm(string $e): string
+{
+    return mb_strtolower(trim($e));
+}
+function email_error(string $e, int $exceptId = 0): ?string
+{
+    if ($e === '') return '이메일을 입력해 주십시오.';
+    if (strlen($e) > 190 || !filter_var($e, FILTER_VALIDATE_EMAIL)) return '이메일 형식이 올바르지 않습니다.';
+    if (q1('SELECT id FROM {users} WHERE email = ? AND id <> ?', [$e, $exceptId])) return '이미 사용 중인 이메일입니다.';
+    return null;
+}
+
+function auth_register(string $username, string $nickname, string $password, string $password2, string $email = ''): ?string
 {
     if (registration_mode() === 'closed') return '현재 회원가입을 받지 않습니다.';
     $username = normalize_username($username);
@@ -184,9 +197,11 @@ function auth_register(string $username, string $nickname, string $password, str
     if (!hash_equals($password, $password2)) return '비밀번호 확인이 일치하지 않습니다.';
     if (q1('SELECT id FROM {users} WHERE username = ?', [$username])) return '이미 사용 중인 아이디입니다.';
     if (q1('SELECT id FROM {users} WHERE nickname = ?', [$nickname])) return '이미 사용 중인 닉네임입니다.';
+    $email = email_norm($email);
+    if ($e = email_error($email)) return $e;
     if (!rate_allow('reg:ip:' . client_ip(), 3, 3600)) return '가입 시도가 너무 많습니다. 잠시 후 다시 시도해 주십시오.';
     $level = clamp((int)setting('default_level', '1'), 1, 9);
-    $id = create_user($username, $nickname, $password, $level);
+    $id = create_user($username, $nickname, $password, $level, $email);
     if (registration_mode() === 'approve') q('UPDATE {users} SET is_banned = ? WHERE id = ?', [REG_PENDING, $id]);
     return null;
 }

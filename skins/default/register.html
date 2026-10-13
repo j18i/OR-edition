@@ -10,6 +10,7 @@
       <label>아이디 <small class="muted">영문 소문자·숫자·_ 3~20자</small>
         <input name="username" value="{{form.username}}" pattern="[a-z0-9_]{3,20}" autocomplete="username" required></label>
       <label>닉네임 <input name="nickname" value="{{form.nickname}}" maxlength="20" required></label>
+      <label>이메일 <input type="email" name="email" value="{{form.email}}" maxlength="190" autocomplete="email" required></label>
       <label>비밀번호 <small class="muted">8자 이상</small>
         <input type="password" name="password" minlength="8" autocomplete="new-password" required></label>
       <label>비밀번호 확인 <input type="password" name="password2" minlength="8" autocomplete="new-password" required></label>

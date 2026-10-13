@@ -43,6 +43,13 @@ function me_do(array $u, string $do): string
         avatar_delete($u['avatar'] ?? null);
         return '프로필 사진을 지웠습니다.';
     }
+    if ($do === 'email') {
+        $e = email_norm(input('email'));
+        if ($e === (string)($u['email'] ?? '')) throw new FormError('지금과 같은 이메일입니다.');
+        if ($err = email_error($e, (int)$u['id'])) throw new FormError($err);
+        q('UPDATE {users} SET email = ? WHERE id = ?', [$e, $u['id']]);
+        return '이메일을 바꿨습니다.';
+    }
     if ($do === 'nick') {
         $nick = trim(input('nickname'));
         if ($nick === $u['nickname']) throw new FormError('지금과 같은 닉네임입니다.');
@@ -82,7 +89,7 @@ function me_ctx(array $u): array
 {
     return [
         'nickname' => (string)$u['nickname'], 'username' => $u['username'], 'level_name' => level_name((int)$u['level']),
-        'avatar' => avatar_url($u['avatar'] ?? null), 'avatar_name' => avatar_url($u['avatar'] ?? null) !== '' ? (string)$u['avatar'] : '', 'initial' => mb_strtoupper(mb_substr((string)$u['nickname'], 0, 1)),
+        'avatar' => avatar_url($u['avatar'] ?? null), 'avatar_name' => avatar_url($u['avatar'] ?? null) !== '' ? (string)$u['avatar'] : '', 'email' => (string)($u['email'] ?? ''), 'initial' => mb_strtoupper(mb_substr((string)$u['nickname'], 0, 1)),
         'posts' => (int)qval('SELECT COUNT(*) FROM {posts} WHERE user_id = ?', [$u['id']]),
         'comments' => (int)qval('SELECT COUNT(*) FROM {comments} WHERE user_id = ? AND deleted = 0', [$u['id']]),
     ];

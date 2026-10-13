@@ -93,6 +93,7 @@ function Auth({ kind, api, nav }: { kind: 'login' | 'register'; api: Api; nav: N
             <label>아이디 <small className="muted">영문 소문자·숫자·_ 3~20자</small>
               <input name="username" pattern="[a-z0-9_]{3,20}" autoComplete="username" required /></label>
             <label>닉네임 <input name="nickname" maxLength={20} required /></label>
+            <label>이메일 <input type="email" name="email" maxLength={190} autoComplete="email" required /></label>
             <label>비밀번호 <small className="muted">8자 이상</small>
               <input type="password" name="password" minLength={8} autoComplete="new-password" required /></label>
             <label>비밀번호 확인 <input type="password" name="password2" minLength={8} autoComplete="new-password" required /></label>
@@ -129,9 +130,9 @@ function Me({ api, nav }: { api: Api; nav: Nav }) {
       const r = await api<Any>('me', fd);
       setD((x: Any) => ({ ...x, me: r.me }));
       nav.onMe(r.card);
-      if (f && act !== 'nick') f.reset();
+      if (f && act !== 'nick' && act !== 'email') f.reset();
       if (act === 'avatar' || act === 'avatar_url' || act === 'avatar_del') setPick(null);
-      toast(act === 'pw' ? '비밀번호를 바꿨습니다.' : act === 'nick' ? '닉네임을 바꿨습니다.' : act === 'avatar_del' ? '프로필 사진을 지웠습니다.' : '프로필 사진을 바꿨습니다.', true);
+      toast(act === 'pw' ? '비밀번호를 바꿨습니다.' : act === 'nick' ? '닉네임을 바꿨습니다.' : act === 'email' ? '이메일을 바꿨습니다.' : act === 'avatar_del' ? '프로필 사진을 지웠습니다.' : '프로필 사진을 바꿨습니다.', true);
     } catch (x) { setErr(msgOf(x)); toast(msgOf(x), false); if (act === 'avatar') setPick(null); }
     setBusy('');
   };
@@ -162,6 +163,13 @@ function Me({ api, nav }: { api: Api; nav: Nav }) {
         <h2 className="lbl"><i className="ph ph-identification-badge" /> 닉네임</h2>
         <label className="field"><span>닉네임 (1~20자 · 지금까지 쓴 글과 덧글의 이름도 같이 바뀜)</span>
           <input name="nickname" defaultValue={me.nickname} key={me.nickname} maxLength={20} required autoComplete="nickname" /></label>
+        <div className="me-acts"><span className="grow" /><button type="submit" className="pt" disabled={!!busy}><i className="ph ph-check" />바꾸기</button></div>
+      </form>
+
+      <form className="me-sec" onSubmit={(e) => { e.preventDefault(); void send(e.currentTarget, 'email'); }}>
+        <h2 className="lbl"><i className="ph ph-envelope-simple" /> 이메일</h2>
+        <label className="field"><span>이메일</span>
+          <input type="email" name="email" defaultValue={me.email || ''} key={me.email || ''} maxLength={190} required autoComplete="email" /></label>
         <div className="me-acts"><span className="grow" /><button type="submit" className="pt" disabled={!!busy}><i className="ph ph-check" />바꾸기</button></div>
       </form>
 

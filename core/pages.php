@@ -403,7 +403,7 @@ function register_do(array $f): ?string
 {
     if (registration_mode() === 'closed') return '지금은 가입을 받지 않습니다.';
     if (input('website') !== '') return '가입할 수 없습니다.'; // 봇 함정 칸
-    $err = auth_register($f['username'], $f['nickname'], (string)($_POST['password'] ?? ''), (string)($_POST['password2'] ?? ''));
+    $err = auth_register($f['username'], $f['nickname'], (string)($_POST['password'] ?? ''), (string)($_POST['password2'] ?? ''), (string)($_POST['email'] ?? ''));
     if ($err) return $err;
     if (registration_mode() !== 'approve') auth_login($f['username'], (string)$_POST['password']);
     return null;
@@ -413,10 +413,10 @@ function page_register(): void
 {
     if (current_user()) redirect('./');
     $error = '';
-    $f = ['username' => '', 'nickname' => ''];
+    $f = ['username' => '', 'nickname' => '', 'email' => ''];
     if (is_post()) {
         csrf_check();
-        $f = ['username' => input('username'), 'nickname' => input('nickname')];
+        $f = ['username' => input('username'), 'nickname' => input('nickname'), 'email' => input('email')];
         $error = register_do($f) ?? '';
         if (!$error) {
             if (registration_mode() === 'approve') {
