@@ -36,6 +36,7 @@ function post_row_ctx(array $p): array
         'views' => (int)$p['views'],
         'excerpt' => $p['excerpt'],
         'size' => fmt_bytes((int)$p['content_bytes']),
+        'read_min' => max(1, (int)round((int)$p['content_bytes'] / 3 / 500)),   // 읽는 시간(분): 한글 한 자 ≈ 3바이트, 1분에 500자
     ];
 }
 

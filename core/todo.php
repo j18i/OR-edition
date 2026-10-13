@@ -1,6 +1,6 @@
 <?php
 /**
- * 일정 관리(할 일) — 게시판 유형 'todo' 의 엔진 쪽 (화면은 게시판 팩이 그림: 예) C 팩 일정 관리)
+ * 일정 관리(할 일) — 게시판 유형 'todo' 의 엔진 쪽 (화면은 게시판 팩이 그림: C 팩 체크리스트)
  * - 글 하나 = 큰 목표. 제목 = 목표 이름, meta.todo = { icon, color, due, repeat, items: [ … ] }
  * - 항목은 목표 아래 두 단계까지: 목표 > 세부 > 더 세부. 항목마다 기한(due) · 반복(repeat) · 끝낸 날(done) · 끝낸 날 기록(log)
  * - 반복 항목은 '이번 기간(그날 · 그 주 · 그 달)'에 끝냈으면 끝남 — 날짜는 방문자 기기의 오늘(d)로 받음
@@ -68,7 +68,7 @@ function todo_clean_goal($g): array
 function todo_board(string $slug): array
 {
     $b = board_by_slug($slug);
-    if (board_type($b) !== 'todo') throw new HttpError('일정 관리 게시판이 아닙니다.', 400);
+    if (board_type($b) !== 'todo') throw new HttpError('체크리스트 게시판이 아닙니다.', 400);
     if (!can((int)$b['read_level'])) deny();
     return $b;
 }

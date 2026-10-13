@@ -767,7 +767,7 @@ function admin_ctx_packs(): array
                 'room' => count((array)($j['items'] ?? [])) . '개 가구 · 바닥 ' . count((array)($j['mats'] ?? [])) . ' · 벽지 ' . count((array)($j['walls'] ?? [])),
                 'design' => count((array)($j['presets'] ?? [])) . '개 프리셋' . (!empty($j['css']) ? ' + CSS' : ''),
                 'effect' => count((array)($j['effects'] ?? [])) . '개 효과',
-                default => count((array)($j['boards'] ?? [])) . '개 유형: ' . implode(' · ', array_map(fn($b) => (string)($b['name'] ?? $b['type'] ?? ''), (array)($j['boards'] ?? []))),
+                default => count((array)($j['boards'] ?? [])) . '종: ' . implode(' · ', array_map(fn($b) => (string)($b['name'] ?? $b['type'] ?? ''), (array)($j['boards'] ?? []))),
             };
             $list[] = ['id' => $p['id'], 'name' => $p['name'], 'version' => $p['version'], 'author' => $p['author'], 'license' => $p['license'], 'desc' => $p['desc'],
                 'url' => $p['url'], 'base' => $p['base'], 'on' => $p['on'], 'locked' => pack_locked($p['id']), 'summary' => $summary];

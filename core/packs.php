@@ -15,7 +15,7 @@ const PACK_KINDS = [
     'room'   => ['원룸 가구', 'armchair'],
     'design' => ['디자인', 'palette'],
     'effect' => ['화면 효과', 'sparkle'],
-    'board'  => ['게시판 유형', 'squares-four'],
+    'board'  => ['게시판 스킨', 'squares-four'],
 ];
 const PACK_ID = '/^[a-z0-9][a-z0-9_\-]{0,29}$/';
 /** zip 안에 들어 있어도 되는 파일 (확장자). html 은 게시판 팩의 템플릿만 */
@@ -111,7 +111,7 @@ function board_types(): array
             $t[$type] = [str_opt($b['name'] ?? '', 20) ?: $type, $icon, str_opt($b['desc'] ?? '', 120), $p['id']];
         }
     }
-    if (!$t) $t['bbs'] = ['BBS', 'list-dashes', '', 'base-boards'];
+    if (!$t) $t['bbs'] = ['긴 글', 'list-dashes', '', 'base-boards'];
     return $t;
 }
 
@@ -259,7 +259,7 @@ function pack_design_themes(): array
  *   palettes: [{key, name, colors:{8색 #RRGGBBAA}}]  → 컬러 > 색 조합
  *   panels:   [{key, name, desc, vars, css}]          → 테마 > 창 · 패널 (vars = --pn-bg 같은 변수 선언, css = 모양을 더 바꾸는 파일. 선택자는 .pn-<id> 아래)
  *   buttons:  [{key, name, desc, vars, css}]          → 테마 > 버튼 모양 (선택자는 .bt-<id> 아래)
- * <id> 는 effect_class() 처럼 점을 빼기로 바꾼 것 (pack-b.pixel → pack-b-pixel)
+ * <id> 는 effect_class() 처럼 점을 빼기로 바꾼 것 (pack-a.pixel → pack-a-pixel)
  */
 function pack_design_parts(string $part): array
 {
@@ -342,7 +342,7 @@ function pack_install_zip(string $tmp): array
             $btypes = array_map(fn($b) => (string)($b['type'] ?? ''), (array)($j['blocks'] ?? []));   // 메인 화면 블록 (blocks/<종류>.html)
             if ($ext === 'html' && !($kind === 'board' && ((preg_match('~^boards/([a-z][a-z0-9_]{1,20})/[a-z0-9_-]{1,40}\.html$~', $rel, $m) && in_array($m[1], $types, true))
                     || (preg_match('~^blocks/([a-z][a-z0-9_]{1,20})\.html$~', $rel, $m) && in_array($m[1], $btypes, true))))) {
-                throw new FormError("html 파일은 게시판 팩의 boards/<유형>/ 또는 blocks/<블록 종류>.html 로만 둘 수 있습니다: $rel");
+                throw new FormError("html 파일은 게시판 팩의 boards/<스킨>/ 또는 blocks/<블록 종류>.html 로만 둘 수 있습니다: $rel");
             }
             if ($st['size'] > PACK_MAX_FILE) throw new FormError("파일이 너무 큽니다 (8MB 까지): $rel");
             $total += $st['size'];

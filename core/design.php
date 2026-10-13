@@ -304,6 +304,9 @@ function design_hex(string $v): ?string
 function design_normalize($in, bool $strict = false): array
 {
     $in = is_array($in) ? $in : [];
+    // B 팩(레트로)은 A 팩으로 합쳐짐: 예전에 고른 pack-b.<키>(창 · 버튼 · 효과 · 효과 설정) → pack-a.<키>
+    $js = json_encode($in, JSON_UNESCAPED_UNICODE);
+    if ($js !== false && strpos($js, '"pack-b.') !== false) $in = json_decode(str_replace('"pack-b.', '"pack-a.', $js), true) ?: $in;
     $d = design_default();
 
     foreach (DESIGN_COLORS as $k => [$label]) {

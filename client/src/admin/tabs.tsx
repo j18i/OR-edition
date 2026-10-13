@@ -181,8 +181,8 @@ function BoardForm({ b, isNew, d, busy, send, open }: { b: Any; isNew?: boolean;
         <Field label="쪽당 글"><input name="per_page" type="number" min={5} max={100} defaultValue={isNew ? 20 : b.per_page} /></Field>
         <Field label="순서"><input name="sort" type="number" defaultValue={isNew ? 0 : b.sort} /></Field>
       </div>
-      <div className="field"><span>유형</span>
-        <div className="bt-grid" role="radiogroup" aria-label="게시판 유형">
+      <div className="field"><span>스킨</span>
+        <div className="bt-grid" role="radiogroup" aria-label="게시판 스킨">
           {types.map((t: Any) => (
             <label key={t.value} className="bt-card"><input type="radio" name="type" value={t.value} checked={type === String(t.value)} onChange={() => setType(String(t.value))} />
               <i className={'ph ph-' + t.icon} /><b>{t.label}</b><span className="sub small">{t.desc}</span></label>
@@ -190,7 +190,7 @@ function BoardForm({ b, isNew, d, busy, send, open }: { b: Any; isNew?: boolean;
         </div>
       </div>
       <details className="fold" open>
-        <summary><i className="ph ph-sliders-horizontal" /> 유형별 옵션 <span className="lbl">OPTIONS</span></summary>
+        <summary><i className="ph ph-sliders-horizontal" /> 스킨별 옵션 <span className="lbl">OPTIONS</span></summary>
         <div className="fold-body fields" style={{ ['--col' as string]: '150px' }}>
           <div className="field"><span>이미지</span><label className="check"><input type="checkbox" name="bo[img]" defaultChecked={opt.img} /> 글에 이미지 넣기 허용</label></div>
           <Field label="글당 최대 장수"><input type="number" name="bo[img_max]" min={1} max={30} defaultValue={opt.img_max} /></Field>
@@ -302,7 +302,7 @@ function Packs({ d, post, toast }: TabProps) {
   const { busy, send } = useSend(post, toast);
   return (
     <div className="stack">
-      <p className="sub adm-note"><i className="ph ph-info" /> 판매·배포용 팩입니다. 원룸 가구 · 디자인 프리셋 · 화면 효과 · 게시판 유형을 zip 하나로 설치합니다. 끈 팩은 사이트와 고르는 목록에서 빠집니다.</p>
+      <p className="sub adm-note"><i className="ph ph-info" /> 판매·배포용 팩입니다. 원룸 가구 · 디자인 프리셋 · 화면 효과 · 게시판 스킨을 zip 하나로 설치합니다. 끈 팩은 사이트와 고르는 목록에서 빠집니다.</p>
       <section className="panel">
         <div className="panel-head"><i className="ph ph-upload-simple" /> 팩 설치 <span className="lbl">INSTALL · ZIP</span></div>
         <div className="panel-body stack">

@@ -180,12 +180,10 @@
 .wr-drop small{font-size:var(--fs-xs);opacity:.8}
 .wr-img.drag .wr-drop,.wr-drop:hover{border-color:var(--point);color:var(--point);background:color-mix(in srgb,var(--point) 8%,transparent)}
 .wr-urls summary{cursor:pointer}
-/* 로드비 글쓰기: 왼쪽 이미지 3 : 오른쪽 글 7 */
-.wr-tl .wr-main{display:grid;grid-template-columns:3fr 7fr;align-items:start}
-.wr-tl .wr-img{position:sticky;top:var(--s4)}
-.wr-tl .wr-thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr))}
+/* 로드비 글쓰기 */
+.wr-tl .wr-main{display:flex;flex-direction:column;gap:var(--s3)}   /* 로드비: 위에 이미지 칸, 아래에 에디터 */
+.wr-tl .wr-thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}
 .wr-tl .wr-new img,.wr-tl .wr-thumb img{width:100%;height:auto;aspect-ratio:1}
-@media (max-width:720px){ .wr-tl .wr-main{grid-template-columns:1fr} .wr-tl .wr-img{position:static} }
 
 /* =====================================================================
    본문 표기 (core/content.php render_body)

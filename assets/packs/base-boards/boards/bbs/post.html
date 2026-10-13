@@ -1,11 +1,13 @@
 {{board.assets}}
-<article class="post">
-  <p class="crumb"><a href="{{board.url}}">{{board.name}}</a></p>
-  <h1>{{post.title}}</h1>
-  <p class="meta muted">
-    {{post.author}}{{#if post.is_guest_post}} (손님){{/if}} · {{post.date}}{{#if post.updated}} (수정 {{post.updated}}){{/if}} · 조회 {{post.views}} · {{post.size}}
-  </p>
-  <div class="body">{{post.body}}</div>
+<article class="post lw-post">
+  <header class="lw-head">
+    <a class="lbl lw-k" href="{{board.url}}">{{board.name}}</a>
+    <h1>{{post.title}}</h1>
+    <p class="lw-by">{{post.author}}{{#if post.is_guest_post}} (손님){{/if}} <span aria-hidden="true">·</span> <time>{{post.date}}</time> <span aria-hidden="true">·</span> {{post.read_min}}분</p>
+  </header>
+  <div class="body lw-body">{{post.body}}</div>
   {{#if post.rest_images}}<div class="post-imgs">{{#each post.rest_images}}<figure class="pimg"><img src="{{src}}" alt="" loading="lazy" data-zoom></figure>{{/each}}</div>{{/if}}
+  <p class="lw-end" aria-hidden="true">⁂</p>
+  <p class="lw-meta lbl">{{#if post.updated}}수정 {{post.updated}} · {{/if}}조회 {{post.views}} · {{post.size}}</p>
 </article>
 {{> post_actions}}

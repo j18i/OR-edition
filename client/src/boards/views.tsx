@@ -4,46 +4,73 @@ import { Html, Pager, WriteBtn, PostActions, Comments, type Any, type Nav } from
 import { grow, shrink, originOf, type Origin } from '../morph';
 
 /*
- * 기본 게시판 유형 6가지 (기본 board 팩). 목록 = page_board 데이터, 글 = page_post 데이터.
+ * 기본 게시판 스킨 6종 (기본 board 팩). 목록 = page_board 데이터, 글 = page_post 데이터.
  * 마크업·클래스는 스킨 템플릿(skins/default/boards/<유형>/) 과 같음 → 스킨 CSS 가 그대로 적용됨.
  * 판매용 게시판 팩도 같은 모양(List · Post 컴포넌트)으로 등록하면 됨 (5단계).
  */
 
 export interface BoardView { List: (p: { c: Any; nav: Nav }) => React.ReactNode; Post: (p: { c: Any; nav: Nav }) => React.ReactNode }
 
-/* ---------- BBS ---------- */
+/* ---------- 긴 글 (bbs): 소설 · 에세이. 목록 = 차례(번호 · 제목 · 첫 문단 발췌), 글 = 책처럼 읽는 화면 ---------- */
+/** 글을 읽은 만큼 위쪽에 가는 선 */
+function ReadBar({ box }: { box: React.RefObject<HTMLElement | null> }) {
+  const [p, setP] = useState(0);
+  useEffect(() => {
+    let raf = 0;
+    const upd = () => { raf = 0; const el = box.current; if (!el) return; const r = el.getBoundingClientRect(), h = r.height - innerHeight; setP(h > 0 ? Math.min(1, Math.max(0, -r.top / h)) : 1); };
+    const on = () => { if (!raf) raf = requestAnimationFrame(upd); };
+    upd(); addEventListener('scroll', on, { passive: true, capture: true }); addEventListener('resize', on);
+    return () => { removeEventListener('scroll', on, { capture: true }); removeEventListener('resize', on); cancelAnimationFrame(raf); };
+  }, [box]);
+  return <div className="lw-bar" aria-hidden="true"><i style={{ transform: `scaleX(${p})` }} /></div>;
+}
+function LongPost({ c, nav }: { c: Any; nav: Nav }) {
+  const box = useRef<HTMLElement>(null), x = c.post;
+  return (
+    <>
+      <ReadBar box={box} />
+      <article className="post lw-post" ref={box}>
+        <header className="lw-head">
+          <span className="lbl lw-k">{c.board.name}</span>
+          <h1>{x.title}</h1>
+          <p className="lw-by">{x.author}{x.is_guest_post && ' (손님)'} <span aria-hidden="true">·</span> <time>{x.date}</time> <span aria-hidden="true">·</span> {x.read_min}분</p>
+        </header>
+        <Html className="body lw-body" html={x.body} />
+        {x.rest_images.length > 0 && <div className="post-imgs">{x.rest_images.map((i: Any) => <figure className="pimg" key={i.no}><img src={i.src} alt="" loading="lazy" data-zoom="" /></figure>)}</div>}
+        <p className="lw-end" aria-hidden="true">⁂</p>
+        <p className="lw-meta lbl">{x.updated && `수정 ${x.updated} · `}조회 {x.views} · {x.size}</p>
+      </article>
+      <PostActions c={c} nav={nav} />
+    </>
+  );
+}
 const bbs: BoardView = {
   List: ({ c }) => (
     <>
-      <table className="list">
-        <thead><tr><th className="c-no">번호</th><th>제목</th><th className="c-au">글쓴이</th><th className="c-dt">날짜</th><th className="c-v">조회</th></tr></thead>
-        <tbody>
-          {c.posts.length ? c.posts.map((p: Any) => (
-            <tr key={p.id}>
-              <td className="c-no">{p.no}</td>
-              <td><a href={p.url}>{p.title}</a>{p.img_count > 0 && <> <i className="ph ph-image sub" title={`이미지 ${p.img_count}장`} /></>}</td>
-              <td className="c-au">{p.author}{p.is_guest_post && <> <small className="muted">(손님)</small></>}</td>
-              <td className="c-dt">{p.date}</td>
-              <td className="c-v">{p.views}</td>
-            </tr>
-          )) : <tr><td colSpan={5} className="empty">아직 글이 없어요.</td></tr>}
-        </tbody>
-      </table>
+      <div className="lw">
+        <p className="lw-cap lbl" aria-hidden="true"><span>CONTENTS</span></p>
+        {c.posts.length ? (
+          <ol className="lw-toc">
+            {c.posts.map((p: Any, i: number) => (
+              <li key={p.id} className={'lw-i' + (i === 0 && !c.pager?.prev ? ' is-lead' : '')} style={{ ['--i' as string]: i }}>
+                <a href={p.url} className="lw-a">
+                  <span className="lw-no">{String(p.no).padStart(2, '0')}</span>
+                  <span className="lw-main">
+                    <b className="lw-t">{p.title}{p.img_count > 0 && <i className="ph ph-image lw-ic" title={`이미지 ${p.img_count}장`} />}</b>
+                    {p.excerpt && <span className="lw-ex">{p.excerpt}</span>}
+                    <span className="lw-m lbl">{p.author}{p.is_guest_post && ' (손님)'} · {p.date} · {p.read_min}분 · 조회 {p.views}</span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        ) : <p className="lw-empty sub">아직 쓴 글이 없어요. 첫 문장을 기다리고 있어요.</p>}
+      </div>
       <Pager p={c.pager} />
       <WriteBtn c={c} />
     </>
   ),
-  Post: ({ c, nav }) => (
-    <>
-      <article className="post">
-        <h1>{c.post.title}</h1>
-        <p className="meta muted">{c.post.author}{c.post.is_guest_post && ' (손님)'} · {c.post.date}{c.post.updated && ` (수정 ${c.post.updated})`} · 조회 {c.post.views} · {c.post.size}</p>
-        <Html className="body" html={c.post.body} />
-        {c.post.rest_images.length > 0 && <div className="post-imgs">{c.post.rest_images.map((i: Any) => <figure className="pimg" key={i.no}><img src={i.src} alt="" loading="lazy" data-zoom="" /></figure>)}</div>}
-      </article>
-      <PostActions c={c} nav={nav} />
-    </>
-  ),
+  Post: ({ c, nav }) => <LongPost c={c} nav={nav} />,
 };
 
 /* ---------- 갤러리: 틈 없이 쌓기 / 슬라이드 ---------- */

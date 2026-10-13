@@ -1,13 +1,13 @@
 {{! 게시판 유형 + 유형별 옵션 (admin_boards.html 에서 끼워 씀). types / opt 를 받음.
     data-for="유형 …" 이 붙은 칸은 그 유형을 골랐을 때만 보임 (admin.js) }}
-<div class="field"><span>유형</span>
-  <div class="bt-grid" role="radiogroup" aria-label="게시판 유형">
+<div class="field"><span>스킨</span>
+  <div class="bt-grid" role="radiogroup" aria-label="게시판 스킨">
     {{#each types}}<label class="bt-card"><input type="radio" name="type" value="{{value}}"{{#if checked}} checked{{/if}}>
       <i class="ph ph-{{icon}}"></i><b>{{label}}</b><span class="sub small">{{desc}}</span></label>{{/each}}
   </div>
 </div>
 <details class="fold bt-opts" open>
-  <summary><i class="ph ph-sliders-horizontal"></i> 유형별 옵션 <span class="lbl bt-opts-t">OPTIONS</span></summary>
+  <summary><i class="ph ph-sliders-horizontal"></i> 스킨별 옵션 <span class="lbl bt-opts-t">OPTIONS</span></summary>
   <div class="fold-body fields" style="--col:150px">
     <div class="field"><span>이미지</span><label class="check"><input type="checkbox" name="bo[img]"{{#if opt.img}} checked{{/if}}> 글에 이미지 넣기 허용</label></div>
     <label class="field"><span>글당 최대 장수</span><input type="number" name="bo[img_max]" min="1" max="30" value="{{opt.img_max}}"></label>

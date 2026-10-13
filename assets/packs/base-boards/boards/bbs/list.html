@@ -1,19 +1,25 @@
 {{board.assets}}
 {{> board_head}}
-<table class="list">
-  <thead><tr><th class="c-no">번호</th><th>제목</th><th class="c-au">글쓴이</th><th class="c-dt">날짜</th><th class="c-v">조회</th></tr></thead>
-  <tbody>
+{{! 긴 글: 차례 — 번호 · 제목 · 첫 문단 발췌 (홈 앱의 client/src/boards/views.tsx 와 같은 마크업) }}
+<div class="lw">
+  <p class="lw-cap lbl" aria-hidden="true"><span>CONTENTS</span></p>
+  {{#if posts}}
+  <ol class="lw-toc">
   {{#each posts}}
-    <tr>
-      <td class="c-no">{{no}}</td>
-      <td><a href="{{url}}">{{title}}</a>{{#if img_count}} <i class="ph ph-image sub" title="이미지 {{img_count}}장"></i>{{/if}}</td>
-      <td class="c-au">{{author}}{{#if is_guest_post}} <small class="muted">(손님)</small>{{/if}}</td>
-      <td class="c-dt">{{date}}</td>
-      <td class="c-v">{{views}}</td>
-    </tr>
-  {{else}}
-    <tr><td colspan="5" class="empty">아직 글이 없어요.</td></tr>
+    <li class="lw-i" style="--i:{{@index}}">
+      <a href="{{url}}" class="lw-a">
+        <span class="lw-no">{{no}}</span>
+        <span class="lw-main">
+          <b class="lw-t">{{title}}{{#if img_count}}<i class="ph ph-image lw-ic" title="이미지 {{img_count}}장"></i>{{/if}}</b>
+          {{#if excerpt}}<span class="lw-ex">{{excerpt}}</span>{{/if}}
+          <span class="lw-m lbl">{{author}}{{#if is_guest_post}} (손님){{/if}} · {{date}} · {{read_min}}분 · 조회 {{views}}</span>
+        </span>
+      </a>
+    </li>
   {{/each}}
-  </tbody>
-</table>
+  </ol>
+  {{else}}
+  <p class="lw-empty sub">아직 쓴 글이 없어요. 첫 문장을 기다리고 있어요.</p>
+  {{/if}}
+</div>
 {{> pager}}
