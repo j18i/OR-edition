@@ -70,7 +70,7 @@
       ['fit', '이미지 맞춤', 'select', { cover: '꽉 채우기', contain: '전체 보이기' }], ['icon', '아이콘 (이미지가 없을 때)', 'icon']],
     shape: [['kind', '모양', 'select', SHAPES], ['tone', '색', 'select', TONES],
       ['anim', '효과 (마우스를 올리면)', 'select', { none: '없음 (기본 움직임)', spin: '빙글 돌기', bounce: '통통 튀기', squish: '말랑 눌리기', wobble: '흔들흔들', pulse: '두근두근' }]],
-    menu: [['title', '제목', 'text']],
+    menu: [['title', '제목', 'text'], ['look', '형태', 'select', { fold: '접고 펴는 목록', tiles: '아이콘 모음' }]],
     ticker: [['text', '흐르는 글', 'text']],
     calendar: [['events', '일정', 'list', 'events']],
     profile: [['title', '이름표', 'text']],
@@ -78,10 +78,11 @@
     slider: [['title', '설명', 'text'], ['srcs', '이미지', 'list', 'slides'], ['sec', '넘기는 간격(초)', 'number', 2, 20]],
     todo: [['title', '제목', 'text'], ['items', '할 일', 'list', 'todo']],
     links: [['title', '제목', 'text'], ['items', '링크', 'list', 'links']],
-    music: [['title', '이름표', 'text']]
+    music: [['title', '이름표', 'text']],
+    neighbors: [['title', '제목', 'text'], ['count', '글 수', 'number', 1, 12]]
   };
   var SIZE = { posts: [2, 2], clock: [1, 1], gauge: [2, 1], image: [1, 2], text: [2, 1], link: [1, 1], shape: [1, 1], menu: [1, 2], ticker: [2, 1],
-    calendar: [2, 2], profile: [1, 2], dday: [1, 2], slider: [2, 2], todo: [1, 2], links: [2, 1], music: [2, 1] };
+    calendar: [2, 2], profile: [1, 2], dday: [1, 2], slider: [2, 2], todo: [1, 2], links: [2, 1], music: [2, 1], neighbors: [2, 2] };
 
   /* ---------- 아이콘 고르기 (Phosphor 스타일시트에서 이름을 읽음) ---------- */
   var iconNames = null, ip = null;

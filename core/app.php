@@ -127,6 +127,11 @@ function page_api(): void
     $a = input_get('a', 'boot');
     try {
         switch ($a) {
+            case 'nb':
+                // 이웃 새 글: 오래됐으면 새로 받고(한 요청만 · 잠금) 지금 목록을 돌려줌
+                nb_refresh();
+                $out(true, '', ['items' => nb_items(clamp(int_get('n', 6), 1, 12))]);
+                return;
             case 'boot':
                 $out(true, '', app_boot());
                 return;

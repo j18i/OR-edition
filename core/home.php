@@ -39,6 +39,7 @@ const GRID_BLOCKS = [
     'slider' => ['이미지 슬라이더', 'slideshow'],
     'links'  => ['링크 모음', 'squares-four'],
     'music'  => ['뮤직 플레이어', 'music-notes'],
+    'neighbors' => ['이웃 새 글', 'rss'],
 ];
 const GRID_BLOCK_MAX = 40;
 
@@ -335,7 +336,7 @@ function grid_normalize($in): array
         }
         $enums = ['size' => ['s', 'm', 'l'], 'mode' => ['value', 'posts', 'members', 'days'], 'fx' => ['none', 'strips', 'halftone', 'dither', 'duotone'],
                   'kind' => ['blob', 'asterisk', 'halftone', 'ring', 'cross', 'rstar', 'flower'], 'tone' => ['text', 'text-sub', 'point', 'point-sub'], 'align' => ['left', 'center'],
-                  'face' => ['ruler', 'analog', 'digital'],
+                  'face' => ['ruler', 'analog', 'digital'], 'look' => ['fold', 'tiles'],
                   'anim' => ['none', 'spin', 'bounce', 'squish', 'wobble', 'pulse'], 'fit' => ['cover', 'contain']];
         if (($op['anim'] ?? '') === 'heat') $op['anim'] = 'pulse'; // 히트맵은 도형에서 빠지고 그리드 마우스 반응으로 옮김
         // 팩 블록: 팩이 정한 칸만 (종류별 검사)
@@ -553,8 +554,16 @@ function grid_block_ctx(array $b): array
             }
             $c += ['value' => $mode === 'value' ? $val : $val, 'pct' => $pct, 'bars' => $bars, 'unit' => $mode === 'value' ? '%' : ($mode === 'days' ? 'DAYS' : '')];
             break;
+        case 'neighbors':
+            // 늘 모아 둔 것(캐시)으로 바로 그림. 오래됐으면 화면(home.js)이 새로 받기를 부탁
+            $c['items'] = nb_items((int)($o['count'] ?? 6));
+            $c['stale'] = nb_stale();
+            $c['has_nb'] = (bool)nb_list();
+            $c['count'] = (int)($o['count'] ?? 6);
+            break;
         case 'menu':
             $c['menus'] = menu_items();
+            $c['is_tiles'] = ($o['look'] ?? 'fold') === 'tiles';
             break;
         case 'text':
             $c['lines'] = array_map(fn($l) => ['line' => $l], explode("\n", (string)$o['body']));

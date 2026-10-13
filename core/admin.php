@@ -9,6 +9,7 @@ const ADMIN_TABS = [
     'design'   => ['디자인', 'palette', 'DESIGN'],
     'main'     => ['메인 화면', 'house-line', 'HOME'],
     'packs'    => ['팩', 'package', 'PACKS'],
+    'neighbors' => ['이웃', 'rss', 'NEIGHBORS'],
     'settings' => ['사이트 설정', 'gear-six', 'SETTINGS'],
 ];
 
@@ -344,6 +345,59 @@ function admin_post_menus(): string
     $vals = menu_clean(input('label'), input('url'), post_int('min_level', 0, 10), post_int('sort', -9999, 9999), input('icon'));
     q('INSERT INTO {menus} (label, url, min_level, sort, icon) VALUES (?,?,?,?,?)', $vals);
     return '추가했습니다.';
+}
+
+// ---------- 이웃 (RSS 내보내기 · 받아오기) ----------
+
+function admin_ctx_neighbors(): array
+{
+    $on = rss_boards();
+    $boards = [];
+    foreach (qall('SELECT slug, name, read_level FROM {boards} ORDER BY sort, id') as $b) {
+        $boards[] = ['slug' => $b['slug'], 'name' => $b['name'], 'guest' => (int)$b['read_level'] === 0, 'on' => in_array($b['slug'], $on, true)];
+    }
+    $c = nb_cache();
+    $list = [];
+    foreach (nb_list() as $n) {
+        $f = $c['feeds'][$n['url']] ?? null;
+        $list[] = $n + ['title' => (string)($f['title'] ?? ''), 'ok' => $f ? (bool)$f['ok'] : null, 'err' => (string)($f['err'] ?? ''), 'count' => count((array)($f['items'] ?? []))];
+    }
+    return ['rss' => rss_url(), 'boards' => $boards, 'gate' => gate_get()['on'], 'list' => $list, 'max' => NB_MAX,
+            'at' => $c['at'] ? fmt_time($c['at']) : '', 'ttl' => (int)(NB_TTL / 60)];
+}
+
+function admin_post_neighbors(): string
+{
+    if (input('do') === 'refresh') {
+        nb_refresh(true);
+        return '이웃 새 글을 다시 받았습니다.';
+    }
+    // 내보낼 게시판
+    $slugs = array_column(qall('SELECT slug FROM {boards}'), 'slug');
+    $pick = array_values(array_intersect($slugs, array_map('strval', (array)($_POST['boards'] ?? []))));
+    setting_set('rss_boards', json_encode($pick));
+    // 이웃 목록: 새로 넣은 주소는 피드 주소를 찾아서 (사이트 주소를 넣어도 됨)
+    $items = json_decode((string)($_POST['items'] ?? '[]'), true);
+    if (!is_array($items)) throw new FormError('이웃 목록을 읽지 못했습니다.');
+    $old = array_column(nb_list(), 'url');
+    $out = [];
+    foreach (array_slice($items, 0, NB_MAX) as $it) {
+        if (!is_array($it)) continue;
+        $name = mb_substr(trim((string)($it['name'] ?? '')), 0, 30);
+        $u = trim((string)($it['url'] ?? ''));
+        if ($u === '') continue;
+        if (strlen($u) > 500) throw new FormError('주소가 너무 깁니다.');
+        if (!in_array($u, $old, true)) {
+            $feed = nb_discover($u);
+            if ($feed === null) throw new FormError(($name !== '' ? "'$name': " : '') . '피드를 찾지 못했습니다. RSS 주소를 직접 넣어 주십시오.');
+            $u = $feed;
+        }
+        if (in_array($u, array_column($out, 'url'), true)) continue;
+        $out[] = ['name' => $name, 'url' => $u];
+    }
+    setting_set('neighbors', json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    if ($out) nb_refresh(true);
+    return '저장했습니다.';
 }
 
 // ---------- 사이트 설정 ----------

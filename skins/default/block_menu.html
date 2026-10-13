@@ -1,2 +1,8 @@
-<header class="blk-h"><i class="ph ph-list"></i><span class="lbl">{{opt.title}}</span></header>
-<div class="blk-b"><ol>{{#each menus}}<li><a href="{{url}}">{{label}}</a></li>{{/each}}</ol></div>
+{{! 메뉴: look = tiles(아이콘 모음 · 링크 모음 모양) / fold(번호 목록, 머리줄을 누르면 접고 폄 · assets/home.js) }}
+{{#if is_tiles}}
+{{#if opt.title}}<header class="blk-h"><i class="ph ph-list"></i><span class="lbl">{{opt.title}}</span></header>{{/if}}
+<div class="blk-b"><nav class="lk-g">{{#each menus}}<a href="{{url}}" title="{{label}}"{{#if on}} class="on" aria-current="page"{{/if}}><i class="ph ph-{{icon}}"></i><span>{{label}}</span></a>{{/each}}</nav></div>
+{{else}}
+<header class="blk-h keep"><button type="button" class="mn-tg" data-mn-fold aria-expanded="true"><i class="ph ph-list"></i><span class="lbl">{{#if opt.title}}{{opt.title}}{{else}}MENU{{/if}}</span><i class="ph ph-caret-up mn-car"></i></button></header>
+<div class="blk-b"><ol>{{#each menus}}<li><a href="{{url}}"{{#if on}} class="on" aria-current="page"{{/if}}><i class="ph ph-{{icon}}"></i>{{label}}</a></li>{{/each}}</ol></div>
+{{/if}}

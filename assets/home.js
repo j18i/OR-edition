@@ -227,6 +227,44 @@
   wbRestore(root);   // flow 가 창 단추 테마(.wb-on)를 표시한 다음에
   tick();
 
+  /* ---------- 이웃 새 글: 모아 둔 목록이 오래됐으면 새로 받아 다시 그림 (화면은 기다리지 않음) ---------- */
+  root.querySelectorAll('[data-nb][data-stale]').forEach(function (ul) {
+    ul.removeAttribute('data-stale');
+    fetch('./?r=api&a=nb&n=' + encodeURIComponent(ul.dataset.nb || '6'), { credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j || !j.ok || !j.data || !j.data.items.length) return;
+        ul.textContent = '';
+        j.data.items.forEach(function (it) {
+          var li = document.createElement('li'), a = document.createElement('a'), n = document.createElement('span'), t = document.createElement('span'), tm = document.createElement('time');
+          a.href = /^https?:\/\//i.test(it.url) ? it.url : '#';
+          a.target = '_blank'; a.rel = 'noopener noreferrer';
+          n.className = 'nb-n'; n.textContent = it.name;
+          t.className = 'nb-t'; t.textContent = it.title;
+          tm.dateTime = it.iso; tm.textContent = it.date;
+          a.append(n, t); li.append(a, tm); ul.append(li);
+        });
+      })
+      .catch(function () { /* 다음에 */ });
+  });
+
+  /* ---------- 메뉴 (접고 펴는 목록): 머리줄을 누르면 목록을 접음 → 창이 머리줄 높이로 ---------- */
+  root.querySelectorAll('[data-mn-fold]').forEach(function (b) {
+    if (b.dataset.mnOn) return;
+    b.dataset.mnOn = '1';
+    var blk = b.closest('.blk');
+    var set = function (shut) {
+      blk.classList.toggle('mn-shut', shut);
+      b.setAttribute('aria-expanded', shut ? 'false' : 'true');
+    };
+    try { if (sessionStorage.getItem('or-mn-shut') === '1') set(true); } catch (e) { /* 그대로 */ }
+    b.addEventListener('click', function () {
+      var shut = !blk.classList.contains('mn-shut');
+      set(shut);
+      try { sessionStorage.setItem('or-mn-shut', shut ? '1' : '0'); } catch (e) { /* 그대로 */ }
+    });
+  });
+
   /* ---------- 캘린더: 이번 달 + 일정 점, 앞뒤 달 넘기기 ---------- */
   root.querySelectorAll('.blk-calendar').forEach(function (blk) {
     var body = blk.querySelector('[data-events]'), g = blk.querySelector('.cal-g'), list = blk.querySelector('.cal-ev'), title = blk.querySelector('.cal-m');

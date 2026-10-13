@@ -635,3 +635,28 @@ body.home-grid.gz-narrow main.wrap{max-width:400px}
 .rw-body>.blk.blk-clear:hover{box-shadow:none}
 .rw-body>.blk.blk-clear .blk-h{background:none;border-color:transparent}
 
+
+/* 메뉴 블록 · 위젯: 접고 펴는 목록 (머리줄 = 단추) · 아이콘 모음 (링크 모음 모양) */
+.blk-menu .mn-tg{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:var(--s2);flex:1;min-width:0;height:100%;cursor:pointer}
+.blk-menu .mn-tg:focus-visible{outline:2px solid var(--point);outline-offset:-2px}
+.blk-menu .mn-car{margin-left:auto;transition:transform var(--ani) var(--ease)}
+.blk-menu.mn-shut .mn-car{transform:rotate(180deg)}
+.blk-menu li a::before,.blk-menu li a .ph{flex:none}
+.blk-menu li a .ph{font-size:14px;color:var(--text-sub)}
+.blk-menu li a.on,.blk-menu .lk-g a.on{color:var(--point)}
+.blk-menu li a.on .ph{color:var(--point)}
+.blk-menu .blk-b{transition:opacity var(--ani) var(--ease)}
+.blk-menu.mn-shut>.blk-b{display:none}
+.blk-menu.mn-shut{align-self:start;height:auto;min-height:0}
+.bento-wrap .blk.blk-menu.mn-shut{height:auto}
+.rw-win:has(.blk-menu.mn-shut){height:auto}
+
+/* 이웃 새 글: [이웃 이름] 제목 … 날짜 */
+.blk-neighbors ul{list-style:none;margin:0;padding:0}
+.blk-neighbors li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s3);align-items:baseline;padding:var(--s1) 0;border-bottom:1px dashed var(--line)}
+.blk-neighbors li:last-child{border-bottom:0}
+.blk-neighbors li a{display:flex;align-items:baseline;gap:var(--s2);min-width:0;transition:padding var(--ani) var(--ease)}
+.blk-neighbors li a:hover{padding-left:var(--s2)}
+.nb-n{flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:var(--fs-xs) var(--f-mono);color:var(--point)}
+.nb-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.blk-neighbors time{font:var(--fs-xs) var(--f-mono);color:var(--text-sub)}

@@ -8,7 +8,7 @@
  */
 
 const WIDGET_MAX = 16;
-const WIDGET_SKIP = ['menu', 'profile'];   // 방에는 따로 있는 것 (메뉴 = 가구 · 방 메뉴, 로그인 = 내 정보 상자)
+const WIDGET_SKIP = ['profile'];   // 방에는 따로 있는 것 (로그인 = 내 정보 상자)
 
 function widget_types(): array
 {
