@@ -78,7 +78,7 @@ function parse(text: string, keyOf: (n: number) => string | null, cols = true): 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 function inline(src: string, look: Look) {
   let s = esc(src);
-  s = s.replace(/\*\*(?=\S)(.+?)(?<=\S)\*\*/g, '<strong>$1</strong>').replace(/~~(?=\S)(.+?)(?<=\S)~~/g, '<s>$1</s>');   // 마크다운 **굵게** ~~취소선~~
+  s = s.replace(/\*\*(?=\S)(.+?)(?<=\S)\*\*/g, '<strong>$1</strong>').replace(/~~(?=\S)(.+?)(?<=\S)~~/g, '<s>$1</s>').replace(/==(?=\S)(.+?)(?<=\S)==/g, '<mark class="b-hl">$1</mark>');   // 마크다운 **굵게** ~~취소선~~
   s = s.replace(/(^|[^="\w])(https:\/\/[^\s<]{3,300})/g, '$1<a>$2</a>');
   s = s.replace(/\[emo:([a-f0-9]{12})\]/g, (_, id) => { const e = look.emo[id]; return e ? `<img class="b-emo b-emo-${e.size}" src="${esc(e.src)}" alt="">` : '<span class="be-bad">[이모티콘 없음]</span>'; });
   const pairs: [string, string][] = [['b', 'strong'], ['i', 'em'], ['u', 'u'], ['s', 's']];

@@ -37,7 +37,16 @@ function post_row_ctx(array $p): array
         'excerpt' => $p['excerpt'],
         'size' => fmt_bytes((int)$p['content_bytes']),
         'read_min' => max(1, (int)round((int)$p['content_bytes'] / 3 / 500)),   // 읽는 시간(분): 한글 한 자 ≈ 3바이트, 1분에 500자
-    ];
+        'ymd' => date('Y.m.d', (int)$p['created_at']), 'md' => date('m.d', (int)$p['created_at']),
+        'no3' => sprintf('%03d', (int)$p['id'] % 1000),
+    ] + excerpt_split((string)$p['excerpt']);
+}
+
+/** 발췌 → 첫 문장(형광펜) + 나머지. 문장 끝(. ! ? 。 …)이 없으면 전부 첫 문장 */
+function excerpt_split(string $ex): array
+{
+    if (preg_match('/^(.{8,}?[.!?。…])(\s.*)?$/su', $ex, $m)) return ['ex_hl' => $m[1], 'ex_rest' => trim($m[2] ?? '')];
+    return ['ex_hl' => $ex, 'ex_rest' => ''];
 }
 
 /** 쪽 번호 (최대 10개씩) */

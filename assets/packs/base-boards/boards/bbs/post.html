@@ -1,12 +1,20 @@
 {{board.assets}}
+{{! 긴 글: 넓은 바깥 여백에 번호 · 날짜 · 읽는 시간, 본문은 한 단 }}
 <article class="post lw-post">
-  <header class="lw-head">
-    <h1>{{post.title}}</h1>
-    <p class="lw-by">{{post.author}}{{#if post.is_guest_post}} (손님){{/if}} <span aria-hidden="true">·</span> <time>{{post.date}}</time> <span aria-hidden="true">·</span> {{post.read_min}}분</p>
-  </header>
-  <div class="body lw-body">{{post.body}}</div>
-  {{#if post.rest_images}}<div class="post-imgs">{{#each post.rest_images}}<figure class="pimg"><img src="{{#if thumb}}{{thumb}}{{else}}{{src}}{{/if}}" alt="" loading="lazy" data-zoom="{{src}}"></figure>{{/each}}</div>{{/if}}
-  <p class="lw-end" aria-hidden="true">⁂</p>
-  <p class="lw-meta lbl">{{#if post.updated}}수정 {{post.updated}} · {{/if}}조회 {{post.views}} · {{post.size}}</p>
+  <aside class="lw-side">
+    <span class="lw-n">{{post.id}}</span>
+    <time class="lbl">{{post.ymd}}</time>
+    <span class="lbl">{{post.read_min}} MIN</span>
+  </aside>
+  <div class="lw-main">
+    <header class="lw-head">
+      <h1>{{post.title}}</h1>
+      <p class="lw-by">{{post.author}}{{#if post.is_guest_post}} (손님){{/if}}</p>
+    </header>
+    <div class="body lw-body">{{post.body}}</div>
+    {{#if post.rest_images}}<div class="post-imgs">{{#each post.rest_images}}<figure class="pimg"><img src="{{#if thumb}}{{thumb}}{{else}}{{src}}{{/if}}" alt="" loading="lazy" data-zoom="{{src}}"></figure>{{/each}}</div>{{/if}}
+    <p class="lw-end"><span aria-hidden="true"></span>끝</p>
+    <p class="lw-meta lbl">{{#if post.updated}}수정 {{post.updated}} · {{/if}}조회 {{post.views}} · {{post.size}}</p>
+  </div>
 </article>
 {{> post_actions}}

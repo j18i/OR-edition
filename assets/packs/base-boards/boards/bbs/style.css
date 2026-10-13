@@ -1,53 +1,57 @@
-/* 기본 게시판 — 긴 글 (소설 · 에세이). 색은 토큰만, 패딩 8px 까지, 시간은 --ani
-   목록 = 책의 차례: 흐린 큰 번호 + 제목 + 첫 문단 발췌(마우스를 올리면 더 펼쳐짐) / 글 = 좁은 단 · 넉넉한 줄 간격 · 첫 글자 · 문단 들여쓰기 · 끝 표시 ⁂ */
-.lw{display:flex;flex-direction:column;gap:var(--s4);max-width:720px;margin:0 auto;width:100%}
-.lw-cap{display:flex;align-items:center;gap:var(--s3);margin:0;color:var(--text-sub);letter-spacing:.3em}
-.lw-cap::before,.lw-cap::after{content:"";flex:1;height:1px;background:var(--line)}
+/* 기본 게시판 — 긴 글: '여백과 밑줄'. 색은 토큰만, 패딩 8px 까지, 시간은 --ani
+   목록 = 굵은 선 아래 첫 쪽 맨 위 글만 첫 문장을 크게(형광펜 · 서브 포인트), 나머지는 제목 한 줄 + 날짜. 칸 사이는 가는 선 하나
+   글 = 넓은 바깥 여백(번호 · 날짜 · 읽는 시간) + 본문 한 단 · 넉넉한 줄 간격 · 끝 표시. 본문은 상자 없이 창 바탕 그대로
+   글꼴: 제목 · 발췌 · 본문 = --f-head (명조 계열을 고르면 책처럼), 번호 · 날짜 = --f-mono */
+.lw{display:flex;flex-direction:column;max-width:640px;margin:0 auto;width:100%}
+.lw-cap{display:flex;justify-content:space-between;align-items:baseline;margin:0;padding-bottom:var(--s4);border-bottom:2px solid var(--text)}
+.lw-cap b{font-size:var(--fs-s);font-weight:700;letter-spacing:.08em}
 .lw-toc{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-.lw-i{border-bottom:1px dashed var(--line);animation:ui-in var(--ani-slow) var(--ease) calc(var(--i,0) * 40ms) both}
-.lw-a{display:grid;grid-template-columns:56px minmax(0,1fr);gap:var(--s4);padding:var(--s4) var(--s2);color:var(--text);text-decoration:none;position:relative}
-.lw-a::before{content:"";position:absolute;left:0;top:var(--s4);bottom:var(--s4);width:2px;background:var(--point);transform:scaleY(0);transform-origin:top;transition:transform var(--ani) var(--ease)}
-.lw-a:hover::before,.lw-a:focus-visible::before{transform:none}
-.lw-no{font:400 var(--fs-h1)/1 var(--f-display);color:color-mix(in srgb,var(--text) 22%,transparent);text-align:right;transition:color var(--ani) var(--ease)}
-.lw-a:hover .lw-no{color:var(--point)}
-.lw-main{display:flex;flex-direction:column;gap:var(--s2);min-width:0}
-.lw-t{font:700 var(--fs-h3)/1.45 var(--f-head);letter-spacing:-.005em;overflow-wrap:anywhere}
+.lw-i{border-bottom:1px solid var(--line);animation:ui-in var(--ani-slow) var(--ease) calc(var(--i,0) * 40ms) both}
+.lw-a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s3);align-items:baseline;padding:calc(var(--s4) * 2) 0;color:var(--text);text-decoration:none}
+.lw-i:not(.is-lead) .lw-a{padding:calc(var(--s4) + var(--s2)) 0}
+.lw-t{font:700 var(--fs)/1.5 var(--f-head);overflow-wrap:anywhere;transition:color var(--ani) var(--ease)}
+.lw-a:hover .lw-t,.lw-a:focus-visible .lw-t{color:var(--point)}
 .lw-ic{margin-left:var(--s2);font-size:var(--fs-s);color:var(--text-sub);vertical-align:middle}
-/* 발췌: 왼쪽 가는 선 + 옅은 글, 두 줄까지 (마우스를 올리면 네 줄) */
-.lw-ex{position:relative;padding-left:var(--s4);font-size:var(--fs);line-height:1.95;color:var(--text-sub);
-  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;transition:color var(--ani) var(--ease)}
-.lw-ex::before{content:"";position:absolute;left:0;top:.45em;bottom:.45em;width:1px;background:var(--line)}
-.lw-a:hover .lw-ex,.lw-a:focus-visible .lw-ex{-webkit-line-clamp:4;color:var(--text)}
-.lw-m{color:var(--text-sub);letter-spacing:.08em}
-/* 맨 위(첫 쪽의 첫 글): 발췌를 크게 인용처럼 */
-.lw-i.is-lead .lw-main{gap:var(--s3);margin-bottom:var(--s4)}
-.lw-i.is-lead .lw-t{font-size:var(--fs-h2)}
-.lw-i.is-lead .lw-ex{-webkit-line-clamp:4;color:var(--text)}
-.lw-i.is-lead .lw-ex::after{content:"”";position:absolute;right:0;bottom:-.6em;font:400 var(--fs-hero)/1 var(--f-display);color:color-mix(in srgb,var(--point) 28%,transparent);pointer-events:none}
+.lw-d{font:var(--fs-xs) var(--f-mono);color:var(--text-sub);letter-spacing:.06em}
+/* 맨 위 글만 보이는 것 / 나머지 글만 보이는 것 */
+.lw-a .lw-k,.lw-a .lw-ex,.lw-a .lw-by{display:none}
+.is-lead .lw-a{grid-template-columns:minmax(0,1fr);gap:var(--s4)}
+.is-lead .lw-k,.is-lead .lw-ex,.is-lead .lw-by{display:block}
+.is-lead .lw-t,.is-lead .lw-d{display:none}
+.lw-k{letter-spacing:.2em}
+.lw-ex{font:400 var(--fs-h2)/1.75 var(--f-head);word-break:keep-all;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+.is-lead .lw-ex{display:-webkit-box}
+.lw-by{font-size:var(--fs-s);color:var(--text-sub)}
+.lw-by b{color:var(--text);font-weight:700}
+.is-lead .lw-a:hover .lw-by b{color:var(--point)}
 .lw-empty{margin:0;padding:var(--s4) 0;text-align:center}
 @media (max-width:640px){
-  .lw-a{grid-template-columns:36px minmax(0,1fr);gap:var(--s3);padding:var(--s3) var(--s1)}
-  .lw-no{font-size:var(--fs-h2)}
-  .lw-i.is-lead .lw-t{font-size:var(--fs-h3)}
+  .lw-ex{font-size:var(--fs-h3)}
 }
 
-/* ---------- 글: 책처럼 ---------- */
+/* ---------- 글: 여백과 밑줄 ---------- */
 .lw-bar{position:fixed;left:0;right:0;top:0;height:2px;z-index:40;pointer-events:none}
 .lw-bar i{display:block;height:100%;background:var(--point);transform-origin:left;transition:transform var(--ani-fast) linear}
-.lw-post{max-width:620px;margin:0 auto;width:100%}
-/* 글 본문은 상자 없이 창(패널) 바탕 그대로 (기본 스킨의 .post 테두리 · 바탕을 걷어 냄) */
 .post.lw-post{background:none;border:0;border-radius:0;padding:0}
-.lw-head{display:flex;flex-direction:column;align-items:center;gap:var(--s3);text-align:center;padding:var(--s4) 0;margin-bottom:calc(var(--s4) * 2)}
-.lw-head .lw-k{color:var(--text-sub);letter-spacing:.3em;text-decoration:none}
-.lw-head h1{margin:0;font:700 var(--fs-h1)/1.3 var(--f-head);letter-spacing:-.01em;overflow-wrap:anywhere;text-wrap:balance}
-.lw-by{display:flex;gap:var(--s2);flex-wrap:wrap;justify-content:center;margin:0;font-size:var(--fs-s);color:var(--text-sub)}
-.lw-head::after{content:"";width:28px;height:1px;background:var(--point);margin-top:var(--s2)}
-.lw-body{font-size:var(--fs);line-height:2.05;letter-spacing:.01em;word-break:keep-all;overflow-wrap:anywhere}
+.lw-post{display:grid;grid-template-columns:96px minmax(0,1fr);column-gap:calc(var(--s4) * 4);max-width:720px;margin:0 auto;width:100%}
+.lw-side{display:flex;flex-direction:column;align-items:flex-end;gap:var(--s2);padding-top:var(--s1);text-align:right;color:var(--text-sub)}
+.lw-n{font:400 calc(var(--fs-h1) * .95)/1 var(--f-head);color:var(--point)}
+.lw-side .lbl{letter-spacing:.16em}
+.lw-main{display:flex;flex-direction:column;gap:calc(var(--s4) * 2);min-width:0;max-width:520px}
+.lw-head{display:flex;flex-direction:column;gap:var(--s3)}
+.lw-head h1{margin:0;font:700 var(--fs-h2)/1.35 var(--f-head);letter-spacing:-.01em;overflow-wrap:anywhere;text-wrap:balance}
+.lw-by{margin:0;font-size:var(--fs-s);color:var(--text-sub)}
+.lw-body{font:400 var(--fs)/2.1 var(--f-head);letter-spacing:.01em;word-break:keep-all;overflow-wrap:anywhere}
 .lw-body p{margin:0 0 1.1em}
-.lw-body p+p{text-indent:1em}
-/* 첫 글자 */
-.lw-body blockquote{margin:1.4em 0;padding:0 0 0 var(--s4);border-left:2px solid var(--point-sub);color:var(--text-sub)}
+.lw-body blockquote{margin:1.4em 0;padding:0 0 0 var(--s4);border-left:1px solid var(--text);color:var(--text-sub)}
 .lw-body hr{border:0;margin:2em 0;text-align:center;height:auto}
 .lw-body hr::after{content:"* * *";color:var(--text-sub);letter-spacing:.6em}
-.lw-end{margin:calc(var(--s4) * 3) 0 var(--s2);text-align:center;font-size:var(--fs-h3);color:var(--point)}
-.lw-meta{margin:0;text-align:center;color:var(--text-sub)}
+.lw-end{display:flex;align-items:center;gap:var(--s3);margin:var(--s4) 0 0;font-size:var(--fs-s);color:var(--text-sub)}
+.lw-end span{width:32px;height:1px;background:var(--text)}
+.lw-meta{margin:0;color:var(--text-sub)}
+/* 좁은 화면: 바깥 여백은 위쪽 한 줄로 */
+@media (max-width:640px){
+  .lw-post{grid-template-columns:minmax(0,1fr);row-gap:var(--s4)}
+  .lw-side{flex-direction:row;align-items:baseline;gap:var(--s3);text-align:left}
+  .lw-n{font-size:var(--fs-h2)}
+}

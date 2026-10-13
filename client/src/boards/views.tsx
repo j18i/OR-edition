@@ -28,39 +28,48 @@ function LongPost({ c, nav }: { c: Any; nav: Nav }) {
     <>
       <ReadBar box={box} />
       <article className="post lw-post" ref={box}>
-        <header className="lw-head">
-          <h1>{x.title}</h1>
-          <p className="lw-by">{x.author}{x.is_guest_post && ' (손님)'} <span aria-hidden="true">·</span> <time>{x.date}</time> <span aria-hidden="true">·</span> {x.read_min}분</p>
-        </header>
-        <Html className="body lw-body" html={x.body} />
-        {x.rest_images.length > 0 && <div className="post-imgs">{x.rest_images.map((i: Any) => <figure className="pimg" key={i.no}><img src={i.thumb || i.src} alt="" loading="lazy" data-zoom={i.src} /></figure>)}</div>}
-        <p className="lw-end" aria-hidden="true">⁂</p>
-        <p className="lw-meta lbl">{x.updated && `수정 ${x.updated} · `}조회 {x.views} · {x.size}</p>
+        {/* 넓은 바깥 여백: 번호 · 날짜 · 읽는 시간 */}
+        <aside className="lw-side">
+          <span className="lw-n">{x.id}</span>
+          <time className="lbl">{x.ymd}</time>
+          <span className="lbl">{x.read_min} MIN</span>
+        </aside>
+        <div className="lw-main">
+          <header className="lw-head">
+            <h1>{x.title}</h1>
+            <p className="lw-by">{x.author}{x.is_guest_post && ' (손님)'}</p>
+          </header>
+          <Html className="body lw-body" html={x.body} />
+          {x.rest_images.length > 0 && <div className="post-imgs">{x.rest_images.map((i: Any) => <figure className="pimg" key={i.no}><img src={i.thumb || i.src} alt="" loading="lazy" data-zoom={i.src} /></figure>)}</div>}
+          <p className="lw-end"><span aria-hidden="true" />끝</p>
+          <p className="lw-meta lbl">{x.updated && `수정 ${x.updated} · `}조회 {x.views} · {x.size}</p>
+        </div>
       </article>
       <PostActions c={c} nav={nav} />
     </>
   );
 }
+/* ---------- 긴 글: 여백과 밑줄 — 첫 쪽 맨 위 글은 첫 문장을 크게(형광펜), 나머지는 제목 한 줄 ---------- */
 const bbs: BoardView = {
   List: ({ c }) => (
     <>
       <div className="lw">
+        <p className="lw-cap"><b>{c.board.name}</b><span className="lbl">{c.board.total}편</span></p>
         {c.posts.length ? (
           <ol className="lw-toc">
             {c.posts.map((p: Any, i: number) => (
               <li key={p.id} className={'lw-i' + (i === 0 && !c.pager?.prev ? ' is-lead' : '')} style={{ ['--i' as string]: i }}>
                 <a href={p.url} className="lw-a">
-                  <span className="lw-no">{String(p.no).padStart(2, '0')}</span>
-                  <span className="lw-main">
-                    <b className="lw-t">{p.title}{p.img_count > 0 && <i className="ph ph-image lw-ic" title={`이미지 ${p.img_count}장`} />}</b>
-                    {p.excerpt && <span className="lw-ex">{p.excerpt}</span>}
-                    <span className="lw-m lbl">{p.author}{p.is_guest_post && ' (손님)'} · {p.date} · {p.read_min}분 · 조회 {p.views}</span>
-                  </span>
+                  <span className="lw-k lbl">{p.no3} · {p.ymd}</span>
+                  <span className="lw-ex"><mark className="b-hl">{p.ex_hl}</mark> {p.ex_rest}</span>
+                  <span className="lw-by"><b>{p.title}</b> · {p.author}{p.is_guest_post && ' (손님)'} · {p.read_min}분</span>
+                  <b className="lw-t">{p.title}{p.img_count > 0 && <i className="ph ph-image lw-ic" title={`이미지 ${p.img_count}장`} />}</b>
+                  <time className="lw-d">{p.md}</time>
                 </a>
               </li>
             ))}
           </ol>
-        ) : <p className="lw-empty sub">아직 쓴 글이 없습니다.</p>}
+        ) : <p className="lw-empty sub">{c.q ? '찾은 글이 없습니다.' : '아직 쓴 글이 없습니다.'}</p>}
       </div>
       <Pager p={c.pager} />
       <WriteBtn c={c} />

@@ -219,6 +219,7 @@ function body_inline(string $s): string
     // 마크다운 글자 표기: **굵게** ~~취소선~~ (주소 링크보다 먼저 — 주소 안에서 짝이 맞지 않게)
     $s = preg_replace('~\*\*(?=\S)(.+?)(?<=\S)\*\*~u', '<strong>$1</strong>', $s);
     $s = preg_replace('/~~(?=\S)(.+?)(?<=\S)~~/u', '<s>$1</s>', $s);
+    $s = preg_replace('/==(?=\S)(.+?)(?<=\S)==/u', '<mark class="b-hl">$1</mark>', $s);   // ==형광펜==
     // 주소 자동 링크 (이미 이스케이프되어 " 가 없음)
     $s = preg_replace('~(?<![="\w])(https://[^\s<]{3,300})~u', '<a href="$1" rel="nofollow noopener" target="_blank">$1</a>', $s);
     // 이모티콘 [emo:id]

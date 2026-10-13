@@ -1,18 +1,18 @@
 {{board.assets}}
 {{> board_head}}
-{{! 긴 글: 차례 — 번호 · 제목 · 첫 문단 발췌 (홈 앱의 client/src/boards/views.tsx 와 같은 마크업) }}
+{{! 긴 글: 여백과 밑줄 — 첫 쪽 맨 위 글은 첫 문장을 크게(형광펜), 나머지는 제목 한 줄 (홈 앱의 client/src/boards/views.tsx 와 같은 마크업) }}
 <div class="lw">
+  <p class="lw-cap"><b>{{board.name}}</b><span class="lbl">{{board.total}}편</span></p>
   {{#if posts}}
   <ol class="lw-toc">
   {{#each posts}}
-    <li class="lw-i" style="--i:{{@index}}">
+    <li class="lw-i{{#if @first}} is-lead{{/if}}" style="--i:{{@index}}">
       <a href="{{url}}" class="lw-a">
-        <span class="lw-no">{{no}}</span>
-        <span class="lw-main">
-          <b class="lw-t">{{title}}{{#if img_count}}<i class="ph ph-image lw-ic" title="이미지 {{img_count}}장"></i>{{/if}}</b>
-          {{#if excerpt}}<span class="lw-ex">{{excerpt}}</span>{{/if}}
-          <span class="lw-m lbl">{{author}}{{#if is_guest_post}} (손님){{/if}} · {{date}} · {{read_min}}분 · 조회 {{views}}</span>
-        </span>
+        <span class="lw-k lbl">{{no3}} · {{ymd}}</span>
+        <span class="lw-ex"><mark class="b-hl">{{ex_hl}}</mark> {{ex_rest}}</span>
+        <span class="lw-by"><b>{{title}}</b> · {{author}}{{#if is_guest_post}} (손님){{/if}} · {{read_min}}분</span>
+        <b class="lw-t">{{title}}{{#if img_count}}<i class="ph ph-image lw-ic" title="이미지 {{img_count}}장"></i>{{/if}}</b>
+        <time class="lw-d">{{md}}</time>
       </a>
     </li>
   {{/each}}
