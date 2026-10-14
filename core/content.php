@@ -53,6 +53,12 @@ function content_load(int $postId): string
     return $out;
 }
 
+/** 글의 첫 조각만 (목록 발췌용 — 글 전체를 읽지 않음) */
+function content_head(int $postId): string
+{
+    return (string)qval('SELECT body FROM {post_chunks} WHERE post_id = ? AND seq = 0', [$postId]);
+}
+
 function content_delete(int $postId): void
 {
     q('DELETE FROM {post_chunks} WHERE post_id = ?', [$postId]);

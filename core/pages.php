@@ -204,8 +204,8 @@ function page_board(): void
     // 번호: 최신순은 글 번호처럼 큰 수부터, 나머지는 보이는 차례대로
     foreach ($rows as $i => $r) $posts[] = post_list_ctx($r, $type, $opt) + ['no' => $sort === 'new' ? $total - $off - $i : $off + $i + 1];
     $base = ['b' => $b['slug']] + ($sort !== 'new' ? ['s' => $sort] : []) + ($q !== '' ? ['q' => $q] : []);
-    // 긴 글: 첫 쪽 맨 위 글은 발췌를 크게 — 글쓴이가 넣은 밑줄 효과(형광펜 · 괄호 …)만 그대로 보임
-    if ($type === 'bbs' && $page === 1 && $posts) $posts[0]['ex_html'] = new Html(excerpt_html(content_load((int)$rows[0]['id'])));
+    // 긴 글: 글마다 발췌를 크게 — 글쓴이가 넣은 밑줄 효과(형광펜 · 괄호 …)만 그대로 보임 (글의 첫 조각만 읽음)
+    if ($type === 'bbs') foreach ($posts as $i => $pp) $posts[$i]['ex_html'] = new Html(excerpt_html(content_head((int)$rows[$i]['id'])));
     render_page(board_tpl($type, 'list'), [
         'board' => board_ctx($b, $total),
         'posts' => $posts,
