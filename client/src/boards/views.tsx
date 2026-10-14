@@ -34,7 +34,7 @@ function LongPost({ c, nav }: { c: Any; nav: Nav }) {
           <time className="lbl">{x.ymd}</time>
           <span className="lbl">{x.read_min} MIN</span>
         </aside>
-        {/* 옆 그림: 왼쪽 칸 맨 아래 (가로 그림은 90도 돌려서) */}
+        {/* 옆 그림: 날짜 아래, 글 길이에 맞춰 높이 약 45% (가로 그림은 90도 돌려서) */}
         {x.side && <figure className={'lw-fig' + (x.side.rot ? ' rot' : '')} style={{ ['--ar' as string]: x.side.ar }}><img src={x.side.thumb} alt="" loading="lazy" data-zoom={x.side.src} /></figure>}
         <div className="lw-main">
           <header className="lw-head">

@@ -46,12 +46,13 @@
 .lw-side{display:flex;flex-direction:column;align-items:flex-end;gap:var(--s2);padding-top:var(--s1);text-align:right;color:var(--text-sub)}
 .lw-n{font:400 calc(var(--fs-h1) * .95)/1 var(--f-head);color:var(--point)}
 .lw-side .lbl{letter-spacing:.16em}
-/* 옆 그림: 왼쪽 칸 맨 아래(본문 끝과 나란히), 칸보다 조금 작게. 그림 비율 그대로(세로로 긴 직사각형), 가로 그림은 90도 돌려서 */
-.lw-post>.lw-main{grid-row:1}
+.lw-post{grid-template-rows:auto 1fr}   /* 왼쪽 칸 = 번호 · 날짜(위) + 옆 그림(그 아래 빈 칸), 본문은 두 줄에 걸침 */
+.lw-post>.lw-main{grid-row:1 / span 2}
 .lw-post>.lw-side{grid-column:1;grid-row:1;align-self:start}
-.lw-fig{grid-column:1;grid-row:1;align-self:end;justify-self:end;width:72px;margin:0;container-type:inline-size;position:relative;aspect-ratio:1/var(--ar,1.5);overflow:hidden;background:var(--text-op);cursor:zoom-in}
+/* 옆 그림: 날짜 아래, 높이는 글 길이를 따라 왼쪽 빈 칸의 약 45% (최소 96px), 폭은 그림 비율대로 · 칸 폭을 넘으면 잘라 맞춤 */
+.lw-fig{grid-column:1;grid-row:2;align-self:start;justify-self:end;height:45%;min-height:96px;max-width:100%;margin:calc(var(--s4) * 2) 0 0;container-type:size;position:relative;aspect-ratio:1/var(--ar,1.5);overflow:hidden;background:var(--text-op);cursor:zoom-in}
 .lw-fig img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.lw-fig.rot img{inset:auto;left:50%;top:50%;width:calc(100cqw * var(--ar,1.5));height:100cqw;max-width:none;max-height:none;transform:translate(-50%,-50%) rotate(90deg)}
+.lw-fig.rot img{inset:auto;left:50%;top:50%;width:100cqh;height:100cqw;max-width:none;max-height:none;transform:translate(-50%,-50%) rotate(90deg)}
 .lw-post>.lw-main{grid-column:2}
 .lw-main{display:flex;flex-direction:column;gap:calc(var(--s4) * 2);min-width:0;max-width:520px}
 .lw-head{display:flex;flex-direction:column;gap:var(--s3)}
@@ -70,6 +71,7 @@
   .lw-post{grid-template-columns:minmax(0,1fr);row-gap:var(--s4);margin-top:calc(var(--s4) * 2)}
   .lw-side{flex-direction:row;align-items:baseline;gap:var(--s3);text-align:left}
   .lw-post>.lw-side,.lw-post>.lw-main,.lw-fig{grid-column:1;grid-row:auto}
-  .lw-fig{justify-self:start;align-self:start;width:64px}
+  .lw-post{grid-template-rows:none}
+  .lw-fig{justify-self:start;align-self:start;width:64px;height:auto;min-height:0;margin:0}
   .lw-n{font-size:var(--fs-h2)}
 }
