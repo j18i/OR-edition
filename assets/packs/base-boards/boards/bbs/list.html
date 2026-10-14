@@ -8,11 +8,12 @@
   {{#each posts}}
     <li class="lw-i{{#if @first}} is-lead{{/if}}" style="--i:{{@index}}">
       <a href="{{url}}" class="lw-a">
-        <span class="lw-k lbl">{{no3}} · {{ymd}}</span>
-        <span class="lw-ex">{{ex_html}}</span>
-        <span class="lw-by"><b>{{title}}</b> · {{author}}{{#if is_guest_post}} (손님){{/if}} · {{read_min}}분</span>
-        <b class="lw-t">{{title}}{{#if img_count}}<i class="ph ph-image lw-ic" title="이미지 {{img_count}}장"></i>{{/if}}</b>
-        <time class="lw-d">{{md}}</time>
+        <span class="lw-sum"><span class="lw-row"><b class="lw-t">{{title}}{{#if img_count}}<i class="ph ph-image lw-ic" title="이미지 {{img_count}}장"></i>{{/if}}</b><time class="lw-d">{{md}}</time></span></span>
+        <span class="lw-more"><span class="lw-in">
+          <span class="lw-k lbl">{{no3}} · {{ymd}}</span>
+          <span class="lw-ex">{{ex_html}}</span>
+          <span class="lw-by"><b>{{title}}</b> · {{author}}{{#if is_guest_post}} (손님){{/if}} · {{read_min}}분</span>
+        </span></span>
       </a>
     </li>
   {{/each}}
