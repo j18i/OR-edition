@@ -186,10 +186,33 @@ function Users({ d, post, toast, params, setParams, ver }: TabProps) {
 
 /* ---------- 게시판 ---------- */
 /** 이 게시판만 다른 글꼴 — 관리 > 디자인의 폰트(언어 우선순위 · 전체 · 역할 × 언어)와 같은 구조. 끄면 사이트 글꼴 (고른 값은 남겨 둠) */
-function BoardFont({ f, langs }: { f: Any; langs: Record<string, string[]> }) {
+const FONT_FB: Record<string, string> = { body: 'system-ui,sans-serif', head: 'system-ui,sans-serif', display: 'system-ui,sans-serif', mono: 'ui-monospace,monospace' };
+/** 글꼴 견본 CSS 를 한 번만 붙임 (디자인 탭이 이미 붙였으면 그대로) */
+function useFontHead(head?: { css: string[]; style: string }) {
+  useEffect(() => {
+    if (!head) return;
+    const base = (u: string) => u.split('?')[0];
+    (head.css || []).forEach((u) => {
+      if ([...document.querySelectorAll<HTMLLinkElement>('link[rel=stylesheet]')].some((l) => base(l.getAttribute('href') || '') === base(u))) return;
+      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = u; document.head.appendChild(l);
+    });
+    if (head.style && !document.getElementById('adm-font-faces')) {
+      const st = document.createElement('style'); st.id = 'adm-font-faces'; st.textContent = head.style; document.head.appendChild(st);
+    }
+  }, [head]);
+}
+function BoardFont({ f, langs, fams, head }: { f: Any; langs: Record<string, string[]>; fams: Record<string, string>; head?: { css: string[]; style: string } }) {
+  useFontHead(head);
   const [on, setOn] = useState(!!f.on);
+  const [order, setOrder] = useState<string>(String((f.order_opts.find((o: Opt) => o.checked || o.selected) || { value: 'en-ja-ko' }).value));
   const [roles, setRoles] = useState<Record<string, Record<string, string>>>(() => Object.fromEntries(f.roles.map((r: Any) => [r.key,
     Object.fromEntries(r.slots.map((sl: Any) => [sl.lang, ((sl.options as Opt[]).find((o) => o.selected) || { value: '' }).value as string]))])));
+  /** 역할의 견본 글꼴: 우선순위대로 고른 글꼴 (모두 비면 사이트 글꼴 → 견본도 그대로) */
+  const stackOf = (role: string) => {
+    const seen: Record<string, 1> = {}, out: string[] = [];
+    order.split('-').forEach((l) => { const id = roles[role]?.[l]; if (id && fams[id] && !seen[fams[id]]) { seen[fams[id]] = 1; out.push('"' + fams[id] + '"'); } });
+    return out.length ? out.join(',') + ',' + FONT_FB[role] : '';
+  };
   const langOf = useMemo(() => Object.fromEntries(Object.entries(langs || {}).map(([id, l]) => [id, (l as string[]).map((x) => x.toLowerCase())])), [langs]);
   return (
     <div className="field adm-wide bfont">
@@ -199,7 +222,7 @@ function BoardFont({ f, langs }: { f: Any; langs: Record<string, string[]> }) {
         <div className="set-row">
           <div className="set-k"><b>언어 우선순위</b><span className="sub small">한자·전각 기호에 쓸 폰트</span></div>
           <div className="seg" role="radiogroup" aria-label="언어 우선순위">{f.order_opts.map((o: Opt) => (
-            <label key={String(o.value)}><input type="radio" name="bo[font_order]" value={String(o.value)} defaultChecked={o.checked || o.selected} /><span>{o.label}</span></label>))}</div>
+            <label key={String(o.value)}><input type="radio" name="bo[font_order]" value={String(o.value)} checked={order === String(o.value)} onChange={() => setOrder(String(o.value))} /><span>{o.label}</span></label>))}</div>
         </div>
         <div className="fr-table">
           <div className="fr-head lbl"><span>ROLE</span><span>EN 영문</span><span>JA 일문</span><span>KO 한글</span></div>
@@ -221,6 +244,8 @@ function BoardFont({ f, langs }: { f: Any; langs: Record<string, string[]> }) {
                   <select name={`bo[font][${r.key}][${sl.lang}]`} value={roles[r.key]?.[sl.lang] || ''} onChange={(e) => { const v = e.target.value; setRoles((x) => ({ ...x, [r.key]: { ...x[r.key], [sl.lang]: v } })); }}>
                     <FontOptions opts={sl.options} lang={sl.lang} langOf={langOf} /></select></label>
               ))}
+              {/* 견본: 비운 역할은 사이트 글꼴 그대로 */}
+              <div className="fr-sample" aria-hidden="true" style={{ fontFamily: stackOf(r.key) || undefined }}>{stackOf(r.key) ? 'Aa Quick 가나다 漢字 あア 0123' : '사이트 글꼴 · Aa 가나다 0123'}</div>
             </div>
           ))}
         </div>
@@ -263,7 +288,7 @@ function BoardForm({ b, isNew, d, busy, send, open }: { b: Any; isNew?: boolean;
           <Field label="글당 최대 장수"><input type="number" name="bo[img_max]" min={1} max={30} defaultValue={opt.img_max} /></Field>
           <Field label="한 장 최대 (MB)"><input type="number" name="bo[img_mb]" min={1} max={200} step={1} defaultValue={Math.max(1, Math.round(opt.img_kb / 1024))} /></Field>
           <p className="sub small adm-wide"><i className="ph ph-info" /> 이 서버(호스팅)가 받는 한도: <b>{d.upload}</b>. 게시판에서 더 크게 정해도 이 한도를 넘는 파일은 올라가지 않습니다.</p>
-          <BoardFont f={isNew ? d.new_font : b.font} langs={d.font_langs} />
+          <BoardFont f={isNew ? d.new_font : b.font} langs={d.font_langs} fams={d.font_fams || {}} head={d.font_head} />
           {type === 'gallery' && <>
             <Field label="갤러리 보기"><select name="bo[mode]" defaultValue={opt.is_masonry ? 'masonry' : 'slide'}><option value="masonry">틈 없이 쌓기</option><option value="slide">슬라이드</option></select></Field>
             <Field label="갤러리 열 수"><input type="number" name="bo[cols]" min={2} max={6} defaultValue={opt.cols} /></Field>

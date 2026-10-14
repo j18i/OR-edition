@@ -237,7 +237,8 @@ function admin_ctx_boards(): array
     }
     [$upF, $upP] = upload_limits();
     $langOf = array_map(fn($f) => $f['langs'], font_library());   // 글꼴 → 지원 언어 (고르기 목록을 언어별로 묶음)
-    return ['font_langs' => $langOf, 'new_font' => ['on' => false] + font_pick_ctx([], 'en-ja-ko'),
+    [$fl, $ff] = font_preview_assets();   // 글꼴 견본: 모든 글꼴을 원래 이름으로 (디자인 탭과 같은 것)
+    return ['font_langs' => $langOf, 'font_fams' => array_map(fn($f) => $f['family'], font_library()), 'font_head' => ['css' => $fl, 'style' => $ff], 'new_font' => ['on' => false] + font_pick_ctx([], 'en-ja-ko'),
         'upload' => ($upF ? fmt_mb($upF) : '제한 없음') . ' · 한 번에 ' . ($upP ? fmt_mb($upP) : '제한 없음'), 'boards' => $boards, 'new_read' => level_options(0), 'new_write' => level_options(1), 'new_comment' => level_options(1), 'new_wrap' => [['types' => board_type_opts('bbs'), 'opt' => board_opt([]) + ['fields_text' => implode("\n", array_column(board_opt([])['fields'], 'l')), 'is_masonry' => true]]], 'new_types' => board_type_opts('bbs'), 'new_opt' => board_opt([]) + ['fields_text' => implode("\n", array_column(board_opt([])['fields'], 'l')), 'is_masonry' => true]];
 }
 
