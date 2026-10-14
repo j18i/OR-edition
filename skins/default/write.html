@@ -35,6 +35,8 @@
     </div>
   </div>
 
+  {{#if is_bbs}}<label class="field">옆 그림 (본문 왼쪽 아래 · 가로 그림은 돌려서) <input type="file" name="side_file" accept="image/png,image/jpeg,image/gif,image/webp"></label>
+  {{#if form.side}}<label><input type="checkbox" name="side_del" value="1"> 지금 옆 그림 지우기</label>{{/if}}{{/if}}
   {{#if is_bbs}}<label class="field">추가 텍스트 <input name="src" value="{{form.src}}" maxlength="120" placeholder="출처·저자 등"></label>{{/if}}
 
   <div class="actions">

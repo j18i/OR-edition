@@ -34,6 +34,8 @@ function LongPost({ c, nav }: { c: Any; nav: Nav }) {
           <time className="lbl">{x.ymd}</time>
           <span className="lbl">{x.read_min} MIN</span>
         </aside>
+        {/* 옆 그림: 왼쪽 칸 맨 아래 (가로 그림은 90도 돌려서) */}
+        {x.side && <figure className={'lw-fig' + (x.side.rot ? ' rot' : '')} style={{ ['--ar' as string]: x.side.ar }}><img src={x.side.thumb} alt="" loading="lazy" data-zoom={x.side.src} /></figure>}
         <div className="lw-main">
           <header className="lw-head">
             <h1>{x.title}</h1>
@@ -58,9 +60,9 @@ const bbs: BoardView = {
         {c.posts.length ? (
           <ol className="lw-toc">
             {c.posts.map((p: Any, i: number) => (
-              <li key={p.id} className={'lw-i' + (i === 0 && !c.pager?.prev ? ' is-lead' : '')} style={{ ['--i' as string]: i }}>
+              <li key={p.id} className="lw-i" style={{ ['--i' as string]: i }}>
                 <a href={p.url} className="lw-a">
-                  {/* 접힌 줄: 제목 ··· 날짜 / 펼친 내용: 번호 · 날짜, 발췌(밑줄 효과 그대로), 제목 · 글쓴이 — 맨 위 글은 늘, 나머지는 마우스를 올리면 */}
+                  {/* 접힌 줄: 제목 ··· 날짜 / 펼친 내용: 번호 · 날짜, 발췌(밑줄 효과 그대로), 제목 · 글쓴이 — 마우스를 올리면 */}
                   <span className="lw-sum"><span className="lw-row"><b className="lw-t">{p.title}{p.img_count > 0 && <i className="ph ph-image lw-ic" title={`이미지 ${p.img_count}장`} />}</b><time className="lw-d">{p.md}</time></span></span>
                   <span className="lw-more"><span className="lw-in">
                     <span className="lw-k lbl">{p.no3} · {p.ymd}</span>

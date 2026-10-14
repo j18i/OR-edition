@@ -344,6 +344,7 @@ export function WriteScreen({ url, api, nav }: Props) {
             </div>
             {pv !== null && <div className="ed-pv post" dangerouslySetInnerHTML={pvInner} />}
             {emoCmd.view}
+            {d.is_bbs && <SideImg cur={d.form.side} />}
             {d.is_bbs && <label className="wr-src"><span className="lbl">추가 텍스트</span><input name="src" defaultValue={d.form.src || ''} maxLength={120} placeholder="출처·저자 등" /></label>}
             <p className="ed-count lbl" aria-live="off">공백 포함 <b>{count[0].toLocaleString()}</b>자 · 공백 제외 <b>{count[1].toLocaleString()}</b>자</p>
           </div>
@@ -363,5 +364,35 @@ function B({ ic, t, on, label, cls }: { ic: string; t: string; on: () => void; l
     <button type="button" className={'ghost ed-b' + (label ? '' : ' sq') + (cls ? ' ' + cls : '')} title={t} onClick={on}>
       <i className={'ph ph-' + ic} />{label ? <span className="ed-bl">{label}</span> : <span className="sr">{t}</span>}
     </button>
+  );
+}
+
+/** 긴 글 옆 그림: 본문 왼쪽 아래에 세로로 (가로 그림은 돌려서). 고를 때 바로 미리보기 */
+function SideImg({ cur }: { cur?: { thumb: string; rot: boolean; ar: number } | null }) {
+  const [pv, setPv] = useState<{ url: string; rot: boolean; ar: number } | null>(cur ? { url: cur.thumb, rot: cur.rot, ar: cur.ar } : null);
+  const [del, setDel] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
+  useEffect(() => () => { if (pv?.url.startsWith('blob:')) URL.revokeObjectURL(pv.url); }, [pv]);
+  const pick = (f?: File) => {
+    if (!f) return;
+    const url = URL.createObjectURL(f), im = new Image();
+    im.onload = () => { const w = im.naturalWidth, h = im.naturalHeight; setPv({ url, rot: w > h, ar: Math.min(3, Math.max(1, Math.max(w, h) / Math.max(1, Math.min(w, h)))) }); setDel(false); };
+    im.src = url;
+  };
+  const clear = () => { if (file.current) file.current.value = ''; setPv(null); setDel(true); };
+  return (
+    <div className="wr-side">
+      <span className="lbl">옆 그림</span>
+      <div className="wr-side-row">
+        {pv && <figure className={'lw-fig' + (pv.rot ? ' rot' : '')} style={{ ['--ar' as string]: pv.ar }}><img src={pv.url} alt="" /></figure>}
+        <div className="wr-side-ctl">
+          <label className="btn ghost"><i className="ph ph-image" /> {pv ? '바꾸기' : '고르기'}
+            <input ref={file} type="file" name="side_file" accept="image/png,image/jpeg,image/gif,image/webp" className="sr" onChange={(e) => pick(e.target.files?.[0])} /></label>
+          {pv && <button type="button" className="btn ghost" onClick={clear}><i className="ph ph-x" /> 지우기</button>}
+          <input type="hidden" name="side_del" value={del ? '1' : ''} />
+          <span className="sub small">본문 왼쪽 아래에 세로로 들어갑니다. 가로 그림은 돌려서 넣습니다.</span>
+        </div>
+      </div>
+    </div>
   );
 }

@@ -251,6 +251,7 @@ function page_post(): void
         'post' => post_row_ctx($p) + [
             'id' => (int)$p['id'],
             'src' => (string)(post_meta($p)['src'] ?? ''),   // 긴 글: 본문 아래 추가 텍스트 (출처 · 저자 등)
+            'side' => $type === 'bbs' ? side_ctx(post_meta($p)['side'] ?? null) : null,   // 긴 글: 왼쪽 아래 옆 그림
             'body' => render_body($text, $imgs),
             'updated' => $p['updated_at'] != $p['created_at'] ? fmt_time($p['updated_at']) : '',
             'chunks' => (int)$p['chunk_count'],
@@ -317,6 +318,8 @@ function write_form(array $board, ?array $post): void
     $old = $post ? post_images($post) : [];
     $images = $old;
     $meta = $post ? post_meta($post) : [];
+    $oldSide = is_array($meta['side'] ?? null) ? $meta['side'] : null;   // 긴 글 옆 그림 (고치기 전)
+    $side = $oldSide;
     $error = '';
     if (is_post()) {
         csrf_check();
@@ -336,17 +339,28 @@ function write_form(array $board, ?array $post): void
                 $images = $old;
             }
         }
+        // 긴 글 옆 그림: 새로 올리면 바꾸고, '지우기'면 없앰, 아니면 그대로
+        if (!$error && $type === 'bbs') {
+            $sideErr = null;
+            $new = post_image_store($_FILES['side_file'] ?? [], $opt, $sideErr);
+            if ($sideErr) $error = $sideErr;
+            elseif ($new) $side = $new;
+            elseif (input('side_del') === '1') $side = null;
+        }
+        if ($side) $meta['side'] = $side;
         if (!$error && $type === 'gallery' && !$images) $error = '이 게시판은 이미지가 한 장 이상 필요합니다.';
         if (!$error) {
             $id = post_save($post, $board, $f, $images, $meta);
             post_images_cleanup($old, $images);
+            if ($oldSide) post_images_cleanup([$oldSide], $side ? [$side] : []);
             // 홈 앱 API: 이동하지 않고 저장한 글 번호만 돌려줌
             if (isset($GLOBALS['ctx_capture'])) { $GLOBALS['ctx_capture'] = ['saved' => $id]; return; }
             redirect(url('post', ['id' => $id]));
         }
+        if ($side && $side !== $oldSide) { post_images_cleanup([$side], []); $side = $oldSide; }   // 저장 못 함: 이번에 올린 옆 그림은 지움
     }
     render_page('write', [
-        'form' => $f + ['src' => (string)($meta['src'] ?? '')],
+        'form' => $f + ['src' => (string)($meta['src'] ?? ''), 'side' => side_ctx($oldSide)],
         'is_bbs' => $type === 'bbs',
         'error' => $error,
         'is_edit' => (bool)$post,
@@ -393,7 +407,7 @@ function post_delete(array $p): void
         comments_delete_post((int)$p['id']);
         q('DELETE FROM {posts} WHERE id = ?', [$p['id']]);
     });
-    post_images_cleanup(post_images($p), []);
+    post_images_cleanup(post_files($p), []);
 }
 
 function page_delete(): void

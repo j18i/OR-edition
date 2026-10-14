@@ -1,5 +1,5 @@
 /* 기본 게시판 — 긴 글: '여백과 밑줄'. 색은 토큰만, 패딩 8px 까지, 시간은 --ani
-   목록 = 굵은 선 아래 제목 ··· 날짜 한 줄씩. 첫 쪽 맨 위 글은 늘, 나머지는 마우스를 올리면 펼쳐짐(번호 · 날짜 / 발췌 크게, 밑줄 효과 그대로 / 제목 · 글쓴이)
+   목록 = 굵은 선 아래 제목 ··· 날짜 한 줄씩. 마우스를 올리면 펼쳐짐(번호 · 날짜 / 발췌 크게, 밑줄 효과 그대로 / 제목 · 글쓴이)
    글 = 넓은 바깥 여백(번호 · 날짜 · 읽는 시간) + 본문 한 단 · 넉넉한 줄 간격 · 끝 표시. 본문은 상자 없이 창 바탕 그대로
    글꼴: 제목 · 발췌 · 본문 = --f-head (명조 계열을 고르면 책처럼), 번호 · 날짜 = --f-mono */
 .lw{display:flex;flex-direction:column;width:calc(100% - var(--s4) * 4);margin:var(--s4) auto 0}   /* 양옆 · 위를 넉넉하게 (창 안쪽 여백 + 16px) */
@@ -22,11 +22,11 @@
 .lw-ex{font:400 var(--fs-h2)/1.75 var(--f-head);word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
 .lw-by{font-size:var(--fs-s);color:var(--text-sub)}
 .lw-by b{color:var(--text);font-weight:700}
-/* 펼침: 첫 쪽 맨 위 글은 늘, 나머지는 마우스를 올리거나 키보드로 고르면 (지나가기만 할 때 출렁이지 않게 조금 늦게) */
-.lw-i.is-lead .lw-a,.lw-a:hover,.lw-a:focus-visible{grid-template-rows:0fr 1fr}
+/* 펼침: 마우스를 올리거나 키보드로 고르면 (지나가기만 할 때 출렁이지 않게 조금 늦게) */
+.lw-a:hover,.lw-a:focus-visible{grid-template-rows:0fr 1fr}
 .lw-a:hover,.lw-a:focus-visible{transition-delay:var(--ani-fast)}
-.lw-i.is-lead .lw-sum,.lw-a:hover .lw-sum,.lw-a:focus-visible .lw-sum{opacity:0}
-.lw-i.is-lead .lw-in,.lw-a:hover .lw-in,.lw-a:focus-visible .lw-in{opacity:1;transform:none}
+.lw-a:hover .lw-sum,.lw-a:focus-visible .lw-sum{opacity:0}
+.lw-a:hover .lw-in,.lw-a:focus-visible .lw-in{opacity:1;transform:none}
 .lw-a:hover .lw-in,.lw-a:focus-visible .lw-in{transition-delay:var(--ani-fast)}
 .lw-a:hover .lw-by b,.lw-a:focus-visible .lw-by b{color:var(--point)}
 .lw-empty{margin:0;padding:var(--s4) 0;text-align:center}
@@ -46,6 +46,13 @@
 .lw-side{display:flex;flex-direction:column;align-items:flex-end;gap:var(--s2);padding-top:var(--s1);text-align:right;color:var(--text-sub)}
 .lw-n{font:400 calc(var(--fs-h1) * .95)/1 var(--f-head);color:var(--point)}
 .lw-side .lbl{letter-spacing:.16em}
+/* 옆 그림: 왼쪽 칸 맨 아래(본문 끝과 나란히), 칸보다 조금 작게. 그림 비율 그대로(세로로 긴 직사각형), 가로 그림은 90도 돌려서 */
+.lw-post>.lw-main{grid-row:1}
+.lw-post>.lw-side{grid-column:1;grid-row:1;align-self:start}
+.lw-fig{grid-column:1;grid-row:1;align-self:end;justify-self:end;width:72px;margin:0;container-type:inline-size;position:relative;aspect-ratio:1/var(--ar,1.5);overflow:hidden;background:var(--text-op);cursor:zoom-in}
+.lw-fig img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.lw-fig.rot img{inset:auto;left:50%;top:50%;width:calc(100cqw * var(--ar,1.5));height:100cqw;max-width:none;max-height:none;transform:translate(-50%,-50%) rotate(90deg)}
+.lw-post>.lw-main{grid-column:2}
 .lw-main{display:flex;flex-direction:column;gap:calc(var(--s4) * 2);min-width:0;max-width:520px}
 .lw-head{display:flex;flex-direction:column;gap:var(--s3)}
 .lw-head h1{margin:0;font:700 var(--fs-h2)/1.35 var(--f-head);letter-spacing:-.01em;overflow-wrap:anywhere;text-wrap:balance}
@@ -62,5 +69,7 @@
 @media (max-width:640px){
   .lw-post{grid-template-columns:minmax(0,1fr);row-gap:var(--s4);margin-top:calc(var(--s4) * 2)}
   .lw-side{flex-direction:row;align-items:baseline;gap:var(--s3);text-align:left}
+  .lw-post>.lw-side,.lw-post>.lw-main,.lw-fig{grid-column:1;grid-row:auto}
+  .lw-fig{justify-self:start;align-self:start;width:64px}
   .lw-n{font-size:var(--fs-h2)}
 }

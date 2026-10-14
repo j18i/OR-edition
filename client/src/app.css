@@ -429,3 +429,10 @@ body.tb-fade :is(.re-top,.st-drawer,.wd-drawer,.st-panel){opacity:.18;pointer-ev
 
 /* 긴 글 글쓰기: 본문 아래 추가 텍스트 (출처 · 저자 등) */
 .wr-src{display:flex;flex-direction:column;gap:var(--s1);margin-top:var(--s3)}
+/* 긴 글 글쓰기: 옆 그림 (미리보기는 글 보기와 같은 .lw-fig 모양) */
+.wr-side{display:flex;flex-direction:column;gap:var(--s2);margin-top:var(--s3)}
+.wr-side-row{display:flex;align-items:flex-end;gap:var(--s4)}
+.wr-side-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);min-width:0}
+.wr-side .lw-fig{width:56px;flex:none;container-type:inline-size;position:relative;aspect-ratio:1/var(--ar,1.5);overflow:hidden;margin:0;background:var(--text-op)}
+.wr-side .lw-fig img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.wr-side .lw-fig.rot img{inset:auto;left:50%;top:50%;width:calc(100cqw * var(--ar,1.5));height:100cqw;max-width:none;max-height:none;transform:translate(-50%,-50%) rotate(90deg)}

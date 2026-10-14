@@ -149,6 +149,25 @@ function post_image_store(array $f, array $opt, ?string &$error): ?array
     return ['src' => $src, 'w' => (int)$info[0], 'h' => (int)$info[1]];
 }
 
+/** 긴 글 옆 그림 → 템플릿용 (가로 그림은 돌려서 세로로: ar = 긴 변 / 짧은 변, 너무 길면 3 에서 자름) */
+function side_ctx(?array $im): ?array
+{
+    if (!$im || empty($im['src'])) return null;
+    $w = (int)($im['w'] ?? 0); $h = (int)($im['h'] ?? 0);
+    $rot = $w > $h;
+    $ar = $w && $h ? min(3, max(1, round(max($w, $h) / min($w, $h), 3))) : 1.5;
+    return ['src' => $im['src'], 'thumb' => img_thumb($im['src'], $w, $h), 'rot' => $rot, 'ar' => $ar];
+}
+
+/** 글에 딸린 모든 그림 파일 (본문 그림 + 긴 글 옆 그림) — 글을 지울 때 정리용 */
+function post_files(array $p): array
+{
+    $out = post_images($p);
+    $side = post_meta($p)['side'] ?? null;
+    if (is_array($side) && !empty($side['src'])) $out[] = $side;
+    return $out;
+}
+
 /** 지운 이미지 파일 정리 (우리 폴더의 것만) */
 function post_images_cleanup(array $before, array $after): void
 {

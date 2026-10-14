@@ -252,7 +252,7 @@ function admin_post_boards(): string
             if (!isset($_POST['confirm'])) throw new FormError('삭제 확인에 체크해 주십시오.');
             db_tx(function () use ($ids) {
                 foreach ($ids as $bid) {
-                    foreach (qall('SELECT id, images FROM {posts} WHERE board_id = ?', [$bid]) as $p) { content_delete((int)$p['id']); post_images_cleanup(post_images($p), []); }
+                    foreach (qall('SELECT id, images, meta FROM {posts} WHERE board_id = ?', [$bid]) as $p) { content_delete((int)$p['id']); post_images_cleanup(post_files($p), []); }
                     q('DELETE FROM {posts} WHERE board_id = ?', [$bid]);
                     q('DELETE FROM {boards} WHERE id = ?', [$bid]);
                 }
@@ -272,7 +272,7 @@ function admin_post_boards(): string
     if (input('do') === 'delete') {
         if (!isset($_POST['confirm'])) throw new FormError('삭제 확인에 체크해 주십시오.');
         db_tx(function () use ($id) {
-            foreach (qall('SELECT id, images FROM {posts} WHERE board_id = ?', [$id]) as $p) { content_delete((int)$p['id']); post_images_cleanup(post_images($p), []); }
+            foreach (qall('SELECT id, images, meta FROM {posts} WHERE board_id = ?', [$id]) as $p) { content_delete((int)$p['id']); post_images_cleanup(post_files($p), []); }
             q('DELETE FROM {posts} WHERE board_id = ?', [$id]);
             q('DELETE FROM {boards} WHERE id = ?', [$id]);
         });

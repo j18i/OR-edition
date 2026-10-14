@@ -6,6 +6,7 @@
     <time class="lbl">{{post.ymd}}</time>
     <span class="lbl">{{post.read_min}} MIN</span>
   </aside>
+  {{#if post.side}}<figure class="lw-fig{{#if post.side.rot}} rot{{/if}}" style="--ar:{{post.side.ar}}"><img src="{{post.side.thumb}}" alt="" loading="lazy" data-zoom="{{post.side.src}}"></figure>{{/if}}
   <div class="lw-main">
     <header class="lw-head">
       <h1>{{post.title}}</h1>
