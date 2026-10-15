@@ -7,20 +7,20 @@
 .lw-cap b{font-size:var(--fs-s);font-weight:700;letter-spacing:.08em}
 .lw-toc{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .lw-i{border-bottom:1px solid var(--line);animation:ui-in var(--ani-slow) var(--ease) calc(var(--i,0) * 40ms) both}
-/* 한 줄 = 접힌 줄(제목 ··· 날짜)과 펼친 내용을 한 칸에 겹침. 칸 높이 = 둘 중 큰 쪽 → 펼친 내용이 0 에서 제 높이로 자라며
-   아래 줄을 부드럽게 밀어냄 (줄어드는 칸이 없어 출렁이지 않음). 펼친 내용은 아래에서 떠오르며 흐릿 → 또렷, 접힌 줄은 위로 흐려지며 사라짐 */
+/* 한 줄 = 위 칸(접힌 줄: 제목 ··· 날짜) + 아래 칸(펼친 내용). 펼치면 위 칸 1fr→0fr, 아래 칸 0fr→1fr 를 같은 시간에 바꿈
+   → 높이가 접힌 높이에서 펼친 높이까지 곧게 변해 아래 줄이 부드럽게 밀림. 펼친 내용은 아래에서 떠오르며 흐릿 → 또렷, 접힌 줄은 위로 흐려지며 사라짐
+   (두 칸을 겹치면 '큰 쪽' 높이가 되어, 위 글이 줄어드는 동안 아래 글이 늦게 자라 커서 밑으로 다음 글이 올라옴 — 쓰지 않음) */
 .lw-i{position:relative}
-.lw-a{display:grid;color:var(--text);text-decoration:none}
-.lw-sum,.lw-more{grid-area:1 / 1;min-width:0}
+/* 접힐 때도 펼칠 때와 같은 지연 · 같은 속도: 위 글이 줄어드는 만큼 아래 글이 같은 순간에 늘어나 두 글 높이의 합이 그대로 → 커서 밑이 바뀌지 않음 */
+.lw-a{display:grid;grid-template-rows:1fr 0fr;color:var(--text);text-decoration:none;transition:grid-template-rows var(--ani-slow) var(--ease) var(--ani-fast)}
+.lw-sum,.lw-more{min-height:0;min-width:0;overflow:hidden}
 .lw-sum{transition:opacity var(--ani) var(--ease) var(--ani-fast),transform var(--ani) var(--ease) var(--ani-fast),filter var(--ani) var(--ease) var(--ani-fast)}
-/* 접힐 때도 펼칠 때와 같은 지연 · 같은 속도: 위 글이 줄어드는 만큼 아래 글이 같은 순간에 늘어나 커서 밑을 계속 덮음 (다음 글로 옮겨 가기 쉽게) */
-.lw-more{display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--ani-slow) var(--ease) var(--ani-fast)}
 .lw-row{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s3);margin:calc(var(--s4) + var(--s3)) 0}
 .lw-t{font:700 var(--fs)/1.5 var(--f-head);overflow-wrap:anywhere;min-width:0;transition:opacity var(--ani) var(--ease)}
 .lw-ic{margin-left:var(--s2);font-size:var(--fs-s);color:var(--text-sub);vertical-align:middle}
 .lw-d{flex:none;font:var(--fs-xs) var(--f-mono);color:var(--text-sub);letter-spacing:.06em}
 /* 안쪽 여백은 잘리는 상자 안의 margin 으로 (접혔을 때 높이 0) */
-.lw-in{display:flex;flex-direction:column;gap:var(--s4);min-height:0;overflow:hidden}
+.lw-in{display:flex;flex-direction:column;gap:var(--s4)}
 .lw-in>:first-child{margin-top:calc(var(--s4) * 3)}
 .lw-in>:last-child{margin-bottom:calc(var(--s4) * 3)}
 /* 세 조각(번호 → 발췌 → 제목)이 차례로 아래에서 떠오르며 흐릿 → 또렷. 접을 때는 한꺼번에 빠르게 */
@@ -33,7 +33,7 @@
 /* 아래 선: 펼친 글은 포인트 색 선이 왼쪽부터 그어짐 */
 .lw-i::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--point);transform:scaleX(0);transform-origin:right;transition:transform var(--ani) var(--ease);pointer-events:none}
 /* 펼침: 마우스를 올리거나 키보드로 고르면 (지나가기만 할 때 출렁이지 않게 조금 늦게) */
-.lw-a:hover .lw-more,.lw-a:focus-visible .lw-more{grid-template-rows:1fr;transition:grid-template-rows var(--ani-slow) var(--ease) var(--ani-fast)}
+.lw-a:hover,.lw-a:focus-visible{grid-template-rows:0fr 1fr}
 .lw-a:hover .lw-sum,.lw-a:focus-visible .lw-sum{opacity:0;transform:translateY(calc(var(--s3) * -1));filter:blur(4px);transition-delay:var(--ani-fast)}
 .lw-a:hover .lw-in>*,.lw-a:focus-visible .lw-in>*{opacity:1;transform:none;filter:blur(0);
   transition:opacity var(--ani-slow) var(--ease),transform var(--ani-slow) var(--ease),filter var(--ani-slow) var(--ease);transition-delay:calc(var(--ani-fast) + var(--ani) * var(--k,0) * .4)}
@@ -50,8 +50,8 @@
   .lw-ex{font-size:var(--fs-h3)}
 }
 /* 마우스가 없는 기기(터치): 올릴 수 없으므로 모두 펼친 채로 */
-@media (hover:none){ .lw-more{grid-template-rows:1fr} .lw-sum{visibility:hidden} .lw-in>*{opacity:1;transform:none;filter:none} }
-@media (prefers-reduced-motion:reduce){ .lw-more,.lw-a:hover .lw-more,.lw-in>*,.lw-a:hover .lw-in>*,.lw-sum,.lw-i::after{transition:none!important;filter:none!important} }
+@media (hover:none){ .lw-a{grid-template-rows:0fr 1fr} .lw-sum{visibility:hidden} .lw-in>*{opacity:1;transform:none;filter:none} }
+@media (prefers-reduced-motion:reduce){ .lw-a,.lw-in>*,.lw-a:hover .lw-in>*,.lw-sum,.lw-i::after{transition:none!important;filter:none!important} }
 
 /* ---------- 글: 여백과 밑줄 ---------- */
 .lw-bar{position:fixed;left:0;right:0;top:0;height:2px;z-index:40;pointer-events:none}
