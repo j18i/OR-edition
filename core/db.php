@@ -97,7 +97,7 @@ function db_schema(string $driver): array
                 comment_level INTEGER NOT NULL DEFAULT 1, per_page INTEGER NOT NULL DEFAULT 20, sort INTEGER NOT NULL DEFAULT 0,
                 type TEXT NOT NULL DEFAULT 'bbs', opt TEXT NULL)",
             "CREATE TABLE {menus} (id $id, label TEXT NOT NULL, url TEXT NOT NULL,
-                min_level INTEGER NOT NULL DEFAULT 0, sort INTEGER NOT NULL DEFAULT 0, icon TEXT NOT NULL DEFAULT '')",
+                min_level INTEGER NOT NULL DEFAULT 0, sort INTEGER NOT NULL DEFAULT 0, icon TEXT NOT NULL DEFAULT '', parent INTEGER NOT NULL DEFAULT 0)",
             "CREATE TABLE {posts} (id $id, board_id INTEGER NOT NULL, user_id INTEGER, author_name TEXT NOT NULL,
                 title TEXT NOT NULL, excerpt TEXT NOT NULL DEFAULT '', content_bytes INTEGER NOT NULL DEFAULT 0,
                 chunk_count INTEGER NOT NULL DEFAULT 0, views INTEGER NOT NULL DEFAULT 0, ip TEXT,
@@ -123,7 +123,7 @@ function db_schema(string $driver): array
             comment_level TINYINT NOT NULL DEFAULT 1, per_page SMALLINT NOT NULL DEFAULT 20, sort INT NOT NULL DEFAULT 0,
             type VARCHAR(20) NOT NULL DEFAULT 'bbs', opt TEXT NULL) $t",
         "CREATE TABLE {menus} (id $id, label VARCHAR(60) NOT NULL, url VARCHAR(500) NOT NULL,
-            min_level TINYINT NOT NULL DEFAULT 0, sort INT NOT NULL DEFAULT 0, icon VARCHAR(40) NOT NULL DEFAULT '') $t",
+            min_level TINYINT NOT NULL DEFAULT 0, sort INT NOT NULL DEFAULT 0, icon VARCHAR(40) NOT NULL DEFAULT '', parent INT NOT NULL DEFAULT 0) $t",
         "CREATE TABLE {posts} (id $id, board_id INT UNSIGNED NOT NULL, user_id INT UNSIGNED NULL, author_name VARCHAR(20) NOT NULL,
             title VARCHAR(200) NOT NULL, excerpt VARCHAR(300) NOT NULL DEFAULT '', content_bytes BIGINT NOT NULL DEFAULT 0,
             chunk_count INT NOT NULL DEFAULT 0, views INT UNSIGNED NOT NULL DEFAULT 0, ip VARCHAR(45) NULL,
@@ -171,7 +171,7 @@ function comments_schema(string $driver): array
     ];
 }
 
-const SCHEMA_VERSION = 11;
+const SCHEMA_VERSION = 12;
 
 /**
  * 설치된 DB를 새 버전에 맞게 고침. 한 번 끝나면 settings.schema 로 기록되어 다시 하지 않음.
@@ -185,6 +185,7 @@ const SCHEMA_VERSION = 11;
  * 9: 덧글 승인 대기 (링크가 있는 손님 덧글)
  * 10: 글 발췌를 새 표기(밑줄 효과 · 마크다운 · 이미지 꾸밈)를 뺀 글자로 다시 만듦
  * 11: 방문자 기록 (core/visits.php)
+ * 12: 메뉴 폴더 (menus.parent — 폴더는 url '#folder')
  */
 function db_migrate(): void
 {
@@ -223,5 +224,6 @@ function db_migrate(): void
     if ($v < 9) { try { db()->exec(sql('ALTER TABLE {comments} ADD COLUMN pending ' . (db_driver() === 'sqlite' ? 'INTEGER NOT NULL DEFAULT 0' : 'TINYINT NOT NULL DEFAULT 0'))); } catch (Throwable $e) { /* 이미 있음 */ } }
     if ($v < 10) foreach (qall('SELECT id FROM {posts}') as $r) q('UPDATE {posts} SET excerpt = ? WHERE id = ?', [make_excerpt(body_plain(content_load((int)$r['id']))), $r['id']]);
     if ($v < 11) foreach (visits_schema(db_driver()) as $s) { try { db()->exec(sql($s)); } catch (Throwable $e) { /* 이미 있음 */ } }
+    if ($v < 12) { try { db()->exec(sql('ALTER TABLE {menus} ADD COLUMN parent ' . (db_driver() === 'sqlite' ? 'INTEGER NOT NULL DEFAULT 0' : 'INT NOT NULL DEFAULT 0'))); } catch (Throwable $e) { /* 이미 있음 */ } }
     setting_set('schema', (string)SCHEMA_VERSION);
 }

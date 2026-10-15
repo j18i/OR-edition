@@ -666,3 +666,7 @@ body.home-grid.gz-narrow main.wrap{max-width:400px}
 .blk-neighbors li.nb-new .nb-t::before{content:"";display:inline-block;width:6px;height:6px;margin-right:var(--s1);border-radius:50%;background:var(--point);vertical-align:2px}
 .nb-ic{position:relative;display:grid;place-items:center;width:20px;height:20px}
 .nb-ic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border-radius:4px;background:var(--base)}
+
+/* 메뉴 블록: 폴더 머리 · 폴더 안의 메뉴(들여씀) */
+.blk-menu li.mn-fd{display:flex;align-items:center;gap:var(--s2);margin-top:var(--s2);font-weight:700;font-size:var(--fs-s);color:var(--text-sub)}
+.blk-menu li.mn-kid a{padding-left:calc(var(--s4) * 2)}

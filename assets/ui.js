@@ -417,5 +417,37 @@
   }
   document.querySelectorAll('[data-nav]').forEach(initNav);
 
+  /* ---------- 메뉴 폴더 (data-fold): 누르면 안의 메뉴가 작은 창(rw-pop 틀 = 창 · 패널 테마)으로 — 아래 자리가 모자라면 위로 ---------- */
+  var foldOpen = null;
+  function foldClose() {
+    if (!foldOpen) return;
+    var f = foldOpen; foldOpen = null;
+    f.b.setAttribute('aria-expanded', 'false');
+    f.pop.hidden = true;
+    if (f.b.isConnected) f.b.after(f.pop); else f.pop.remove();   // 메뉴가 다시 그려졌으면 옛 창은 버림
+  }
+  function foldOpenAt(b) {
+    var pop = b._pop || (b.nextElementSibling && b.nextElementSibling.classList.contains('nav-pop') ? b.nextElementSibling : null);
+    if (!pop) return;
+    b._pop = pop;
+    document.body.appendChild(pop);
+    pop.hidden = false;
+    var r = b.getBoundingClientRect(), w = pop.offsetWidth, hh = pop.offsetHeight, gap = 6;
+    var top = r.bottom + gap + hh <= innerHeight - 8 || r.top < hh + gap + 8 ? r.bottom + gap : r.top - gap - hh;
+    pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px';
+    pop.style.top = Math.max(8, top) + 'px';
+    b.setAttribute('aria-expanded', 'true');
+    foldOpen = { b: b, pop: pop };
+    var first = pop.querySelector('a'); if (first && b.matches(':focus-visible')) first.focus();
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-fold]');
+    if (b) { e.preventDefault(); var same = foldOpen && foldOpen.b === b; foldClose(); if (!same) foldOpenAt(b); return; }
+    if (foldOpen && (!e.target.closest('.nav-pop') || e.target.closest('a'))) foldClose();   // 바깥을 누르거나 안의 메뉴를 고르면 닫힘
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && foldOpen) { var b = foldOpen.b; foldClose(); b.focus(); } });
+  addEventListener('resize', foldClose);
+  document.addEventListener('scroll', function (e) { if (foldOpen && !foldOpen.pop.contains(e.target)) foldClose(); }, true);
+
   window.UI = { toast: toast, ms: ms, nav: initNav, spring: { Ch: Ch, now: now, omega: omega } };
 })();

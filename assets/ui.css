@@ -404,3 +404,15 @@ html.or-cur iframe{cursor:auto !important}
 .yarn{font:400 1em/1 var(--f-yarn);letter-spacing:.15em;font-synthesis:none;-webkit-user-select:none;user-select:none}
 .yarn-rule{display:block;overflow:hidden;white-space:nowrap;color:var(--line);font-size:var(--fs-s);letter-spacing:.35em}
 .yarn-rule::before{content:"ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"}
+
+/* 메뉴 폴더: 단추 옆 작은 화살표, 열리면 rw-pop 틀의 작은 창 (창 · 패널 테마를 따름) */
+.nav-fold{cursor:pointer}
+.nav-fold .nav-car{font-size:.8em;opacity:.6;transition:transform var(--ani) var(--ease)}
+.nav-fold[aria-expanded=true] .nav-car{transform:rotate(180deg)}
+.rw-pop.nav-pop{position:fixed;z-index:120;width:auto;height:auto;min-width:180px;max-width:min(320px,calc(100vw - 16px));max-height:calc(100vh - 16px)}
+.nav-pop-b{display:flex;flex-direction:column;padding:var(--s1);overflow:auto}
+.nav-sub{display:flex;align-items:center;gap:var(--s3);height:32px;padding:0 var(--s3);border-radius:var(--r1);color:var(--text);text-decoration:none;font-size:var(--fs-m);white-space:nowrap}
+.nav-sub:hover,.nav-sub:focus-visible{background:var(--text-op)}
+.nav-sub.on{color:var(--point);font-weight:700}
+.nav-sub .ph{font-size:15px;color:var(--text-sub)}
+.nav-sub.on .ph{color:var(--point)}

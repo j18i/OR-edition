@@ -321,7 +321,8 @@ function admin_ctx_menus(): array
 {
     $menus = [];
     foreach (qall('SELECT * FROM {menus} ORDER BY sort, id') as $m) {
-        $menus[] = ['id' => (int)$m['id'], 'label' => $m['label'], 'url' => $m['url'], 'sort' => (int)$m['sort'], 'icon' => (string)($m['icon'] ?? ''), 'min_level' => (int)$m['min_level']];
+        $menus[] = ['id' => (int)$m['id'], 'label' => $m['label'], 'url' => $m['url'], 'sort' => (int)$m['sort'], 'icon' => (string)($m['icon'] ?? ''), 'min_level' => (int)$m['min_level'],
+                    'parent' => (int)($m['parent'] ?? 0), 'folder' => $m['url'] === MENU_FOLDER];
     }
     $boards = [];
     foreach (qall('SELECT slug, name, type FROM {boards} ORDER BY sort, id') as $b) $boards[] = ['name' => $b['name'], 'url' => url('board', ['b' => $b['slug']]), 'icon' => board_types()[board_type($b)][1]];
@@ -336,7 +337,7 @@ function menu_clean(string $label, string $link, int $lv, int $sort, string $ico
     $icon = strtolower(trim($icon));
     $who = $label !== '' ? "'" . mb_substr($label, 0, 20) . "': " : '';
     if ($label === '' || mb_strlen($label) > 60) throw new FormError('메뉴 이름은 1~60자입니다.');
-    if ($link === '' || strlen($link) > 500 || safe_url($link) === '#') throw new FormError($who . '링크는 ./ 로 시작하는 내부 주소나 http(s) 주소만 됩니다.');
+    if ($link !== MENU_FOLDER && ($link === '' || strlen($link) > 500 || safe_url($link) === '#')) throw new FormError($who . '링크는 ./ 로 시작하는 내부 주소나 http(s) 주소만 됩니다.');
     if ($icon !== '' && !preg_match('/^[a-z0-9\-]{1,40}$/', $icon)) throw new FormError($who . '아이콘 이름은 영문 소문자·숫자·- 만 됩니다. (예: house)');
     return [$label, $link, clamp($lv, 0, 10), clamp($sort, -9999, 9999), $icon];
 }
@@ -348,18 +349,29 @@ function admin_post_menus(): string
         $items = json_decode((string)($_POST['items'] ?? ''), true);
         if (!is_array($items) || count($items) > 500) throw new FormError('저장할 메뉴를 읽지 못했습니다.');
         $del = array_values(array_unique(array_filter(array_map('intval', (array)($_POST['del'] ?? [])))));
-        $rows = [];
+        $rows = []; $parents = [];
+        $isFolder = [];
+        foreach (qall('SELECT id, url FROM {menus}') as $m) $isFolder[(int)$m['id']] = $m['url'] === MENU_FOLDER;
         foreach ($items as $it) {
             if (!is_array($it)) continue;
             $id = (int)($it['id'] ?? 0);
-            if ($id <= 0 || in_array($id, $del, true)) continue;
-            $rows[$id] = menu_clean((string)($it['label'] ?? ''), (string)($it['url'] ?? ''), (int)($it['min_level'] ?? 0), (int)($it['sort'] ?? 0), (string)($it['icon'] ?? ''));
+            if ($id <= 0 || in_array($id, $del, true) || !isset($isFolder[$id])) continue;
+            $url = $isFolder[$id] ? MENU_FOLDER : (string)($it['url'] ?? '');   // 폴더는 폴더 그대로
+            $rows[$id] = menu_clean((string)($it['label'] ?? ''), $url, (int)($it['min_level'] ?? 0), (int)($it['sort'] ?? 0), (string)($it['icon'] ?? ''));
+            $p = (int)($it['parent'] ?? 0);
+            $parents[$id] = !$isFolder[$id] && $p && !empty($isFolder[$p]) && !in_array($p, $del, true) ? $p : 0;   // 폴더 안에 폴더는 안 됨
         }
-        db_tx(function () use ($rows, $del) {
-            foreach ($del as $id) q('DELETE FROM {menus} WHERE id = ?', [$id]);
-            foreach ($rows as $id => $v) q('UPDATE {menus} SET label=?, url=?, min_level=?, sort=?, icon=? WHERE id=?', [...$v, $id]);
+        db_tx(function () use ($rows, $del, $parents) {
+            foreach ($del as $id) { q('DELETE FROM {menus} WHERE id = ?', [$id]); q('UPDATE {menus} SET parent = 0 WHERE parent = ?', [$id]); }   // 지운 폴더 안의 메뉴는 위 줄로
+            foreach ($rows as $id => $v) q('UPDATE {menus} SET label=?, url=?, min_level=?, sort=?, icon=?, parent=? WHERE id=?', [...$v, $parents[$id], $id]);
         });
         return $del ? '메뉴 ' . count($del) . '개를 삭제하고 저장했습니다.' : '메뉴를 모두 저장했습니다.';
+    }
+    // 새 폴더: 링크 없이 이름 · 아이콘만 (안에 넣는 것은 목록에서 '폴더' 칸으로)
+    if (input('do') === 'add_folder') {
+        $vals = menu_clean(input('label'), MENU_FOLDER, post_int('min_level', 0, 10), (int)qval('SELECT COALESCE(MAX(sort), 0) + 1 FROM {menus}'), input('icon') !== '' ? input('icon') : 'folder-simple');
+        q('INSERT INTO {menus} (label, url, min_level, sort, icon) VALUES (?,?,?,?,?)', $vals);
+        return '폴더를 만들었습니다. 목록의 \'폴더\' 칸에서 안에 넣을 메뉴를 고르십시오.';
     }
     $vals = menu_clean(input('label'), input('url'), post_int('min_level', 0, 10), post_int('sort', -9999, 9999), input('icon'));
     q('INSERT INTO {menus} (label, url, min_level, sort, icon) VALUES (?,?,?,?,?)', $vals);
@@ -1157,7 +1169,7 @@ function room_links(): array
 {
     $links = [['label' => '— 메뉴 없음 (장식)', 'url' => '', 'name' => '']];
     foreach (qall('SELECT slug, name FROM {boards} ORDER BY sort, id') as $b) $links[] = ['label' => '게시판 · ' . $b['name'], 'url' => url('board', ['b' => $b['slug']]), 'name' => $b['name']];
-    foreach (qall('SELECT label, url FROM {menus} ORDER BY sort, id') as $m) $links[] = ['label' => '메뉴 · ' . $m['label'], 'url' => $m['url'], 'name' => $m['label']];
+    foreach (qall("SELECT label, url FROM {menus} WHERE url <> '#folder' ORDER BY sort, id") as $m) $links[] = ['label' => '메뉴 · ' . $m['label'], 'url' => $m['url'], 'name' => $m['label']];
     return $links;
 }
 

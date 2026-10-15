@@ -14,14 +14,56 @@ function skin_dirs(): array
     return array_merge($s === 'default' ? [ROOT . '/skins/default'] : [ROOT . "/skins/$s", ROOT . '/skins/default'], board_pack_dirs());
 }
 
+const MENU_FOLDER = '#folder';   // 폴더 메뉴의 url (안에 넣은 메뉴는 menus.parent = 폴더 id)
+
+/** 메뉴: 위 줄 [{label, url, icon, on, folder, id, kids:[…]}] — 폴더는 보이는 메뉴가 하나라도 있을 때만, '현재 메뉴'가 폴더 안이면 폴더도 on */
 function menu_items(): array
 {
+    static $memo = null;
+    if ($memo !== null) return $memo;
     $lv = user_level();
+    $rows = qall('SELECT id, label, url, min_level, icon, parent FROM {menus} ORDER BY sort, id');
+    $folders = []; $allFolders = [];
+    foreach ($rows as $m) if ($m['url'] === MENU_FOLDER) { $allFolders[(int)$m['id']] = true; if ($lv >= (int)$m['min_level']) $folders[(int)$m['id']] = true; }
+    $flat = menu_rows(array_values(array_filter($rows, fn($m) => $m['url'] !== MENU_FOLDER)), $lv);   // 일반 메뉴 + 현재 표시
+    $kids = []; $top = [];
+    foreach ($flat as $it) {
+        $p = (int)$it['parent'];
+        if ($p && isset($folders[$p])) $kids[$p][] = $it;
+        elseif (!$p || !isset($allFolders[$p])) $top[(int)$it['id']] = $it;   // 볼 수 없는 폴더 안의 것은 숨김, 없어진 폴더의 것은 위 줄로
+    }
+    $out = [];
+    foreach ($rows as $m) {
+        $id = (int)$m['id'];
+        if ($m['url'] === MENU_FOLDER) {
+            if (empty($folders[$id]) || empty($kids[$id]) || (int)$m['parent']) continue;
+            $icon = (string)($m['icon'] ?? '');
+            $out[] = ['id' => $id, 'label' => $m['label'], 'url' => '#', 'icon' => preg_match('/^[a-z0-9\-]{1,40}$/', $icon) ? $icon : 'folder-simple', 'folder' => true,
+                      'kids' => $kids[$id], 'on' => (bool)array_filter($kids[$id], fn($k) => $k['on'])];
+        } elseif (isset($top[$id])) $out[] = $top[$id] + ['folder' => false, 'kids' => []];
+    }
+    return $memo = $out;
+}
+
+/** 위 줄과 폴더 안을 한 줄로 (메뉴 블록 · 방 링크): 폴더는 머리(folder) 다음에 안의 메뉴(kid) */
+function menu_flat(): array
+{
+    $out = [];
+    foreach (menu_items() as $m) {
+        $out[] = $m;
+        foreach ($m['kids'] as $k) $out[] = $k + ['kid' => true, 'folder' => false];
+    }
+    return $out;
+}
+
+/** 일반 메뉴 줄 → 화면용 (등급 거름 · 지금 보는 페이지와 가장 많이 맞는 것을 '현재 메뉴'로) */
+function menu_rows(array $rows, int $lv): array
+{
     $out = [];
     $best = -1;
     $bestScore = 0;
     parse_str((string)($_SERVER['QUERY_STRING'] ?? ''), $cur);
-    foreach (qall('SELECT label, url, min_level, icon FROM {menus} ORDER BY sort, id') as $m) {
+    foreach ($rows as $m) {
         if ($lv < (int)$m['min_level']) continue;
         $url = safe_url($m['url']);
         // 지금 보는 페이지와 가장 많이 맞는 메뉴를 '현재 메뉴' 로
@@ -34,7 +76,7 @@ function menu_items(): array
         }
         if ($score > $bestScore) { $bestScore = $score; $best = count($out); }
         $icon = (string)($m['icon'] ?? '');
-        $out[] = ['label' => $m['label'], 'url' => $url, 'icon' => preg_match('/^[a-z0-9\-]{1,40}$/', $icon) ? $icon : 'dot-outline', 'on' => false];
+        $out[] = ['id' => (int)$m['id'], 'parent' => (int)$m['parent'], 'label' => $m['label'], 'url' => $url, 'icon' => preg_match('/^[a-z0-9\-]{1,40}$/', $icon) ? $icon : 'dot-outline', 'on' => false];
     }
     if ($best >= 0) $out[$best]['on'] = true;
     return $out;

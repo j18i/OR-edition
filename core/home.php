@@ -566,7 +566,7 @@ function grid_block_ctx(array $b): array
             $c['sites'] = nb_sites();
             break;
         case 'menu':
-            $c['menus'] = menu_items();
+            $c['menus'] = menu_flat();   // 폴더는 머리(folder) + 안의 메뉴(kid)
             $c['is_tiles'] = ($o['look'] ?? 'fold') === 'tiles';
             break;
         case 'text':

@@ -526,8 +526,15 @@ function MenuNew({ d, busy, send }: { d: Any; busy: string; send: ReturnType<typ
     </form>
   );
 }
-type MItem = { id: number; icon: string; label: string; url: string; min_level: number; sort: number };
-const mItems = (d: Any): MItem[] => d.menus.map((m: Any) => ({ id: m.id, icon: m.icon, label: m.label, url: m.url, min_level: m.min_level, sort: m.sort }));
+type MItem = { id: number; icon: string; label: string; url: string; min_level: number; sort: number; parent: number; folder: boolean };
+/** 보이는 순서로: 위 줄 메뉴를 차례로, 폴더 바로 아래에 그 안의 메뉴 — 순서(sort)는 이 순서대로 다시 매김 */
+const mGroup = (rows: MItem[]): MItem[] => {
+  const fold = new Set(rows.filter((r) => r.folder).map((r) => r.id));
+  const out: MItem[] = [];
+  rows.filter((r) => !r.parent || !fold.has(r.parent)).forEach((r) => { out.push(r); if (r.folder) rows.filter((k) => k.parent === r.id).forEach((k) => out.push(k)); });
+  return out.map((r, i) => (r.sort === i ? r : { ...r, sort: i }));
+};
+const mItems = (d: Any): MItem[] => mGroup(d.menus.map((m: Any) => ({ id: m.id, icon: m.icon, label: m.label, url: m.url, min_level: m.min_level, sort: m.sort, parent: m.parent || 0, folder: !!m.folder })));
 function Menus({ d, post, toast }: TabProps) {
   const { busy, send } = useSend(post, toast);
   const [rows, setRows] = useState<MItem[]>(() => mItems(d));
@@ -539,13 +546,20 @@ function Menus({ d, post, toast }: TabProps) {
   const orig = new Map(mItems(d).map((m) => [m.id, JSON.stringify(m)]));
   const changed = rows.filter((r) => orig.get(r.id) !== JSON.stringify(r)).length;
   const form = useRef<HTMLFormElement>(null);
-  const set = (id: number, k: keyof MItem, v: string | number) => setRows((x) => x.map((r) => (r.id === id ? { ...r, [k]: v } : r)));
+  const set = (id: number, k: keyof MItem, v: string | number) => setRows((x) => { const y = x.map((r) => (r.id === id ? { ...r, [k]: v } : r)); return k === 'parent' ? mGroup(y) : y; });
+  const folders = rows.filter((r) => r.folder);
   /** 순서 바꾸기: 줄을 옮긴 뒤 '순서' 칸을 위에서부터 0, 1, 2 … 로 다시 매김 */
   const move = (id: number, to: number) => setRows((x) => {
     const from = x.findIndex((r) => r.id === id);
     if (from < 0 || to < 0 || to >= x.length || from === to) return x;
     const y = x.slice(); const [it] = y.splice(from, 1); y.splice(to, 0, it);
-    return y.map((r, i) => (r.sort === i ? r : { ...r, sort: i }));
+    // 폴더 안의 메뉴를 다른 폴더 무리 사이로 끌어 놓으면 그 폴더로 옮김 (위쪽 가장 가까운 폴더 또는 그 폴더의 메뉴를 따라)
+    if (!it.folder && it.parent) {
+      const above = y[to - 1];
+      const p = above ? (above.folder ? above.id : above.parent) : 0;
+      if (p !== it.parent) y[to] = { ...it, parent: p };
+    }
+    return mGroup(y);
   });
   const [dragId, setDragId] = useState<number | null>(null);
   /** 손잡이를 누른 채 위아래로 끌기 (마우스 · 터치 같이) */
@@ -612,13 +626,13 @@ function Menus({ d, post, toast }: TabProps) {
           {rows.length > 0 && (
             <div className="adm-mrow adm-mhead lbl" aria-hidden="true">
               <span className="adm-m-dr" /><span className="adm-m-ck" /><span className="adm-m-pv" />
-              <span className="adm-m-ic">아이콘</span><span className="adm-m-nm">이름</span><span className="adm-m-url">링크</span><span className="adm-m-lv">보이는 등급</span><span className="adm-m-del" />
+              <span className="adm-m-ic">아이콘</span><span className="adm-m-nm">이름</span><span className="adm-m-url">링크</span><span className="adm-m-fd">폴더</span><span className="adm-m-lv">보이는 등급</span><span className="adm-m-del" />
             </div>
           )}
           {rows.map((m, idx) => {
             const on = pick.includes(m.id), dirty = orig.get(m.id) !== JSON.stringify(m);
             return (
-              <div key={m.id} className={'adm-menu adm-mrow' + (on ? ' picked' : '') + (dirty ? ' dirty' : '') + (dragId === m.id ? ' dragging' : '')}>
+              <div key={m.id} className={'adm-menu adm-mrow' + (on ? ' picked' : '') + (dirty ? ' dirty' : '') + (dragId === m.id ? ' dragging' : '') + (m.folder ? ' is-fold' : '') + (m.parent ? ' is-kid' : '')}>
                 <button type="button" className="ghost sq adm-m-dr" title="끌어서 순서 바꾸기 (↑↓ 키도 됨)" onPointerDown={startDrag(m.id)}
                   onKeyDown={(e) => { const i = rows.findIndex((r) => r.id === m.id); if (e.key === 'ArrowUp') { e.preventDefault(); move(m.id, i - 1); } if (e.key === 'ArrowDown') { e.preventDefault(); move(m.id, i + 1); } }}>
                   <i className="ph ph-dots-six-vertical" /><span className="sr">순서 바꾸기</span></button>
@@ -627,7 +641,12 @@ function Menus({ d, post, toast }: TabProps) {
                 <span className="adm-m-pv" aria-hidden="true"><span className="adm-m-no lbl">{String(idx + 1).padStart(2, '0')}</span><i className={'ph ph-' + (m.icon || 'dot-outline')} /></span>
                 <input className="adm-m-ic mono" aria-label="아이콘" value={m.icon} onChange={(e) => set(m.id, 'icon', e.target.value.toLowerCase())} maxLength={40} placeholder="house" />
                 <input className="adm-m-nm" aria-label="이름" value={m.label} onChange={(e) => set(m.id, 'label', e.target.value)} required maxLength={60} />
-                <input className="adm-m-url mono" aria-label="링크" value={m.url} onChange={(e) => set(m.id, 'url', e.target.value)} placeholder="./?r=board&b=free" required />
+                {m.folder
+                  ? <span className="adm-m-url adm-m-fdinfo lbl"><i className="ph ph-folder-open" /> 폴더 · 안에 {rows.filter((k) => k.parent === m.id).length}개</span>
+                  : <input className="adm-m-url mono" aria-label="링크" value={m.url} onChange={(e) => set(m.id, 'url', e.target.value)} placeholder="./?r=board&b=free" required />}
+                {m.folder ? <span className="adm-m-fd" />
+                  : <select className="adm-m-fd" aria-label="폴더" value={String(m.parent)} onChange={(e) => set(m.id, 'parent', Number(e.target.value))}>
+                    <option value="0">— 위 줄</option>{folders.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}</select>}
                 <select className="adm-m-lv" aria-label="보이는 등급" value={String(m.min_level)} onChange={(e) => set(m.id, 'min_level', Number(e.target.value))}>
                   {lvOpts.map((o) => <option key={String(o.value)} value={String(o.value)}>{o.label}</option>)}</select>
                 <button type="button" className="ghost sq adm-m-del" title="삭제" disabled={!!saving || !!busy}
@@ -648,6 +667,18 @@ function Menus({ d, post, toast }: TabProps) {
       <details className="fold">
         <summary><i className="ph ph-plus-square" /> 새 메뉴 <span className="lbl">NEW ITEM</span></summary>
         <div className="fold-body"><MenuNew d={d} busy={busy} send={send} /></div>
+      </details>
+      <details className="fold">
+        <summary><i className="ph ph-folder-simple-plus" /> 새 폴더 <span className="lbl">NEW FOLDER</span></summary>
+        <div className="fold-body">
+          <form className="cluster adm-newfold" onSubmit={submitter(send)}>
+            <input name="label" required maxLength={60} placeholder="폴더 이름" aria-label="폴더 이름" />
+            <input name="icon" maxLength={40} placeholder="folder-simple" aria-label="아이콘" className="mono" />
+            <Sel name="min_level" opts={d.new_levels} label="보이는 등급" />
+            <SaveBtn busy={busy} act="add_folder" label="폴더 만들기" icon="folder-simple-plus" />
+          </form>
+          <p className="sub small"><i className="ph ph-info" /> 폴더를 만든 뒤 목록의 '폴더' 칸에서 안에 넣을 메뉴를 고릅니다. 메뉴를 누르면 안의 메뉴가 작은 창으로 열리며, 창 모양은 디자인 &gt; 창 · 패널 테마를 따릅니다.</p>
+        </div>
       </details>
     </div>
   );
@@ -721,7 +752,6 @@ function Neighbors({ d, post, toast }: TabProps) {
           <div className="nb-rss"><span className="lbl">코드</span><input readOnly className="mono nb-key" value={d.key} aria-label="내 RSS 코드" onFocus={(e) => e.currentTarget.select()} />
             <button type="button" className="ghost sq" title="코드 복사" onClick={() => copy(d.key, '코드')}><i className="ph ph-copy" /><span className="sr">코드 복사</span></button>
             <SaveBtn busy={busy} act="rekey" label="새 코드" icon="arrows-clockwise" cls="ghost" /></div>
-          {d.gate && <p className="flash"><i className="ph ph-lock" /> 대문 비밀번호가 켜져 있어 이웃이 받아 갈 수 없습니다.</p>}
           <span className="lbl">내보낼 게시판 (손님이 읽을 수 있는 게시판만)</span>
           <div className="cluster">{d.boards.map((b: Any) => (
             <label key={b.slug} className={'check' + (b.guest ? '' : ' off')} title={b.guest ? '' : '손님이 읽을 수 없는 게시판'}>

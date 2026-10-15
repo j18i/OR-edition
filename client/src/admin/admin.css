@@ -89,8 +89,8 @@
 /* 메뉴 목록: 위에 칸 이름 한 줄(머리줄), 아래는 칸 이름 없이 한 줄씩 — 손잡이 · 고르기 · 번호+아이콘 · 아이콘 이름 · 이름 · 링크 · 등급 · 삭제
    순서는 끌기 · ↑↓ 로만 (위에서부터 매김). 바뀐 줄은 왼쪽에 포인트 선, 아래 '모두 저장' */
 .adm-app .adm-mlist{display:flex;flex-direction:column}
-.adm-app .adm-mrow{display:grid;grid-template-columns:20px 16px 52px minmax(90px,130px) minmax(90px,1fr) minmax(140px,2fr) minmax(96px,130px) 28px;
-  grid-template-areas:"dr ck pv ic nm url lv del";gap:var(--s3);align-items:center;padding:var(--s2) var(--s2);border-bottom:1px solid var(--line);
+.adm-app .adm-mrow{display:grid;grid-template-columns:20px 16px 52px minmax(90px,130px) minmax(90px,1fr) minmax(140px,2fr) minmax(90px,120px) minmax(96px,130px) 28px;
+  grid-template-areas:"dr ck pv ic nm url fd lv del";gap:var(--s3);align-items:center;padding:var(--s2) var(--s2);border-bottom:1px solid var(--line);
   transition:background var(--ani-fast) var(--ease),box-shadow var(--ani) var(--ease)}
 .adm-app .adm-mrow:hover{background:color-mix(in srgb,var(--text) 3%,transparent)}
 .adm-app .adm-mhead{padding-top:0;padding-bottom:var(--s2);border-bottom:2px solid var(--text);color:var(--text-sub)}
@@ -104,7 +104,13 @@
 .adm-app .adm-m-pv i{display:grid;place-items:center;width:28px;height:28px;border:1px solid var(--line);border-radius:var(--r1);background:var(--base);font-size:15px}
 .adm-app .adm-m-no{color:var(--text-sub);width:18px}
 .adm-app .adm-m-ic{grid-area:ic;font-size:var(--fs-s)}.adm-app .adm-m-nm{grid-area:nm;font-weight:600}.adm-app .adm-m-url{grid-area:url;font-size:var(--fs-s);color:var(--text-sub)}
-.adm-app .adm-m-lv{grid-area:lv}.adm-app .adm-m-del{grid-area:del;color:var(--text-sub)}
+.adm-app .adm-m-lv{grid-area:lv}.adm-app .adm-m-fd{grid-area:fd}
+/* 폴더 줄 · 폴더 안의 줄 (안쪽은 들여쓰고 왼쪽에 가는 선) */
+.adm-app .adm-mrow.is-fold{background:color-mix(in srgb,var(--text) 4%,transparent)}
+.adm-app .adm-mrow.is-fold .adm-m-nm{font-weight:800}
+.adm-app .adm-mrow.is-kid .adm-m-pv{padding-left:14px;border-left:2px solid var(--line);margin-left:2px}
+.adm-app .adm-m-fdinfo{display:flex;align-items:center;gap:var(--s1);color:var(--text-sub)}
+.adm-app .adm-newfold>input{width:auto;flex:1 1 140px;min-width:0}.adm-app .adm-m-del{grid-area:del;color:var(--text-sub)}
 .adm-app .adm-m-del:hover{color:#D7261E}
 .adm-app .adm-mrow.dragging{background:color-mix(in srgb,var(--point) 10%,var(--base));box-shadow:0 4px 12px color-mix(in srgb,var(--text) 18%,transparent);position:relative;z-index:1}
 .adm-app .adm-mrow.dragging .adm-m-dr{cursor:grabbing}
@@ -115,7 +121,7 @@
 .adm-app .adm-saveall .lbl{margin-right:auto}
 @media (max-width:760px){
   .adm-app .adm-mhead{display:none}
-  .adm-app .adm-mrow{grid-template-columns:20px 16px 52px minmax(0,1fr) 28px;grid-template-areas:"dr ck pv nm del" ". . ic ic ic" ". . url url url" ". . lv lv lv";row-gap:var(--s1);padding:var(--s3) var(--s1)}
+  .adm-app .adm-mrow{grid-template-columns:20px 16px 52px minmax(0,1fr) 28px;grid-template-areas:"dr ck pv nm del" ". . ic ic ic" ". . url url url" ". . fd fd fd" ". . lv lv lv";row-gap:var(--s1);padding:var(--s3) var(--s1)}
   .adm-app .adm-mrow:not(.adm-mhead) :is(input:not([type=checkbox]),select){border-color:var(--line);background:var(--base)}
   .adm-app .adm-menu:not(.adm-mrow){grid-template-columns:auto 1fr 1fr}
   .adm-app .adm-menu:not(.adm-mrow) :is(.adm-url,.adm-row-btns){grid-column:1 / -1}

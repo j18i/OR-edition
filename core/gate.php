@@ -10,7 +10,7 @@
  * PHP 8.0
  */
 
-const GATE_OPEN_ROUTES = ['css', 'manifest', 'appicon', 'logout'];
+const GATE_OPEN_ROUTES = ['css', 'manifest', 'appicon', 'logout', 'rss'];   // rss: 대문이 있어도 이웃이 받아 감 (16자 코드가 맞아야 열림 — page_rss)
 const GATE_COOKIE = 'HGATE';
 const GATE_DAYS = 30;
 
