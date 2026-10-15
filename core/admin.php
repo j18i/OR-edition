@@ -508,9 +508,9 @@ function admin_ctx_neighbors(): array
     $list = [];
     foreach (nb_list() as $n) {
         $f = $c['feeds'][$n['url']] ?? null;
-        $list[] = $n + ['title' => (string)($f['title'] ?? ''), 'ok' => $f ? (bool)$f['ok'] : null, 'err' => (string)($f['err'] ?? ''), 'count' => count((array)($f['items'] ?? []))];
+        $list[] = ['name' => $n['name'], 'url' => $n['feed'], 'key' => $n['key']] + ['title' => (string)($f['title'] ?? ''), 'ok' => $f ? (bool)$f['ok'] : null, 'err' => (string)($f['err'] ?? ''), 'count' => count((array)($f['items'] ?? []))];
     }
-    return ['rss' => rss_url(), 'boards' => $boards, 'gate' => gate_get()['on'], 'list' => $list, 'max' => NB_MAX,
+    return ['rss' => rss_url(), 'key' => rss_key(), 'boards' => $boards, 'gate' => gate_get()['on'], 'list' => $list, 'max' => NB_MAX,
             'at' => $c['at'] ? fmt_time($c['at']) : '', 'ttl' => (int)(NB_TTL / 60)];
 }
 
@@ -520,11 +520,15 @@ function admin_post_neighbors(): string
         nb_refresh(true);
         return '이웃 새 글을 다시 받았습니다.';
     }
+    if (input('do') === 'rekey') {
+        rss_key(true);
+        return '새 코드를 만들었습니다. 이웃들에게 새 코드를 알려 주어야 계속 받아 갈 수 있습니다.';
+    }
     // 내보낼 게시판
     $slugs = array_column(qall('SELECT slug FROM {boards}'), 'slug');
     $pick = array_values(array_intersect($slugs, array_map('strval', (array)($_POST['boards'] ?? []))));
     setting_set('rss_boards', json_encode($pick));
-    // 이웃 목록: 새로 넣은 주소는 피드 주소를 찾아서 (사이트 주소를 넣어도 됨)
+    // 이웃 목록: 주소 + 그 사이트의 16자 코드 (코드가 맞아야 받아 옴). 사이트 주소를 넣으면 그 사이트의 ?r=rss 로
     $items = json_decode((string)($_POST['items'] ?? '[]'), true);
     if (!is_array($items)) throw new FormError('이웃 목록을 읽지 못했습니다.');
     $old = array_column(nb_list(), 'url');
@@ -532,16 +536,25 @@ function admin_post_neighbors(): string
     foreach (array_slice($items, 0, NB_MAX) as $it) {
         if (!is_array($it)) continue;
         $name = mb_substr(trim((string)($it['name'] ?? '')), 0, 30);
+        $who = $name !== '' ? "'$name': " : '';
         $u = trim((string)($it['url'] ?? ''));
+        $key = trim((string)($it['key'] ?? ''));
         if ($u === '') continue;
         if (strlen($u) > 500) throw new FormError('주소가 너무 깁니다.');
-        if (!in_array($u, $old, true)) {
-            $feed = nb_discover($u);
-            if ($feed === null) throw new FormError(($name !== '' ? "'$name': " : '') . '피드를 찾지 못했습니다. RSS 주소를 직접 넣어 주십시오.');
-            $u = $feed;
+        if (!preg_match('~^https?://~i', $u)) $u = 'https://' . $u;
+        // 코드가 붙은 주소를 통째로 넣었으면 떼어 냄
+        if (preg_match('~[?&]key=([A-Za-z0-9]{16})~', $u, $km)) { if ($key === '') $key = $km[1]; $u = preg_replace('~([?&])key=[A-Za-z0-9]*&?~', '$1', $u); $u = rtrim($u, '?&'); }
+        if (!preg_match('/^[A-Za-z0-9]{16}$/', $key)) throw new FormError($who . '이웃 사이트의 16자 코드를 넣어 주십시오. (그 사이트의 관리 > 이웃 > 내보내기에 있음)');
+        if (!str_contains($u, 'r=rss')) { $p = parse_url($u); $u = $p['scheme'] . '://' . $p['host'] . (isset($p['port']) ? ':' . $p['port'] : '') . rtrim(preg_replace('~/[^/]*$~', '/', $p['path'] ?? '/'), '/') . '/?r=rss'; }
+        $full = nb_keyed($u, $key);
+        if (!in_array($full, $old, true)) {   // 새로 넣거나 바꾼 것만 확인
+            if (!nb_url_ok($u)) throw new FormError($who . '주소가 올바르지 않습니다.');
+            [$code, $body] = nb_fetch_many([$full], [], 6)[$full];
+            if ($code === 403) throw new FormError($who . '코드가 맞지 않습니다. 그 사이트의 코드를 다시 확인해 주십시오.');
+            if ($code !== 200 || !nb_parse($body)) throw new FormError($who . '피드를 받지 못했습니다. (HTTP ' . $code . ') 주소를 확인해 주십시오.');
         }
-        if (in_array($u, array_column($out, 'url'), true)) continue;
-        $out[] = ['name' => $name, 'url' => $u];
+        if (in_array($full, array_map(fn($o) => nb_keyed($o['url'], $o['key']), $out), true)) continue;
+        $out[] = ['name' => $name, 'url' => $u, 'key' => $key];
     }
     setting_set('neighbors', json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     if ($out) nb_refresh(true);

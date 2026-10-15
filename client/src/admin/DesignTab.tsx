@@ -126,6 +126,16 @@ function useHead(head: Any) {
   return ready;
 }
 
+/** 기본 화면을 나눠 보이는 묶음 (키가 없는 줄은 '그 밖에') */
+const BASE_GROUPS: { id: string; title: string; code: string; icon: string; keys: string[] }[] = [
+  { id: 'type', title: '글자', code: 'TYPE', icon: 'text-aa', keys: ['size', 'lh', 'ls', 'select'] },
+  { id: 'layout', title: '폭 · 모양', code: 'LAYOUT', icon: 'frame-corners', keys: ['width', 'appw', 'radius', 'line', 'icon', 'scroll'] },
+  { id: 'bg', title: '배경', code: 'SURFACE', icon: 'image-square', keys: ['bg_img', 'bg_blend', 'bg_size', 'bg_fixed', 'bg'] },
+  { id: 'btn', title: '버튼 · 반응', code: 'BUTTON', icon: 'cursor-click', keys: ['button', 'hover'] },
+  { id: 'etc', title: '그 밖에', code: 'ETC', icon: 'dots-three', keys: [] },
+];
+const BASE_KNOWN = BASE_GROUPS.flatMap((g) => g.keys);
+
 export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
   const [d, setD] = useState<Any>(() => clone(ctx.current));
   const [lists, setLists] = useState<Any>(ctx);           // 프리셋·폰트 목록 (저장 없이 바뀌는 것)
@@ -382,9 +392,11 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
       <div className="set-body">
         {/* A. 기본 화면 */}
         <section className="panel set-sec" id="d-base">
-          <div className="panel-head"><span className="no">A</span> 기본 화면 <span className="lbl">BASE · TYPE · SURFACE</span></div>
+          <div className="panel-head"><span className="no">A</span> 기본 화면 <span className="lbl">TYPE · LAYOUT · SURFACE · BUTTON</span></div>
           <div className="panel-body set-rows">
-            {ctx.base_rows.map((row: Any) => (
+            {BASE_GROUPS.map((g) => ({ ...g, rows: ctx.base_rows.filter((r: Any) => (g.keys.length ? g.keys.includes(r.key) : !BASE_KNOWN.includes(r.key))) })).filter((g) => g.rows.length).map((g) => [
+              <div key={'g-' + g.id} className="set-grp"><i className={'ph ph-' + g.icon} /><b>{g.title}</b><span className="lbl">{g.code}</span></div>,
+              ...g.rows.map((row: Any) => (
               <div key={row.key} className="set-row">
                 <div className="set-k"><b>{row.label}</b><span className="sub small">{row.hint}</span></div>
                 {row.is_image ? (
@@ -396,7 +408,8 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
                 ) : row.is_range ? rng(row.label, ['base', row.key], d.base[row.key], row.min, row.max, row.step, row.unit || '')
                   : seg(`base[${row.key}]`, row.options, d.base[row.key], (v) => set(['base', row.key], v), row.label)}
               </div>
-            ))}
+            )),
+            ])}
           </div>
         </section>
 

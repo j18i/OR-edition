@@ -63,7 +63,7 @@ const DESIGN_BASE = [
     'size'     => ['기본 글자 크기', '', 'range', [11, 16, 1], 13, 'px'],
     'lh'       => ['줄 간격', '', 'range', [1.2, 2.0, 0.05], 1.55, '×'],
     'ls'       => ['자간', '', 'range', [-0.05, 0.1, 0.005], 0, 'em'],
-    'width'    => ['내용 최대 폭', '', 'range', [720, 1600, 20], 1080, 'px'],
+    'width'    => ['내용 최대 폭', '글 · 목록이 이보다 넓어지지 않음', 'range', [720, 1600, 20], 1080, 'px'],
     'appw'     => ['앱 화면 폭', '0이면 화면 폭 전체를 씁니다.', 'range', [0, 960, 10], 480, 'px'],
     'radius'   => ['둥글기', '0이면 직각입니다.', 'range', [0, 20, 1], 8, 'px'],
     'line'     => ['선 두께', '', 'choice', ['1' => '1px 가늘게', '2' => '2px 두껍게'], '1', ''],
@@ -74,10 +74,10 @@ const DESIGN_BASE = [
                     'darken' => '어둡게', 'lighten' => '밝게', 'color-burn' => '번', 'difference' => '차이', 'luminosity' => '광도'], 'normal', ''],
     'bg_size'  => ['이미지 크기', '', 'choice', ['cover' => '화면 채우기', 'contain' => '전체 보이기', 'tile' => '바둑판 반복'], 'cover', ''],
     'bg_fixed' => ['이미지 고정', '', 'choice', ['scroll' => '같이 스크롤', 'fixed' => '고정'], 'fixed', ''],
-    'bg'       => ['배경 무늬', '', 'choice', ['none' => '없음', 'grid' => '격자', 'dot' => '점', 'lines' => '줄', 'noise' => '노이즈', 'diag' => '사선', 'check' => '체크', 'wave' => '물결'], 'none', ''],
+    'bg'       => ['배경 무늬', '색 · 이미지 위에 겹침', 'choice', ['none' => '없음', 'grid' => '격자', 'dot' => '점', 'lines' => '줄', 'noise' => '노이즈', 'diag' => '사선', 'check' => '체크', 'wave' => '물결'], 'none', ''],
     'scroll'   => ['스크롤바', '', 'choice', ['thin' => '얇게', 'default' => '기본', 'hidden' => '숨김'], 'thin', ''],
     'icon'     => ['아이콘 굵기', '', 'choice', ['thin' => 'Thin', 'light' => 'Light', 'regular' => 'Regular', 'bold' => 'Bold', 'fill' => 'Fill'], 'regular', ''],
-    'select'   => ['선택 영역 색', '', 'choice', ['point' => '메인 포인트', 'point-sub' => '서브 포인트', 'text' => '메인 텍스트'], 'point', ''],
+    'select'   => ['글자 고를 때 색', '글자를 끌어 골랐을 때 바탕', 'choice', ['point' => '메인 포인트', 'point-sub' => '서브 포인트', 'text' => '메인 텍스트'], 'point', ''],
 ];
 
 // ---------- 테마 ----------

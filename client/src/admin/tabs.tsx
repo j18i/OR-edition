@@ -158,14 +158,17 @@ function Users({ d, post, toast, params, setParams, ver }: TabProps) {
           <div className="adm-users">
             {d.users.map((u: Any) => (
               <div key={u.id + ':' + ver} className={'adm-user' + (open === u.id ? ' on' : '') + (pick.includes(String(u.id)) ? ' picked' : '')}>
-                <span className="adm-user-i"><input type="checkbox" className="adm-pick" checked={pick.includes(String(u.id))} aria-label={u.username + ' 고르기'}
+                <input type="checkbox" className="adm-pick" checked={pick.includes(String(u.id))} aria-label={u.username + ' 고르기'}
                   onChange={(e) => setPick((x) => e.target.checked ? [...x, String(u.id)] : x.filter((v) => v !== String(u.id)))} />
-                  <span className="lbl">#{u.id}</span><b>{u.username}</b><span>{u.nickname}</span>
-                  <span className={'tag' + (u.super ? ' pt' : '')}>{u.super && <i className="ph ph-crown-simple" />}{u.level_name}</span>
-                  {u.is_me && <span className="tag ink">본인</span>}
-                  {u.banned && <span className="tag danger">차단</span>}
-                  <span className="sub small">{u.email && <>{u.email} · </>}가입 {u.joined} · 최근 {u.last_login || '—'} · 글 {u.posts}</span></span>
-                <span className="cluster">
+                <span className="adm-u-av" aria-hidden="true">{u.avatar ? <img src={u.avatar} alt="" loading="lazy" /> : (u.nickname || u.username || '?').slice(0, 1)}</span>
+                <span className="adm-u-main">
+                  <span className="adm-u-l1"><b>{u.username}</b><span className="adm-u-nick">{u.nickname}</span>
+                    <span className={'tag' + (u.super ? ' pt' : '')}>{u.super && <i className="ph ph-crown-simple" />}{u.level_name}</span>
+                    {u.is_me && <span className="tag ink">본인</span>}
+                    {u.banned && <span className="tag danger">차단</span>}</span>
+                  <span className="adm-u-l2 lbl">#{u.id}{u.email && <> · {u.email}</>} · 가입 {u.joined} · 최근 {u.last_login || '—'} · 글 {u.posts}</span>
+                </span>
+                <span className="adm-u-act">
                   <button type="button" className={'ghost' + (open === u.id ? ' on' : '')} aria-expanded={open === u.id} onClick={() => setOpen(open === u.id ? null : u.id)}><i className="ph ph-pencil-simple" />편집</button>
                   {u.lock ? (
                     <button type="button" className="ghost adm-lock" disabled title={u.lock} aria-label={'삭제 잠김: ' + u.lock}><i className="ph ph-lock-simple" />삭제</button>
@@ -697,23 +700,27 @@ function Packs({ d, post, toast }: TabProps) {
 }
 
 /* ---------- 이웃 (RSS) ---------- */
-type NbRow = { key: number; name: string; url: string; title?: string; ok?: boolean | null; err?: string; count?: number };
+type NbRow = { key: number; name: string; url: string; code?: string; title?: string; ok?: boolean | null; err?: string; count?: number };
 function Neighbors({ d, post, toast }: TabProps) {
   const { busy, send } = useSend(post, toast);
   const seq = useRef(0);
-  const init = (): NbRow[] => d.list.map((n: Any) => ({ ...n, key: ++seq.current }));
+  const init = (): NbRow[] => d.list.map((n: Any) => ({ ...n, code: n.key || '', key: ++seq.current }));
   const [rows, setRows] = useState<NbRow[]>(init);
   useEffect(() => { setRows(init()); }, [d]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const set = (k: number, f: 'name' | 'url', v: string) => setRows((x) => x.map((r) => (r.key === k ? { ...r, [f]: v } : r)));
-  const copy = () => { navigator.clipboard?.writeText(d.rss).then(() => toast('RSS 주소를 복사했습니다.', true), () => toast('복사하지 못했습니다.', false)); };
+  const set = (k: number, f: 'name' | 'url' | 'code', v: string) => setRows((x) => x.map((r) => (r.key === k ? { ...r, [f]: v } : r)));
+  const copy = (t: string, what: string) => { navigator.clipboard?.writeText(t).then(() => toast(what + '을(를) 복사했습니다.', true), () => toast('복사하지 못했습니다.', false)); };
   return (
     <form className="stack" onSubmit={submitter(send)}>
-      <input type="hidden" name="items" value={JSON.stringify(rows.map((r) => ({ name: r.name, url: r.url })))} />
+      <input type="hidden" name="items" value={JSON.stringify(rows.map((r) => ({ name: r.name, url: r.url, key: r.code || '' })))} />
       <section className="panel">
         <div className="panel-head"><span className="no">A</span><i className="ph ph-upload-simple" /> 내보내기 <span className="lbl">MY RSS</span></div>
         <div className="panel-body stack">
-          <div className="nb-rss"><input readOnly value={d.rss} aria-label="내 RSS 주소" onFocus={(e) => e.currentTarget.select()} />
-            <button type="button" className="ghost sq" title="복사" onClick={copy}><i className="ph ph-copy" /><span className="sr">복사</span></button></div>
+          <p className="sub small">이웃이 내 새 글을 받아 가려면 <b>주소와 16자 코드</b>가 함께 필요합니다. 코드를 알려 준 곳만 받아 갈 수 있어, 허락하지 않은 곳이 자꾸 받아 가 부하를 늘리지 못합니다.</p>
+          <div className="nb-rss"><span className="lbl">주소</span><input readOnly value={d.rss} aria-label="내 RSS 주소" onFocus={(e) => e.currentTarget.select()} />
+            <button type="button" className="ghost sq" title="주소 복사" onClick={() => copy(d.rss, '주소')}><i className="ph ph-copy" /><span className="sr">주소 복사</span></button></div>
+          <div className="nb-rss"><span className="lbl">코드</span><input readOnly className="mono nb-key" value={d.key} aria-label="내 RSS 코드" onFocus={(e) => e.currentTarget.select()} />
+            <button type="button" className="ghost sq" title="코드 복사" onClick={() => copy(d.key, '코드')}><i className="ph ph-copy" /><span className="sr">코드 복사</span></button>
+            <SaveBtn busy={busy} act="rekey" label="새 코드" icon="arrows-clockwise" cls="ghost" /></div>
           {d.gate && <p className="flash"><i className="ph ph-lock" /> 대문 비밀번호가 켜져 있어 이웃이 받아 갈 수 없습니다.</p>}
           <span className="lbl">내보낼 게시판 (손님이 읽을 수 있는 게시판만)</span>
           <div className="cluster">{d.boards.map((b: Any) => (
@@ -725,13 +732,14 @@ function Neighbors({ d, post, toast }: TabProps) {
       <section className="panel">
         <div className="panel-head"><span className="no">B</span><i className="ph ph-download-simple" /> 받아오기 <span className="lbl">NEIGHBORS · {rows.length}/{d.max}</span></div>
         <div className="panel-body stack tight">
-          <p className="sub small">사이트 주소나 RSS 주소를 넣습니다. {d.ttl}분마다 새 글을 받습니다.{d.at && <> 마지막: <time>{d.at}</time></>}</p>
+          <p className="sub small">이웃 사이트 주소와 그 사이트의 16자 코드를 넣습니다. (그 사이트의 관리 &gt; 이웃 &gt; 내보내기에 있음) {d.ttl}분마다 새 글을 받습니다.{d.at && <> 마지막: <time>{d.at}</time></>}</p>
           {rows.map((r) => (
             <div key={r.key} className="nb-row">
               <span className={'nb-st ' + (r.ok === false ? 'bad' : r.ok ? 'ok' : '')} title={r.ok === false ? r.err : r.ok ? `${r.title} · 글 ${r.count}개` : '저장하면 받아옴'}>
                 <i className={'ph ' + (r.ok === false ? 'ph-warning' : r.ok ? 'ph-check-circle' : 'ph-circle-dashed')} /></span>
               <input value={r.name} onChange={(e) => set(r.key, 'name', e.target.value)} maxLength={30} placeholder={r.title || '이름'} aria-label="이웃 이름" />
               <input value={r.url} onChange={(e) => set(r.key, 'url', e.target.value)} maxLength={500} placeholder="https://…" aria-label="주소" required />
+              <input className="mono nb-key" value={r.code || ''} onChange={(e) => set(r.key, 'code', e.target.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 16))} maxLength={16} minLength={16} pattern="[A-Za-z0-9]{16}" placeholder="16자 코드" aria-label="코드" required />
               <button type="button" className="ghost sq" title="빼기" onClick={() => setRows((x) => x.filter((v) => v.key !== r.key))}><i className="ph ph-x" /><span className="sr">빼기</span></button>
             </div>
           ))}

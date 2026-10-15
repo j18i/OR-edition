@@ -15,15 +15,36 @@ const NB_KEEP = 5;       // 이웃마다 최근 글 수
 const NB_BYTES = 524288;  // 피드 하나 앞 512KB 까지만 (앞쪽 글 몇 개면 충분)
 const RSS_COUNT = 20;
 
+/** 이웃 목록: [{name, feed(코드 없는 피드 주소), key(그 사이트의 16자 코드), url(받을 때 쓰는 주소 = feed + key)}] */
 function nb_list(): array
 {
     $j = json_decode((string)setting('neighbors', '[]'), true);
     $out = [];
     foreach (is_array($j) ? $j : [] as $n) {
         if (!is_array($n) || !preg_match('~^https?://~i', (string)($n['url'] ?? ''))) continue;
-        $out[] = ['name' => mb_substr(trim((string)($n['name'] ?? '')), 0, 30), 'url' => (string)$n['url']];
+        $key = preg_match('/^[A-Za-z0-9]{16}$/', (string)($n['key'] ?? '')) ? (string)$n['key'] : '';
+        $out[] = ['name' => mb_substr(trim((string)($n['name'] ?? '')), 0, 30), 'feed' => (string)$n['url'], 'key' => $key, 'url' => nb_keyed((string)$n['url'], $key)];
     }
     return array_slice($out, 0, NB_MAX);
+}
+
+/** 피드 주소 + 코드 */
+function nb_keyed(string $feed, string $key): string
+{
+    return $key === '' ? $feed : $feed . (str_contains($feed, '?') ? '&' : '?') . 'key=' . $key;
+}
+
+/* ---------- 내보내기 코드: 16자 무작위 (영문 대소문자 · 숫자). 이 코드를 아는 이웃만 RSS 를 받을 수 있음 ---------- */
+function rss_key(bool $renew = false): string
+{
+    $k = (string)setting('rss_key', '');
+    if ($renew || !preg_match('/^[A-Za-z0-9]{16}$/', $k)) {
+        $abc = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';   // 헷갈리는 글자(0 O 1 l I) 뺌
+        $k = '';
+        for ($i = 0; $i < 16; $i++) $k .= $abc[random_int(0, strlen($abc) - 1)];
+        setting_set('rss_key', $k);
+    }
+    return $k;
 }
 
 /** 내보내는 게시판 slug 목록 (손님이 읽을 수 있는 것만 실제로 나감) */
@@ -41,20 +62,29 @@ function site_base(): string
     return (is_https() ? 'https' : 'http') . '://' . $host . cookie_path();
 }
 
+/** 내 RSS 주소 (코드 없이) — 이웃은 이 주소와 코드를 함께 넣음 */
 function rss_url(): string
 {
     return site_base() . '?r=rss';
 }
 
-/** 홈 화면 머리에 넣는 RSS 알림 (브라우저 · 리더가 찾음) */
+/** 홈 화면 머리의 RSS 알림: 코드가 있어야 열리므로 알리지 않음 (코드가 페이지에 드러나지 않게) */
 function rss_link_tag(): string
 {
-    return rss_boards() ? '<link rel="alternate" type="application/rss+xml" title="' . h((string)setting('site_title', '')) . '" href="' . h(url('rss')) . '">' : '';
+    return '';
 }
 
 /** ./?r=rss */
 function page_rss(): void
 {
+    // 코드가 맞아야 내보냄 (허락하지 않은 곳이 자꾸 받아 가 부하를 늘리지 않게)
+    if (!hash_equals(rss_key(), (string)input_get('key'))) {
+        http_response_code(403);
+        header('Content-Type: text/plain; charset=utf-8');
+        header('Cache-Control: no-store');
+        echo 'RSS 코드가 맞지 않습니다.';
+        return;
+    }
     $slugs = rss_boards();
     $rows = [];
     if ($slugs) {
@@ -358,7 +388,7 @@ function nb_refresh(bool $force = false): bool
             $p = $code === 200 ? nb_parse($body) : null;
             if ($p) $feeds[$u] = ['title' => $p[0], 'items' => $p[1], 'site' => $p[2] ?? '', 'etag' => $etag, 'lm' => $lm, 'ok' => true, 'err' => ''];
             else $feeds[$u] = ['title' => $old['title'] ?? '', 'items' => $old['items'] ?? [], 'site' => $old['site'] ?? '', 'etag' => '', 'lm' => '', 'ok' => false,
-                               'err' => $code === 0 ? '연결 실패' : ($code === 200 ? '피드가 아님' : ($code >= 300 && $code < 400 ? '주소가 옮겨짐 (다시 등록)' : 'HTTP ' . $code))];   // 실패하면 예전 글은 그대로 둠
+                               'err' => $code === 0 ? '연결 실패' : ($code === 403 ? '코드가 맞지 않음' : ($code === 200 ? '피드가 아님' : ($code >= 300 && $code < 400 ? '주소가 옮겨짐 (다시 등록)' : 'HTTP ' . $code)))];   // 실패하면 예전 글은 그대로 둠
         }
         $tmp = nb_cache_file() . '.tmp';
         file_put_contents($tmp, json_encode(['at' => time(), 'feeds' => $feeds], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
