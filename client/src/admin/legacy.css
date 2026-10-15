@@ -239,17 +239,19 @@
 .adm-app .ge-wh{position:absolute;left:var(--s3);bottom:var(--s1)}
 .adm-app .ge-rz{position:absolute;right:0;bottom:0;width:14px;height:14px;cursor:nwse-resize;
   background:linear-gradient(135deg,transparent 50%,currentColor 50%,currentColor 60%,transparent 60%,transparent 70%,currentColor 70%,currentColor 80%,transparent 80%)}
-.adm-app .as-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:var(--s4)}
-.adm-app .as-grid{align-items:start}
-.adm-app .as-card{position:relative;padding:var(--s3);border:1px solid var(--line);border-radius:var(--r2);background:var(--base-sub)}
-.adm-app .as-card summary{display:flex;flex-direction:column;align-items:center;gap:var(--s1);cursor:pointer;list-style:none;text-align:center}
-.adm-app .as-card summary::-webkit-details-marker{display:none}
-.adm-app .as-card[open]{grid-column:span 2;background:var(--base)}
-.adm-app .as-card img{width:64px;height:64px;object-fit:contain;image-rendering:pixelated}
-.adm-app .as-edit{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);margin-top:var(--s3)}
-.adm-app .as-edit .split{grid-column:1 / -1}
-.adm-app .as-edit .check{grid-column:1 / -1}
-.adm-app .as-edit .btn-send.sq{height:24px;width:24px;min-width:24px}
+/* 가구 그림 목록 (관리 > 메인 화면) — 이름이 앱 창 카드(.as-card)와 겹치면 창 크기 규칙이 덮이므로 ast- */
+.adm-app .ast-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:var(--s4)}
+.adm-app .ast-grid{align-items:start}
+.adm-app .ast-card{position:relative;min-width:0;padding:var(--s3);border:1px solid var(--line);border-radius:var(--r2);background:var(--base-sub)}
+.adm-app .ast-card summary{display:flex;flex-direction:column;align-items:center;gap:var(--s1);cursor:pointer;list-style:none;text-align:center}
+.adm-app .ast-card summary::-webkit-details-marker{display:none}
+.adm-app .ast-card[open]{grid-column:1 / -1;background:var(--base)}   /* 펼치면 한 줄을 다 씀 (두 칸 차지 + 안의 칸 폭 때문에 격자가 옆으로 밀리던 것) */
+.adm-app .ast-card img{width:64px;height:64px;object-fit:contain;image-rendering:pixelated}
+.adm-app .ast-edit{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:var(--s2);margin-top:var(--s3);max-width:640px}
+.adm-app .ast-edit input:not([type=checkbox]){min-width:0;width:100%}
+.adm-app .ast-edit .split{grid-column:1 / -1}
+.adm-app .ast-edit .check{grid-column:1 / -1}
+.adm-app .ast-edit .btn-send.sq{height:24px;width:24px;min-width:24px}
 .adm-app .as-file{grid-column:span 2}
 @media (max-width:1180px){
 .adm-app .ed{grid-template-columns:130px minmax(0,1fr)}

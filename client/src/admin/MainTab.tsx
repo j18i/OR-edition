@@ -97,11 +97,11 @@ export function MainTab({ d, post, toast, nav }: TabProps & { nav: TabProps['nav
         <div className="panel-body stack">
           <p className="sub small set-note"><i className="ph ph-info" /> 투명 배경의 도트 그림을 여러 장 한 번에 올릴 수 있습니다. <b>색 입히기</b>는 왼쪽 절반(선 · 명암) + 오른쪽 절반(색 영역) 두 칸 그림입니다. 512KB 이하.</p>
           {d.room_assets.length > 0 && (
-            <div className="as-grid">
+            <div className="ast-grid">
               {d.room_assets.map((a: Any) => (
-                <details key={a.key} className="as-card">
+                <details key={a.key} className="ast-card">
                   <summary><img src={a.src} alt="" loading="lazy" /><b>{a.name}</b><span className="lbl">{a.w}×{a.d}{a.wall && ' · 벽'}{a.mask && ' · 색'}</span></summary>
-                  <form className="as-edit" onSubmit={(e) => {
+                  <form className="ast-edit" onSubmit={(e) => {
                     e.preventDefault();
                     const b = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null, del = b?.dataset.do === 'del';
                     void send(del ? a.del : a.edit, new FormData(e.currentTarget), del ? '이 그림을 지우시겠습니까? 방에 놓인 것도 사라집니다.' : undefined);
