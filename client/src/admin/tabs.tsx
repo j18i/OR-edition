@@ -300,6 +300,7 @@ function BoardForm({ b, isNew, d, busy, send, open }: { b: Any; isNew?: boolean;
         <Field label="읽기"><Sel name="read_level" opts={isNew ? d.new_read : b.read_levels} /></Field>
         <Field label="쓰기"><Sel name="write_level" opts={isNew ? d.new_write : b.write_levels} /></Field>
         <Field label="댓글"><Sel name="comment_level" opts={isNew ? d.new_comment : b.comment_levels} /></Field>
+        <Field label="HTML 작성"><Sel name="bo[html_level]" opts={isNew ? d.new_html : b.html_levels} /></Field>
         <Field label="쪽당 글"><input name="per_page" type="number" min={5} max={100} defaultValue={isNew ? 20 : b.per_page} /></Field>
         <Field label="순서"><input name="sort" type="number" defaultValue={isNew ? 0 : b.sort} /></Field>
       </div>

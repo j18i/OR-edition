@@ -145,7 +145,7 @@ function post_list_ctx(array $r, string $type, array $opt): array
     // 팩이 목록에서 본문까지 보여 주는 유형(list_body: 메모 · 방명록 등): 본문을 그대로 (아주 긴 글은 앞부분만)
     if (board_pack_flag($type, 'list_body')) {
         $text = content_load((int)$r['id']);
-        $c['body'] = render_body(strlen($text) > 3000 ? mb_strcut($text, 0, 3000, 'UTF-8') . '…' : $text, $imgs);
+        $c['body'] = render_body(strlen($text) > 3000 ? mb_strcut($text, 0, 3000, 'UTF-8') . '…' : $text, $imgs, post_html_ok($r, $opt));
         $c['can_edit'] = can_edit_post($r);
         $c['cmt_n'] = (int)qval('SELECT COUNT(*) FROM {comments} WHERE post_id = ? AND deleted = 0', [$r['id']]);   // 카드 모서리의 덧글 수
         // 그 자리에서 펼치는 덧글 (목록 화면으로 돌아오게)
@@ -155,7 +155,7 @@ function post_list_ctx(array $r, string $type, array $opt): array
         // 로드비: 본문을 그 자리에서 읽음 (아주 긴 글은 앞부분만)
         $text = content_load((int)$r['id']);
         $long = strlen($text) > 6000;
-        $c['body'] = render_body($long ? mb_strcut($text, 0, 6000, 'UTF-8') . '…' : $text, $imgs);
+        $c['body'] = render_body($long ? mb_strcut($text, 0, 6000, 'UTF-8') . '…' : $text, $imgs, post_html_ok($r, $opt));
         $c['is_long'] = $long;
         $refs = body_image_refs($text);
         $c['rest_images'] = array_values(array_filter(images_ctx($imgs), fn($i) => !in_array($i['no'], $refs, true)));
@@ -285,7 +285,7 @@ function page_post(): void
             'src' => (string)(post_meta($p)['src'] ?? ''),   // 긴 글: 본문 아래 추가 텍스트 (출처 · 저자 등)
             'side' => $type === 'bbs' ? side_ctx(post_meta($p)['side'] ?? null) : null,   // 긴 글: 왼쪽 아래 옆 그림
             'chars' => $type === 'bbs' ? number_format(post_chars($p, $text)) : '',   // 긴 글: 총 글자 수
-            'body' => render_body($text, $imgs),
+            'body' => render_body($text, $imgs, post_html_ok($p, board_opt($b))),
             'updated' => $p['updated_at'] != $p['created_at'] ? fmt_time($p['updated_at']) : '',
             'chunks' => (int)$p['chunk_count'],
             'images' => $all,
@@ -418,7 +418,7 @@ function write_form(array $board, ?array $post): void
         'js_fonts' => json_encode(array_values(array_map(fn($id, $f) => ['id' => $id, 'name' => $f['name'], 'family' => $f['family'], 'langs' => $f['langs'], 'cat' => $f['cat']], array_keys(font_library()), font_library())), JSON_UNESCAPED_UNICODE),
         // 에디터 글꼴 고르기 · 글 블록에서 글꼴이 바로 보이게: 모든 글꼴의 CSS (unicode-range 로 쓰는 글자만 받음)
         'font_assets' => (function () { [$l, $f] = font_preview_assets(); return ['links' => $l, 'faces' => $f]; })(),
-        'preview_url' => url('preview'),
+        'preview_url' => url('preview', ['b' => $board['slug']]),
         'editor_js' => asset_url('assets/editor.js'),
     ],$post ? '글 수정' : '글쓰기');
 }
@@ -529,5 +529,7 @@ function page_preview(): void
         $imgs[] = post_img_ok($src) ? ['src' => $src, 'w' => 0, 'h' => 0] : ['src' => 'data:image/gif;base64,R0lGODlhAQABAAAAACw=#new' . $i, 'w' => 0, 'h' => 0];
     }
     header('Content-Type: text/html; charset=utf-8');
-    echo '<div class="body">' . render_body($text, $imgs) . '</div>';
+    // 미리보기: 지금 쓰는 사람의 등급이 그 게시판의 HTML 작성 등급 이상인지
+    $pb = input_get('b') !== '' ? q1('SELECT * FROM {boards} WHERE slug = ?', [input_get('b')]) : null;
+    echo '<div class="body">' . render_body($text, $imgs, can((int)board_opt($pb ?: [])['html_level'])) . '</div>';
 }

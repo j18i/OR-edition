@@ -82,9 +82,11 @@ function make_excerpt(string $text, int $len = 120): string
  *   > 인용                  인용             # 제목 · ## 소제목 · ### 작은 제목     --- 구분선
  *  글자 단위: [b]굵게[/b] (**굵게**) [i]기울임[/i] [u]밑줄[/u] [s]취소선[/s] (~~취소선~~) [hl]형광펜[/hl] (==형광펜==) [u2]빨간 두 줄[/u2] [pa]괄호[/pa] [sq]대괄호[/sq] [font=글꼴id]…[/font] (겹쳐도 됨), [emo:id] 이모티콘, https:// 주소는 자동 링크
  */
-function render_body(string $text, array $images = []): Html
+function render_body(string $text, array $images = [], bool $raw = false): Html
 {
+    body_raw($raw);   // [html] 에서 iframe · video · audio 를 살릴지 (HTML 작성 등급 — post_html_ok)
     $out = body_blocks($text, $images, true);
+    body_raw(false);
     // 짝이 맞지 않은 접기는 닫아 줌
     $open = substr_count($out, '<details class="b-fold">') - substr_count($out, '</div></details>');
     for ($i = 0; $i < $open; $i++) $out .= '</div></details>';
@@ -272,6 +274,32 @@ function body_font_css(?string $id = null): string
     return $h . ($faces !== '' ? '<style>' . $faces . '</style>' : '');
 }
 
+/** 지금 그리는 본문이 HTML 작성 권한이 있는 사람의 글인지 (render_body 가 정하고 body_html_clean 이 봄) */
+function body_raw(?bool $set = null): bool
+{
+    static $on = false;
+    if ($set !== null) $on = $set;
+    return $on;
+}
+
+/** 글쓴이의 지금 등급이 그 게시판의 'HTML 작성' 등급 이상인지 (손님 글은 0) */
+function post_html_ok(array $r, array $opt): bool
+{
+    static $lv = [];
+    $need = (int)($opt['html_level'] ?? LV_ADMIN);
+    if ($need <= 0) return true;
+    $uid = (int)($r['user_id'] ?? 0);
+    if (!$uid) return false;
+    if (!isset($lv[$uid])) { $u = q1('SELECT level, is_banned FROM {users} WHERE id = ?', [$uid]); $lv[$uid] = $u && !(int)$u['is_banned'] ? (int)$u['level'] : 0; }
+    return $lv[$uid] >= $need;
+}
+
+/** https 주소만 (따옴표 · 공백 · 꺾쇠 없이) */
+function body_https_ok(string $v): bool
+{
+    return (bool)preg_match('~^https://[^\s"\'<>]{3,1000}$~i', $v);
+}
+
 /** 유튜브 주소(embed · watch · youtu.be · shorts) → 개인정보 보호 모드 embed 주소. 아니면 null */
 function body_youtube_embed(string $src): ?string
 {
@@ -297,13 +325,32 @@ function body_html_clean(string $src): string
     libxml_clear_errors(); libxml_use_internal_errors($prev);
     $root = $doc->getElementById('__r');
     if (!$root) return nl2br(h($src));
-    $walk = function (DOMNode $n) use (&$walk, $allow, $styleOk, $doc) {
+    $raw = body_raw();
+    $walk = function (DOMNode $n) use (&$walk, $allow, $styleOk, $doc, $raw) {
         for ($c = $n->firstChild; $c; $c = $next) {
             $next = $c->nextSibling;
             if ($c instanceof DOMComment || $c instanceof DOMProcessingInstruction) { $n->removeChild($c); continue; }
             if (!($c instanceof DOMElement)) continue;
             $tag = strtolower($c->nodeName);
             // 유튜브 영상 iframe 만: 붙여 넣은 속성은 버리고 영상 ID · 시작 시각 · 재생 목록만 뽑아 우리가 만든 플레이어로 (그 밖의 iframe 은 아래에서 지움)
+            if ($raw && in_array($tag, ['iframe', 'video', 'audio', 'source'], true)) {
+                // HTML 작성 권한이 있는 글: 그대로 살리되 주소는 https 만, 속성은 정해 둔 것만 (on… 이벤트 · javascript: 등은 지움)
+                $okA = ['iframe' => ['src', 'width', 'height', 'title', 'allow', 'allowfullscreen', 'frameborder', 'referrerpolicy', 'loading', 'style', 'scrolling'],
+                        'video' => ['src', 'width', 'height', 'controls', 'loop', 'muted', 'playsinline', 'poster', 'preload', 'style'],
+                        'audio' => ['src', 'controls', 'loop', 'muted', 'preload'], 'source' => ['src', 'type']][$tag];
+                foreach (iterator_to_array($c->attributes) as $a) {
+                    $an = strtolower($a->nodeName); $v = trim($a->nodeValue);
+                    if (!in_array($an, $okA, true) || (in_array($an, ['src', 'poster'], true) && !body_https_ok($v))
+                        || ($an === 'style' && preg_match('/url|expression|javascript|@|\\\\|<|>/i', $v)) || strlen($v) > 1000) $c->removeAttribute($a->nodeName);
+                }
+                if ($tag === 'iframe') {
+                    if (!$c->hasAttribute('src')) { $n->removeChild($c); continue; }
+                    $c->setAttribute('loading', 'lazy');
+                    $c->setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-presentation allow-forms');   // 이 사이트를 건드리지 못하게 (위 창 이동 막음)
+                }
+                $walk($c);
+                continue;
+            }
             if ($tag === 'iframe' && ($yt = body_youtube_embed((string)$c->getAttribute('src')))) {
                 $box = $doc->createElement('div');
                 $box->setAttribute('class', 'b-video');

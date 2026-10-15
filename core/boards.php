@@ -30,6 +30,8 @@ function board_opt(array $b): array
         'font' => ['on' => !empty($o['font']['on']), 'order' => in_array($o['font']['order'] ?? '', ['en-ja-ko', 'en-ko-ja'], true) ? $o['font']['order'] : 'en-ja-ko',
                    'roles' => font_roles_clean($o['font']['roles'] ?? [])],
         'tl_side' => clamp((int)($o['tl_side'] ?? 220), 80, 480),
+        // HTML 작성: 이 등급 이상이 쓴 글의 [html] 은 iframe · video · audio 를 살림 (아래 등급의 글은 유튜브만 플레이어로, 나머지는 지움)
+        'html_level' => clamp((int)($o['html_level'] ?? LV_ADMIN), 0, LV_ADMIN),
     ];
 }
 
@@ -48,7 +50,7 @@ function board_opt_from_post(): string
     return json_encode([
         'mode' => $in['mode'] ?? 'masonry', 'cols' => (int)($in['cols'] ?? 3), 'img' => isset($in['img']),
         'img_max' => (int)($in['img_max'] ?? 10), 'img_kb' => isset($in['img_mb']) ? (int)round((float)$in['img_mb'] * 1024) : (int)($in['img_kb'] ?? 4096), 'fields' => $fields,
-        'tl_big' => (int)($in['tl_big'] ?? 600), 'tl_side' => (int)($in['tl_side'] ?? 220),
+        'tl_big' => (int)($in['tl_big'] ?? 600), 'tl_side' => (int)($in['tl_side'] ?? 220), 'html_level' => (int)($in['html_level'] ?? LV_ADMIN),
         'font' => ['on' => isset($in['font_on']), 'order' => (string)($in['font_order'] ?? ''), 'roles' => font_roles_clean($in['font'] ?? [])],
     ], JSON_UNESCAPED_UNICODE);
 }

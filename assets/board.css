@@ -264,3 +264,6 @@ mark.b-hl{background:linear-gradient(transparent 60%,color-mix(in srgb,var(--poi
 /* 본문 [html] 의 유튜브 영상: 폭에 맞춘 16:9 */
 .b-video{position:relative;width:100%;max-width:720px;margin:var(--s4) 0;aspect-ratio:16/9;border-radius:var(--r2);overflow:hidden;background:var(--text)}
 .b-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+/* HTML 작성 권한이 있는 글의 iframe · 영상: 좁은 화면에서 넘치지 않게 (유튜브는 16:9 로 폭에 맞춤) */
+.b-html iframe,.b-html video,.b-html audio{max-width:100%;border:0}
+.b-html iframe[src*="youtube"]{width:100%;max-width:720px;height:auto;aspect-ratio:16/9}
