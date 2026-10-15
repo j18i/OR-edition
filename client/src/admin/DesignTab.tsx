@@ -300,7 +300,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
     Object.keys(d.base).forEach((k) => fd.set(`base[${k}]`, String(d.base[k])));
     fd.set('fonts[order]', d.fonts.order);
     Object.keys(d.fonts.roles).forEach((r) => LANGS.forEach((l) => fd.set(`fonts[roles][${r}][${l}]`, d.fonts.roles[r][l] || '')));
-    ['pos', 'mode', 'style', 'round', 'dock'].forEach((k) => fd.set(`theme[menu][${k}]`, d.theme.menu[k] ?? (k === 'dock' ? 'basic' : '3')));
+    ['pos', 'mode', 'style', 'round', 'dock', 'tools'].forEach((k) => fd.set(`theme[menu][${k}]`, d.theme.menu[k] ?? (k === 'dock' ? 'basic' : k === 'tools' ? 'bl' : '3')));
     Object.keys(d.theme.main).forEach((k) => fd.set(`theme[main][${k}]`, String(d.theme.main[k])));
     ['motion', 'look', 'panel', 'button', 'pack', 'modal'].forEach((k) => fd.set(`theme[${k}]`, d.theme[k] || ''));
     CURSORS.forEach(([k]) => fd.set(`theme[cursor][${k}]`, (d.theme.cursor || {})[k] || '')); fd.set('theme[cursor][size]', String((d.theme.cursor || {}).size || 32));
@@ -630,8 +630,14 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
           <div className="panel-head"><span className="no">B3</span> 메뉴 테마 <span className="lbl">NAVIGATION</span></div>
           <div className="panel-body set-rows">
             <div className="mn-demo" aria-hidden="true" data-pos={d.theme.menu.pos} data-mode={d.theme.menu.mode} data-style={d.theme.menu.style} data-dock={d.theme.menu.dock || 'basic'}><span className="mn-bar"><i /><i /><i /></span><span className="mn-page" /></div>
-            {ctx.menu.map((m: Any) => (
-              <div key={m.key} className="set-row"><div className="set-k"><b>{m.label}</b></div>
+            {ctx.menu.filter((m: Any) => m.key !== 'tools' || (d.theme.menu.dock || 'basic') === 'basic').map((m: Any) => (
+              <div key={m.key} className="set-row"><div className="set-k"><b>{m.label}</b>
+                {m.key === 'tools' && (() => {
+                  // 메뉴와 같은 쪽이면 화면에서는 반대쪽으로 비킴 (core/design.php design_tools_eff 와 같은 규칙)
+                  const t = String(d.theme.menu.tools || 'bl'), p = d.theme.menu.pos, h = t[1];
+                  const f = (p === 'left' && h === 'l') || (p === 'right' && h === 'r');
+                  return <span className="sub small">{f ? `메뉴가 ${p === 'left' ? '왼쪽' : '오른쪽'}에 있어 ${p === 'left' ? '오른쪽' : '왼쪽'}으로 비킵니다` : '프로필 · 확대 · 축소 단추 줄'}</span>;
+                })()}</div>
                 {m.key === 'round' ? (
                   <div className="set-v nav-r-meter">
                     <input type="range" min={0} max={3} step={1} value={+(d.theme.menu.round ?? 3)} aria-label="메뉴 둥글기 단계" onChange={(e) => set(['theme', 'menu', 'round'], e.target.value)} />

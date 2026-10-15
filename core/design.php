@@ -89,6 +89,8 @@ const DESIGN_MENU = [
     'round' => ['둥글기', ['0' => '0', '1' => '1', '2' => '2', '3' => '3'], '3'],   // 0 직각 · 1 살짝 · 2 둥글게 · 3 알약 (둥글기 최대값에 비례)
     'style' => ['모양', ['bar' => '바', 'tab' => '탭', 'dock' => '도크 (아이콘)', 'index' => '목차', 'pill' => '알약', 'line' => '라인 (대문자)', 'stamp' => '도장',
         'bracket' => '괄호', 'block' => '블록', 'marker' => '형광펜', 'slash' => '슬래시', 'tick' => '눈금자', 'file' => '파일 탭'], 'bar'],
+    // 툴바(메인 화면의 프로필 · 로그아웃 · 확대 · 축소 · 편집 단추 줄) 자리 — 메뉴와 같은 쪽이면 화면에서는 반대쪽으로 비킴 (design_tools_eff)
+    'tools' => ['툴바 위치', ['bl' => '왼쪽 아래', 'br' => '오른쪽 아래', 'tl' => '왼쪽 위', 'tr' => '오른쪽 위'], 'bl'],
 ];
 /**
  * 홈 배치 · 모양마다 어울리는 짝 (없는 키는 전부 됨). 고르는 차례는 DESIGN_MENU_ORDER(위치 → 붙임 → 홈 배치 → 둥글기 → 모양):
@@ -97,11 +99,11 @@ const DESIGN_MENU = [
  * - 바형: 오른쪽은 조작 패널 자리 → 위 · 왼쪽. 칸이 각지게 바뀌어 알약 · 도장 · 도크 · 형광펜은 구별이 안 됨
  * - 라인 · 슬래시 · 눈금자 · 파일 탭은 가로로 늘어서는 모양이라 위 · 아래만, 파일 탭은 가장자리에 붙여야 탭이 바닥선에 닿음
  */
-const DESIGN_MENU_ORDER = ['pos', 'mode', 'dock', 'round', 'style'];
+const DESIGN_MENU_ORDER = ['pos', 'mode', 'dock', 'round', 'style', 'tools'];
 const DESIGN_MENU_FIT = [
     'dock' => [
-        'hud'  => ['pos' => ['top', 'left'], 'style' => ['bar', 'tab', 'index', 'line', 'bracket', 'block', 'slash', 'tick', 'file']],
-        'rail' => ['pos' => ['left', 'right'], 'mode' => ['attach'], 'style' => ['dock', 'pill', 'stamp', 'block']],
+        'hud'  => ['pos' => ['top', 'left'], 'style' => ['bar', 'tab', 'index', 'line', 'bracket', 'block', 'slash', 'tick', 'file'], 'tools' => ['bl']],   // 바형 · 레일은 툴바 자리가 정해져 있음
+        'rail' => ['pos' => ['left', 'right'], 'mode' => ['attach'], 'style' => ['dock', 'pill', 'stamp', 'block'], 'tools' => ['bl']],
     ],
     'style' => [
         'line'  => ['pos' => ['top', 'bottom']],
@@ -323,7 +325,7 @@ function design_default(): array
             ],
         ],
         'theme' => [
-            'menu' => ['pos' => 'top', 'mode' => 'attach', 'style' => 'bar', 'round' => '3', 'dock' => 'basic'],
+            'menu' => ['pos' => 'top', 'mode' => 'attach', 'style' => 'bar', 'round' => '3', 'dock' => 'basic', 'tools' => 'bl'],
             'modal' => 'center',   // 넓은 화면의 창 열림 (DESIGN_MODAL)
             'cursor' => ['img' => '', 'size' => 32, 'pointer' => '', 'text' => '', 'grab' => '', 'wait' => '', 'deny' => '', 'hot' => []],   // hot = 종류마다 누르는 끝 "x,y" (그림 폭 · 높이 비율, 없으면 자동)   // 마우스 커서 그림 (PNG · GIF · WebP — GIF 는 움직임 그대로, assets/cursor.js)
             'main' => ['type' => 'oneroom', 'room_menu' => '1'],
@@ -672,6 +674,22 @@ function perf_pause(): string
 {
     $v = (string)setting('perf_pause', 'cover');
     return isset(PERF_PAUSE[$v]) ? $v : 'cover';
+}
+
+/** 화면에 쓰는 툴바 자리: 메뉴가 왼쪽 · 오른쪽이고 툴바가 같은 쪽이면 반대쪽으로 (저장된 값은 그대로 — 메뉴를 다시 옮기면 돌아옴)
+    + 뮤직 플레이어와 같은 구석이면 'stack' (플레이어 위 · 아래로 쌓음) */
+function design_tools_eff(?array $d = null): array
+{
+    $d = $d ?? design_get();
+    $m = $d['theme']['menu'];
+    $t = (string)($m['tools'] ?? 'bl');
+    if (!isset(DESIGN_MENU['tools'][1][$t])) $t = 'bl';
+    $v = $t[0]; $h = $t[1];
+    if (($m['pos'] ?? '') === 'left' && $h === 'l') $h = 'r';
+    if (($m['pos'] ?? '') === 'right' && $h === 'r') $h = 'l';
+    $eff = $v . $h;
+    $stack = function_exists('music_cfg') && music_cfg()['active'] && (string)($d['theme']['music']['corner'] ?? 'br') === $eff;
+    return [$eff, $stack, $eff !== $t];
 }
 
 /** 디자인 CSS 주소: 설정이나 폰트 엔진이 바뀌면 주소도 바뀜 */

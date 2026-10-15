@@ -685,3 +685,30 @@ body.home-grid.gz-narrow main.wrap{max-width:400px}
 .lk-g .lk-fd.on{color:var(--point)}
 .lk-g .lk-fd span:not(.nav-car){font-size:var(--fs-xs);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lk-g .lk-fd .nav-car{right:6px;bottom:auto;top:8px}
+
+/* =====================================================================
+   툴바 자리 (관리 > 디자인 > 메뉴 테마 > 툴바 위치) — 원룸 .room-zoom · 그리드 .gz-dock
+   body.tools-bl(기본) · br · tl · tr = 메뉴와 겹치지 않게 엔진이 고른 구석 (core/design.php design_tools_eff)
+   위 메뉴 · 아래 메뉴와는 메뉴 높이만큼, 같은 구석의 뮤직 플레이어와는 플레이어 크기만큼(tools-stack) 비킴. 바형 · 레일은 docks.css 가 정함
+   ===================================================================== */
+body{--tools-side:max(var(--s4),calc(50% - var(--appw-c,100vw) / 2 + var(--s4)));--tools-y:var(--s4)}
+body.tools-stack{--tools-y:calc(var(--s4) + 76px)}
+/* 얼마나 비킬지: 그리드 .gz-dock 은 화면 기준(fixed)이라 위 · 아래 메뉴 높이만큼 늘 비킴.
+   원룸 .room-zoom 은 방 칸 기준이라, 붙인 메뉴는 이미 방 칸을 밀어냈으므로 그대로 · 띄운 메뉴는 방 위에 떠 있으므로 비킴 */
+body.menu-top{--gz-top:45px}
+body.menu-float.menu-top{--gz-top:52px}
+body.menu-bottom{--gz-bot:45px}
+body.menu-float.menu-bottom{--gz-bot:52px}
+body.menu-float.menu-top{--rz-top:16px}   /* 방 칸이 이미 머리 줄(44px) 아래에서 시작 → 떠 있는 메뉴 아래 끝까지만 더 */
+body.menu-float.menu-bottom{--rz-bot:8px}   /* 방 칸 아래 끝이 이미 바닥에서 44px 위 → 떠 있는 메뉴 위 끝까지만 더 */
+body:is(.tools-br,.tools-tr) section.room .room-zoom,body:is(.tools-br,.tools-tr) .gz-dock{left:auto;right:var(--tools-side)}
+body:is(.tools-br,.tools-tr) .gz-dock{align-items:flex-end}
+body:is(.tools-bl,.tools-br) section.room .room-zoom{bottom:calc(var(--rz-bot,0px) + var(--tools-y))}
+body:is(.tools-bl,.tools-br) .gz-dock{bottom:calc(var(--gz-bot,0px) + var(--tools-y))}
+body:is(.tools-tl,.tools-tr) section.room .room-zoom{top:calc(var(--rz-top,0px) + var(--tools-y));bottom:auto!important}
+body:is(.tools-tl,.tools-tr) .gz-dock{top:calc(var(--gz-top,0px) + var(--tools-y));bottom:auto!important;flex-direction:column-reverse}   /* 위쪽이면 단추 줄이 위, 내 정보 상자가 아래 */
+@media (max-width:760px){
+  /* 좁은 화면: 왼쪽 · 오른쪽 메뉴는 아래 막대가 됨 (붙임은 방 칸을 밀어냄, 띄움은 위에 뜸) */
+  body:is(.menu-left,.menu-right){--gz-bot:52px}
+  body.menu-float:is(.menu-left,.menu-right){--rz-bot:56px}
+}

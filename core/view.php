@@ -133,6 +133,7 @@ function render_page(string $tpl, array $ctx, string $title, ?callable $extra = 
     // 화면 효과(관리자 > 디자인 > 테마)는 스킨과 상관없이 엔진이 붙임
     $ctx['body_class'] = trim(($ctx['body_class'] ?? '') . ' look-' . effect_class(design_get()['theme']['look'])
         . ' dock-' . (design_get()['theme']['menu']['dock'] ?? 'basic')   // 홈 배치 (assets/docks.css)
+        . (function () { [$e, $st] = design_tools_eff(); return ' tools-' . $e . ($st ? ' tools-stack' : ''); })()   // 툴바 자리 (assets/home.css)
         . ' sheet-' . design_modal()   // 넓은 화면의 창 열림: 가운데 · 밀어내며 · 우측 (client/src/app.css)
         . ' pn-' . effect_class(design_get()['theme']['panel']) . ' bt-' . effect_class(design_get()['theme']['button'])   // 팩 창 · 버튼 모양이 이 아래에서 바뀜
         . ' bh-' . design_get()['base']['hover']   // 버튼 마우스오버 종류 (팩 버튼 모양이 여기에 맞춰 움직임)
