@@ -726,6 +726,8 @@ function admin_ctx_design(): array
     $mu = $d['theme']['music'];
     $music = [
         'on' => $mu['on'] === '1', 'shuffle' => $mu['shuffle'] === '1', 'ambient' => $mu['ambient'] === '1',
+        // 환경음: 소리마다 이름 · 아이콘 · 파일 (음량 막대 + 미리 듣기)
+        'ambs' => array_map(fn($k, $s) => ['id' => $k, 'name' => $s[0], 'icon' => $s[1], 'src' => asset_url('assets/sounds/' . $s[2])], array_keys(AMBIENT_SOUNDS), AMBIENT_SOUNDS),
         'list_url' => $mu['video'] !== '' ? 'https://www.youtube.com/watch?v=' . $mu['video'] . ($mu['list'] !== '' ? '&list=' . $mu['list'] : '')
             : ($mu['list'] !== '' ? 'https://www.youtube.com/playlist?list=' . $mu['list'] : ''),
         'corners' => choice_opts(DESIGN_MUSIC_CORNERS, $mu['corner']),

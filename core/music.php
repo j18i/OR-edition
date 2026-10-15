@@ -56,7 +56,7 @@ function page_frame(): void
         . '<script src="' . h(asset_url('assets/music.js')) . '" defer></script></head>'
         . '<body class="mf-body">'
         . '<iframe class="mf-site" id="mf-site" src="' . h($src) . '" title="' . h($title) . '"></iframe>'
-        . '<div class="mp mp-' . h($m['skin']) . ' mp-' . h($m['corner']) . '" id="mp" data-list="' . h($m['list']) . '" data-video="' . h($m['video']) . '" data-shuffle="' . h($m['shuffle']) . '" data-ambient="' . h($m['ambient']) . '" data-skin="' . h($m['skin']) . '" hidden></div>'
+        . '<div class="mp mp-' . h($m['skin']) . ' mp-' . h($m['corner']) . '" id="mp" data-list="' . h($m['list']) . '" data-video="' . h($m['video']) . '" data-shuffle="' . h($m['shuffle']) . '" data-ambient="' . h($m['ambient']) . '" data-amb="' . h(json_encode($m['amb_list'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) . '" data-skin="' . h($m['skin']) . '" hidden></div>'
         . '<div class="mp-yt" aria-hidden="true"><div id="mp-yt"></div></div>'
         . '</body></html>';
 }

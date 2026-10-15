@@ -27,7 +27,7 @@ export function Player({ m }: { m: MusicCfg }) {
   return (
     <>
       <div className={`mp mp-${m.skin} mp-${m.corner}`} id="mp" data-list={m.list} data-video={m.video} data-shuffle={m.shuffle}
-        data-ambient={m.ambient} data-skin={m.skin} hidden />
+        data-ambient={m.ambient} data-amb={JSON.stringify(m.amb || [])} data-skin={m.skin} hidden />
       <div className="mp-yt" aria-hidden="true"><div id="mp-yt" /></div>
     </>
   );

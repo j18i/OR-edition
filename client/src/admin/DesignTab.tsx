@@ -300,7 +300,8 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
     Object.keys(d.theme.logo).forEach((k) => fd.set(`theme[logo][${k}]`, String(d.theme.logo[k])));
     const mu = d.theme.music;
     fd.set('theme[music][on]', mu.on === '1' ? '1' : '0'); fd.set('theme[music][src]', musicSrc);
-    fd.set('theme[music][ambient]', mu.ambient === '1' ? '1' : '0'); fd.set('theme[music][shuffle]', mu.shuffle === '1' ? '1' : '0');
+    fd.set('theme[music][ambient]', mu.ambient === '1' ? '1' : '0');
+    Object.keys(mu.amb || {}).forEach((k) => fd.set(`theme[music][amb][${k}]`, String(mu.amb[k] || 0))); fd.set('theme[music][shuffle]', mu.shuffle === '1' ? '1' : '0');
     fd.set('theme[music][corner]', mu.corner); fd.set('theme[music][skin]', mu.skin);
     return fd;
   };
@@ -698,8 +699,24 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
               <div className="set-v"><label className="check"><input type="checkbox" checked={d.theme.music.on === '1'} onChange={(e) => set(['theme', 'music', 'on'], e.target.checked ? '1' : '0')} /> 사이트에서 음악을 틉니다</label></div></div>
             <div className="set-row"><div className="set-k"><b>유튜브 주소</b><span className="sub small">재생 목록 또는 곡 하나의 주소</span></div>
               <div className="set-v"><input value={musicSrc} onChange={(e) => setMusicSrc(e.target.value)} placeholder="https://www.youtube.com/playlist?list=… 또는 https://youtu.be/…" className="mono" maxLength={300} /></div></div>
-            <div className="set-row"><div className="set-k"><b>환경음</b><span className="sub small">빗소리 · 바람 · 연필 · 키보드 · 조약돌</span></div>
+            <div className="set-row"><div className="set-k"><b>환경음</b><span className="sub small">이 사이트의 모든 방문자가 같은 음량으로 듣습니다. 방문자는 소리 단추로 끄고 켜기만 합니다.</span></div>
               <div className="set-v"><label className="check"><input type="checkbox" checked={d.theme.music.ambient === '1'} onChange={(e) => set(['theme', 'music', 'ambient'], e.target.checked ? '1' : '0')} /> 환경음 쓰기</label></div></div>
+            {d.theme.music.ambient === '1' && (
+              <div className="amb-grid" role="group" aria-label="환경음 음량">
+                {(ctx.music.ambs || []).map((s: Any) => {
+                  const v = +((d.theme.music.amb || {})[s.id] || 0);
+                  return (
+                    <label key={s.id} className={'amb-row' + (v > 0 ? ' on' : '')}>
+                      <i className={'ph ph-' + s.icon} /><span>{s.name}</span>
+                      <input type="range" min={0} max={100} step={5} value={v} aria-label={s.name + ' 음량'}
+                        onChange={(e) => { const n = +e.target.value; set(['theme', 'music', 'amb', s.id], n); (window as Any).ORAmbient?.set?.(s.id, n, s); }} />
+                      <output>{v}</output>
+                    </label>
+                  );
+                })}
+                <p className="sub small amb-note"><i className="ph ph-info" /> 막대를 움직이면 바로 미리 들립니다. (플레이어가 켜진 사이트에서) 저장해야 방문자에게 적용됩니다.</p>
+              </div>
+            )}
             <div className="set-row"><div className="set-k"><b>섞어 재생</b></div>
               <div className="set-v"><label className="check"><input type="checkbox" checked={d.theme.music.shuffle === '1'} onChange={(e) => set(['theme', 'music', 'shuffle'], e.target.checked ? '1' : '0')} /> 처음 들어올 때 순서를 섞습니다</label></div></div>
             <div className="set-row"><div className="set-k"><b>위치</b></div>

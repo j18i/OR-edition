@@ -221,6 +221,19 @@ function design_part_css(?array $d = null): array
 }
 
 /** 뮤직 플레이어 모양 (assets/music.css .mp-<키>) */
+/** 환경음: id => [이름, 아이콘, 파일(assets/sounds/), 처음 음량] — 음량은 관리자가 사이트마다 정함 (모든 방문자에게 같게) */
+const AMBIENT_SOUNDS = [
+    'rain' => ['빗소리', 'cloud-rain', 'rain.mp3', 35],
+    'thunder' => ['천둥', 'cloud-lightning', 'thunder.mp3', 0],
+    'wind' => ['바람', 'wind', 'wind.mp3', 0],
+    'pencil' => ['연필', 'pencil-simple-line', 'pencil.mp3', 0],
+    'keys' => ['키보드', 'keyboard', 'keys.mp3', 0],
+    'iphone' => ['아이폰', 'device-mobile', 'iphone.mp3', 0],
+    'bell' => ['풍경', 'bell-simple', 'bell.mp3', 0],
+    'coffee' => ['커피', 'coffee', 'coffee.mp3', 0],
+    'cafe' => ['카페', 'storefront', 'cafe.mp3', 0],
+];
+
 const DESIGN_MUSIC = [
     'cd'     => ['CD', '재생 중 빙글빙글 도는 CD'],
     'lp'     => ['LP', '바늘이 내려오는 턴테이블'],
@@ -252,7 +265,20 @@ function music_source(string $v): array
 function music_cfg(): array
 {
     $m = design_get()['theme']['music'];
-    return $m + ['active' => $m['on'] === '1' && ($m['list'] !== '' || $m['video'] !== '' || $m['ambient'] === '1')];
+    $m['amb_list'] = music_amb_list($m);
+    return $m + ['active' => $m['on'] === '1' && ($m['list'] !== '' || $m['video'] !== '' || $m['amb_list'])];
+}
+
+/** 방문자에게 보낼 환경음: 음량이 0 보다 큰 것만 [{id, name, icon, src, v}] */
+function music_amb_list(array $m): array
+{
+    if (($m['ambient'] ?? '0') !== '1') return [];
+    $out = [];
+    foreach (AMBIENT_SOUNDS as $k => [$name, $icon, $file]) {
+        $v = (int)($m['amb'][$k] ?? 0);
+        if ($v > 0 && is_file(ROOT . '/assets/sounds/' . $file)) $out[] = ['id' => $k, 'name' => $name, 'icon' => $icon, 'src' => asset_url('assets/sounds/' . $file), 'v' => $v];
+    }
+    return $out;
 }
 
 const DESIGN_ANI_DEFAULT = 240; // ms
@@ -291,7 +317,7 @@ function design_default(): array
             // 로고: 이미지가 있으면 이미지, 없으면 글자 로고 (글자·줄나눔·글꼴·크기·회전·자간·줄 간격)
             'logo' => ['img' => '', 'img_h' => 32, 'text' => '', 'font' => '', 'size' => 18, 'rot' => 0, 'ls' => 0, 'lh' => 1],
             // 뮤직 플레이어: 유튜브 재생목록을 사이트 바깥 틀에서 재생 (페이지를 옮겨도 끊기지 않음)
-            'music' => ['on' => '0', 'list' => '', 'video' => '', 'skin' => 'modern', 'corner' => 'br', 'shuffle' => '0', 'ambient' => '1'],
+            'music' => ['on' => '0', 'list' => '', 'video' => '', 'skin' => 'modern', 'corner' => 'br', 'shuffle' => '0', 'ambient' => '1', 'amb' => array_map(fn($s) => $s[3], AMBIENT_SOUNDS)],
         ],
     ];
 }
@@ -412,6 +438,10 @@ function design_normalize($in, bool $strict = false): array
     $d['theme']['music']['shuffle'] = !empty($mu['shuffle']) && $mu['shuffle'] !== '0' ? '1' : '0';
     // 환경음(빗소리·바람·연필·키보드·조약돌): 저장된 적이 없으면 켬
     $d['theme']['music']['ambient'] = !array_key_exists('ambient', $mu) || ($mu['ambient'] !== '0' && $mu['ambient'] !== 0 && $mu['ambient'] !== false) ? '1' : '0';
+    // 환경음 음량 (소리마다 0~100, 사이트 공통). 저장된 적이 없는 소리는 처음 음량
+    $am = is_array($mu['amb'] ?? null) ? $mu['amb'] : [];
+    $d['theme']['music']['amb'] = [];
+    foreach (AMBIENT_SOUNDS as $k => $s) $d['theme']['music']['amb'][$k] = isset($am[$k]) && is_numeric($am[$k]) ? (int)max(0, min(100, (int)$am[$k])) : $s[3];
     // 관리자 폼은 유튜브 주소 한 칸(src) → 목록·영상 id 로 나눔. 저장된 값(list·video)은 형식만 검사
     if (isset($mu['src'])) $src = music_source((string)$mu['src']);
     else $src = [

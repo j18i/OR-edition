@@ -2,7 +2,7 @@
    - 안쪽 화면(iframe)이 이동하면 주소창·제목을 그 페이지로 맞춤 → 주소 복사·새로고침이 그대로 됨
    - 유튜브 재생목록 또는 곡 하나(반복): 소리를 끈 채 자동 재생으로 시작하고, 방문자가 처음 누르거나 키를 누르는 순간 소리를 켬
      (브라우저는 사용자의 동작 없이 소리 나는 자동 재생을 막음 → 허용되는 방식으로 바로 시작)
-   - 환경음(assets/ambient.js): 빗소리·바람·연필·키보드·조약돌. 소리 조절 패널에서 음악과 함께 각각 음량
+   - 환경음(assets/ambient.js): 빗소리·천둥·바람·연필·키보드·아이폰·풍경·커피·카페. 음량은 관리자가 사이트마다 정함, 방문자는 소리 단추로 끄고 켜기만 (기억함)
    - 새로고침해도 이어지게 곡 번호·위치를 sessionStorage 에 잠깐 기억, 음량은 localStorage
    - 모양: CD · LP · MODERN · CASSETTE · RADIO · MINI — 앞모습 + 펼쳐지는 패널
    - 안쪽 화면은 window.parent.ORMusic 으로 조작·구독 (원룸 가구, 그리드 블록) */
@@ -21,9 +21,10 @@
   };
   var LIST = box.dataset.list || '', VIDEO = box.dataset.video || '', SKIN = FACE[box.dataset.skin] ? box.dataset.skin : 'modern', KEY = 'or-music:' + (LIST || VIDEO);
   var SONG = !!(LIST || VIDEO), AMB = box.dataset.ambient === '1' && !!window.ORAmbient;
+  if (AMB) { try { ORAmbient.setup(JSON.parse(box.dataset.amb || '[]')); } catch (e) { ORAmbient.setup([]); } AMB = ORAmbient.list.length > 0; }   // 사이트 음량 (관리자 설정)
   var yt = null, ready = false, muted = true, heard = false, subs = [];
-  // 방문자가 소리 단추로 직접 끈 상태 (기억함): 이때는 다른 곳을 눌러도 · 재생 단추를 눌러도 켜지지 않고, 소리 단추로만 켜짐. 환경음도 함께 꺼짐
-  var userMuted = SONG && !!store('or-music-muted', undefined, true);   // 노래가 없으면(환경음만) 소리 단추가 없으므로 끈 상태도 없음
+  // 방문자가 소리 단추로 직접 끈 상태 (이 브라우저에만 기억 — 다른 방문자와 상관없음): 이때는 다른 곳을 눌러도 · 재생 단추를 눌러도 켜지지 않고, 소리 단추로만 켜짐. 환경음도 함께 꺼짐
+  var userMuted = (SONG || AMB) && !!store('or-music-muted', undefined, true);
   var st = { playing: false, title: '', id: '', i: 0, n: 0, t: 0, d: 0, muted: true, vol: 70 };
 
   function store(k, v, local) {
@@ -181,8 +182,9 @@
     return '<label class="mx-row' + (v > 0 ? ' on' : '') + '" data-mx="' + id + '"><i class="ph ph-' + icon + '"></i><span>' + name + '</span>' +
       '<input type="range" min="0" max="100" step="5" value="' + v + '" aria-label="' + name + ' 음량"><output>' + v + '</output></label>';
   }
-  var mix = (SONG ? row('music', 'music-notes', '음악', st.vol) : '') +
-    (AMB ? ORAmbient.list.map(function (s) { return row(s.id, s.icon, s.name, ORAmbient.get(s.id)); }).join('') : '');
+  // 환경음은 사이트 음량(관리자 설정) 그대로 — 방문자에게는 지금 나오는 소리 이름만
+  var ambTags = AMB ? '<p class="mp-amb">' + ORAmbient.list.map(function (s) { return '<span class="tag"><i class="ph ph-' + s.icon + '"></i>' + s.name + '</span>'; }).join('') + '</p>' : '';
+  var mix = (SONG ? row('music', 'music-notes', '음악', st.vol) : '') + ambTags;
   box.innerHTML =
     '<button type="button" class="mp-face no-fill" data-act="open" title="뮤직 플레이어" aria-expanded="false">' + FACE[SKIN] + '<span class="sr">뮤직 플레이어 열기</span></button>' +
     '<div class="mp-panel" role="group" aria-label="뮤직 플레이어">' +
@@ -191,15 +193,18 @@
       '<div class="mp-bar" data-act="seek" role="slider" aria-label="재생 위치" tabindex="0"><i></i></div>' +
       '<div class="mp-ctl">' + btn('prev', 'skip-back', '이전 곡') + btn('toggle', 'play', '재생') + btn('next', 'skip-forward', '다음 곡') + btn('mute', 'speaker-high', '소리') +
         (mix && SONG ? btn('mix', 'sliders-horizontal', '소리 조절 (음악 · 환경음)') : '') + '</div>' +
-      (mix ? '<div class="mp-mix" role="group" aria-label="소리 조절">' + (SONG ? '' : '<span class="lbl">AMBIENT · 환경음</span>') + mix + '</div>' : '') +
+      (mix ? '<div class="mp-mix" role="group" aria-label="소리 조절">' + (SONG ? '' : '<span class="lbl">AMBIENT · 환경음' + btn('mute', 'speaker-high', '소리') + '</span>') + mix + '</div>' : '') +
     '</div>';
   box.classList.toggle('no-song', !SONG);
   box.hidden = false;
 
   function ambOn() { return AMB && ORAmbient.any(); }
+  /** 소리 단추가 '꺼짐'인지: 유튜브가 있으면 그 상태, 환경음만 있으면 방문자가 끈 것 */
+  function isOff() { return (yt || ov) ? muted : userMuted; }
   function paint() {
     box.dataset.state = st.playing || (!SONG && ambOn()) ? 'playing' : 'paused';
-    box.classList.toggle('muted', (SONG || !!ovId) && muted);
+    var off = isOff();
+    box.classList.toggle('muted', off);
     box.classList.toggle('no-song', !SONG && !ovId);   // 사이트 음악이 없어도 BGM 이 나오는 동안은 조작 단추를 보임
     box.classList.toggle('is-bgm', !!ovId);
     box.classList.toggle('amb', ambOn());
@@ -215,8 +220,7 @@
       if (i) i.className = 'ph ph-' + (st.playing ? 'pause' : 'play');
       tg.title = st.playing ? '일시 정지' : '재생';
     });
-    var mu = box.querySelector('[data-act=mute]');
-    if (mu) { mu.querySelector('i').className = 'ph ph-' + (muted ? 'speaker-x' : 'speaker-high'); mu.title = muted ? '소리 켜기' : '소리 끄기'; }
+    box.querySelectorAll('[data-act=mute]').forEach(function (mu) { mu.querySelector('i').className = 'ph ph-' + (off ? 'speaker-x' : 'speaker-high'); mu.title = off ? '소리 켜기' : '소리 끄기'; });
   }
   box.addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]');
@@ -226,9 +230,9 @@
     if (a === 'mix') { var m = !box.classList.contains('mix'); box.classList.toggle('mix', m); b.classList.toggle('on', m); return; }
     if (a === 'seek') { e.stopPropagation(); var r = b.getBoundingClientRect(); ORMusic.seek(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); return; }
     if (a === 'mute') {
-      if (!yt && !ov) return;
-      if (muted) { userMuted = false; store('or-music-muted', false, true); if (AMB && ORAmbient.mute) ORAmbient.mute(false); gesture(); }
-      else { muted = true; userMuted = true; store('or-music-muted', true, true); if (AMB && ORAmbient.mute) ORAmbient.mute(true); try { if (yt) yt.mute(); } catch (x) {} try { if (ov) ov.mute(); } catch (x) {} update(); }
+      // 끄고 켠 것은 이 브라우저에 기억 (유튜브가 아직 준비 전이어도)
+      if (isOff()) { userMuted = false; store('or-music-muted', false, true); if (AMB) ORAmbient.mute(false); gesture(); paint(); }
+      else { muted = true; userMuted = true; store('or-music-muted', true, true); if (AMB) ORAmbient.mute(true); try { if (yt) yt.mute(); } catch (x) {} try { if (ov) ov.mute(); } catch (x) {} if (yt || ov) update(); else paint(); }
       return;
     }
     if (ORMusic[a]) ORMusic[a]();
@@ -240,7 +244,7 @@
     r.querySelector('output').textContent = v;
     r.classList.toggle('on', v > 0);
     gesture();
-    if (id === 'music') setVol(v); else { ORAmbient.set(id, v); paint(); }
+    if (id === 'music') setVol(v);
   });
   box.querySelectorAll('.mp-bar').forEach(function (bar) {
     bar.addEventListener('keydown', function (e) {

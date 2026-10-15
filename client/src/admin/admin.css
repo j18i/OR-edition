@@ -243,3 +243,12 @@
 
 /* 게시판별 글꼴 */
 .adm-app .bfont{display:flex;flex-direction:column;gap:var(--s2)}
+
+/* 디자인 > 뮤직 플레이어: 환경음 음량 (소리마다 막대, 사이트 공통) */
+.amb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:var(--s2) var(--s4);margin:var(--s2) 0 var(--s4)}
+.amb-row{display:grid;grid-template-columns:16px 56px minmax(0,1fr) 28px;align-items:center;gap:var(--s2);color:var(--text-sub);font-size:var(--fs-m)}
+.amb-row.on{color:var(--text)}
+.amb-row.on i{color:var(--point)}
+.amb-row input{width:100%;min-width:0}
+.amb-row output{font:var(--fs-xs) var(--f-mono);text-align:right}
+.amb-note{grid-column:1 / -1;margin:0}

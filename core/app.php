@@ -36,7 +36,7 @@ function app_boot(array $extra = []): array
         // 뮤직 플레이어 (앱 안에 상주 → 페이지를 옮겨도 이어짐). 스크립트는 앱이 필요할 때 불러옴
         'music' => (function () {
             $m = music_cfg();
-            return $m['active'] ? ['list' => $m['list'], 'video' => $m['video'], 'skin' => $m['skin'], 'corner' => $m['corner'], 'shuffle' => $m['shuffle'], 'ambient' => $m['ambient'],
+            return $m['active'] ? ['list' => $m['list'], 'video' => $m['video'], 'skin' => $m['skin'], 'corner' => $m['corner'], 'shuffle' => $m['shuffle'], 'ambient' => $m['ambient'], 'amb' => $m['amb_list'],
                 'js' => asset_url('assets/music.js'), 'ambientJs' => asset_url('assets/ambient.js')] : null;
         })(),
         // 게시판 등 주소로 바로 들어왔을 때: 홈 위 창으로 그 페이지를 엶

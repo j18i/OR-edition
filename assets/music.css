@@ -38,6 +38,11 @@
 .mp-ctl .mp-b{flex:1}
 .mp-ctl .mp-b.on{--bg:var(--text);--fg:var(--base);color:var(--base)}
 .mp.no-song .mp-head,.mp.no-song .mp-name,.mp.no-song .mp-bar,.mp.no-song .mp-ctl [data-act=prev],.mp.no-song .mp-ctl [data-act=toggle],.mp.no-song .mp-ctl [data-act=next],.mp.no-song .mp-ctl [data-act=mute]{display:none}
+/* 환경음: 지금 나오는 소리 이름 (음량은 관리자 설정) · 환경음만 있을 때는 머리줄에 소리 단추 */
+.mp-amb{display:flex;flex-wrap:wrap;gap:var(--s1);margin:0}
+.mp-amb .tag{gap:var(--s1)}
+.mp.muted .mp-amb{opacity:.45}
+.mp-mix>.lbl{display:flex;align-items:center;justify-content:space-between;gap:var(--s2)}
 @media (prefers-reduced-motion:reduce){.mp-name .mp-title{animation:none;padding-left:0}}
 
 /* ---------- 소리 조절: 음악 + 환경음 (각각 음량) ---------- */
