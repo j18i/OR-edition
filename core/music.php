@@ -14,7 +14,7 @@ const MUSIC_FACES = [
     'lp' => '<span class="lp-base"><span class="lp-rec"><span class="lp-lbl mp-art"></span></span><span class="lp-arm"><i></i></span></span>',
     'modern' => '<span class="md-art mp-art"></span>',
     'cassette' => '<span class="cs-body"><span class="cs-lbl mp-art"></span><span class="cs-win"><i class="cs-reel"></i><i class="cs-reel"></i></span></span>',
-    'radio' => '<span class="rd-body"><span class="rd-ant"></span><span class="rd-grill"></span><span class="rd-dial"><i></i></span></span>',
+    'line' => '<span class="ln-body"><i class="ln-dot"></i><i class="ln-bar"><b></b></i></span>',
     'mini' => '<span class="mn-body"><i></i><i></i><i></i><i></i><i></i></span>',
 ];
 

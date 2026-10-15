@@ -403,20 +403,16 @@
 .adm-app .pn-dots .pn-win{background:radial-gradient(var(--line) 1px,transparent 1.4px) 0 0/8px 8px,var(--base)}
 .adm-app .lk-demo.lk-firefly{background:linear-gradient(160deg,var(--text),color-mix(in srgb,var(--text) 75%,var(--point)))}
 
-/* 미리보기 · 홈 배치 '넘버'(assets/docks.css 의 dock-hud 와 같게): 번호 붙은 각진 칸, 아래 굵은 선 */
+/* 미리보기 · 홈 배치 '바형'(assets/docks.css 의 dock-hud 와 같게): 각진 칸, 아래 굵은 선 */
 .adm-app .dz-pv[data-dock=hud] .pv-menu{border-bottom:2px solid var(--text)}
 .adm-app .dz-pv[data-dock=hud][data-pos=left] .pv-menu{border-bottom:0;border-right:2px solid var(--text)}
-.adm-app .dz-pv[data-dock=hud] .nav{counter-reset:nv}
-.adm-app .dz-pv[data-dock=hud] .nav-i{counter-increment:nv;border-radius:0!important;font:600 var(--fs-xs)/1 var(--f-mono);text-transform:uppercase;letter-spacing:.08em}
-.adm-app .dz-pv[data-dock=hud] .nav-i::before{content:counter(nv,decimal-leading-zero);position:static;width:auto;height:auto;margin:0;background:none;border-radius:0;font:var(--fs-xs) var(--f-mono);color:var(--text-sub);opacity:1;transform:none}
-.adm-app .dz-pv[data-dock=hud] .nav-i.on::before{color:var(--point)}
+.adm-app .dz-pv[data-dock=hud] .nav-i{border-radius:0!important;font:600 var(--fs-xs)/1 var(--f-mono);text-transform:uppercase;letter-spacing:.08em}
 .adm-app .dz-pv[data-dock=hud] .nav-ind{border-radius:0!important}
 .adm-app .dz-pv[data-dock=hud][data-mode=float] .pv-menu .nav{border-radius:0!important;border:1px solid var(--text)}
-.adm-app .dz-pv[data-dock=hud][data-pos=left] .pv-menu .nav-i .ph{display:none}
-/* 메뉴 테마의 작은 그림: 넘버 = 각진 막대 + 굵은 선, 사이드 레일 = 가장자리 세로 막대 */
+/* 메뉴 테마의 작은 그림: 바형 = 각진 막대 + 굵은 선, 사이드 레일 = 가장자리 세로 막대 */
 .adm-app .mn-demo[data-dock=hud] .mn-bar{border-radius:0!important;box-shadow:0 2px 0 var(--text)}
 .adm-app .mn-demo[data-dock=hud] .mn-bar i{border-radius:0}
 .adm-app .mn-demo[data-dock=rail] .mn-bar{top:0!important;bottom:0!important;border-radius:0!important}
-/* 마름모: 미리보기 칸의 좁은 패딩이 표식 자리를 덮지 않게 */
+/* 목차: 미리보기 칸의 좁은 패딩이 표식 자리를 덮지 않게 */
 .adm-app .dz-pv .pv-menu .nav-index .nav-i{padding-left:14px}
 .adm-app .dz-pv .pv-menu .nav-index .nav-i.on,.adm-app .dz-pv .pv-menu .nav-index .nav-i.ind-on{padding-left:20px}

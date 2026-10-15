@@ -96,14 +96,6 @@
 .cs-win{display:flex;justify-content:space-around;align-items:center;height:20px;background:var(--base-sub);border-radius:10px}
 .cs-reel{width:13px;height:13px;border-radius:50%;background:repeating-conic-gradient(var(--text) 0 30deg,var(--base) 30deg 60deg);border:2px solid var(--base);animation:ui-spin calc(var(--mp-spin) * .4) linear infinite;animation-play-state:paused}
 [data-state=playing] .cs-reel{animation-play-state:running}
-/* 5) RADIO — 안테나 · 스피커 망 · 바늘 */
-.rd-body{position:relative;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:5px;width:78px;height:46px;padding:5px;margin-top:12px;background:var(--point);border-radius:var(--r2);border:1px solid var(--text)}
-.rd-ant{position:absolute;left:14px;top:-14px;width:2px;height:16px;background:var(--text);transform:rotate(-20deg);transform-origin:bottom}
-.rd-grill{height:100%;border-radius:var(--r1);background:radial-gradient(var(--text) 1px,transparent 1.5px) 0 0/4px 4px,var(--base)}
-.rd-dial{position:relative;height:100%;border-radius:var(--r1);background:var(--base);overflow:hidden}
-.rd-dial i{position:absolute;left:50%;top:3px;bottom:3px;width:2px;background:#D7261E;transform:translateX(-8px)}
-[data-state=playing] .rd-dial i{animation:rd-tune calc(var(--ani) * 8) ease-in-out infinite alternate}
-@keyframes rd-tune{to{transform:translateX(8px)}}
 /* 6) MINI — 알약 + 출렁이는 막대 다섯 */
 .mn-body{display:flex;align-items:flex-end;justify-content:center;gap:3px;width:60px;height:30px;padding:6px 10px;background:var(--text);border-radius:calc(var(--r-max) * 2.5)}
 .mn-body i{flex:1;height:30%;background:var(--point);border-radius:2px}
@@ -113,7 +105,50 @@
 .mn-body i:nth-child(4){animation-delay:calc(var(--ani) * -.3)!important}
 .mn-body i:nth-child(5){animation-delay:calc(var(--ani) * -.9)!important}
 @keyframes mn-eq{0%{height:25%}50%{height:100%}100%{height:55%}}
-@media (prefers-reduced-motion:reduce){.cs-reel,.rd-dial i,.mn-body i{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.cs-reel,.mn-body i,.ln-bar b{animation:none!important}}
+
+/* 7) LINE — 화면 끝(위 · 아래)에 붙는 한 줄: 곡 이름 · 진행 막대 · 시간 · 단추. 원판 없이 늘 펼친 채 */
+.mp.mp-line{left:var(--mp-side);right:var(--mp-side);align-items:center;flex-direction:row}
+.mp-line.mp-br,.mp-line.mp-bl{top:auto;bottom:var(--s2)}
+.mp-line.mp-tr,.mp-line.mp-tl{bottom:auto;top:var(--s2)}
+.mp-line .mp-face{display:none}
+.mp-line .mp-panel{display:flex;flex-direction:row;align-items:center;gap:var(--s3);flex:1;width:auto;max-width:none;padding:var(--s1) var(--s2);border-radius:0;border-width:1px;animation:none}
+.mp-line .mp-panel::before{content:"BGM \25B8";flex:none;font:600 var(--fs-xs)/1 var(--f-mono);letter-spacing:.1em;color:var(--point)}
+.mp-line .mp-head{order:4;flex:none}
+.mp-line .mp-head .mp-no{display:none}
+.mp-line .mp-name{flex:0 1 180px;min-width:0}
+.mp-line .mp-bar{flex:1;min-width:40px;height:4px;border-radius:0}
+.mp-line .mp-ctl{flex:none;order:5}
+.mp-line .mp-ctl .mp-b{flex:none;width:26px;height:26px;border-radius:0}
+.mp-line .mp-mix{position:absolute;right:0;bottom:calc(100% + var(--s2));width:240px;padding:var(--s2);background:var(--pn-bg,var(--base));border:1px solid var(--text)}
+.mp-line.mp-tr .mp-mix,.mp-line.mp-tl .mp-mix{bottom:auto;top:calc(100% + var(--s2))}
+.mp-line .mp-apply{margin:0;padding:0 0 0 var(--s2);border-top:0;border-left:1px dashed var(--line);order:6}
+/* 메뉴와 겹치지 않게: 아래 메뉴(좁은 화면의 왼쪽 · 오른쪽 메뉴 포함) 위, 위 메뉴 아래 */
+.menu-bottom .mp-line.mp-br,.menu-bottom .mp-line.mp-bl{bottom:64px}
+.menu-top .mp-line.mp-tr,.menu-top .mp-line.mp-tl{top:60px}
+/* 아래 줄을 쓰면 왼쪽 아래 조작 패널 · 내 정보 상자를 그 위로 (줄 높이 32 + 틈) */
+body:has(.mp-line:is(.mp-br,.mp-bl):not([hidden])) .gz-dock,body:has(.mp-line:is(.mp-br,.mp-bl):not([hidden])) section.room .room-zoom{bottom:calc(var(--s4) + 40px)}
+body:has(.mp-line:is(.mp-br,.mp-bl):not([hidden])) section.room .room-me{bottom:calc(var(--s4) + 40px + 38px + var(--s2))}
+body.menu-bottom:has(.mp-line:is(.mp-br,.mp-bl):not([hidden])) .gz-dock,body.menu-bottom:has(.mp-line:is(.mp-br,.mp-bl):not([hidden])) section.room .room-zoom{bottom:104px}
+body.menu-bottom:has(.mp-line:is(.mp-br,.mp-bl):not([hidden])) section.room .room-me{bottom:calc(104px + 38px + var(--s2))}
+@media (max-width:760px){
+  .menu-left .mp-line.mp-br,.menu-left .mp-line.mp-bl,.menu-right .mp-line.mp-br,.menu-right .mp-line.mp-bl{bottom:64px}
+  body:is(.menu-left,.menu-right):has(.mp-line:is(.mp-br,.mp-bl):not([hidden])) .gz-dock,body:is(.menu-left,.menu-right):has(.mp-line:is(.mp-br,.mp-bl):not([hidden])) section.room .room-zoom{bottom:104px}
+  body:is(.menu-left,.menu-right):has(.mp-line:is(.mp-br,.mp-bl):not([hidden])) section.room .room-me{bottom:calc(104px + 38px + var(--s2))}
+}
+@media (max-width:640px){
+  .mp-line .mp-head{display:none}
+  .mp-line .mp-name{flex:1 1 auto}
+  .mp-line .mp-bar{flex:0 0 56px}
+  .mp-line .mp-ctl .mp-b:not([data-act=toggle]):not([data-act=next]){display:none}
+}
+/* 관리 화면 카드 그림: 점 + 진행 막대 */
+.ln-body{display:flex;align-items:center;gap:5px;width:96px;height:18px;padding:0 5px;background:var(--base);border:1px solid var(--text)}
+.ln-dot{flex:none;width:6px;height:6px;background:var(--point)}
+.ln-bar{position:relative;flex:1;height:4px;background:var(--line);overflow:hidden}
+.ln-bar b{position:absolute;left:0;top:0;bottom:0;width:35%;background:var(--text)}
+[data-state=playing] .ln-bar b{animation:ln-go calc(var(--ani) * 12) linear infinite alternate}
+@keyframes ln-go{to{width:90%}}
 
 /* 캐릭터 BGM 이 사이트 음악 대신 나오는 중 */
 .mp.is-bgm .mp-head .mp-no::before{content:'BGM · '}

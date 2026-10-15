@@ -1,16 +1,13 @@
 /* 홈 배치 테마 (관리자 > 디자인 > 메뉴 테마 > 홈 배치) — 메뉴 · 왼쪽 아래 조작 패널(.room-zoom) · 뮤직 플레이어(.mp)의 자리와 모양
-   body.dock-basic = 지금 모양 그대로 / dock-hud = 넘버 / dock-rail = 사이드 레일. 색은 토큰, 시간은 --ani */
+   body.dock-basic = 지금 모양 그대로 / dock-hud = 바형 / dock-rail = 사이드 레일. 색은 토큰, 시간은 --ani */
    (선택자를 두 번 겹친 것은 메뉴 위치 · 붙임 설정(.menu-float.menu-top 등)보다 앞서려고)
 
-/* ===================== 넘버 (HUD) =====================
-   - 메뉴: 번호 붙은 목차(01 · 02 …), 각진 칸, 아래 굵은 선
+/* ===================== 바형 (HUD) =====================
+   - 메뉴: 각진 칸, 아래 굵은 선
    - 조작 패널: 오른쪽 가운데 세로 눈금대 (프사만 · 단추는 네모)
-   - 플레이어: 아래 한 줄 진행 막대 (곡 이름 · 막대 · 시간 · 단추) */
+   (플레이어는 설정한 테마 그대로. 한 줄 막대는 플레이어 테마 LINE) */
 body.dock-hud.dock-hud .top{background:var(--pn-bg,var(--base-op));border-bottom:2px solid var(--text)}
-body.dock-hud.dock-hud .nav{counter-reset:nv}
-body.dock-hud.dock-hud .nav-i{counter-increment:nv;border-radius:0!important;font:600 var(--fs-xs)/1 var(--f-mono);text-transform:uppercase;letter-spacing:.08em}
-body.dock-hud.dock-hud .nav-i::before{content:counter(nv,decimal-leading-zero);position:static;width:auto;height:auto;margin:0;background:none;border-radius:0;font:var(--fs-xs) var(--f-mono);color:var(--text-sub);opacity:1;transform:none}
-body.dock-hud.dock-hud .nav-i.on::before,body.dock-hud.dock-hud .nav .nav-i.on::before{content:counter(nv,decimal-leading-zero);position:static;width:auto;height:auto;margin:0;background:none;border-radius:0;color:var(--point)}
+body.dock-hud.dock-hud .nav-i{border-radius:0!important;font:600 var(--fs-xs)/1 var(--f-mono);text-transform:uppercase;letter-spacing:.08em}
 body.dock-hud.dock-hud.menu-float .menu{border-radius:0!important;border:1px solid var(--text)}
 body.dock-hud.dock-hud .nav-ind{border-radius:0!important}
 /* 조작 패널: 오른쪽 세로 */
@@ -23,26 +20,7 @@ body.dock-hud.dock-hud .room-zoom .room-me{flex-direction:column}
 body.dock-hud.dock-hud .room-zoom .room-me-t{display:none}
 body.dock-hud.dock-hud .room-zoom .room-me-a{padding:0}
 body.dock-hud.dock-hud .room-zoom-sep{width:auto;height:1px;align-self:stretch;margin:var(--s1) var(--s1)}
-/* 플레이어: 아래 한 줄 */
-body.dock-hud.dock-hud .mp{left:var(--mp-side);right:var(--mp-side);top:auto;bottom:var(--s2);align-items:center;flex-direction:row}
-body.dock-hud.dock-hud .mp-face{display:none}
-body.dock-hud.dock-hud .mp .mp-panel{display:flex;flex-direction:row;align-items:center;gap:var(--s3);flex:1;width:auto;max-width:none;padding:var(--s1) var(--s2);border-radius:0;border-width:1px;animation:none}
-body.dock-hud.dock-hud .mp-head{order:4;flex:none}
-body.dock-hud.dock-hud .mp-head .mp-no{display:none}
-body.dock-hud.dock-hud .mp-name{flex:0 1 180px;min-width:0}
-body.dock-hud.dock-hud .mp-bar{flex:1;min-width:40px;height:4px;border-radius:0}
-body.dock-hud.dock-hud .mp-ctl{flex:none;order:5}
-body.dock-hud.dock-hud .mp-ctl .mp-b{flex:none;width:26px;height:26px;border-radius:0}
-body.dock-hud.dock-hud .mp-mix{position:absolute;right:0;bottom:calc(100% + var(--s2));width:240px;padding:var(--s2);background:var(--pn-bg,var(--base));border:1px solid var(--text)}
-body.dock-hud.dock-hud .mp-panel::before{content:"BGM ▸";flex:none;font:600 var(--fs-xs)/1 var(--f-mono);letter-spacing:.1em;color:var(--point)}
-/* 조작 패널 · 플레이어 · 아래 메뉴가 겹치지 않게 */
-body.dock-hud.dock-hud.home-room .room-stage{padding-bottom:40px}
-.menu-bottom.dock-hud .mp{bottom:64px}
 @media (max-width:640px){
-  body.dock-hud.dock-hud .mp-head{display:none}
-  body.dock-hud.dock-hud .mp-name{flex:1 1 auto}
-  body.dock-hud.dock-hud .mp-bar{flex:0 0 56px}
-  body.dock-hud.dock-hud .mp-ctl .mp-b:not([data-act=toggle]):not([data-act=next]){display:none}
   body.dock-hud.dock-hud section.room .room-zoom,body.dock-hud.dock-hud .gz-dock{top:auto;bottom:56px;transform:none}
 }
 
@@ -74,10 +52,10 @@ body.dock-rail.dock-rail .room-zoom .room-me-t{display:none}
 body.dock-rail.dock-rail .room-zoom .room-me-a{padding:0}
 body.dock-rail.dock-rail .room-zoom-sep{width:auto;height:1px;align-self:stretch;margin:var(--s1)}
 /* 플레이어: 레일 맨 아래 원판, 패널은 레일 오른쪽으로 */
-body.dock-rail.dock-rail .mp{left:0;right:auto;top:auto;bottom:var(--s2);flex-direction:row;align-items:flex-end;z-index:31}
-body.dock-rail.dock-rail .mp-face{width:var(--rail-w);height:56px;display:grid;place-items:center;overflow:visible}
-body.dock-rail.dock-rail .mp-face>*:not(.sr){transform:scale(.5);transform-origin:center}
-body.dock-rail.dock-rail .mp.open .mp-panel{margin-left:var(--s2)}
+body.dock-rail.dock-rail .mp:not(.mp-line){left:0;right:auto;top:auto;bottom:var(--s2);flex-direction:row;align-items:flex-end;z-index:31}
+body.dock-rail.dock-rail .mp:not(.mp-line) .mp-face{width:var(--rail-w);height:56px;display:grid;place-items:center;overflow:visible}
+body.dock-rail.dock-rail .mp:not(.mp-line) .mp-face>*:not(.sr){transform:scale(.5);transform-origin:center}
+body.dock-rail.dock-rail .mp:not(.mp-line).open .mp-panel{margin-left:var(--s2)}
 @media (max-width:640px){
   body.dock-rail.dock-rail .top{left:0;right:0;top:auto;bottom:0;width:auto;height:56px;border-radius:0;border:0;border-top:1px solid var(--text)}
   body.dock-rail.dock-rail .top-in{flex-direction:row;height:56px;padding:0 var(--s2);justify-content:center}
@@ -108,3 +86,10 @@ body.dock-rail.dock-rail .nav-stamp .nav-i:hover{box-shadow:inset 0 0 0 1px var(
 body.dock-rail.dock-rail .nav-dock .nav-i{border-radius:min(var(--nav-r,var(--r2)),var(--r2))}
 /* 레일 · 도크: 지금 메뉴는 아이콘 색만 (바탕 없음) */
 body.dock-rail.dock-rail .nav-dock .nav-i.on{background:transparent;color:var(--point);box-shadow:none}
+
+/* 사이드 레일 + 플레이어 LINE: 레일을 비켜서 한 줄 */
+@media (min-width:641px){
+  body.dock-rail.dock-rail .mp.mp-line{left:calc(var(--rail-w) + var(--s4))}
+  body.dock-rail.dock-rail.menu-right .mp.mp-line{left:var(--s4);right:calc(var(--rail-w) + var(--s4))}
+}
+@media (max-width:640px){body.dock-rail.dock-rail .mp.mp-line.mp-br,body.dock-rail.dock-rail .mp.mp-line.mp-bl{bottom:64px}}
