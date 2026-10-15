@@ -400,7 +400,7 @@ function page_api(): void
                 foreach (grid_block_types() as $k => [$label, $icon]) $blocks[$k] = ['label' => $label, 'icon' => $icon] + (isset(grid_pack_blocks()[$k]) ? ['fields' => grid_pack_blocks()[$k]['fields'], 'size' => grid_pack_blocks()[$k]['size']] : []);
                 $out(true, '', [
                     'grid' => grid_get(), 'blocks' => $blocks, 'themes' => array_map(fn($t) => $t[0], grid_themes()), 'hovers' => GRID_HOVERS, 'max' => GRID_BLOCK_MAX,
-                    'boards' => array_map(fn($r) => ['value' => $r['slug'], 'label' => $r['name']], qall('SELECT slug, name FROM {boards} ORDER BY sort, id')),
+                    'boards' => array_map(fn($r) => ['value' => $r['slug'], 'label' => $r['name'], 'type' => board_type($r)], qall('SELECT * FROM {boards} ORDER BY sort, id')),
                     'upload' => url('admin', ['a' => 'main']),
                 ]);
                 return;

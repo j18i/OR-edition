@@ -72,7 +72,8 @@
       ['anim', '효과 (마우스를 올리면)', 'select', { none: '없음 (기본 움직임)', spin: '빙글 돌기', bounce: '통통 튀기', squish: '말랑 눌리기', wobble: '흔들흔들', pulse: '두근두근' }]],
     menu: [['title', '제목', 'text'], ['look', '형태', 'select', { fold: '접고 펴는 목록', tiles: '아이콘 모음' }]],
     ticker: [['text', '흐르는 글', 'text']],
-    calendar: [['events', '일정', 'list', 'events']],
+    calendar: [['from', '일정', 'select', { block: '이 블록에 직접 적기', board: '캘린더 게시판과 연결 (일정만)' }], ['board', '연결할 캘린더 게시판', 'calboard'],
+      ['events', '직접 적는 일정 (블록에 직접 적기일 때)', 'list', 'events']],
     profile: [['title', '이름표', 'text']],
     dday: [['items', '디데이 (첫 줄이 크게)', 'list', 'dday']],
     slider: [['title', '설명', 'text'], ['srcs', '이미지', 'list', 'slides'], ['sec', '넘기는 간격(초)', 'number', 2, 20]],
@@ -141,6 +142,14 @@
     if (type === 'board') {
       el = h('select');
       (env.boards || []).forEach(function (o) { el.appendChild(h('option', { value: o.value, text: o.label, selected: String(value || '') === o.value })); });
+      el.addEventListener('change', function () { set(el.value); });
+      return el;
+    }
+    // 캘린더 유형 게시판만 (캘린더 블록 연결)
+    if (type === 'calboard') {
+      el = h('select');
+      el.appendChild(h('option', { value: '', text: '— 고르기' }));
+      (env.boards || []).filter(function (o) { return o.type === 'cal'; }).forEach(function (o) { el.appendChild(h('option', { value: o.value, text: o.label, selected: String(value || '') === o.value })); });
       el.addEventListener('change', function () { set(el.value); });
       return el;
     }

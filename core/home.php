@@ -338,7 +338,8 @@ function grid_normalize($in): array
         $enums = ['size' => ['s', 'm', 'l'], 'mode' => ['value', 'posts', 'members', 'days'], 'fx' => ['none', 'strips', 'halftone', 'dither', 'duotone'],
                   'kind' => ['blob', 'asterisk', 'halftone', 'ring', 'cross', 'rstar', 'flower'], 'tone' => ['text', 'text-sub', 'point', 'point-sub'], 'align' => ['left', 'center'],
                   'face' => ['ruler', 'analog', 'digital'], 'look' => ['fold', 'tiles'],
-                  'anim' => ['none', 'spin', 'bounce', 'squish', 'wobble', 'pulse'], 'fit' => ['cover', 'contain']];
+                  'anim' => ['none', 'spin', 'bounce', 'squish', 'wobble', 'pulse'], 'fit' => ['cover', 'contain'],
+                  'from' => ['block', 'board']];   // 캘린더 블록: 일정을 블록에 직접 적기 · 캘린더 게시판과 연결
         if (($op['anim'] ?? '') === 'heat') $op['anim'] = 'pulse'; // 히트맵은 도형에서 빠지고 그리드 마우스 반응으로 옮김
         // 팩 블록: 팩이 정한 칸만 (종류별 검사)
         if ($pb = grid_pack_blocks()[$b['type']] ?? null) {
@@ -580,10 +581,16 @@ function grid_block_ctx(array $b): array
             $c['marks'] = array_map(fn($i) => ['deg' => $i * 6, 'major' => $i % 5 === 0], range(0, 59));
             break;
         case 'calendar':
-            // 한 줄 = "2026-10-12 | 내용" (그날 한 번) 또는 "10-12 | 내용" (매년). 예전 "2026-10-12 내용" 도 읽음
             $ev = [];
-            foreach (grid_lines($o['events'] ?? '') as $l) {
-                if (preg_match('/^((?:\d{4}-)?\d{1,2}-\d{1,2})\s*(?:\|\s*)?(.+)$/u', $l, $m)) $ev[] = ['d' => $m[1], 't' => mb_substr(trim($m[2]), 0, 40)];
+            if (($o['from'] ?? 'block') === 'board') {
+                // 캘린더 게시판과 연결: 그 게시판의 일정만 (스티커 · 일기 · 데코는 빼고). 여러 날 일정은 d ~ e
+                $ev = function_exists('cal_block_events') ? cal_block_events((string)($o['board'] ?? '')) : [];
+                $c['cal_url'] = ($o['board'] ?? '') !== '' ? url('board', ['b' => (string)$o['board']]) : '';
+            } else {
+                // 한 줄 = "2026-10-12 | 내용" (그날 한 번) 또는 "10-12 | 내용" (매년). 예전 "2026-10-12 내용" 도 읽음
+                foreach (grid_lines($o['events'] ?? '') as $l) {
+                    if (preg_match('/^((?:\d{4}-)?\d{1,2}-\d{1,2})\s*(?:\|\s*)?(.+)$/u', $l, $m)) $ev[] = ['d' => $m[1], 't' => mb_substr(trim($m[2]), 0, 40)];
+                }
             }
             $c['events_json'] = json_encode($ev, JSON_UNESCAPED_UNICODE);
             $c['days_json'] = json_encode(cal_written_days(), JSON_UNESCAPED_UNICODE);   // 글을 쓴 날 {Y-m-d: 글 수} (읽을 수 있는 게시판만)

@@ -73,7 +73,7 @@ function widgets_boot(bool $edit): array
     }
     $o['types'] = $types;
     if ($edit) {
-        $o['boards'] = array_map(fn($r) => ['value' => $r['slug'], 'label' => $r['name']], qall('SELECT slug, name FROM {boards} ORDER BY sort, id'));
+        $o['boards'] = array_map(fn($r) => ['value' => $r['slug'], 'label' => $r['name'], 'type' => board_type($r)], qall('SELECT * FROM {boards} ORDER BY sort, id'));
     }
     return $o;
 }

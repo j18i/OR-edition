@@ -302,9 +302,11 @@
     var wr; try { wr = JSON.parse(body.dataset.days || '{}') || {}; } catch (e) { wr = {}; }   // 글을 쓴 날 {Y-m-d: 글 수}
     var picked = '';   // 누른 날 (그날 쓴 글 · 끝낸 할 일 · 일정을 아래 목록에)
     var now = new Date(), cur = new Date(now.getFullYear(), now.getMonth(), 1);
-    // "2026-10-12" = 그날 한 번, "10-12" = 매년
+    // "2026-10-12" = 그날 한 번, "10-12" = 매년, e 가 있으면 d ~ e 여러 날 (캘린더 게시판 연결)
     function on(y, mo, day) {
+      var iso = y + '-' + pad(mo + 1) + '-' + pad(day);
       return ev.filter(function (e) {
+        if (e.e) return e.d <= iso && e.e >= iso;
         var p = e.d.split('-').map(Number);
         if (p.length === 2) p.unshift(y);
         return p[0] === y && p[1] === mo + 1 && p[2] === day;
@@ -322,7 +324,8 @@
         if (y === now.getFullYear() && mo === now.getMonth() && day === now.getDate()) c.className = 'today';
         if (es.length) {
           c.classList.add('ev'); c.title = es.map(function (e) { return e.t; }).join(', ');
-          es.forEach(function (e) { items.push([day, e.t]); });
+          // 아래 목록: 일정마다 한 번 (여러 날 일정은 이달에 처음 걸친 날에)
+          es.forEach(function (e) { if (items.indexOf(e) < 0) { items.push(e); e._day = day; } });
         }
         var iso = y + '-' + pad(mo + 1) + '-' + pad(day);
         if (wr[iso]) { c.classList.add('wr'); c.title = (c.title ? c.title + ' · ' : '') + '글 ' + wr[iso] + '개'; }
@@ -335,7 +338,7 @@
       list.innerHTML = '';
       items.slice(0, 4).forEach(function (it) {
         var li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span');
-        b.textContent = pad(it[0]); s.textContent = it[1];
+        b.textContent = pad(it._day); s.textContent = it.t;
         li.appendChild(b); li.appendChild(s); list.appendChild(li);
       });
     }

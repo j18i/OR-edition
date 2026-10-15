@@ -92,6 +92,27 @@ function cal_clean_item($it): ?array
     return null;
 }
 
+/** 메인 화면 캘린더 블록 · 위젯이 연결한 게시판의 일정: [{d: 시작, e: 끝(여러 날이면), t: 제목, c: 색}] — 못 읽거나 캘린더가 아니면 빈 목록 */
+function cal_block_events(string $slug): array
+{
+    $b = $slug !== '' ? q1('SELECT * FROM {boards} WHERE slug = ?', [$slug]) : null;
+    if (!$b || board_type($b) !== 'cal' || !can((int)$b['read_level'])) return [];
+    $lo = date('Y-m-d', strtotime('-1 year')); $hi = date('Y-m-d', strtotime('+2 years'));
+    $out = [];
+    foreach (qall('SELECT title, meta FROM {posts} WHERE board_id = ? ORDER BY id LIMIT 3000', [$b['id']]) as $r) {
+        $m = cal_meta($r);
+        if (($m['k'] ?? '') !== 'ev') continue;
+        $s = (string)($m['s'] ?? ''); $e = (string)($m['e'] ?? $s);
+        if (!cal_date_ok($s) || !cal_date_ok($e) || $e < $lo || $s > $hi) continue;
+        $x = ['d' => $s, 't' => mb_substr((string)$r['title'], 0, 40), 'c' => (string)($m['c'] ?? '')];
+        if ($e > $s) $x['e'] = $e;
+        $out[] = $x;
+        if (count($out) >= 400) break;
+    }
+    usort($out, fn($a, $b2) => strcmp($a['d'], $b2['d']));
+    return $out;
+}
+
 /** 쪽 자료: 그 기간에 걸친 일정 · (일간이면) 그날 일기 · 그 쪽의 데코 · 작은 달력 표시 */
 function cal_data(string $slug, string $page, string $mm = ''): array
 {
