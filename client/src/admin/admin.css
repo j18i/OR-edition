@@ -251,6 +251,7 @@
 .adm-app .nb-key{letter-spacing:.06em}
 .adm-app .nb-rss .nb-key{flex:0 1 220px}
 .adm-app .nb-row{display:grid;grid-template-columns:auto minmax(80px,140px) minmax(0,1fr) 150px auto;gap:var(--s2);align-items:center}
+.adm-app .nb-row.nb-open{grid-template-columns:auto minmax(80px,140px) minmax(0,1fr) auto}
 .adm-app .nb-st{display:grid;place-items:center;width:20px;color:var(--text-sub)}
 .adm-app .nb-st.ok{color:var(--point)}
 .adm-app .nb-st.bad{color:#D7261E}

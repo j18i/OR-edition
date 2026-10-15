@@ -57,7 +57,12 @@ export default function AdminScreen({ url, api, nav }: { url: string; api: Api; 
       try { localStorage.setItem('or-site-ver', String(Date.now())); } catch { /* 무시 */ }   // 다른 탭의 사이트 화면도 새로
       if (!keep) window.dispatchEvent(new Event('or-site-changed'));   // 이 화면 바깥(홈)도 바로
       return r;
-    } catch (e) { toast(String((e as Error).message || e), false); return null; }
+    } catch (e) {
+      toast(String((e as Error).message || e), false);
+      // 실패하면(다른 관리자가 먼저 바꿈 등) 지금 서버 상태로 다시 받아 그림 — 잠금 · 목록이 바로 맞춰짐
+      api<Any>('admin', null, { t: tab, ...params }).then((d) => setBox({ tab, d })).catch(() => {});
+      return null;
+    }
   }, [api, tab, params]);
 
   if (!shell) return <div className="as-page">{err && <p className="flash">{err}</p>}</div>;

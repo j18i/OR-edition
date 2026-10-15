@@ -700,7 +700,7 @@ function Packs({ d, post, toast }: TabProps) {
 }
 
 /* ---------- 이웃 (RSS) ---------- */
-type NbRow = { key: number; name: string; url: string; code?: string; title?: string; ok?: boolean | null; err?: string; count?: number };
+type NbRow = { key: number; name: string; url: string; code?: string; open?: boolean; title?: string; ok?: boolean | null; err?: string; count?: number };
 function Neighbors({ d, post, toast }: TabProps) {
   const { busy, send } = useSend(post, toast);
   const seq = useRef(0);
@@ -711,7 +711,7 @@ function Neighbors({ d, post, toast }: TabProps) {
   const copy = (t: string, what: string) => { navigator.clipboard?.writeText(t).then(() => toast(what + '을(를) 복사했습니다.', true), () => toast('복사하지 못했습니다.', false)); };
   return (
     <form className="stack" onSubmit={submitter(send)}>
-      <input type="hidden" name="items" value={JSON.stringify(rows.map((r) => ({ name: r.name, url: r.url, key: r.code || '' })))} />
+      <input type="hidden" name="items" value={JSON.stringify(rows.map((r) => ({ name: r.name, url: r.url, key: r.open ? '' : r.code || '', open: !!r.open })))} />
       <section className="panel">
         <div className="panel-head"><span className="no">A</span><i className="ph ph-upload-simple" /> 내보내기 <span className="lbl">MY RSS</span></div>
         <div className="panel-body stack">
@@ -733,7 +733,7 @@ function Neighbors({ d, post, toast }: TabProps) {
         <div className="panel-head"><span className="no">B</span><i className="ph ph-download-simple" /> 받아오기 <span className="lbl">NEIGHBORS · {rows.length}/{d.max}</span></div>
         <div className="panel-body stack tight">
           <p className="sub small">이웃 사이트 주소와 그 사이트의 16자 코드를 넣습니다. (그 사이트의 관리 &gt; 이웃 &gt; 내보내기에 있음) {d.ttl}분마다 새 글을 받습니다.{d.at && <> 마지막: <time>{d.at}</time></>}</p>
-          {rows.map((r) => (
+          {rows.filter((r) => !r.open).map((r) => (
             <div key={r.key} className="nb-row">
               <span className={'nb-st ' + (r.ok === false ? 'bad' : r.ok ? 'ok' : '')} title={r.ok === false ? r.err : r.ok ? `${r.title} · 글 ${r.count}개` : '저장하면 받아옴'}>
                 <i className={'ph ' + (r.ok === false ? 'ph-warning' : r.ok ? 'ph-check-circle' : 'ph-circle-dashed')} /></span>
@@ -744,6 +744,22 @@ function Neighbors({ d, post, toast }: TabProps) {
             </div>
           ))}
           {rows.length < d.max && <button type="button" className="ghost" onClick={() => setRows((x) => [...x, { key: ++seq.current, name: '', url: '' }])}><i className="ph ph-plus" />이웃 추가</button>}
+        </div>
+      </section>
+      <section className="panel">
+        <div className="panel-head"><span className="no">C</span><i className="ph ph-rss-simple" /> 코드 없는 피드 <span className="lbl">OPEN FEEDS · {rows.filter((r) => r.open).length}</span></div>
+        <div className="panel-body stack tight">
+          <p className="sub small">네이버 블로그 · 티스토리처럼 코드 없이 열려 있는 RSS 입니다. 사이트 주소를 넣으면 피드를 찾아 줍니다. 같은 {d.ttl}분마다 받습니다.</p>
+          {rows.filter((r) => r.open).map((r) => (
+            <div key={r.key} className="nb-row nb-open">
+              <span className={'nb-st ' + (r.ok === false ? 'bad' : r.ok ? 'ok' : '')} title={r.ok === false ? r.err : r.ok ? `${r.title} · 글 ${r.count}개` : '저장하면 받아옴'}>
+                <i className={'ph ' + (r.ok === false ? 'ph-warning' : r.ok ? 'ph-check-circle' : 'ph-circle-dashed')} /></span>
+              <input value={r.name} onChange={(e) => set(r.key, 'name', e.target.value)} maxLength={30} placeholder={r.title || '이름'} aria-label="피드 이름" />
+              <input value={r.url} onChange={(e) => set(r.key, 'url', e.target.value)} maxLength={500} placeholder="https://blog.naver.com/… 또는 RSS 주소" aria-label="주소" required />
+              <button type="button" className="ghost sq" title="빼기" onClick={() => setRows((x) => x.filter((v) => v.key !== r.key))}><i className="ph ph-x" /><span className="sr">빼기</span></button>
+            </div>
+          ))}
+          {rows.length < d.max && <button type="button" className="ghost" onClick={() => setRows((x) => [...x, { key: ++seq.current, name: '', url: '', open: true }])}><i className="ph ph-plus" />피드 추가</button>}
         </div>
       </section>
       <div className="cluster adm-actions">

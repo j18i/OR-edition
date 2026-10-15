@@ -15,7 +15,7 @@ const NB_KEEP = 5;       // 이웃마다 최근 글 수
 const NB_BYTES = 524288;  // 피드 하나 앞 512KB 까지만 (앞쪽 글 몇 개면 충분)
 const RSS_COUNT = 20;
 
-/** 이웃 목록: [{name, feed(코드 없는 피드 주소), key(그 사이트의 16자 코드), url(받을 때 쓰는 주소 = feed + key)}] */
+/** 이웃 목록: [{name, feed(코드 없는 피드 주소), key(그 사이트의 16자 코드), open(코드 없는 피드), url(받을 때 쓰는 주소 = feed + key)}] */
 function nb_list(): array
 {
     $j = json_decode((string)setting('neighbors', '[]'), true);
@@ -23,7 +23,9 @@ function nb_list(): array
     foreach (is_array($j) ? $j : [] as $n) {
         if (!is_array($n) || !preg_match('~^https?://~i', (string)($n['url'] ?? ''))) continue;
         $key = preg_match('/^[A-Za-z0-9]{16}$/', (string)($n['key'] ?? '')) ? (string)$n['key'] : '';
-        $out[] = ['name' => mb_substr(trim((string)($n['name'] ?? '')), 0, 30), 'feed' => (string)$n['url'], 'key' => $key, 'url' => nb_keyed((string)$n['url'], $key)];
+        $open = !empty($n['open']);   // 코드 없는 피드 (블로그 등 바깥 RSS)
+        $out[] = ['name' => mb_substr(trim((string)($n['name'] ?? '')), 0, 30), 'feed' => (string)$n['url'], 'key' => $open ? '' : $key, 'open' => $open,
+                  'url' => $open ? (string)$n['url'] : nb_keyed((string)$n['url'], $key)];
     }
     return array_slice($out, 0, NB_MAX);
 }

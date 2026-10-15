@@ -151,15 +151,21 @@ function admin_post_users(): string
             if (!$u || (int)$u['is_banned'] === REG_PENDING) continue;
             $lastAdmin = (int)$u['level'] >= LV_ADMIN && (int)$u['is_banned'] === 0 && admin_count() <= 1;
             if ($uid === $meId || ($lastAdmin && ($op !== 'level' || $lv < LV_ADMIN) && $op !== 'unban')) { $skip++; continue; }
-            if ($op === 'level') q('UPDATE {users} SET level = ? WHERE id = ?', [$lv, $uid]);
-            elseif ($op === 'ban') q('UPDATE {users} SET is_banned = 1 WHERE id = ?', [$uid]);
-            elseif ($op === 'unban') q('UPDATE {users} SET is_banned = 0 WHERE id = ?', [$uid]);
-            else {
-                q('UPDATE {posts} SET user_id = NULL WHERE user_id = ?', [$uid]);
-                q('UPDATE {comments} SET user_id = NULL WHERE user_id = ?', [$uid]);
-                avatar_delete($u['avatar']);
-                q('DELETE FROM {users} WHERE id = ?', [$uid]);
-            }
+            // 바꾼 '뒤에' 최고 관리자가 남는지 다시 셈 (동시에 다른 관리자가 바꿔도 마지막 한 명은 남게) — 안 남으면 되돌리고 건너뜀
+            try {
+                db_tx(function () use ($op, $lv, $uid) {
+                    if ($op === 'level') q('UPDATE {users} SET level = ? WHERE id = ?', [$lv, $uid]);
+                    elseif ($op === 'ban') q('UPDATE {users} SET is_banned = 1 WHERE id = ?', [$uid]);
+                    elseif ($op === 'unban') q('UPDATE {users} SET is_banned = 0 WHERE id = ?', [$uid]);
+                    else {
+                        q('UPDATE {posts} SET user_id = NULL WHERE user_id = ?', [$uid]);
+                        q('UPDATE {comments} SET user_id = NULL WHERE user_id = ?', [$uid]);
+                        q('DELETE FROM {users} WHERE id = ?', [$uid]);
+                    }
+                    if (admin_count() < 1) throw new FormError('last');
+                });
+            } catch (FormError $e) { $skip++; continue; }
+            if ($op === 'delete') avatar_delete($u['avatar']);
             $n++;
         }
         $msg = ['level' => "회원 {$n}명의 등급을 바꿨습니다.", 'ban' => "회원 {$n}명을 차단했습니다.", 'unban' => "회원 {$n}명의 차단을 풀었습니다.", 'delete' => "회원 {$n}명을 지웠습니다."][$op];
@@ -179,11 +185,15 @@ function admin_post_users(): string
     if ($do === 'delete') {
         if ($me) throw new FormError('자기 계정은 여기서 지울 수 없습니다.');
         if ($last) throw new FormError('최고 관리자가 한 명뿐이라 지울 수 없습니다. 다른 회원을 최고 관리자로 올린 뒤 지워 주십시오.');
-        // 쓴 글 · 댓글은 남기고(이름 그대로) 계정과의 연결만 끊음
-        q('UPDATE {posts} SET user_id = NULL WHERE user_id = ?', [$id]);
-        q('UPDATE {comments} SET user_id = NULL WHERE user_id = ?', [$id]);
+        // 쓴 글 · 댓글은 남기고(이름 그대로) 계정과의 연결만 끊음.
+        // 지운 '뒤에' 최고 관리자가 남는지 다시 셈 — 두 관리자가 거의 동시에 서로를 지워도(화면이 새로고침 전이라 잠금이 안 보여도) 마지막 한 명은 남음
+        db_tx(function () use ($id) {
+            q('UPDATE {posts} SET user_id = NULL WHERE user_id = ?', [$id]);
+            q('UPDATE {comments} SET user_id = NULL WHERE user_id = ?', [$id]);
+            q('DELETE FROM {users} WHERE id = ?', [$id]);
+            if (admin_count() < 1) throw new FormError('최고 관리자가 한 명뿐이라 지울 수 없습니다. 다른 회원을 최고 관리자로 올린 뒤 지워 주십시오.');
+        });
         avatar_delete($u['avatar']);
-        q('DELETE FROM {users} WHERE id = ?', [$id]);
         return '회원을 지웠습니다. 쓴 글과 댓글은 이름만 남습니다.';
     }
     // 고치기: 닉네임 · 등급 · 차단 · 새 비밀번호 (자기 등급 · 차단은 그대로)
@@ -508,7 +518,7 @@ function admin_ctx_neighbors(): array
     $list = [];
     foreach (nb_list() as $n) {
         $f = $c['feeds'][$n['url']] ?? null;
-        $list[] = ['name' => $n['name'], 'url' => $n['feed'], 'key' => $n['key']] + ['title' => (string)($f['title'] ?? ''), 'ok' => $f ? (bool)$f['ok'] : null, 'err' => (string)($f['err'] ?? ''), 'count' => count((array)($f['items'] ?? []))];
+        $list[] = ['name' => $n['name'], 'url' => $n['feed'], 'key' => $n['key'], 'open' => $n['open']] + ['title' => (string)($f['title'] ?? ''), 'ok' => $f ? (bool)$f['ok'] : null, 'err' => (string)($f['err'] ?? ''), 'count' => count((array)($f['items'] ?? []))];
     }
     return ['rss' => rss_url(), 'key' => rss_key(), 'boards' => $boards, 'gate' => gate_get()['on'], 'list' => $list, 'max' => NB_MAX,
             'at' => $c['at'] ? fmt_time($c['at']) : '', 'ttl' => (int)(NB_TTL / 60)];
@@ -542,6 +552,16 @@ function admin_post_neighbors(): string
         if ($u === '') continue;
         if (strlen($u) > 500) throw new FormError('주소가 너무 깁니다.');
         if (!preg_match('~^https?://~i', $u)) $u = 'https://' . $u;
+        // 코드 없는 피드 (블로그 · 바깥 RSS): 사이트 주소를 넣어도 피드를 찾아서
+        if (!empty($it['open'])) {
+            if (!in_array($u, $old, true)) {
+                $feed = nb_discover($u);
+                if ($feed === null) throw new FormError($who . '피드를 찾지 못했습니다. RSS 주소를 직접 넣어 주십시오.');
+                $u = $feed;
+            }
+            if (!in_array($u, array_column($out, 'url'), true)) $out[] = ['name' => $name, 'url' => $u, 'open' => true];
+            continue;
+        }
         // 코드가 붙은 주소를 통째로 넣었으면 떼어 냄
         if (preg_match('~[?&]key=([A-Za-z0-9]{16})~', $u, $km)) { if ($key === '') $key = $km[1]; $u = preg_replace('~([?&])key=[A-Za-z0-9]*&?~', '$1', $u); $u = rtrim($u, '?&'); }
         if (!preg_match('/^[A-Za-z0-9]{16}$/', $key)) throw new FormError($who . '이웃 사이트의 16자 코드를 넣어 주십시오. (그 사이트의 관리 > 이웃 > 내보내기에 있음)');
@@ -553,7 +573,7 @@ function admin_post_neighbors(): string
             if ($code === 403) throw new FormError($who . '코드가 맞지 않습니다. 그 사이트의 코드를 다시 확인해 주십시오.');
             if ($code !== 200 || !nb_parse($body)) throw new FormError($who . '피드를 받지 못했습니다. (HTTP ' . $code . ') 주소를 확인해 주십시오.');
         }
-        if (in_array($full, array_map(fn($o) => nb_keyed($o['url'], $o['key']), $out), true)) continue;
+        if (in_array($full, array_map(fn($o) => nb_keyed($o['url'], $o['key'] ?? ''), $out), true)) continue;
         $out[] = ['name' => $name, 'url' => $u, 'key' => $key];
     }
     setting_set('neighbors', json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
