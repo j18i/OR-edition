@@ -193,7 +193,9 @@
       '<div class="mp-bar" data-act="seek" role="slider" aria-label="재생 위치" tabindex="0"><i></i></div>' +
       '<div class="mp-ctl">' + btn('prev', 'skip-back', '이전 곡') + btn('toggle', 'play', '재생') + btn('next', 'skip-forward', '다음 곡') + btn('mute', 'speaker-high', '소리') +
         (mix && SONG ? btn('mix', 'sliders-horizontal', '소리 조절 (음악 · 환경음)') : '') + '</div>' +
-      (mix ? '<div class="mp-mix" role="group" aria-label="소리 조절">' + (SONG ? '' : '<span class="lbl">AMBIENT · 환경음' + btn('mute', 'speaker-high', '소리') + '</span>') + mix + '</div>' : '') +
+      (mix ? '<div class="mp-mix" role="group" aria-label="소리 조절">' + (SONG ? '' : '<span class="lbl">AMBIENT · 환경음' + btn('mute', 'speaker-high', '소리') + '</span>') + mix +
+        // 관리자만: 지금 듣는 환경음 음량을 사이트 처음 음량으로 (마우스를 올리면 설명)
+        (AMB && box.dataset.save ? '<div class="mp-apply"><button type="button" class="mp-save" data-act="amb_save"><i class="ph ph-floppy-disk"></i>설정에 적용</button><span class="mp-tip" role="tooltip">이 설정으로 함께 듣습니다.</span></div>' : '') + '</div>' : '') +
     '</div>';
   box.classList.toggle('no-song', !SONG);
   box.hidden = false;
@@ -235,8 +237,22 @@
       else { muted = true; userMuted = true; store('or-music-muted', true, true); if (AMB) ORAmbient.mute(true); try { if (yt) yt.mute(); } catch (x) {} try { if (ov) ov.mute(); } catch (x) {} if (yt || ov) update(); else paint(); }
       return;
     }
+    if (a === 'amb_save') { ambSave(b); return; }
     if (ORMusic[a]) ORMusic[a]();
   });
+  // [설정에 적용]: 관리자가 지금 듣는 환경음 음량 → 사이트 설정 (다음에 들어오는 모든 방문자의 처음 음량)
+  function ambSave(b) {
+    if (b.disabled) return;
+    var fd = new FormData();
+    fd.append('csrf', box.dataset.csrf || '');
+    ORAmbient.list.forEach(function (s) { fd.append('amb[' + s.id + ']', String(ORAmbient.get(s.id))); });
+    b.disabled = true;
+    fetch(box.dataset.save, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (window.UI && UI.toast) UI.toast(j.ok ? '설정에 적용했습니다. 이 설정으로 함께 듣습니다.' : (j.msg || '적용하지 못했습니다.'), !!j.ok); })
+      .catch(function () { if (window.UI && UI.toast) UI.toast('적용하지 못했습니다.', false); })
+      .then(function () { b.disabled = false; });
+  }
   // 음량 막대: 음악은 유튜브, 나머지는 환경음
   box.addEventListener('input', function (e) {
     var r = e.target.closest('.mx-row'); if (!r) return;

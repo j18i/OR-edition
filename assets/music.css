@@ -117,3 +117,11 @@
 
 /* 캐릭터 BGM 이 사이트 음악 대신 나오는 중 */
 .mp.is-bgm .mp-head .mp-no::before{content:'BGM · '}
+
+/* 관리자만: [설정에 적용] — 마우스를 올리면 툴바 팝업(.as-tool-pop)과 같은 모양의 설명 */
+.mp-apply{position:relative;display:flex;justify-content:flex-end;margin-top:var(--s1);padding-top:var(--s2);border-top:1px dashed var(--line)}
+.mp-save{display:inline-flex;align-items:center;gap:var(--s2);height:24px;padding:0 var(--s3);font-size:var(--fs-s)}
+.mp-tip{position:absolute;z-index:5;right:0;bottom:calc(100% + var(--s1));display:flex;align-items:center;height:28px;padding:var(--s1) var(--s3);white-space:nowrap;font-size:var(--fs-s);color:var(--text);
+  background:var(--pn-bg,var(--base));-webkit-backdrop-filter:var(--pn-blur,none);backdrop-filter:var(--pn-blur,none);border:1px solid var(--text);border-radius:var(--r2);box-shadow:var(--hover-shadow);
+  opacity:0;visibility:hidden;transform:translateY(var(--s1));pointer-events:none;transition:opacity var(--ani-fast) var(--ease),transform var(--ani-fast) var(--ease),visibility 0s linear var(--ani-fast)}
+.mp-save:hover+.mp-tip,.mp-save:focus-visible+.mp-tip{opacity:1;visibility:visible;transform:none;transition-delay:0s}

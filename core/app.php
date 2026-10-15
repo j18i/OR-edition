@@ -37,6 +37,8 @@ function app_boot(array $extra = []): array
         'music' => (function () {
             $m = music_cfg();
             return $m['active'] ? ['list' => $m['list'], 'video' => $m['video'], 'skin' => $m['skin'], 'corner' => $m['corner'], 'shuffle' => $m['shuffle'], 'ambient' => $m['ambient'], 'amb' => $m['amb_list'],
+                // 관리자만: 플레이어의 [설정에 적용] 이 보내는 곳
+                'save' => can(LV_ADMIN) && $m['amb_list'] ? url('api', ['a' => 'amb_save']) : '', 'csrf' => can(LV_ADMIN) ? csrf_token() : '',
                 'js' => asset_url('assets/music.js'), 'ambientJs' => asset_url('assets/ambient.js')] : null;
         })(),
         // 게시판 등 주소로 바로 들어왔을 때: 홈 위 창으로 그 페이지를 엶
@@ -187,6 +189,15 @@ function page_api(): void
                 api_admin(true);
                 $r = emo_api($a);
                 $out(true, $r['msg'], ['packs' => $r['packs']]);
+                return;
+            case 'amb_save':
+                // 플레이어의 [설정에 적용] (관리자): 지금 듣는 환경음 음량을 사이트 처음 음량으로
+                api_admin(true);
+                $d = design_get(true);
+                $in = is_array($_POST['amb'] ?? null) ? $_POST['amb'] : [];
+                foreach (AMBIENT_SOUNDS as $k => $s) if (isset($in[$k]) && is_numeric($in[$k])) $d['theme']['music']['amb'][$k] = (int)max(0, min(100, (int)$in[$k]));
+                setting_set('design', json_encode($d));
+                $out(true, '이 설정으로 함께 듣습니다.');
                 return;
             case 'widget_save':
             case 'widget_render':

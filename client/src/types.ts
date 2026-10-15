@@ -19,7 +19,8 @@ export interface Boot {
 export interface MusicCfg {
   list: string; video: string; skin: string; corner: string; shuffle: string; ambient: string;
   js: string; ambientJs: string;
-  amb?: { id: string; name: string; icon: string; src: string; v: number }[];   // 환경음 (관리자가 정한 음량, 0 보다 큰 것만)
+  amb?: { id: string; name: string; icon: string; src: string; v: number }[];
+  save?: string; csrf?: string;   // 관리자만: 플레이어의 [설정에 적용]   // 환경음 (관리자가 정한 음량, 0 보다 큰 것만)
 }
 
 export type MeInfo =
