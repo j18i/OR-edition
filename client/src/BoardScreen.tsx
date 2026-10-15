@@ -65,14 +65,17 @@ function boardTools(x: Any, go: (u: string) => void, reload: () => void): SheetT
   const isPost = x.kind === 'post', sort = isPost ? (lastSort[b.slug] || 'new') : (x.ctx.sort || 'new');
   if (!isPost) lastSort[b.slug] = sort;
   if (isPost && b.url) out.push({ icon: 'list', label: '목록', href: '', side: 'left', run: () => go(listUrl(b, lastSort[b.slug] || 'new')) });
-  if (b.url && b.type !== 'todo' && b.type !== 'character')
+  const own = b.type === 'todo' || b.type === 'character' || b.type === 'cal';   // 자기 화면이 따로 있는 유형: 정렬 · 검색 없음
+  if (b.url && !own)
     out.push({ icon: 'sort-descending', label: '정렬', href: '', side: 'left', value: sort,
       menu: SORTS.map(([v, l]) => ({ value: v, label: l, on: () => { lastSort[b.slug] = v; go(listUrl(b, v, isPost ? '' : x.ctx.q || '')); } })) });
   // 검색 (목록에서만): 제목 · 요약 · 글쓴이
-  if (!isPost && b.url && b.type !== 'todo' && b.type !== 'character')
+  if (!isPost && b.url && !own)
     out.push({ icon: 'magnifying-glass', label: '검색', href: '', side: 'left', value: x.ctx.q || '', search: (q: string) => go(listUrl(b, sort, q)) });
   out.push({ icon: 'arrow-clockwise', label: '새로고침', href: '', side: 'left', run: reload });
   if (b.tool_write && b.type !== 'todo') out.push({ icon: 'pencil-simple', label: '글쓰기', href: b.tool_write });   // 일정 관리는 화면 안의 '새 목표'로
+  // 캘린더: 글쓰기 = 오늘 날짜 일기 (화면(팩 view.js)이 or-cal-write 를 받아 일간 · 오늘로 옮기고 일기 창을 엶)
+  if (b.type === 'cal' && b.write_ok) out.push({ icon: 'pencil-simple', label: '오늘 일기 쓰기', href: '', run: () => window.dispatchEvent(new CustomEvent('or-cal-write', { detail: { b: b.slug } })) });
   if (b.tool_admin) out.push({ icon: 'gear-six', label: '설정', href: b.tool_admin, wide: true });
   return out;
 }
