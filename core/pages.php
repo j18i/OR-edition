@@ -257,8 +257,8 @@ function page_post(): void
             'chunks' => (int)$p['chunk_count'],
             'images' => $all,
             'has_body' => trim($text) !== '',
-            'hero' => $all[0] ?? null,
-            'rest_images' => array_values(array_filter($all, fn($i) => !in_array($i['no'], $refs, true))),
+            'rest_images' => $rest = array_values(array_filter($all, fn($i) => !in_array($i['no'], $refs, true))),
+            'hero' => $rest[0] ?? null,   // 아티클 대표 그림: 본문에 넣지 않은 첫 그림 (본문 그림과 겹치지 않게)
         ],
         'board' => board_ctx($b),
         'can_edit' => can_edit_post($p),

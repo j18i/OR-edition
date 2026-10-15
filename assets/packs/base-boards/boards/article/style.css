@@ -26,4 +26,3 @@
 .ar-hero{margin:var(--s4) 0;overflow:hidden;border-radius:var(--r3);max-height:520px}
 .ar-hero img{width:100%;height:auto;cursor:zoom-in}
 .ar-body{font-size:calc(var(--u) * 1.08);line-height:1.9}
-.ar-body::first-letter{float:left;font:800 calc(var(--u) * 3.6)/.8 var(--f-display);font-synthesis:none;margin:6px var(--s3) 0 0;color:var(--point)}
