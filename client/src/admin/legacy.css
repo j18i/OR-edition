@@ -418,3 +418,12 @@
 /* 목차: 미리보기 칸의 좁은 패딩이 표식 자리를 덮지 않게 */
 .adm-app .dz-pv .pv-menu .nav-index .nav-i{padding-left:14px}
 .adm-app .dz-pv .pv-menu .nav-index .nav-i.on,.adm-app .dz-pv .pv-menu .nav-index .nav-i.ind-on{padding-left:20px}
+/* 미리보기 · 메뉴 모양 '파일 탭': 사이트처럼 탭이 바닥선에 닿게 (메뉴 칸의 아래 여백 · 아래 선을 비움 → 바닥선 한 줄), 모서리는 작게 */
+.adm-app .dz-pv[data-style=file]:not([data-pos=left]):not([data-pos=right]) .pv-menu{padding-bottom:0;border-bottom:0}
+.adm-app .dz-pv[data-style=file] .pv-menu .nav-file{align-self:stretch}
+.adm-app .dz-pv .pv-menu .nav-file .nav-i{border-radius:var(--r1) var(--r1) 0 0}
+.adm-app .dz-pv[data-pos=bottom][data-style=file] .pv-menu .nav-file .nav-i{border-radius:0 0 var(--r1) var(--r1)}
+.adm-app .dz-pv[data-pos=bottom][data-style=file] .pv-menu{padding-top:0;border-top:0}
+.adm-app .dz-pv[data-pos=bottom] .nav-file{align-items:flex-start;box-shadow:inset 0 1px 0 var(--text)}
+.adm-app .dz-pv[data-pos=bottom] .nav-file .nav-i{border-top:0;border-bottom:1px solid var(--line)}
+.adm-app .dz-pv[data-pos=bottom] .nav-file .nav-i.on{border-color:var(--text)}

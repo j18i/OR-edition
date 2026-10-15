@@ -7,7 +7,7 @@
 
 ## 디자인
 UI·스킨·템플릿·CSS를 만들거나 고치기 전에 **`or-design` 스킬**(`.claude/skills/or-design/SKILL.md`)을 먼저 따른다.
-색은 `var(--base)` 등 8개 토큰만, 패딩 ≤ 8px, 글자 10~13px, 둥글기는 `--r1/--r2/--r3` 토큰(관리자 설정 0~20px에 비례), 시간은 `var(--ani)`.
+색은 `var(--base)` 등 8개 토큰만, 패딩은 기본 ≤ 8px(창 · 본문 같은 큰 면은 넉넉히 가능), 글자 10~13px(보조 · 장식 글자는 더 작아도 됨), 둥글기는 `--r1/--r2/--r3` 토큰(관리자 설정 0~20px에 비례), 시간은 `var(--ani)`.
 
 ## 확인 · 배포
 - 로컬: `C:\tools\php80\php.exe -l <파일>` 로 문법 검사, `.claude/launch.json`의 `php80`(localhost:8080, SQLite)으로 실행

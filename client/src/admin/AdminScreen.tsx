@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Api } from '../api';
 import type { Any } from '../boards/common';
 import { TABS, type TabProps } from './tabs';
@@ -65,6 +65,15 @@ export default function AdminScreen({ url, api, nav }: { url: string; api: Api; 
     }
   }, [api, tab, params]);
 
+  // 탭 줄: 고른 탭을 늘 가운데로 (좁은 화면에서 옆으로 넘친 탭 줄을 자동으로 굴림 — 처음엔 바로, 바꿀 때는 부드럽게)
+  const tabsRef = useRef<HTMLElement>(null), tabsFirst = useRef(true);
+  useEffect(() => {
+    const n = tabsRef.current, b = n?.querySelector<HTMLElement>('.adm-tab.on');
+    if (!n || !b) return;
+    const left = b.offsetLeft - (n.clientWidth - b.offsetWidth) / 2;
+    n.scrollTo({ left: Math.max(0, left), behavior: tabsFirst.current ? 'auto' : 'smooth' });
+    tabsFirst.current = false;
+  }, [tab, shell?.tabs?.length]);
   if (!shell) return <div className="as-page">{err && <p className="flash">{err}</p>}</div>;
   const info = shell.tabs.find((x: Any) => x.key === tab) || shell.tabs[0];
   const no = String(shell.tabs.indexOf(info) + 1).padStart(2, '0');
@@ -82,7 +91,7 @@ export default function AdminScreen({ url, api, nav }: { url: string; api: Api; 
   const props: TabProps = { d: data, post, ver, params, setParams, nav: { ...nav, editHome }, api, toast, url };
   return (
     <div className="adm-app" style={shell.vars}>
-      <nav className="adm-tabs" aria-label="관리 메뉴">
+      <nav className="adm-tabs" aria-label="관리 메뉴" ref={tabsRef}>
         {shell.tabs.map((x: Any) => (
           <button key={x.key} type="button" className={'adm-tab' + (x.key === tab ? ' on' : '')} aria-current={x.key === tab ? 'page' : undefined} title={x.label}
             onClick={() => { setParams({}); nav.setUrl('./?r=admin&a=' + x.key); }}>

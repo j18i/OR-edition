@@ -107,6 +107,7 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
 /* 앱 화면(게시판·글): 창 안에서 스크롤, 아래는 글쓰기 단추 자리만큼 비움 */
 .as-scroll{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:transparent}   /* 창 바탕 = 디자인 > 창 · 패널 (.as-card 의 --pn-bg) */
 .as-page{display:flex;flex-direction:column;gap:var(--s4);padding:var(--s4) var(--s4) 96px;animation:as-in calc(var(--ani) * 1.2) var(--ease) both}
+@media (min-width:641px){.as-page{padding:calc(var(--s4) * 1.5) calc(var(--s4) * 2) 96px}}   /* 넓은 화면의 창은 읽기 여백을 넉넉히 (휴대폰은 오밀조밀하게 8px) */
 @keyframes as-in{from{opacity:0;transform:translateY(6px)}}
 .as-page .bd-write{position:sticky;bottom:var(--s4);left:auto;align-self:center;margin-top:auto;translate:none}
 
@@ -171,7 +172,7 @@ body.or-editing .snow-layer,body.or-editing .rain-cv{opacity:0}
 /* ---------- 메인 화면 스티커 (edit/Stickers.tsx) ---------- */
 .st-layer{position:absolute;left:0;top:0;pointer-events:none;transform-origin:0 0;max-width:none}
 .room-view .st-layer.room-snap{transition:transform var(--ani) var(--ease)}
-.st-host{position:relative}
+.st-host{position:relative;overflow-x:clip}   /* 그리드: 화면 밖으로 나간 스티커는 가로만 잘라 냄 (가로 스크롤이 생기지 않게, 위아래는 그대로) — 원룸은 방 틀(.room-stage)이 이미 자름 */
 .st-host>.st-layer{right:0;bottom:0;width:auto;height:auto}
 .st-host>.st-back{z-index:0}.st-host>.app-bento{position:relative;z-index:1}.st-host>.st-front{z-index:2}
 .st{position:absolute;pointer-events:none;user-select:none}

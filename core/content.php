@@ -205,6 +205,8 @@ function body_figure(array $im, array $o = []): string
     $style = !empty($o['w']) ? ' style="width:' . (int)$o['w'] . '%"' : '';
     // 세로 비율을 정했으면 그 틀을 그림이 채움 (cover)
     $fit = !empty($o['r']) ? ' style="aspect-ratio:100/' . (int)$o['r'] . ';object-fit:cover;width:100%"' : '';
+    // 폭을 정해도(w%) 원본보다 크게 늘리지 않음 (작은 그림이 흐려지지 않게) — 원본 가로를 아는 그림만
+    if ($fit === '' && !empty($im['w'])) $fit = ' style="max-width:min(100%,' . (int)$im['w'] . 'px)"';
     // 보이는 그림은 썸네일, 누르면 원본 (data-zoom)
     return '<figure class="pimg al-' . $a . '"' . $style . '><img src="' . h(img_thumb($im['src'], (int)($im['w'] ?? 0), (int)($im['h'] ?? 0))) . '" alt="" loading="lazy"' . (!empty($im['w']) ? ' width="' . (int)$im['w'] . '" height="' . (int)$im['h'] . '"' : '') . $fit . ' data-zoom="' . h($im['src']) . '"></figure>';
 }
