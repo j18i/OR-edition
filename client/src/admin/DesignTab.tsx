@@ -359,10 +359,10 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
   const baseSecs = BASE_GROUPS.map((g) => ({ ...g, rows: ctx.base_rows.filter((r: Any) => (g.keys.length ? g.keys.includes(r.key) : !BASE_KNOWN.includes(r.key))) }))
     .filter((g) => g.rows.length).map((g, i) => ({ ...g, sec: i === 0 ? 'd-base' : 'd-base-' + g.id, no: 'A' + (i + 1) }));
   const TOC: [string, string, string, string?][] = [['d-base', 'frame-corners', '기본 화면', 'A'],
-    ...baseSecs.map((g): [string, string, string] => [g.sec, g.icon, g.title]), ['d-theme', 'swatches', '테마', 'B'],
+    ...baseSecs.map((g): [string, string, string] => [g.sec, g.icon, g.title]),
+    ['d-theme-cursor', 'cursor', '커서'], ['d-theme-logo', 'signature', '로고'], ['d-theme-music', 'music-notes', '뮤직 플레이어'], ['d-theme', 'swatches', '테마', 'B'],
     ['d-color', 'palette', '컬러'], ['d-font', 'text-aa', '폰트'], ['d-theme-menu', 'sidebar-simple', '메뉴'],
-    ['d-theme-motion', 'sparkle', '애니메이션'], ['d-theme-look', 'film-strip', '화면 효과'], ['d-theme-panel', 'app-window', '창 · 패널'], ['d-theme-button', 'cursor-click', '버튼 모양'],
-    ['d-theme-cursor', 'cursor', '커서'], ['d-theme-logo', 'signature', '로고'], ['d-theme-music', 'music-notes', '뮤직 플레이어']];
+    ['d-theme-motion', 'sparkle', '애니메이션'], ['d-theme-look', 'film-strip', '화면 효과'], ['d-theme-panel', 'app-window', '창 · 패널'], ['d-theme-button', 'cursor-click', '버튼 모양']];
   const [tocOn, setTocOn] = useState('d-base');
   useEffect(() => {
     const root = form.current; if (!root) return;
@@ -416,6 +416,76 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
           </div>
         </section>
         ))}
+
+        {/* A 다음 칸: 커서 · 로고 · 뮤직 플레이어 (기본 화면 쪽) */}
+        <section className="panel set-sec" id="d-theme-cursor">
+          <div className="panel-head"><span className="no">{'A' + (baseSecs.length + 1)}</span> 커서 <span className="lbl">MOUSE POINTER · PNG · GIF</span></div>
+          <div className="panel-body">
+            <p className="sub small set-note"><i className="ph ph-info" /> 그림이 없는 종류는 기본 그림을 씁니다. 오른쪽 큰 그림에서 누르는 끝(빨간 점)을 눌러 정합니다. 정하지 않으면 자동으로 잡습니다. PNG · GIF · WebP, 512KB · 256×256 이하</p>
+            {CURSORS.map(([k, label, icon, hint]) => {
+              const f = cur[k] || '';
+              return (
+                <div key={k} className="set-row"><div className="set-k"><b>{label}</b><span className="sub small">{hint}</span></div>
+                  <div className="set-v bgimg">
+                    {pickImg({ act: 'cursor_upload', urlAct: 'cursor_url', delAct: 'cursor_del', delMsg: '커서 그림(' + label + ')을 지우시겠습니까?', field: 'cursor_file', accept: 'image/png,image/gif,image/webp',
+                      label: '커서 그림 (' + label + ')', value: f, dir: 'cursor', empty: icon, extra: { kind: k }, pvCls: 'cur-pv', pvStyle: { width: (+cur.size || 32) + 'px' } })}
+                    {f && <CurHot src={imgSrc('cursor', f)} tip={k === 'img' || k === 'pointer'} label={label} value={(cur.hot || {})[k] || ''}
+                      onChange={(v) => set(['theme', 'cursor', 'hot'], { ...(cur.hot || {}), [k]: v })} />}
+                  </div></div>
+              );
+            })}
+            <div className="set-row"><div className="set-k"><b>크기</b></div>{rng('커서 크기', ['theme', 'cursor', 'size'], cur.size, 12, 96, 2, 'px')}</div>
+          </div>
+        </section>
+
+        <section className="panel set-sec" id="d-theme-logo">
+          <div className="panel-head"><span className="no">{'A' + (baseSecs.length + 2)}</span> 로고 <span className="lbl">IMAGE · OR STYLED TEXT</span></div>
+          <div className="panel-body">
+            <div className="set-row"><div className="set-k"><b>로고 이미지</b><span className="sub small">비워 두면 글자 로고를 사용합니다.</span></div>
+              <div className="set-v bgimg">
+                {pickImg({ act: 'logo_upload', urlAct: 'logo_url', delAct: 'logo_del', delMsg: '로고 이미지를 지우시겠습니까?', field: 'logo_file', accept: 'image/png,image/jpeg,image/gif,image/webp',
+                  label: '로고 이미지', value: lg.img || '', dir: 'logo', empty: 'image', pvCls: 'contain' })}
+                <span className="sub small">PNG · JPG · GIF · WebP, 1MB 이하</span>
+              </div></div>
+            <div className="set-row"><div className="set-k"><b>이미지 높이</b></div>{rng('로고 이미지 높이', ['theme', 'logo', 'img_h'], lg.img_h, 16, 96, 1, 'px')}</div>
+            <div className="set-row"><div className="set-k"><b>글자 로고</b><span className="sub small">비워 두면 사이트 이름을 씁니다.</span></div>
+              <div className="set-v"><textarea rows={2} maxLength={60} placeholder={ctx.site_title} value={lg.text} onChange={(e) => set(['theme', 'logo', 'text'], e.target.value)} /></div></div>
+            <div className="set-row"><div className="set-k"><b>글꼴</b></div>
+              <div className="set-v"><select aria-label="로고 글꼴" value={lg.font} onChange={(e) => set(['theme', 'logo', 'font'], e.target.value)}>
+                <FontOptions opts={ctx.logo.fonts} langOf={langOf} /></select></div></div>
+            <div className="set-row"><div className="set-k"><b>크기</b></div>{rng('로고 글자 크기', ['theme', 'logo', 'size'], lg.size, 10, 56, 1, 'px')}</div>
+            <div className="set-row"><div className="set-k"><b>회전</b></div>{rng('로고 회전', ['theme', 'logo', 'rot'], lg.rot, -20, 20, 1, '°')}</div>
+            <div className="set-row"><div className="set-k"><b>자간</b></div>{rng('로고 자간', ['theme', 'logo', 'ls'], lg.ls, -0.1, 0.4, 0.01, 'em')}</div>
+            <div className="set-row"><div className="set-k"><b>줄 간격</b></div>{rng('로고 줄 간격', ['theme', 'logo', 'lh'], lg.lh, 0.7, 1.6, 0.05, '×')}</div>
+            <div className="set-row"><div className="set-k"><b>미리보기</b><span className="sub small">로딩 화면 미리보기</span></div>
+              <div className="set-v"><div className="logo-pv" aria-label="로고 미리보기" style={{ ['--lp-bg' as string]: norm(d.colors.point) || undefined, ['--lp-fg' as string]: norm(d.colors.base) || undefined }}>
+                <span className="logo-pv-mark">{logoImg ? <img src={logoImg} alt="" style={{ height: (+lg.img_h || 32) + 'px' }} /> : (
+                  <span className="logo-t" style={{ fontSize: (+lg.size || 18) + 'px', letterSpacing: (+lg.ls || 0) + 'em', lineHeight: +lg.lh || 1, fontFamily: FAM[lg.font] ? `"${FAM[lg.font]}"` : undefined, transform: +lg.rot ? `rotate(${lg.rot}deg)` : undefined }}>
+                    {(String(lg.text).trim() || ctx.site_title).split(/\n/).map((x: string) => x.trim()).filter(Boolean).map((x: string, i: number) => <span key={i}>{x}</span>)}
+                  </span>)}</span>
+                <span className="logo-pv-bar"><i /></span></div></div></div>
+          </div>
+        </section>
+
+        <section className="panel set-sec" id="d-theme-music">
+          <div className="panel-head"><span className="no">{'A' + (baseSecs.length + 3)}</span> 뮤직 플레이어 <span className="lbl">POSITION · SKIN</span></div>
+          <div className="panel-body">
+            <p className="sub small"><i className="ph ph-info" /> 켜기 · 유튜브 재생 목록 · 환경음은 관리 &gt; 음악 탭에서 정합니다.</p>
+            <div className="set-row"><div className="set-k"><b>위치</b></div>
+              {seg('theme[music][corner]', ctx.music.corners, d.theme.music.corner, (v) => set(['theme', 'music', 'corner'], v), '플레이어 위치')}</div>
+            <div className="mo-grid mu-grid">
+              {ctx.music.skins.map((m: Any) => (
+                <label key={m.key} className="mo-card mu-card">
+                  <input type="radio" name="theme[music][skin]" value={m.key} checked={d.theme.music.skin === m.key} onChange={() => set(['theme', 'music', 'skin'], m.key)} />
+                  <span className="mo-top"><b>{m.name}</b><span className="mo-check"><i className="ph ph-check" /></span></span>
+                  <span className="sub small">{m.desc}</span>
+                  {/* 엔진에 들어 있는 플레이어 모양(서버 상수 MUSIC_FACES) */}
+                  <span className="mu-demo" data-state="playing" aria-hidden="true" dangerouslySetInnerHTML={{ __html: m.face }} />
+                </label>
+              ))}
+            </div>
+          </div>
+        </section>
 
         {/* B. 테마 — 컬러 · 폰트 · 메뉴 … 를 한 번에 (아래 B1~ 은 따로) */}
         <section className="panel set-sec" id="d-theme">
@@ -656,74 +726,6 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
           </div>
         </section>
 
-        <section className="panel set-sec" id="d-theme-cursor">
-          <div className="panel-head"><span className="no">B8</span> 커서 <span className="lbl">MOUSE POINTER · PNG · GIF</span></div>
-          <div className="panel-body">
-            <p className="sub small set-note"><i className="ph ph-info" /> 그림이 없는 종류는 기본 그림을 씁니다. 오른쪽 큰 그림에서 누르는 끝(빨간 점)을 눌러 정합니다. 정하지 않으면 자동으로 잡습니다. PNG · GIF · WebP, 512KB · 256×256 이하</p>
-            {CURSORS.map(([k, label, icon, hint]) => {
-              const f = cur[k] || '';
-              return (
-                <div key={k} className="set-row"><div className="set-k"><b>{label}</b><span className="sub small">{hint}</span></div>
-                  <div className="set-v bgimg">
-                    {pickImg({ act: 'cursor_upload', urlAct: 'cursor_url', delAct: 'cursor_del', delMsg: '커서 그림(' + label + ')을 지우시겠습니까?', field: 'cursor_file', accept: 'image/png,image/gif,image/webp',
-                      label: '커서 그림 (' + label + ')', value: f, dir: 'cursor', empty: icon, extra: { kind: k }, pvCls: 'cur-pv', pvStyle: { width: (+cur.size || 32) + 'px' } })}
-                    {f && <CurHot src={imgSrc('cursor', f)} tip={k === 'img' || k === 'pointer'} label={label} value={(cur.hot || {})[k] || ''}
-                      onChange={(v) => set(['theme', 'cursor', 'hot'], { ...(cur.hot || {}), [k]: v })} />}
-                  </div></div>
-              );
-            })}
-            <div className="set-row"><div className="set-k"><b>크기</b></div>{rng('커서 크기', ['theme', 'cursor', 'size'], cur.size, 12, 96, 2, 'px')}</div>
-          </div>
-        </section>
-
-        <section className="panel set-sec" id="d-theme-logo">
-          <div className="panel-head"><span className="no">B9</span> 로고 <span className="lbl">IMAGE · OR STYLED TEXT</span></div>
-          <div className="panel-body">
-            <div className="set-row"><div className="set-k"><b>로고 이미지</b><span className="sub small">비워 두면 글자 로고를 사용합니다.</span></div>
-              <div className="set-v bgimg">
-                {pickImg({ act: 'logo_upload', urlAct: 'logo_url', delAct: 'logo_del', delMsg: '로고 이미지를 지우시겠습니까?', field: 'logo_file', accept: 'image/png,image/jpeg,image/gif,image/webp',
-                  label: '로고 이미지', value: lg.img || '', dir: 'logo', empty: 'image', pvCls: 'contain' })}
-                <span className="sub small">PNG · JPG · GIF · WebP, 1MB 이하</span>
-              </div></div>
-            <div className="set-row"><div className="set-k"><b>이미지 높이</b></div>{rng('로고 이미지 높이', ['theme', 'logo', 'img_h'], lg.img_h, 16, 96, 1, 'px')}</div>
-            <div className="set-row"><div className="set-k"><b>글자 로고</b><span className="sub small">비워 두면 사이트 이름을 씁니다.</span></div>
-              <div className="set-v"><textarea rows={2} maxLength={60} placeholder={ctx.site_title} value={lg.text} onChange={(e) => set(['theme', 'logo', 'text'], e.target.value)} /></div></div>
-            <div className="set-row"><div className="set-k"><b>글꼴</b></div>
-              <div className="set-v"><select aria-label="로고 글꼴" value={lg.font} onChange={(e) => set(['theme', 'logo', 'font'], e.target.value)}>
-                <FontOptions opts={ctx.logo.fonts} langOf={langOf} /></select></div></div>
-            <div className="set-row"><div className="set-k"><b>크기</b></div>{rng('로고 글자 크기', ['theme', 'logo', 'size'], lg.size, 10, 56, 1, 'px')}</div>
-            <div className="set-row"><div className="set-k"><b>회전</b></div>{rng('로고 회전', ['theme', 'logo', 'rot'], lg.rot, -20, 20, 1, '°')}</div>
-            <div className="set-row"><div className="set-k"><b>자간</b></div>{rng('로고 자간', ['theme', 'logo', 'ls'], lg.ls, -0.1, 0.4, 0.01, 'em')}</div>
-            <div className="set-row"><div className="set-k"><b>줄 간격</b></div>{rng('로고 줄 간격', ['theme', 'logo', 'lh'], lg.lh, 0.7, 1.6, 0.05, '×')}</div>
-            <div className="set-row"><div className="set-k"><b>미리보기</b><span className="sub small">로딩 화면 미리보기</span></div>
-              <div className="set-v"><div className="logo-pv" aria-label="로고 미리보기" style={{ ['--lp-bg' as string]: norm(d.colors.point) || undefined, ['--lp-fg' as string]: norm(d.colors.base) || undefined }}>
-                <span className="logo-pv-mark">{logoImg ? <img src={logoImg} alt="" style={{ height: (+lg.img_h || 32) + 'px' }} /> : (
-                  <span className="logo-t" style={{ fontSize: (+lg.size || 18) + 'px', letterSpacing: (+lg.ls || 0) + 'em', lineHeight: +lg.lh || 1, fontFamily: FAM[lg.font] ? `"${FAM[lg.font]}"` : undefined, transform: +lg.rot ? `rotate(${lg.rot}deg)` : undefined }}>
-                    {(String(lg.text).trim() || ctx.site_title).split(/\n/).map((x: string) => x.trim()).filter(Boolean).map((x: string, i: number) => <span key={i}>{x}</span>)}
-                  </span>)}</span>
-                <span className="logo-pv-bar"><i /></span></div></div></div>
-          </div>
-        </section>
-
-        <section className="panel set-sec" id="d-theme-music">
-          <div className="panel-head"><span className="no">B10</span> 뮤직 플레이어 <span className="lbl">POSITION · SKIN</span></div>
-          <div className="panel-body">
-            <p className="sub small"><i className="ph ph-info" /> 켜기 · 유튜브 재생 목록 · 환경음은 관리 &gt; 음악 탭에서 정합니다.</p>
-            <div className="set-row"><div className="set-k"><b>위치</b></div>
-              {seg('theme[music][corner]', ctx.music.corners, d.theme.music.corner, (v) => set(['theme', 'music', 'corner'], v), '플레이어 위치')}</div>
-            <div className="mo-grid mu-grid">
-              {ctx.music.skins.map((m: Any) => (
-                <label key={m.key} className="mo-card mu-card">
-                  <input type="radio" name="theme[music][skin]" value={m.key} checked={d.theme.music.skin === m.key} onChange={() => set(['theme', 'music', 'skin'], m.key)} />
-                  <span className="mo-top"><b>{m.name}</b><span className="mo-check"><i className="ph ph-check" /></span></span>
-                  <span className="sub small">{m.desc}</span>
-                  {/* 엔진에 들어 있는 플레이어 모양(서버 상수 MUSIC_FACES) */}
-                  <span className="mu-demo" data-state="playing" aria-hidden="true" dangerouslySetInnerHTML={{ __html: m.face }} />
-                </label>
-              ))}
-            </div>
-          </div>
-        </section>
       </div>
 
       {/* 미리보기 */}
