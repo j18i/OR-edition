@@ -2,6 +2,14 @@
 declare(strict_types=1);
 
 require __DIR__ . '/core/bootstrap.php';
+// 치명 오류(문법 · 메모리 등): 쓰던 화면을 버리고 단독 500 화면 (서버 경로는 보이지 않음 — 로그에만)
+ob_start();
+register_shutdown_function(function () {
+    $e = error_get_last();
+    if (!$e || !in_array($e['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR], true)) return;
+    while (ob_get_level()) ob_end_clean();
+    err_static(500);
+});
 
 if (!is_installed()) {
     header('Location: install.php');
@@ -36,6 +44,15 @@ https_upgrade();   // https 가 되는 것을 확인한 주소면 http 접속을
 
 const ROUTES = ['home', 'board', 'post', 'write', 'edit', 'delete', 'comment', 'preview', 'login', 'register', 'logout', 'me', 'admin', 'css', 'api', 'manifest', 'appicon', 'rss', 'backup'];
 
+// .htaccess 가 없는 파일 · 폴더 주소를 여기로 보냄 (?r=notfound) → 하위 경로였으면 설치 위치로 옮긴 뒤 404 화면
+if (input_get('r') === 'notfound') {
+    $base = rtrim(str_replace('\\', '/', dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/index.php'))), '/') . '/';
+    $path = (string)parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
+    if ($path !== $base && $path !== $base . 'index.php' && !headers_sent()) {
+        header('Location: ' . $base . '?r=notfound&p=' . rawurlencode(mb_substr($path, 0, 200)), true, 302);
+        exit;
+    }
+}
 try {
     $r = input_get('r', 'home');
     if (!in_array($r, ROUTES, true)) throw new HttpError('페이지를 찾을 수 없습니다.', 404);
@@ -48,11 +65,17 @@ try {
     if ($r === 'home') app_home_headers();
     ('page_' . $r)();
 } catch (HttpError $e) {
-    http_response_code($e->getCode());
+    $code = (int)$e->getCode() ?: 500;
+    while (ob_get_level() > 1) ob_end_clean();
+    if (ob_get_level()) ob_clean();
+    err_status($code);
     try {
-        render_page('error', ['message' => $e->getMessage(), 'code' => $e->getCode()], '오류');
+        // 대문 비밀번호를 아직 안 넣었으면 메뉴 · 사이트 모양 없이 (대문 너머가 보이지 않게)
+        if (function_exists('gate_passed') && !gate_passed()) { err_static($code); exit; }
+        $c = err_ctx($code, $e->getMessage());
+        render_page('error', $c, $code . ' · ' . $c['title']);
     } catch (Throwable $e2) {
-        echo h($e->getMessage());
+        err_static($code);
     }
 } catch (TplError $e) {
     http_response_code(500);
@@ -60,6 +83,9 @@ try {
     echo can(LV_ADMIN) ? '스킨 오류: ' . h($e->getMessage()) : '페이지를 표시할 수 없습니다.';
 } catch (Throwable $e) {
     error_log((string)$e);
-    http_response_code(500);
-    echo '서버 오류가 발생했습니다.';
+    while (ob_get_level()) ob_end_clean();
+    // 스킨으로 그려 보고, 그것도 안 되면 단독 화면
+    ob_start();
+    try { err_status(500); render_page('error', err_ctx(500, ''), '500 · 서버 오류'); ob_end_flush(); }
+    catch (Throwable $e2) { ob_end_clean(); err_static(500); }
 }

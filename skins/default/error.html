@@ -1,5 +1,13 @@
-<div class="narrow">
-  <h1>{{code}}</h1>
-  <p>{{message}}</p>
-  <p><a class="btn ghost" href="{{urls.home}}">홈으로</a></p>
-</div>
+{{! 오류 화면 (404 · 403 · 500 …): core/errpage.php err_ctx — 큰 코드 숫자 + 코드 라벨 + 안내, 홈 · 뒤로 }}
+<main class="wrap err">
+  <section class="err-box" aria-labelledby="err-t">
+    <span class="lbl err-lbl">ERR · {{code}} / {{label}}</span>
+    <b class="err-code" aria-hidden="true">{{code}}</b>
+    <h1 class="err-t" id="err-t">{{title}}</h1>
+    {{#if message}}<p class="sub">{{message}}</p>{{/if}}
+    {{#if is_404}}<p class="sub small err-path mono">{{path}}</p>{{/if}}
+    <div class="ticks" aria-hidden="true"></div>
+    <p class="err-acts"><a class="btn pt" href="{{urls.home}}"><i class="ph ph-house"></i>홈으로</a><button type="button" class="ghost" data-back><i class="ph ph-arrow-left"></i>이전 페이지</button></p>
+    <div class="barcode" aria-hidden="true"></div>
+  </section>
+</main>

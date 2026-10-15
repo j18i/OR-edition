@@ -65,7 +65,7 @@ function gate_check(string $r): void
 {
     if (in_array($r, GATE_OPEN_ROUTES, true) || gate_passed()) return;
     if ($r === 'api') {
-        http_response_code(403);
+        http_response_code(200);   // 호스팅이 4xx 를 자기 페이지로 바꿔치기하므로 200 + ok:false (앱이 gate 를 보고 대문으로)
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode(['ok' => false, 'msg' => '비밀번호를 입력해야 볼 수 있습니다.', 'gate' => true], JSON_UNESCAPED_UNICODE);
         exit;

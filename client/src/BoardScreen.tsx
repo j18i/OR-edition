@@ -1,3 +1,4 @@
+import { ErrCard, errOf, type ErrInfo } from './ErrCard';
 import { useCallback, useEffect, useState } from 'react';
 import type { Api } from './api';
 import type { SheetTool } from './types';
@@ -90,14 +91,14 @@ interface Props {
 /** 앱 안의 게시판 화면 한 장: 데이터를 받아 유형별 화면(기본 board 팩)으로 그림. 안의 링크는 앱이 받아 처리 */
 export function BoardScreen({ url, rev, api, nav }: Props) {
   const [d, setD] = useState<Any>(null);
-  const [err, setErr] = useState('');
+  const [err, setErr] = useState<ErrInfo | null>(null);
   const [r, setR] = useState(0);
   useEffect(() => {
     let alive = true;
-    setErr('');
+    setErr(null);
     loadBoard(api, url, r > 0 || rev > 0)
       .then((x) => { if (alive) { setD(x); nav.setTitle(String(x.title || '').split(' · ')[0]); nav.setTools?.(boardTools(x, nav.setUrl, () => setR((v) => v + 1))); nav.setFull?.(!!x.full); } })
-      .catch((e) => { if (alive) setErr(String(e.message || e)); });
+      .catch((e) => { if (alive) setErr(errOf(e)); });
     return () => { alive = false; };
   }, [url, rev, r]);   // eslint-disable-line react-hooks/exhaustive-deps
   useCss(d?.ctx?.board?.css);
@@ -124,7 +125,7 @@ export function BoardScreen({ url, rev, api, nav }: Props) {
     nav.open(u.href, a.getAttribute('title') || (a.textContent || '').trim());
   }, [url, nav]);
 
-  if (err) return <div className="as-page"><p className="flash">{err}</p></div>;
+  if (err) return <div className="as-page"><ErrCard err={err} onClose={nav.close} /></div>;
   if (!d) return null;
   // 기본 유형은 앱 안의 React 화면, 팩 유형은 팩의 React 화면(view.js) 또는 서버 템플릿 HTML
   const view = BOARDS[d.type] || packView || (d.html ? null : BOARDS.bbs);

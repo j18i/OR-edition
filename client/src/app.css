@@ -95,7 +95,7 @@ html body .as-sheet.full .as-body{border-radius:inherit}
 .as-skel i:nth-child(3){width:85%}
 .as-skel i:nth-child(4){width:70%}
 .as-skel i:last-child{width:55%}
-.as-body[data-loaded="1"] .as-skel{display:none}
+.as-body[data-loaded="1"] .as-skel,.as-body:has(.err) .as-skel{display:none}   /* 오류 화면이 뜨면 자리 그림도 걷음 */
 @keyframes as-shine{to{background-position:-200% 0}}
 
 html.sheet-open,html.sheet-open body{overflow:hidden}

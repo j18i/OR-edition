@@ -1,3 +1,4 @@
+import { ErrCard, errOf, type ErrInfo } from './ErrCard';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { Api } from './api';
 import type { EdHandle, Img, Look } from './write/Blocks';
@@ -59,7 +60,7 @@ const emoMap = (packs: EmoPack[]) => {
 export function WriteScreen({ url, api, nav }: Props) {
   const route = writeRoute(url)!;
   const [d, setD] = useState<Any>(null);
-  const [err, setErr] = useState('');
+  const [err, setErr] = useState<ErrInfo | null>(null);
   const [keep, setKeep] = useState<boolean[]>([]);
   const [urls, setUrls] = useState('');
   const [added, setAdded] = useState<NewImg[]>([]);
@@ -79,7 +80,7 @@ export function WriteScreen({ url, api, nav }: Props) {
   useEffect(() => {
     api<Any>(route.kind, null, route.params)
       .then((x) => { setD(x.ctx); setKeep((x.ctx.old_images || []).map(() => true)); setInfo(Object.fromEntries((x.ctx.old_images || []).map((im: Any, i: number) => ['o' + i, { t: im.t || '', d: im.d || '' }]))); nav.setTitle(x.ctx.board.name + ' · ' + (x.ctx.is_edit ? '글 수정' : '글쓰기')); })
-      .catch((e) => { setErr(String(e.message || e)); nav.setTitle('글쓰기'); });
+      .catch((e) => { setErr(errOf(e)); nav.setTitle('글쓰기'); });
   }, [url]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { loadEmo(api).then((x) => { setEmo(emoMap(x.packs)); }).catch(() => {}); }, [api]);
   useFontAssets(d?.font_assets);
@@ -137,7 +138,7 @@ export function WriteScreen({ url, api, nav }: Props) {
     guard.set('write', '작성 중인 글이 있습니다.');
   };
 
-  if (err) return <div className="as-page"><p className="flash">{err}</p></div>;
+  if (err) return <div className="as-page"><ErrCard err={err} onClose={nav.close} /></div>;
   if (!d) return null;
 
   const old: Any[] = d.old_images || [];

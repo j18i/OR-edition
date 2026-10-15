@@ -434,7 +434,7 @@ function page_api(): void
         }
         throw new HttpError('없는 요청입니다.', 404);
     } catch (HttpError $e) {
-        $out(false, $e->getMessage());
+        $out(false, $e->getMessage(), ['code' => (int)$e->getCode()]);   // 앱 창의 오류 화면 (404 · 403 …)
     } catch (FormError $e) {
         $out(false, $e->getMessage());
     }

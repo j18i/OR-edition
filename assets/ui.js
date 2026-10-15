@@ -416,6 +416,13 @@
     if (document.fonts) document.fonts.ready.then(onResize); // 웹폰트가 늦게 오면 폭이 바뀜
   }
   document.querySelectorAll('[data-nav]').forEach(initNav);
+  // 오류 화면의 '이전 페이지' (이 사이트에서 왔으면 뒤로, 아니면 홈으로)
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-back]');
+    if (!b) return;
+    var same = document.referrer && document.referrer.indexOf(location.origin) === 0;
+    if (same && history.length > 1) history.back(); else location.href = './';
+  });
 
   /* ---------- 메뉴 폴더 (data-fold): 누르면 안의 메뉴가 작은 창(rw-pop 틀 = 창 · 패널 테마)으로 — 아래 자리가 모자라면 위로 ---------- */
   var foldOpen = null;

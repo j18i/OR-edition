@@ -481,3 +481,20 @@ button.nav-i:hover,button.nav-i:active{transform:none;box-shadow:none}
 .nav-sub.on{color:var(--point);font-weight:700}
 .nav-sub .ph{font-size:15px;color:var(--text-sub)}
 .nav-sub.on .ph{color:var(--point)}
+
+/* =====================================================================
+   오류 화면 (스킨의 error.html · core/errpage.php 단독 500)
+   ===================================================================== */
+.err{display:grid;place-items:center;min-height:min(70vh,560px);padding:var(--s4)}
+.err-solo{margin:0;background:var(--base-sub);color:var(--text);font:var(--fs)/1.6 var(--f-sans,system-ui,sans-serif)}
+.err-solo .err{min-height:100vh}
+.err-box{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s3);width:min(420px,100%);padding:var(--s4);background:var(--base);border:var(--bw,1px) solid var(--text);border-radius:var(--r2);
+  box-shadow:6px 6px 0 color-mix(in srgb,var(--text) 12%,transparent);animation:ui-in var(--ani) var(--ease) both}
+.err-lbl{color:var(--point)}
+.err-code{font:800 var(--fs-hero)/.9 var(--f-display);font-synthesis:none;letter-spacing:-.02em;color:var(--text)}
+.err-t{margin:0;font-size:var(--fs-h3);line-height:1.3}
+.err-box .sub{margin:0}
+.err-path{word-break:break-all;color:var(--text-sub)}
+.err-box .ticks{align-self:stretch}
+.err-acts{display:flex;flex-wrap:wrap;gap:var(--s2);margin:0}
+.err-box .barcode{align-self:stretch;opacity:.5}
