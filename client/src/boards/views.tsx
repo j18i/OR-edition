@@ -214,6 +214,7 @@ function GalleryPost({ c, nav }: { c: Any; nav: Nav }) {
 /* ---------- 로드비: 글이 흐르고 그 자리에서 읽고 덧글. 아래로 내리면 다음 쪽을 이어 붙임 ---------- */
 function TimelineItem({ p, nav, b }: { p: Any; nav: Nav; b?: Any }) {
   const [open, setOpen] = useState(p.comments.count > 0);
+  const [nw, setNw] = useState(0);   // 원본 가로를 모르는 그림(주소로 넣은 것 등): 불러온 뒤 실제 가로
   const del = async () => {
     if (!confirm('이 글을 삭제하시겠습니까?')) return;
     try { await nav.api('delete', { csrf: p.csrf }, { id: String(p.id) }); nav.reload(); }
@@ -226,14 +227,17 @@ function TimelineItem({ p, nav, b }: { p: Any; nav: Nav; b?: Any }) {
         <header className="tl-h"><b>{p.author}</b><time>{p.date}</time><a href={p.url} className="lbl tl-link" title="이 글만 보기">#{p.no}</a>
           {p.can_edit && <span className="tl-act"><a className="btn ghost sq" href={p.edit_url} title="수정"><i className="ph ph-pencil-simple" /><span className="sr">수정</span></a>
             <button className="ghost sq danger" type="button" title="삭제" onClick={del}><i className="ph ph-trash" /><span className="sr">삭제</span></button></span>}</header>
-        {/* 그림 배치: 첫 그림의 원본 가로가 '큰 그림 가로 기준' 이상이면 본문 아래 가로를 꽉 채움, 작으면 '옆 그림 가로' 폭으로 왼쪽에 쌓고 본문은 오른쪽 */}
+        {/* 그림 배치: 두 장 이상이면 늘 왼쪽('옆 그림 가로' 폭)에 쌓고 본문은 오른쪽.
+            한 장이면 원본 가로가 '큰 그림 가로 기준' 이상일 때만 본문 아래를 꽉 채움 — 가로를 모르면 왼쪽으로 두고, 불러와 보고 기준 이상이면 꽉 채움 */}
         {(() => {
           const imgs = p.rest_images as Any[], big = +(b?.tl_big || 600), w0 = +(imgs[0]?.w || 0);
-          const side = imgs.length > 0 && w0 > 0 && w0 < big;
+          const wk = w0 || nw;
+          const side = imgs.length >= 2 || (imgs.length === 1 && (wk > 0 ? wk < big : true));
           // 4장까지 미리보기, 더 있으면 넷째 칸 오른쪽 아래에 '+남은 수' — 숨긴 그림도 크게 보기 슬라이드에는 들어감 (assets/board.js)
           const shown = Math.min(4, imgs.length), more = imgs.length - shown;
           const pics = imgs.length > 0 && <div className={'b-imgs' + (side ? ' tl-pics' : '') + ' n' + shown}>{imgs.map((i: Any, k: number) => {
-            const im = <img key={i.no} src={i.thumb || i.src} alt="" loading="lazy" data-zoom={i.src} hidden={k >= shown} />;
+            const im = <img key={i.no} src={i.thumb || i.src} alt="" loading="lazy" data-zoom={i.src} hidden={k >= shown}
+              onLoad={k === 0 && !w0 && imgs.length === 1 ? (e) => setNw((e.target as HTMLImageElement).naturalWidth) : undefined} />;
             return more > 0 && k === shown - 1 ? <span key={i.no} className="b-more" data-more={'+' + more}>{im}</span> : im;
           })}</div>;
           return side
