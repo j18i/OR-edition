@@ -64,8 +64,8 @@ const DESIGN_BASE = [
     'lh'       => ['줄 간격', '', 'range', [1.2, 2.0, 0.05], 1.55, '×'],
     'ls'       => ['자간', '', 'range', [-0.05, 0.1, 0.005], 0, 'em'],
     'width'    => ['내용 최대 폭', '글 · 목록이 이보다 넓어지지 않음', 'range', [720, 1600, 20], 1080, 'px'],
-    'appw'     => ['앱 화면 폭', '0이면 화면 폭 전체를 씁니다.', 'range', [0, 960, 10], 480, 'px'],
-    'radius'   => ['둥글기', '0이면 직각입니다.', 'range', [0, 20, 1], 8, 'px'],
+    'appw'     => ['앱 화면 폭', '0이면 화면 폭 전체', 'range', [0, 960, 10], 480, 'px'],
+    'radius'   => ['둥글기', '0이면 직각', 'range', [0, 20, 1], 8, 'px'],
     'line'     => ['선 두께', '', 'choice', ['1' => '1px 가늘게', '2' => '2px 두껍게'], '1', ''],
     'button'   => ['전송 버튼', '저장 · 전송 버튼을 눌렀을 때', 'choice', ['basic' => '기본', 'morph' => 'MORPH', 'bar' => '진행 막대', 'pulse' => '맥박', 'dots' => '점 세 개'], 'basic', ''],
     'hover'    => ['버튼 마우스오버', '', 'choice', ['lift' => '떠오름', 'fill' => '채움', 'scale' => '커짐', 'ring' => '테두리 빛', 'underline' => '밑줄', 'shine' => '반짝 스침', 'sink' => '눌려 들어감'], 'lift', ''],
@@ -77,7 +77,7 @@ const DESIGN_BASE = [
     'bg'       => ['배경 무늬', '색 · 이미지 위에 겹침', 'choice', ['none' => '없음', 'grid' => '격자', 'dot' => '점', 'lines' => '줄', 'noise' => '노이즈', 'diag' => '사선', 'check' => '체크', 'wave' => '물결'], 'none', ''],
     'scroll'   => ['스크롤바', '', 'choice', ['thin' => '얇게', 'default' => '기본', 'hidden' => '숨김'], 'thin', ''],
     'icon'     => ['아이콘 굵기', '', 'choice', ['thin' => 'Thin', 'light' => 'Light', 'regular' => 'Regular', 'bold' => 'Bold', 'fill' => 'Fill'], 'regular', ''],
-    'select'   => ['글자 고를 때 색', '글자를 끌어 골랐을 때 바탕', 'choice', ['point' => '메인 포인트', 'point-sub' => '서브 포인트', 'text' => '메인 텍스트'], 'point', ''],
+    'select'   => ['드래그 시 글자색', '', 'choice', ['point' => '메인 포인트', 'point-sub' => '서브 포인트', 'text' => '메인 텍스트'], 'point', ''],
 ];
 
 // ---------- 테마 ----------

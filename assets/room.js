@@ -147,6 +147,7 @@
     return s;
   }
   function before(a, b) { return order(a, b) < 0; }
+  function mid(o) { return o.x + o.w / 2 + o.y + o.d / 2; }   // 바닥 가운데의 깊이 (아이소메트릭: 클수록 화면 앞)
   function stepHides(c, st) { return st.x + st.y + (st.w + st.d) / 2 > c.x + c.y + (c.w + c.d) / 2 && st.stepTop > c.z + .5; }
   function depthSort(list) {
     var n = list.length, inDeg = new Array(n).fill(0), adj = list.map(function () { return []; });
@@ -157,7 +158,9 @@
     var out = [], q = [];
     for (i = 0; i < n; i++) if (!inDeg[i]) q.push(i);
     while (q.length) {
-      q.sort(function (a, b) { return (list[a].layer || 0) - (list[b].layer || 0) || a - b; });
+      // 앞뒤 제약이 없는 것끼리(대각선으로 이웃한 칸 등)는 놓은 차례가 아니라 칸 위치로: 바닥 가운데가 뒤(x+y 작음)인 것 먼저, 같으면 낮은 것 먼저
+      //   → 그림이 자기 칸 밖으로 나오는 가구(열린 냉장고 문 등)를 옆 칸의 낮은 가구가 덮지 않음
+      q.sort(function (a, b) { return (list[a].layer || 0) - (list[b].layer || 0) || mid(list[a]) - mid(list[b]) || (list[a].z || 0) - (list[b].z || 0) || a - b; });
       var k = q.shift(); out.push(list[k]);
       adj[k].forEach(function (m) { if (!--inDeg[m]) q.push(m); });
     }

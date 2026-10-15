@@ -347,10 +347,13 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
     }}>{busy === act ? <i className="ph ph-circle-notch adm-spin" /> : null}{children}</button>
   );
 
-  /** 테마 · 프리셋 불러오기 (D 테마 카드 · 아래 바 목록 공용) */
+  /** 테마 · 프리셋 불러오기 (B 테마 카드 · 아래 바 목록 공용) */
   const loadTheme = (i: number) => {
     const t = lists.themes[i]; if (!t) return;
-    fill(JSON.parse(t.json)); setThemeOn(i); setLoadOpen(false);
+    const x = JSON.parse(t.json);
+    // 팩 테마는 기본 화면(A: 글자 · 폭 · 모양 · 배경)을 건드리지 않음 — 테마 칸(B4)에 있는 전송 버튼 · 마우스오버만. 내 프리셋은 전부 되살림
+    if (!t.mine && x.base) x.base = { button: x.base.button, hover: x.base.hover };
+    fill(x); setThemeOn(i); setLoadOpen(false);
     toast(`"${t.name}" 을(를) 불러왔습니다. 저장해야 사이트에 적용됩니다.`);
   };
 
@@ -413,6 +416,9 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
                   : seg(`base[${row.key}]`, row.options, d.base[row.key], (v) => set(['base', row.key], v), row.label)}
               </div>
             ))}
+            {/* 창이 열리는 방식은 테마와 상관없이 여기서 (테마를 불러와도 그대로) */}
+            {g.id === 'layout' && <div className="set-row"><div className="set-k"><b>모달</b><span className="sub small">넓은 화면에서 창이 열리는 방식</span></div>
+              {seg('theme[modal]', ctx.modal || [], d.theme.modal || 'center', (v) => set(['theme', 'modal'], v), '모달')}</div>}
           </div>
         </section>
         ))}
@@ -491,7 +497,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
         <section className="panel set-sec" id="d-theme">
           <div className="panel-head"><span className="no">B</span> 테마 <span className="lbl">FULL SET · CLICK TO LOAD</span></div>
           <div className="panel-body stack">
-            <p className="sub small set-note"><i className="ph ph-info" /> 테마를 고르면 아래 설정이 한 번에 바뀝니다. 저장해야 사이트에 적용됩니다.</p>
+            <p className="sub small set-note"><i className="ph ph-info" /> 테마를 고르면 아래 B 설정이 한 번에 바뀝니다. 기본 화면(A)은 그대로입니다. 저장해야 사이트에 적용됩니다.</p>
             <div className="th-grid">
               {lists.themes.map((t: Any, i: number) => (
                 <div key={t.name + i} className={'th-card' + (t.mine ? ' mine' : '')}>
@@ -694,10 +700,6 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
 
         <section className="panel set-sec" id="d-theme-panel">
           <div className="panel-head"><span className="no">B6</span> 창 · 패널 <span className="lbl">MODAL · FLOATING SURFACES</span></div>
-          <div className="panel-body set-rows">
-            <div className="set-row"><div className="set-k"><b>모달</b><span className="sub small">넓은 화면에서 창이 열리는 방식</span></div>
-              {seg('theme[modal]', ctx.modal || [], d.theme.modal || 'center', (v) => set(['theme', 'modal'], v), '모달')}</div>
-          </div>
           <div className="panel-body mo-grid">
             {ctx.panels.map((p: Any) => (
               <label key={p.key} className="mo-card pn-card">
