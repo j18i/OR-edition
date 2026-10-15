@@ -1,10 +1,10 @@
 {{board.assets}}
-{{! 긴 글: 넓은 바깥 여백에 번호 · 날짜 · 읽는 시간, 본문은 한 단 }}
+{{! 긴 글: 넓은 바깥 여백에 번호 · 날짜 · 글자 수, 아래 끝에 옆 그림, 본문은 한 단 }}
 <article class="post lw-post">
   <aside class="lw-side">
     <span class="lw-n">{{post.id}}</span>
     <time class="lbl">{{post.ymd}}</time>
-    <span class="lbl">{{post.read_min}} MIN</span>
+    <span class="lbl">{{post.chars}}자</span>
   </aside>
   {{#if post.side}}<figure class="lw-fig{{#if post.side.rot}} rot{{/if}}" style="--ar:{{post.side.ar}}"><img src="{{post.side.thumb}}" alt="" loading="lazy" data-zoom="{{post.side.src}}"></figure>{{/if}}
   <div class="lw-main">

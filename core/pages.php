@@ -36,7 +36,6 @@ function post_row_ctx(array $p): array
         'views' => (int)$p['views'],
         'excerpt' => trim((string)preg_replace('~\[/?(?:hl|u2|pa|sq)\]|==~u', '', (string)$p['excerpt'])),   // 예전에 저장된 발췌의 밑줄 효과 표기
         'size' => fmt_bytes((int)$p['content_bytes']),
-        'read_min' => max(1, (int)round((int)$p['content_bytes'] / 3 / 500)),   // 읽는 시간(분): 한글 한 자 ≈ 3바이트, 1분에 500자
         'ymd' => date('Y.m.d', (int)$p['created_at']), 'md' => date('m.d', (int)$p['created_at']),
         'no3' => sprintf('%03d', (int)$p['id'] % 1000),
     ];
@@ -205,7 +204,10 @@ function page_board(): void
     foreach ($rows as $i => $r) $posts[] = post_list_ctx($r, $type, $opt) + ['no' => $sort === 'new' ? $total - $off - $i : $off + $i + 1];
     $base = ['b' => $b['slug']] + ($sort !== 'new' ? ['s' => $sort] : []) + ($q !== '' ? ['q' => $q] : []);
     // 긴 글: 글마다 발췌를 크게 — 글쓴이가 넣은 밑줄 효과(형광펜 · 괄호 …)만 그대로 보임 (글의 첫 조각만 읽음)
-    if ($type === 'bbs') foreach ($posts as $i => $pp) $posts[$i]['ex_html'] = new Html(excerpt_html(content_head((int)$rows[$i]['id'])));
+    if ($type === 'bbs') foreach ($posts as $i => $pp) {
+        $posts[$i]['ex_html'] = new Html(excerpt_html(content_head((int)$rows[$i]['id'])));
+        $posts[$i]['chars'] = number_format(post_chars($rows[$i]));   // 총 글자 수
+    }
     render_page(board_tpl($type, 'list'), [
         'board' => board_ctx($b, $total),
         'posts' => $posts,
@@ -232,6 +234,22 @@ function gallery_more(array $b, int $id, int $n = 12): array
     usort($rows, fn($x, $y) => (int)$y['id'] <=> (int)$x['id']);
     $opt = board_opt($b);
     return array_map(fn($r) => post_list_ctx($r, 'gallery', $opt), $rows);
+}
+
+/** 본문 글자 수 (표기 글자를 뺀 글, 줄바꿈 제외 · 공백 포함 — 글쓰기 화면의 '공백 포함'과 같음) */
+function text_chars(string $text): int
+{
+    return mb_strlen(str_replace(["\r", "\n"], '', body_plain($text)));
+}
+
+/** 글의 글자 수: 저장할 때 meta.chars 에 넣어 둠. 예전 글은 처음 볼 때 한 번 세어 넣음 ($text 를 주면 그걸로) */
+function post_chars(array $p, ?string $text = null): int
+{
+    $m = post_meta($p);
+    if (isset($m['chars']) && is_int($m['chars'])) return $m['chars'];
+    $m['chars'] = text_chars($text ?? content_load((int)$p['id']));
+    q('UPDATE {posts} SET meta = ? WHERE id = ?', [json_encode($m, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), (int)$p['id']]);
+    return $m['chars'];
 }
 
 function page_post(): void
@@ -266,6 +284,7 @@ function page_post(): void
             'id' => (int)$p['id'],
             'src' => (string)(post_meta($p)['src'] ?? ''),   // 긴 글: 본문 아래 추가 텍스트 (출처 · 저자 등)
             'side' => $type === 'bbs' ? side_ctx(post_meta($p)['side'] ?? null) : null,   // 긴 글: 왼쪽 아래 옆 그림
+            'chars' => $type === 'bbs' ? number_format(post_chars($p, $text)) : '',   // 긴 글: 총 글자 수
             'body' => render_body($text, $imgs),
             'updated' => $p['updated_at'] != $p['created_at'] ? fmt_time($p['updated_at']) : '',
             'chunks' => (int)$p['chunk_count'],
@@ -306,6 +325,7 @@ function post_save(?array $existing, array $board, array $f, array $images = [],
         $now = time();
         $excerpt = make_excerpt(body_plain($f['content']));
         $ij = json_encode($images, JSON_UNESCAPED_SLASHES);
+        $meta['chars'] = text_chars($f['content']);   // 총 글자 수 (긴 글 목록 · 글 보기)
         $mj = json_encode($meta, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         if ($existing === null) {
             q('INSERT INTO {posts} (board_id, user_id, author_name, title, excerpt, ip, created_at, updated_at, images, meta)

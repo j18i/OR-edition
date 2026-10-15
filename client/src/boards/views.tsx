@@ -28,13 +28,13 @@ function LongPost({ c, nav }: { c: Any; nav: Nav }) {
     <>
       <ReadBar box={box} />
       <article className="post lw-post" ref={box}>
-        {/* 넓은 바깥 여백: 번호 · 날짜 · 읽는 시간 */}
+        {/* 넓은 바깥 여백: 번호 · 날짜 · 글자 수 */}
         <aside className="lw-side">
           <span className="lw-n">{x.id}</span>
           <time className="lbl">{x.ymd}</time>
-          <span className="lbl">{x.read_min} MIN</span>
+          <span className="lbl">{x.chars}자</span>
         </aside>
-        {/* 옆 그림: 날짜 아래, 글 길이에 맞춰 높이 약 45% (가로 그림은 90도 돌려서) */}
+        {/* 옆 그림: 왼쪽 칸 아래 끝, 글 길이에 맞춰 높이 약 45% (가로 그림은 90도 돌려서) */}
         {x.side && <figure className={'lw-fig' + (x.side.rot ? ' rot' : '')} style={{ ['--ar' as string]: x.side.ar }}><img src={x.side.thumb} alt="" loading="lazy" data-zoom={x.side.src} /></figure>}
         <div className="lw-main">
           <header className="lw-head">
@@ -71,7 +71,7 @@ function LwList({ c }: { c: Any }) {
             <span className="lw-more"><span className="lw-in">
               <span className="lw-k lbl">{p.no3} · {p.ymd}</span>
               {p.ex_html ? <Html tag="span" className="lw-ex" html={p.ex_html} /> : <span className="lw-ex">{p.excerpt}</span>}
-              <span className="lw-by"><b>{p.title}</b> · {p.author}{p.is_guest_post && ' (손님)'} · {p.read_min}분</span>
+              <span className="lw-by"><b>{p.title}</b> · {p.author}{p.is_guest_post && ' (손님)'} · {p.chars}자</span>
             </span></span>
           </a>
         </li>
