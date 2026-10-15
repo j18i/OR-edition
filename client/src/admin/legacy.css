@@ -126,7 +126,13 @@
 .adm-app .pv-menu .nav{flex:1;justify-content:flex-end}
 .adm-app .pv-menu .nav-i{height:26px;padding:0 var(--s3);font-size:var(--fs-xs)}
 .adm-app .pv-menu .nav-i .t{font-size:var(--fs-xs)}
-.adm-app .dz-pv[data-pos=left] .pv-menu,.adm-app .dz-pv[data-pos=right] .pv-menu{flex-direction:column;align-items:stretch;width:96px;border-bottom:0;border-right:var(--bw,1px) solid var(--line)}
+.adm-app .dz-pv[data-pos=left] .pv-shell,.adm-app .dz-pv[data-pos=right] .pv-shell{min-height:420px}
+/* 왼쪽 · 오른쪽 메뉴: 좁은 미리보기 칸에서 본문을 덜 먹도록 아이콘 기둥으로 (이름은 title) */
+.adm-app .dz-pv[data-pos=left] .pv-menu,.adm-app .dz-pv[data-pos=right] .pv-menu{flex-direction:column;align-items:center;width:auto;max-width:64px;border-bottom:0;border-right:var(--bw,1px) solid var(--line)}
+.adm-app .dz-pv[data-pos=right] .pv-menu{border-right:0;border-left:var(--bw,1px) solid var(--line)}
+.adm-app .dz-pv[data-pos=left] .pv-menu .t,.adm-app .dz-pv[data-pos=right] .pv-menu .t{display:none}
+.adm-app .dz-pv[data-pos=left] .pv-menu .nav-i,.adm-app .dz-pv[data-pos=right] .pv-menu .nav-i{justify-content:center;padding:0 var(--s2)}
+.adm-app .dz-pv[data-pos=left] .pv-logo,.adm-app .dz-pv[data-pos=right] .pv-logo{max-width:100%;overflow:hidden;text-overflow:clip;white-space:nowrap;font-size:11px}
 .adm-app .dz-pv[data-pos=left] .pv-menu .nav,.adm-app .dz-pv[data-pos=right] .pv-menu .nav{flex-direction:column;align-items:stretch;justify-content:flex-start}
 .adm-app .dz-pv[data-pos=left] .pv-menu .nav-dock,.adm-app .dz-pv[data-pos=right] .pv-menu .nav-dock{align-items:center}
 .adm-app .dz-pv[data-mode=float] .pv-menu{background:transparent;border:0;justify-content:center}

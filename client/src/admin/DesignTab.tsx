@@ -235,7 +235,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
     }
     return layers.length ? { background: layers.join(',') + ',var(--base-sub)', backgroundBlendMode: blends.concat('normal').join(',') } : {};
   }, [d.base]);
-  const icoCls = d.base.icon === 'regular' ? 'ph' : 'ph-' + d.base.icon;
+  const icoCls = d.base.icon === 'regular' ? 'ph' : 'ph ph-' + d.base.icon;   // .ph = 크기 규칙, ph-<굵기> = 글꼴 (admin.css 에서 .dz-pv 안은 굵기 글꼴이 이김)
   const pvSend = useMemo(() => ({ __html: `<button type="button" class="btn-send pt" data-demo title="눌러서 전송 버튼 움직임 보기"><i class="${icoCls} ph-paper-plane-tilt"></i>전송</button>` }), [icoCls]);
 
   // 미리보기 메뉴: 모양·위치가 바뀌면 움직임을 다시 붙임 (ui.js)
@@ -354,7 +354,11 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
   };
 
   /* ---------- 목차 ---------- */
-  const TOC: [string, string, string, string?][] = [['d-base', 'frame-corners', '기본 화면', 'A'], ['d-theme', 'swatches', '테마', 'B'],
+  // A1~ = 기본 화면 묶음 (BASE_GROUPS, 줄이 있는 것만), 첫 묶음이 d-base
+  const baseSecs = BASE_GROUPS.map((g) => ({ ...g, rows: ctx.base_rows.filter((r: Any) => (g.keys.length ? g.keys.includes(r.key) : !BASE_KNOWN.includes(r.key))) }))
+    .filter((g) => g.rows.length).map((g, i) => ({ ...g, sec: i === 0 ? 'd-base' : 'd-base-' + g.id, no: 'A' + (i + 1) }));
+  const TOC: [string, string, string, string?][] = [['d-base', 'frame-corners', '기본 화면', 'A'],
+    ...baseSecs.map((g): [string, string, string] => [g.sec, g.icon, g.title]), ['d-theme', 'swatches', '테마', 'B'],
     ['d-color', 'palette', '컬러'], ['d-font', 'text-aa', '폰트'], ['d-theme-menu', 'sidebar-simple', '메뉴'],
     ['d-theme-motion', 'sparkle', '애니메이션'], ['d-theme-look', 'film-strip', '화면 효과'], ['d-theme-panel', 'app-window', '창 · 패널'], ['d-theme-button', 'cursor-click', '버튼 모양'],
     ['d-theme-cursor', 'cursor', '커서'], ['d-theme-logo', 'signature', '로고'], ['d-theme-music', 'music-notes', '뮤직 플레이어']];
@@ -384,19 +388,18 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
       <nav className="set-toc" aria-label="디자인 목차">
         <span className="lbl set-toc-h">INDEX</span>
         {TOC.map(([id, ic, t, no]) => (
-          <a key={id} href={'#' + id} className={'il' + (no ? '' : ' sub') + (tocOn === id ? ' on' : '')} onClick={(e) => { e.preventDefault(); go(id); }}>
+          <a key={id + t} href={'#' + id} className={'il' + (no ? '' : ' sub') + (tocOn === id ? ' on' : '')} onClick={(e) => { e.preventDefault(); go(id); }}>
             <i className={'ph ph-' + ic} /><span className="t">{no && <b>{no}</b>} {t}</span></a>
         ))}
       </nav>
 
       <div className="set-body">
-        {/* A. 기본 화면 */}
-        <section className="panel set-sec" id="d-base">
-          <div className="panel-head"><span className="no">A</span> 기본 화면 <span className="lbl">TYPE · LAYOUT · SURFACE · BUTTON</span></div>
+        {/* A. 기본 화면: A1 글자 · A2 폭 · 모양 · A3 배경 … (테마의 B1~ 처럼 칸마다 따로) */}
+        {baseSecs.map((g) => (
+        <section key={g.id} className="panel set-sec" id={g.sec}>
+          <div className="panel-head"><span className="no">{g.no}</span> {g.title} <span className="lbl">{g.code}</span></div>
           <div className="panel-body set-rows">
-            {BASE_GROUPS.map((g) => ({ ...g, rows: ctx.base_rows.filter((r: Any) => (g.keys.length ? g.keys.includes(r.key) : !BASE_KNOWN.includes(r.key))) })).filter((g) => g.rows.length).map((g) => [
-              <div key={'g-' + g.id} className="set-grp"><i className={'ph ph-' + g.icon} /><b>{g.title}</b><span className="lbl">{g.code}</span></div>,
-              ...g.rows.map((row: Any) => (
+            {g.rows.map((row: Any) => (
               <div key={row.key} className="set-row">
                 <div className="set-k"><b>{row.label}</b><span className="sub small">{row.hint}</span></div>
                 {row.is_image ? (
@@ -408,10 +411,10 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
                 ) : row.is_range ? rng(row.label, ['base', row.key], d.base[row.key], row.min, row.max, row.step, row.unit || '')
                   : seg(`base[${row.key}]`, row.options, d.base[row.key], (v) => set(['base', row.key], v), row.label)}
               </div>
-            )),
-            ])}
+            ))}
           </div>
         </section>
+        ))}
 
         {/* B. 테마 — 컬러 · 폰트 · 메뉴 … 를 한 번에 (아래 B1~ 은 따로) */}
         <section className="panel set-sec" id="d-theme">

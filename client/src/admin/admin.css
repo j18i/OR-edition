@@ -345,10 +345,6 @@
 }
 
 /* 디자인 > 기본 화면: 글자 · 폭 · 배경 · 버튼으로 나눈 칸의 소제목 */
-.adm-app .set-grp{display:flex;align-items:center;gap:var(--s2);margin:var(--s4) 0 var(--s1);padding-bottom:var(--s2);border-bottom:1px dashed var(--line);color:var(--text-sub)}
-.adm-app .set-grp:first-child{margin-top:0}
-.adm-app .set-grp b{color:var(--text);font-size:var(--fs);font-weight:700}
-.adm-app .set-grp .ph{font-size:15px;color:var(--text)}
 
 /* 폴더 아이콘 고르기 (게시판 유형 카드처럼) */
 .adm-app .fi-pick{display:flex;flex-direction:column;gap:var(--s2)}
@@ -378,3 +374,9 @@
 .adm-app .fi-btn span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:left;font-size:var(--fs-s)}
 .adm-app .fi-btn .ph:last-child{font-size:10px;color:var(--text-sub)}
 .adm-app .fi-pop{position:absolute;z-index:30;left:0;top:calc(100% + 4px);width:min(300px,calc(100vw - 96px));padding:var(--s3);background:var(--base);border:1px solid var(--text);border-radius:var(--r2);box-shadow:var(--hover-shadow);animation:ui-in var(--ani) var(--ease) both}
+
+/* 미리보기 아이콘 굵기: .ph(크기 규칙)와 같이 붙은 굵기 글꼴이 이김 */
+.adm-app .dz-pv .ph.ph-thin{font-family:"Phosphor-Thin"!important}
+.adm-app .dz-pv .ph.ph-light{font-family:"Phosphor-Light"!important}
+.adm-app .dz-pv .ph.ph-bold{font-family:"Phosphor-Bold"!important}
+.adm-app .dz-pv .ph.ph-fill{font-family:"Phosphor-Fill"!important}
