@@ -269,14 +269,14 @@ function music_cfg(): array
     return $m + ['active' => $m['on'] === '1' && ($m['list'] !== '' || $m['video'] !== '' || $m['amb_list'])];
 }
 
-/** 방문자에게 보낼 환경음: 음량이 0 보다 큰 것만 [{id, name, icon, src, v}] */
+/** 방문자에게 보낼 환경음: 모든 소리 [{id, name, icon, src, v}] — v = 관리자가 정한 처음 음량 (방문자는 자기 플레이어에서 따로 조절) */
 function music_amb_list(array $m): array
 {
     if (($m['ambient'] ?? '0') !== '1') return [];
     $out = [];
     foreach (AMBIENT_SOUNDS as $k => [$name, $icon, $file]) {
         $v = (int)($m['amb'][$k] ?? 0);
-        if ($v > 0 && is_file(ROOT . '/assets/sounds/' . $file)) $out[] = ['id' => $k, 'name' => $name, 'icon' => $icon, 'src' => asset_url('assets/sounds/' . $file), 'v' => $v];
+        if (is_file(ROOT . '/assets/sounds/' . $file)) $out[] = ['id' => $k, 'name' => $name, 'icon' => $icon, 'src' => asset_url('assets/sounds/' . $file), 'v' => $v];
     }
     return $out;
 }

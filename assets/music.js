@@ -2,7 +2,7 @@
    - 안쪽 화면(iframe)이 이동하면 주소창·제목을 그 페이지로 맞춤 → 주소 복사·새로고침이 그대로 됨
    - 유튜브 재생목록 또는 곡 하나(반복): 소리를 끈 채 자동 재생으로 시작하고, 방문자가 처음 누르거나 키를 누르는 순간 소리를 켬
      (브라우저는 사용자의 동작 없이 소리 나는 자동 재생을 막음 → 허용되는 방식으로 바로 시작)
-   - 환경음(assets/ambient.js): 빗소리·천둥·바람·연필·키보드·아이폰·풍경·커피·카페. 음량은 관리자가 사이트마다 정함, 방문자는 소리 단추로 끄고 켜기만 (기억함)
+   - 환경음(assets/ambient.js): 빗소리·천둥·바람·연필·키보드·아이폰·풍경·커피·카페. 처음 음량은 관리자가 사이트마다 정한 값, 방문자는 소리 조절 패널에서 자기 것만 바꿈 (이번 방문 동안)
    - 새로고침해도 이어지게 곡 번호·위치를 sessionStorage 에 잠깐 기억, 음량은 localStorage
    - 모양: CD · LP · MODERN · CASSETTE · RADIO · MINI — 앞모습 + 펼쳐지는 패널
    - 안쪽 화면은 window.parent.ORMusic 으로 조작·구독 (원룸 가구, 그리드 블록) */
@@ -182,9 +182,9 @@
     return '<label class="mx-row' + (v > 0 ? ' on' : '') + '" data-mx="' + id + '"><i class="ph ph-' + icon + '"></i><span>' + name + '</span>' +
       '<input type="range" min="0" max="100" step="5" value="' + v + '" aria-label="' + name + ' 음량"><output>' + v + '</output></label>';
   }
-  // 환경음은 사이트 음량(관리자 설정) 그대로 — 방문자에게는 지금 나오는 소리 이름만
-  var ambTags = AMB ? '<p class="mp-amb">' + ORAmbient.list.map(function (s) { return '<span class="tag"><i class="ph ph-' + s.icon + '"></i>' + s.name + '</span>'; }).join('') + '</p>' : '';
-  var mix = (SONG ? row('music', 'music-notes', '음악', st.vol) : '') + ambTags;
+  // 환경음: 처음엔 관리자가 정한 음량, 방문자가 막대로 바꾸면 자기 플레이어에만 (이번 방문 동안)
+  var mix = (SONG ? row('music', 'music-notes', '음악', st.vol) : '') +
+    (AMB ? ORAmbient.list.map(function (s) { return row(s.id, s.icon, s.name, ORAmbient.get(s.id)); }).join('') : '');
   box.innerHTML =
     '<button type="button" class="mp-face no-fill" data-act="open" title="뮤직 플레이어" aria-expanded="false">' + FACE[SKIN] + '<span class="sr">뮤직 플레이어 열기</span></button>' +
     '<div class="mp-panel" role="group" aria-label="뮤직 플레이어">' +
@@ -244,7 +244,7 @@
     r.querySelector('output').textContent = v;
     r.classList.toggle('on', v > 0);
     gesture();
-    if (id === 'music') setVol(v);
+    if (id === 'music') setVol(v); else { ORAmbient.set(id, v); paint(); }
   });
   box.querySelectorAll('.mp-bar').forEach(function (bar) {
     bar.addEventListener('keydown', function (e) {

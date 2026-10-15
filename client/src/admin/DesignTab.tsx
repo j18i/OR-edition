@@ -699,7 +699,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
               <div className="set-v"><label className="check"><input type="checkbox" checked={d.theme.music.on === '1'} onChange={(e) => set(['theme', 'music', 'on'], e.target.checked ? '1' : '0')} /> 사이트에서 음악을 틉니다</label></div></div>
             <div className="set-row"><div className="set-k"><b>유튜브 주소</b><span className="sub small">재생 목록 또는 곡 하나의 주소</span></div>
               <div className="set-v"><input value={musicSrc} onChange={(e) => setMusicSrc(e.target.value)} placeholder="https://www.youtube.com/playlist?list=… 또는 https://youtu.be/…" className="mono" maxLength={300} /></div></div>
-            <div className="set-row"><div className="set-k"><b>환경음</b><span className="sub small">이 사이트의 모든 방문자가 같은 음량으로 듣습니다. 방문자는 소리 단추로 끄고 켜기만 합니다.</span></div>
+            <div className="set-row"><div className="set-k"><b>환경음</b><span className="sub small">방문자가 처음 들어왔을 때의 음량입니다. 들어온 뒤에는 방문자마다 자기 플레이어에서 따로 바꿀 수 있습니다.</span></div>
               <div className="set-v"><label className="check"><input type="checkbox" checked={d.theme.music.ambient === '1'} onChange={(e) => set(['theme', 'music', 'ambient'], e.target.checked ? '1' : '0')} /> 환경음 쓰기</label></div></div>
             {d.theme.music.ambient === '1' && (
               <div className="amb-grid" role="group" aria-label="환경음 음량">
@@ -714,7 +714,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
                     </label>
                   );
                 })}
-                <p className="sub small amb-note"><i className="ph ph-info" /> 막대를 움직이면 바로 미리 들립니다. (플레이어가 켜진 사이트에서) 저장해야 방문자에게 적용됩니다.</p>
+                <p className="sub small amb-note"><i className="ph ph-info" /> 막대를 움직이면 바로 미리 들립니다. (플레이어가 켜진 사이트에서) 저장해야 방문자의 처음 음량이 바뀝니다.</p>
               </div>
             )}
             <div className="set-row"><div className="set-k"><b>섞어 재생</b></div>

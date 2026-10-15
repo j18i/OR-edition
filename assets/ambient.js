@@ -1,11 +1,14 @@
 /* 환경음 — 빗소리 · 천둥 · 바람 · 연필 · 키보드 · 아이폰 · 풍경 · 커피 · 카페. assets/sounds/ 의 녹음 파일을 끝없이 반복 재생.
-   음량은 관리자 > 디자인 > 뮤직 플레이어에서 사이트마다 정함 (모든 방문자에게 같게). 방문자는 플레이어의 소리 단추로 끄고 켜기만.
+   처음 음량 = 관리자 > 디자인 > 뮤직 플레이어에서 사이트마다 정한 값. 들어온 뒤에는 방문자가 자기 플레이어에서 따로 조절
+   (이 창에만 기억 — sessionStorage. 다른 방문자 · 사이트 설정에는 영향 없음, 새로 들어오면 다시 관리자 값).
    뮤직 플레이어 바깥 틀(assets/music.js)이 #mp 의 data-amb 로 받은 목록을 setup() 으로 넘김. 페이지를 옮겨도 끊기지 않음.
    window.ORAmbient = { list, setup([{id,name,icon,src,v}]), set(id, 0~100, def?), get(id), any(), mute(bool), start() }
    — start() 는 방문자의 첫 동작 뒤 (브라우저 규칙). 파일은 음량이 0 보다 클 때만 받음 */
 (function () {
   'use strict';
-  var LIST = [], defs = {}, ch = {}, ctx = null, master = null, hush = false, started = false;
+  var LIST = [], defs = {}, ch = {}, ctx = null, master = null, hush = false, started = false, mine = {};
+  try { mine = JSON.parse(sessionStorage.getItem('or-amb') || '{}') || {}; } catch (e) { mine = {}; }   // 방문자가 바꾼 음량 (이번 방문에만)
+  function keep() { try { sessionStorage.setItem('or-amb', JSON.stringify(mine)); } catch (e) {} }
 
   function boot() {
     if (ctx) return true;
@@ -49,7 +52,8 @@
       LIST.length = 0;
       (Array.isArray(list) ? list : []).forEach(function (d) {
         if (!d || !d.id || !d.src) return;
-        defs[d.id] = { id: d.id, name: d.name || d.id, icon: d.icon || 'waveform', src: d.src, v: Math.max(0, Math.min(100, +d.v || 0)) };
+        var v = typeof mine[d.id] === 'number' ? mine[d.id] : +d.v || 0;   // 방문자가 바꿨으면 그 값, 아니면 관리자 값
+        defs[d.id] = { id: d.id, name: d.name || d.id, icon: d.icon || 'waveform', src: d.src, v: Math.max(0, Math.min(100, v)), site: Math.max(0, Math.min(100, +d.v || 0)) };
         LIST.push(defs[d.id]);
         if (ch[d.id]) ch[d.id].v = defs[d.id].v;
       });
@@ -57,11 +61,12 @@
     },
     get: function (id) { return ch[id] ? ch[id].v : (defs[id] ? defs[id].v : 0); },
     any: function () { return LIST.some(function (d) { return (ch[d.id] ? ch[d.id].v : d.v) > 0; }); },
-    /** 음량 바꾸기 (저장하지 않음 — 관리자 화면의 미리 듣기). def 를 주면 목록에 없던 소리도 */
+    /** 음량 바꾸기. 방문자 플레이어에서는 이번 방문에 기억, def 를 주면 관리자 화면의 미리 듣기 (기억하지 않음) */
     set: function (id, v, def) {
       if (def && !defs[id]) { defs[id] = { id: id, name: def.name || id, icon: def.icon || 'waveform', src: def.src, v: 0 }; }
       if (!defs[id]) return;
       defs[id].v = Math.max(0, Math.min(100, Math.round(+v || 0)));
+      if (!def) { mine[id] = defs[id].v; keep(); }
       var c = defs[id].v > 0 ? chan(id) : ch[id];
       if (c) c.v = defs[id].v;
       if (defs[id].v > 0) this.start();
