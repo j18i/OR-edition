@@ -6,6 +6,8 @@
 | `pretendard/` | Pretendard Variable 1.3.9 (dynamic subset) | SIL OFL 1.1 | npm `pretendard` |
 | `jetbrains-mono/` | JetBrains Mono 5.3.0 (400, 700 / latin, latin-ext) | SIL OFL 1.1 | npm `@fontsource/jetbrains-mono` |
 | `anton/` | Anton 5.3.0 (400 / latin, latin-ext) | SIL OFL 1.1 | npm `@fontsource/anton` |
+| `jersey-10/` | Jersey 10 v4 (400 / latin, latin-ext) — 숫자 `--f-num` | SIL OFL 1.1 | Google Fonts |
+| `yarndings-12/` | Yarndings 12 v4 (400 / latin, symbols) — 장식 `.yarn` | SIL OFL 1.1 | Google Fonts |
 
 - 엔진이 `regular` 아이콘과 폰트를 모든 화면에 자동으로 넣음 (`core/design.php`의 `head_assets()`).
 - 다른 굵기 아이콘이 필요하면 스킨 `layout.html`에 직접 추가:

@@ -21,7 +21,14 @@
 
 /* 머리줄: 번호 · 큰 코드 · 이름 */
 .adm-app .adm-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--s2) var(--s4);padding-bottom:var(--s3);border-bottom:2px solid var(--text);animation:ui-in var(--ani) var(--ease) both}
-.adm-app .adm-no{font:600 var(--fs-xs) var(--f-mono);color:var(--text-sub)}
+.adm-app .adm-no{font:400 var(--fs-h3)/1 var(--f-num);color:var(--text-sub)}
+/* 숫자는 Jersey 10 (--f-num): 머리줄 번호 · 패널 번호 · 메뉴 번호 · 방문자 수 · 쪽 번호 */
+.adm-app :is(.panel-head .no,.adm-m-no,.vs-k b,.vs-top b,.adm-pager .lbl,.adm-num){font-family:var(--f-num);font-weight:400;letter-spacing:.02em}
+.adm-app .panel-head .no{font-size:var(--fs-s);line-height:1.1}
+.adm-app .adm-m-no{font-size:var(--fs)}
+.adm-app .vs-k b{font-size:calc(var(--fs-h1) * 1.15)}
+.adm-app .vs-top b,.adm-app .adm-pager .lbl{font-size:var(--fs)}
+.adm-app .adm-yarn{color:var(--text-sub);font-size:var(--fs-s);opacity:.7}
 .adm-app .adm-head h1{margin:0;font-size:var(--fs-h2);line-height:1;letter-spacing:.02em}
 .adm-app .adm-title{display:flex;align-items:center;gap:var(--s2);font-weight:600}
 .adm-app .adm-meta{margin-left:auto}

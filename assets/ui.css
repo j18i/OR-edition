@@ -58,6 +58,8 @@
   --f-head:var(--f-sans);
   --f-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Consolas,monospace;
   --f-display:Anton,"Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;
+  --f-num:"Jersey 10",var(--f-mono);          /* 숫자 (관리 화면의 번호 · 큰 수) */
+  --f-yarn:"Yarndings 12";                    /* 장식: 뜨개 · 십자수 무늬 글꼴 (글자 = 그림, 읽는 글에는 쓰지 않음) */
   /* 조작 요소 높이 */
   --h-ctl:28px;
 }
@@ -396,3 +398,9 @@ html.or-cur iframe{cursor:auto !important}
 /* 덧글 함정 칸: 사람에게는 안 보임 (스팸 프로그램만 채움) · 승인 대기 덧글은 흐리게 */
 .hp-f{position:absolute!important;left:-9999px;width:1px;height:1px;overflow:hidden}
 .cmt-i.wait>.cmt-b{opacity:.6}
+
+/* 장식 글꼴 Yarndings 12: 글자 하나 = 십자수 무늬 하나. 늘 aria-hidden 으로 (읽히지 않게), 색은 토큰
+   예) <span class="yarn" aria-hidden="true">GLG</span>  ·  구분선 <span class="yarn yarn-rule" aria-hidden="true"></span> */
+.yarn{font:400 1em/1 var(--f-yarn);letter-spacing:.15em;font-synthesis:none;-webkit-user-select:none;user-select:none}
+.yarn-rule{display:block;overflow:hidden;white-space:nowrap;color:var(--line);font-size:var(--fs-s);letter-spacing:.35em}
+.yarn-rule::before{content:"ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"}

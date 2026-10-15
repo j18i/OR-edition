@@ -30,6 +30,7 @@ const FONTS_BUNDLED = [
     'petit-formal'    => ['Petit Formal Script', 'Petit Formal Script', ['en'], 'script', 'assets/vendor/petit-formal-script/font.css', 'OFL'],
     'unifraktur'      => ['UnifrakturMaguntia', 'UnifrakturMaguntia', ['en'], 'display', 'assets/vendor/unifrakturmaguntia/font.css', 'OFL'],
     'jetbrains-mono'  => ['JetBrains Mono', 'JetBrains Mono', ['en'], 'mono', 'assets/vendor/jetbrains-mono/font.css', 'OFL'],
+    'jersey-10'       => ['Jersey 10', 'Jersey 10', ['en'], 'pixel', 'assets/vendor/jersey-10/font.css', 'OFL'],
     'noto-sans-jp'    => ['Noto Sans JP', 'Noto Sans JP', ['ja', 'en'], 'sans', 'assets/vendor/noto-sans-jp/font.css', 'OFL'],
     'noto-serif-jp'   => ['Noto Serif JP', 'Noto Serif JP', ['ja', 'en'], 'serif', 'assets/vendor/noto-serif-jp/font.css', 'OFL'],
     'dela-gothic-one' => ['Dela Gothic One', 'Dela Gothic One', ['ja', 'en'], 'display', 'assets/vendor/dela-gothic-one/font.css', 'OFL'],

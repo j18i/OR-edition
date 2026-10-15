@@ -89,6 +89,7 @@ export default function AdminScreen({ url, api, nav }: { url: string; api: Api; 
         <span className="adm-no">{no}</span><h1>{info.code}</h1>
         <span className="adm-title"><i className={'ph ph-' + info.icon} /> {info.label}</span>
         <span className="lbl adm-meta">SEC.{no} / {info.code} · v{shell.version}</span>
+        <span className="yarn adm-yarn" aria-hidden="true">GLG</span>
       </header>
       {err && <p className="flash">{err}</p>}
       {C ? (data ? <C key={tab + ':' + ver} {...props} /> : !err && <p className="lbl adm-load">LOADING<span className="blink">_</span></p>)

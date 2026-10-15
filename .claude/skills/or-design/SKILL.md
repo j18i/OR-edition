@@ -57,6 +57,13 @@ description: OR-edition 홈페이지 엔진의 디자인 지침. 스킨·관리�
 - `--f-sans` Pretendard: 본문, UI 전반
 - `--f-mono` JetBrains Mono: 숫자·날짜·코드·**코드 라벨**
 - `--f-display` Anton: 영문 대제목. 한글이 섞이면 Pretendard 800으로 대체된다 (`font-synthesis:none`)
+- `--f-num` **Jersey 10**: 숫자 전용 픽셀 글꼴. 관리 화면의 머리줄 번호(01), 패널 번호, 목록 번호, 큰 통계 숫자, 쪽 번호에 쓴다. 날짜 · 코드 라벨은 그대로 `--f-mono`.
+  작으면 뭉개지므로 13px 이상에서 쓴다 (패널 번호처럼 작은 곳은 11px 까지).
+- `--f-yarn` **Yarndings 12**: 장식 전용(글자 하나 = 십자수 무늬 하나). 읽는 글에는 절대 쓰지 않는다.
+  `<span class="yarn" aria-hidden="true">GLG</span>` 처럼 늘 `aria-hidden`, 색은 `--text-sub`·`--line`·`--point` 토큰.
+  구분선은 `.yarn-rule`(무늬가 한 줄로 이어짐). 남용하지 말고 머리줄 끝 · 빈 자리 채우기 · 구분선 정도로 (HUD 장식과 같은 원칙).
+  글자 → 무늬: `A`~`H` 작은 십자 · 꽃, `I`~`P` X 땀 · 눈송이, `Q`~`X` 꽃 · 클로버, `Y` `Z` `a`~`f` 잎 · 꽃,
+  `t` 웃는 얼굴 · `u` 찡그린 얼굴 · `w` 해골 · `x` 로봇 · `y` 꽉 찬 하트 · `z` 빈 하트, `0`~`9` 작은 땀 블록, `!` 동그라미 · `?` 빈 동그라미 · `#` 모서리 삼각
 - **코드 라벨** `.lbl`: 10px mono 대문자에 자간을 넓힌다. 예) `SEC.02 / USERS`, `P-01`, `8 TOKENS`.
   구조에 리듬을 주는 핵심 장치다. 패널 머리줄·필드 이름·표 머리에 쓴다.
 - 대비는 크기 차이로 만든다. 거대한 디스플레이 숫자/영문과 10px 라벨을 나란히 둔다.
@@ -68,6 +75,7 @@ description: OR-edition 홈페이지 엔진의 디자인 지침. 스킨·관리�
 - 격자: `.grid`(auto-fill, `--col`로 최소 폭) · `.grid-12` · `.fields`
 - 다양한 태그를 의미에 맞게 자유롭게 쓴다: `section` `header` `nav` `details/summary` `dl/dt/dd` `figure/figcaption` `time` `kbd` `mark` `abbr` `table` `output` `meter` `progress` `fieldset/legend`
 - HUD 장식(기능을 돕는 선에서만): `.ticks`(눈금자) · `.gridbg`/`.dotbg`(배경 격자) · `.stripe`(사선 경고띠) · `.barcode` · `.crop`(재단선) · `.blink`
+- 십자수 장식(Yarndings 12): `.yarn`(무늬 글자) · `.yarn-rule`(무늬 구분선) — 위 3장 글자 참고
   → 예: 눈금자는 헤더 아래 구분선으로, 경고띠는 위험 구역 경계로, 바코드는 푸터의 빈 공간을 채우는 데 쓴다.
 
 ## 5. 아이콘 — Phosphor (내려받아 자체 호스팅)

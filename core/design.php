@@ -658,7 +658,7 @@ function design_css_url(): string
 function head_assets(bool $site): Html
 {
     $h = '';
-    $css = ['assets/vendor/phosphor/regular/style.css', 'assets/ui.css', 'assets/docks.css'];   // docks = 홈 배치 테마
+    $css = ['assets/vendor/phosphor/regular/style.css', 'assets/vendor/jersey-10/font.css', 'assets/vendor/yarndings-12/font.css', 'assets/ui.css', 'assets/docks.css'];   // docks = 홈 배치 테마 · Jersey 10 = 숫자(--f-num), Yarndings 12 = 장식(.yarn) — 쓰는 화면에서만 받아짐
     if ($site) { $css[] = 'assets/home.css'; $css[] = 'assets/board.css'; }
     $fx = $site ? (effect_list()[design_get()['theme']['look']] ?? null) : null;
     if (!$site) array_unshift($css, 'assets/vendor/pretendard/pretendard.css', 'assets/vendor/anton/font.css', 'assets/vendor/jetbrains-mono/font.css');
