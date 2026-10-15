@@ -306,8 +306,8 @@ details.fold>.fold-body{padding:var(--s4);border-top:var(--bw) solid var(--line)
 .nav-line .nav-i{border-radius:0;padding:0 var(--s4);font:600 var(--fs-xs)/1 var(--f-mono);text-transform:uppercase;letter-spacing:.12em;color:var(--text-sub)}
 .nav-line .nav-i .ph{display:none}
 @media (max-width:760px){.nav-line .nav-i .ph{display:inline-block}}   /* 좁은 화면은 이름이 숨으므로 아이콘을 보임 */
-.nav-line .nav-i+.nav-i{background:linear-gradient(var(--line),var(--line)) left center/1px 12px no-repeat}
-.nav-line.v .nav-i+.nav-i{background:linear-gradient(var(--line),var(--line)) center top/calc(100% - var(--s4) * 2) 1px no-repeat}
+.nav-line .nav-i~.nav-i{background:linear-gradient(var(--line),var(--line)) left center/1px 12px no-repeat}
+.nav-line.v .nav-i~.nav-i{background:linear-gradient(var(--line),var(--line)) center top/calc(100% - var(--s4) * 2) 1px no-repeat}
 .nav-line .nav-i:hover,.nav-line .nav-i.on{color:var(--text)}
 .nav-line .nav-i::before{content:"";width:5px;height:5px;border-radius:50%;background:transparent;flex:none;transition:background var(--ani-fast)}
 .nav-line .nav-i.on::before{background:var(--point)}
@@ -357,7 +357,7 @@ details.fold>.fold-body{padding:var(--s4);border-top:var(--bw) solid var(--line)
 .nav-slash{gap:0}
 .nav-slash .nav-ind{display:none}
 .nav-slash .nav-i{padding:0 var(--s2);color:var(--text-sub)}
-.nav-slash .nav-i+.nav-i::before{content:"/";margin-right:var(--s2);font-weight:400;color:var(--line)}
+.nav-slash .nav-i~.nav-i::before{content:"/";margin-right:var(--s2);font-weight:400;color:var(--line)}
 .nav-slash .nav-i:hover{color:var(--text)}
 .nav-slash .nav-i.on{color:var(--point);font-weight:800}
 .nav-slash .nav-i.on .t{text-decoration:underline 2px;text-underline-offset:4px}
