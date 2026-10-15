@@ -26,6 +26,8 @@
   // 방문자가 소리 단추로 직접 끈 상태 (이 브라우저에만 기억 — 다른 방문자와 상관없음): 이때는 다른 곳을 눌러도 · 재생 단추를 눌러도 켜지지 않고, 소리 단추로만 켜짐. 환경음도 함께 꺼짐
   var userMuted = (SONG || AMB) && !!store('or-music-muted', undefined, true);
   var st = { playing: false, title: '', id: '', i: 0, n: 0, t: 0, d: 0, muted: true, vol: 70 };
+  // 환경음은 들어올 때부터 (방문자가 끈 상태가 아니면). 브라우저가 클릭 전 소리를 막으면 첫 동작에서 이어서 시작
+  if (AMB && !userMuted && ORAmbient.auto) ORAmbient.auto();
 
   function store(k, v, local) {
     var S; try { S = local ? localStorage : sessionStorage; } catch (e) { return null; }
@@ -48,6 +50,7 @@
 
   /* ---------- 첫 동작에서 소리 켜기 (음악 + 환경음) ---------- */
   function gesture() {
+    if (!userMuted) ytBoot();   // 사이트 음악: 첫 동작에서 플레이어를 만듦 (끈 상태면 켤 때)
     if (!heard) { heard = true; if (AMB) { if (ORAmbient.mute) ORAmbient.mute(userMuted); ORAmbient.start(); } }
     if (userMuted || !muted || !((yt && ready) || (ov && ovReady))) return;
     muted = false;
@@ -160,8 +163,8 @@
   window.ORMusic = {
     get playing() { return st.playing; },
     state: function () { return st; },
-    toggle: function () { var p = cur(); if (!p) return; gesture(); st.playing ? p.pauseVideo() : p.playVideo(); },
-    play: function () { var p = cur(); if (p) { gesture(); p.playVideo(); } },
+    toggle: function () { var p = cur(); if (!p) { gesture(); return; } gesture(); st.playing ? p.pauseVideo() : p.playVideo(); },   // 플레이어가 아직 없으면 만들고(만들어지면 바로 재생)
+    play: function () { var p = cur(); gesture(); if (p) p.playVideo(); },
     pause: function () { var p = cur(); if (p) p.pauseVideo(); },
     next: function () { var p = cur(); if (!p) return; gesture(); if (p === yt && LIST) yt.nextVideo(); else p.seekTo(0, true); },
     prev: function () { var p = cur(); if (!p) return; gesture(); if (p === yt && LIST) yt.previousVideo(); else p.seekTo(0, true); },
@@ -189,7 +192,7 @@
     '<button type="button" class="mp-face no-fill" data-act="open" title="뮤직 플레이어" aria-expanded="false">' + FACE[SKIN] + '<span class="sr">뮤직 플레이어 열기</span></button>' +
     '<div class="mp-panel" role="group" aria-label="뮤직 플레이어">' +
       '<div class="mp-head"><span class="lbl mp-no">-- / --</span><span class="lbl mp-time">0:00</span></div>' +
-      '<div class="mp-name"><b class="mp-title">재생 목록을 불러오는 중…</b></div>' +
+      '<div class="mp-name"><b class="mp-title">' + (SONG ? '화면을 누르면 음악이 시작됩니다' : '') + '</b></div>' +
       '<div class="mp-bar" data-act="seek" role="slider" aria-label="재생 위치" tabindex="0"><i></i></div>' +
       '<div class="mp-ctl">' + btn('prev', 'skip-back', '이전 곡') + btn('toggle', 'play', '재생') + btn('next', 'skip-forward', '다음 곡') + btn('mute', 'speaker-high', '소리') +
         (mix && SONG ? btn('mix', 'sliders-horizontal', '소리 조절 (음악 · 환경음)') : '') + '</div>' +
@@ -275,6 +278,9 @@
 
   /* ---------- 유튜브 ---------- */
   // API 가 준비되면: 사이트 음악을 만들고, 기다리던 BGM 도 시작
+  // 사이트 음악 플레이어는 첫 동작(gesture)에서 처음 만듦 — 들어오자마자 숨은 영상을 돌리지 않음
+  var ytBooted = false;
+  function ytBoot() { if (ytBooted || !SONG) return; ytBooted = true; st.title = '재생 목록을 불러오는 중…'; paint(); api(function () { /* 사이트 음악은 onYouTubeIframeAPIReady 에서 */ }); }
   window.onYouTubeIframeAPIReady = function () {
     if (SONG) main();
     var q = apiQ; apiQ = [];
@@ -300,6 +306,7 @@
           if (LIST && box.dataset.shuffle === '1' && !saved) yt.setShuffle(true);
           if (LIST && saved) yt.playVideoAt(saved.i || 0); else yt.playVideo();
         } catch (e) {}
+        if (heard && !userMuted) gesture();   // 첫 동작 뒤에 만들어졌으니 바로 소리를 켬
         update();
       },
       onError: function (ev) {
@@ -324,5 +331,4 @@
     };
     yt = new YT.Player('mp-yt', opt);
   }
-  api(function () { /* 사이트 음악은 onYouTubeIframeAPIReady 에서 */ });
 })();

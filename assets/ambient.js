@@ -2,8 +2,8 @@
    처음 음량 = 관리자 > 디자인 > 뮤직 플레이어에서 사이트마다 정한 값. 들어온 뒤에는 방문자가 자기 플레이어에서 따로 조절
    (이 창에만 기억 — sessionStorage. 다른 방문자 · 사이트 설정에는 영향 없음, 새로 들어오면 다시 관리자 값).
    뮤직 플레이어 바깥 틀(assets/music.js)이 #mp 의 data-amb 로 받은 목록을 setup() 으로 넘김. 페이지를 옮겨도 끊기지 않음.
-   window.ORAmbient = { list, setup([{id,name,icon,src,v}]), set(id, 0~100, def?), get(id), any(), mute(bool), start() }
-   — start() 는 방문자의 첫 동작 뒤 (브라우저 규칙). 파일은 음량이 0 보다 클 때만 받음 */
+   window.ORAmbient = { list, setup([{id,name,icon,src,v}]), set(id, 0~100, def?), get(id), any(), mute(bool), auto(), start() }
+   — auto() 는 들어오자마자 틀어 봄(브라우저가 막으면 첫 동작까지 기다림), start() 는 방문자의 첫 동작 뒤. 파일은 음량이 0 보다 클 때만 받음 */
 (function () {
   'use strict';
   var LIST = [], defs = {}, ch = {}, ctx = null, master = null, hush = false, started = false, mine = {};
@@ -42,7 +42,13 @@
     if (c.g && ctx) c.g.gain.setTargetAtTime(tgt, ctx.currentTime, 0.3);
     else { try { c.a.volume = tgt; } catch (e) {} }
     clearTimeout(c.t);
-    if (tgt > 0) { if (started && c.a.paused) { var p = c.a.play(); if (p && p.catch) p.catch(function () {}); } }
+    if (tgt > 0) {
+      if (started && c.a.paused) {
+        var p = c.a.play();
+        // 첫 동작 전이라 브라우저가 막음 → 첫 동작(start) 때 다시
+        if (p && p.catch) p.catch(function (e) { if (e && e.name === 'NotAllowedError' && !ctx) started = false; });
+      }
+    }
     else c.t = setTimeout(function () { if (!c.a.paused) c.a.pause(); }, 1200);   // 소리가 잦아든 뒤 멈춤 (받기 · 재생 아낌)
   }
   window.ORAmbient = {
@@ -73,7 +79,13 @@
       apply(id);
     },
     mute: function (m) { hush = !!m; Object.keys(defs).forEach(apply); },
-    // 방문자의 첫 동작 뒤에 부름 (소리 켜기 허용)
+    /** 들어오자마자 틀어 보기 (첫 동작 전): Web Audio 없이 audio 음량으로. 브라우저가 막으면 start() 를 기다림 */
+    auto: function () {
+      if (started) return;
+      started = true;
+      Object.keys(defs).forEach(apply);
+    },
+    // 방문자의 첫 동작 뒤에 부름 (소리 켜기 허용) — 이미 나오던 소리는 Web Audio 로 옮겨 받음
     start: function () {
       started = true;
       boot();
