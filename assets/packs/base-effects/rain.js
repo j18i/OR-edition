@@ -287,7 +287,10 @@
   }
 
   var last = 0, frame = 0;
+  var pc = {};
   function loop(t) {
+    if (host && !cv.isConnected) return;
+    if ((host ? document.hidden : ORFx.rest()) || !ORFx.pace(pc, t, 40)) { requestAnimationFrame(loop); return; }   // 창이 덮었으면 쉼, 초당 40장까지
     var dt = last ? Math.min(3, (t - last) / 16.7) : 1; last = t;
     frame++;
     if (Math.random() < .35 * dt) spawn();

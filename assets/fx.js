@@ -23,6 +23,28 @@
       if (defs[id]) run(); else (waits[id] = waits[id] || []).push(run);
       return out;
     },
-    has: function (id) { return !!defs[id]; }
+    has: function (id) { return !!defs[id]; },
+    /** 사이트 효과가 쉴 때: 탭이 숨었거나, 열린 창(게시판 등)이 화면을 거의 다 덮었을 때 (0.4초마다 한 번만 잼) */
+    rest: function () {
+      if (document.hidden) return true;
+      var n = performance.now();
+      if (n - restAt < 400) return restV;
+      restAt = n; restV = false;
+      if (document.documentElement.classList.contains('sheet-open')) {
+        var area = innerWidth * innerHeight;
+        document.querySelectorAll('.as-sheet:not([data-phase=out])').forEach(function (sh) {
+          var q = sh.getBoundingClientRect(), w = Math.max(0, Math.min(innerWidth, q.right) - Math.max(0, q.left)), h = Math.max(0, Math.min(innerHeight, q.bottom) - Math.max(0, q.top));
+          if (w * h >= area * 0.85) restV = true;
+        });
+      }
+      return restV;
+    },
+    /** 그리기 빠르기 제한: 모니터가 120 · 165Hz 여도 fps 번까지만 (움직임은 시간 기준이라 느려지지 않음). st = 효과마다 {} 하나 */
+    pace: function (st, now, fps) {
+      if (now - (st.t || 0) < 1000 / (fps || 30) - 2) return false;
+      st.t = now;
+      return true;
+    }
   };
+  var restAt = 0, restV = false;
 })();
