@@ -57,7 +57,8 @@ description: OR-edition 홈페이지 엔진의 디자인 지침. 스킨·관리�
 - `--f-sans` Pretendard: 본문, UI 전반
 - `--f-mono` JetBrains Mono: 숫자·날짜·코드·**코드 라벨**
 - `--f-display` Anton: 영문 대제목. 한글이 섞이면 Pretendard 800으로 대체된다 (`font-synthesis:none`)
-- `--f-num` **Jersey 10**: 숫자 전용 픽셀 글꼴. 관리 화면의 머리줄 번호(01), 패널 번호, 목록 번호, 큰 통계 숫자, 쪽 번호에 쓴다. 날짜 · 코드 라벨은 그대로 `--f-mono`.
+- 관리 화면의 `--f-mono`(라벨 · 작은 숫자 · 날짜 · 코드)는 **DM Sans**(숫자 같은 폭 `tabular-nums`, 한글은 Pretendard). 0 가운데 점이 있는 JetBrains Mono 는 관리 화면에서 쓰지 않는다.
+- `--f-num` **Jersey 10**: 숫자 전용 픽셀 글꼴. 관리 화면의 머리줄 번호(01), 패널 번호, 목록 번호, 큰 통계 숫자, 쪽 번호에 쓴다. 날짜 · 코드 라벨은 `--f-mono`.
   작으면 뭉개지므로 13px 이상에서 쓴다 (패널 번호처럼 작은 곳은 11px 까지).
 - `--f-yarn` **Yarndings 12**: 장식 전용(글자 하나 = 십자수 무늬 하나). 읽는 글에는 절대 쓰지 않는다.
   `<span class="yarn" aria-hidden="true">GLG</span>` 처럼 늘 `aria-hidden`, 색은 `--text-sub`·`--line`·`--point` 토큰.

@@ -5,8 +5,9 @@
   --u:13px;--fs-base:13px;--lh:1.55;--ls:0em;--r-max:8px;--bw:1px;--ani:240ms;
   --f-sans:"Pretendard Variable",Pretendard,system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
   --f-head:var(--f-sans);
-  /* 라벨 · 숫자 · 코드: Jersey 10 (한글은 Pretendard 로 이어짐) — 예전 JetBrains Mono(0 가운데 점) 대신 */
-  --f-mono:"Jersey 10","Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;--f-num:var(--f-mono);
+  /* 라벨 · 작은 숫자 · 코드: DM Sans (한글은 Pretendard 로 이어짐, 숫자는 같은 폭) — 예전 JetBrains Mono(0 가운데 점) 대신. 큰 번호 · 통계는 Jersey 10 */
+  --f-mono:"DM Sans","Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;--f-num:"Jersey 10",var(--f-mono);
+  font-variant-numeric:tabular-nums;
   --f-display:Anton,"Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;
   --pn-bg:var(--base-op);--pn-blur:blur(10px);--select:var(--point);--line:var(--text-op);--on-point:var(--base);
   display:flex;flex-direction:column;gap:var(--s4);min-height:100%;padding:0 var(--s4) 96px;
