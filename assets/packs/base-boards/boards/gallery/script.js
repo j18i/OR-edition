@@ -24,4 +24,28 @@
   }
 
   ORBoard.on('[data-slider]', slider);
+
+  /* ---------- 갤러리 글: 왼쪽 목록 ↔ 오른쪽 슬라이드 ---------- */
+  function gp(el) {
+    if (el._ok) return; el._ok = 1;
+    var track = el.querySelector('.gp-track'), bs = el.querySelectorAll('.gp-b'), cur = el.querySelector('[data-cur]'), n = bs.length;
+    if (!track || !n) return;
+    function page() { return Math.round(track.scrollLeft / Math.max(1, track.clientWidth)); }
+    function go(i) { i = (i + n) % n; track.scrollTo({ left: i * track.clientWidth, behavior: reduce ? 'auto' : 'smooth' }); }
+    function mark() {
+      var p = page();
+      Array.prototype.forEach.call(bs, function (b, j) { b.classList.toggle('on', j === p); if (j === p) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+      if (cur) cur.textContent = String(p + 1);
+      var on = bs[p]; if (on && on.scrollIntoView) { var nav = on.closest('.gp-nav'); if (nav) { var r = on.getBoundingClientRect(), q = nav.getBoundingClientRect(); if (r.top < q.top || r.bottom > q.bottom || r.left < q.left || r.right > q.right) on.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduce ? 'auto' : 'smooth' }); } }
+    }
+    var raf = 0;
+    track.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; mark(); }); }, { passive: true });
+    Array.prototype.forEach.call(bs, function (b, j) { b.addEventListener('click', function () { go(j); }); });
+    var pv = el.querySelector('[data-prev]'), nx = el.querySelector('[data-next]');
+    if (pv) pv.addEventListener('click', function () { go(page() - 1); });
+    if (nx) nx.addEventListener('click', function () { go(page() + 1); });
+    el.querySelector('.gp-stage').addEventListener('keydown', function (e) { if (e.key === 'ArrowLeft') { e.preventDefault(); go(page() - 1); } if (e.key === 'ArrowRight') { e.preventDefault(); go(page() + 1); } });
+    if (n < 2) el.classList.add('one');
+  }
+  ORBoard.on('[data-gp]', gp);
 })();

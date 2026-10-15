@@ -256,6 +256,7 @@ function page_post(): void
             'updated' => $p['updated_at'] != $p['created_at'] ? fmt_time($p['updated_at']) : '',
             'chunks' => (int)$p['chunk_count'],
             'images' => $all,
+            'has_body' => trim($text) !== '',
             'hero' => $all[0] ?? null,
             'rest_images' => array_values(array_filter($all, fn($i) => !in_array($i['no'], $refs, true))),
         ],
@@ -269,11 +270,11 @@ function page_post(): void
 }
 
 /** 글 입력 검사. 문제 있으면 메시지 */
-function post_validate(array $f, bool $guest): ?string
+function post_validate(array $f, bool $guest, bool $emptyOk = false): ?string
 {
     $tl = mb_strlen($f['title']);
     if ($tl < 1 || $tl > 200) return '제목은 1~200자입니다.';
-    if (trim($f['content']) === '') return '내용을 입력해 주십시오.';
+    if (!$emptyOk && trim($f['content']) === '') return '내용을 입력해 주십시오.';
     if (strlen($f['content']) > max_post_bytes()) return '글이 너무 깁니다. (최대 ' . fmt_bytes(max_post_bytes()) . ')';
     if ($guest) {
         $nl = mb_strlen($f['author_name']);
@@ -327,7 +328,7 @@ function write_form(array $board, ?array $post): void
         // 로드비: 제목 없이 쓰고 저장한 날짜·시간을 제목으로
         if ($type === 'timeline' && $f['title'] === '') $f['title'] = date('Y.m.d H:i');
         $meta = post_meta_from_input($type, $opt);
-        $error = post_validate($f, $guest && !$post) ?? '';
+        $error = post_validate($f, $guest && !$post, $type === 'gallery' || $type === 'timeline') ?? '';   // 갤러리 · 로드비: 글 없이 이미지만 가능
         // 도배 제한 (관리자는 제외)
         if (!$error && !can(LV_ADMIN) && !rate_allow('write:' . rate_actor(), 5, 60)) $error = '글을 너무 빠르게 쓰고 있습니다. 잠시 후 다시 시도해 주십시오.';
         if (!$error) {
@@ -348,6 +349,7 @@ function write_form(array $board, ?array $post): void
             elseif (input('side_del') === '1') $side = null;
         }
         if ($side) $meta['side'] = $side;
+        if (!$error && $type === 'gallery') $images = post_images_info($images);
         if (!$error && $type === 'gallery' && !$images) $error = '이 게시판은 이미지가 한 장 이상 필요합니다.';
         if (!$error) {
             $id = post_save($post, $board, $f, $images, $meta);
@@ -375,6 +377,7 @@ function write_form(array $board, ?array $post): void
         'post_bytes' => upload_limits()[1],
         'img_size' => fmt_mb((function () use ($opt) { [$f] = upload_limits(); $b = $opt['img_kb'] * 1024; return $f ? min($b, $f) : $b; })()),
         'images_required' => $type === 'gallery',
+        'is_gallery' => $type === 'gallery',
         'old_images' => images_ctx($images),
         'is_timeline' => $type === 'timeline',
         'js_fonts' => json_encode(array_values(array_map(fn($id, $f) => ['id' => $id, 'name' => $f['name'], 'family' => $f['family'], 'langs' => $f['langs'], 'cat' => $f['cat']], array_keys(font_library()), font_library())), JSON_UNESCAPED_UNICODE),

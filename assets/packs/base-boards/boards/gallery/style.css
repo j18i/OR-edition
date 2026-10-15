@@ -31,6 +31,45 @@
 .gl-dots i{width:6px;height:6px;border-radius:50%;background:var(--line);transition:width var(--ani) var(--ease),background var(--ani-fast)}
 .gl-dots i.on{width:18px;border-radius:3px;background:var(--text)}
 
-/* 갤러리 글 보기: 이미지 먼저 */
-.gl-view{display:flex;flex-direction:column;gap:var(--s4);margin-bottom:var(--s4)}
-.gl-view .pimg{margin:0}
+/* ---------- 갤러리 글 보기: 위 = 제목 한 줄, 왼쪽 = 이미지 목록(번호), 오른쪽 = 큰 슬라이드 + 이미지 제목 · 설명, 글은 아래 ---------- */
+.post.gp-post{background:none;border:0;border-radius:0;padding:0}
+.gp-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:var(--s2) var(--s4);margin:0 0 var(--s4);padding-bottom:var(--s3);border-bottom:2px solid var(--text)}
+.gp-head h1{margin:0;font:700 var(--fs-h2)/1.3 var(--f-head);overflow-wrap:anywhere;min-width:0}
+.gp-head .lbl{margin:0;color:var(--text-sub)}
+.gp{--gp-h:min(68vh,620px);display:grid;grid-template-columns:64px minmax(0,1fr);gap:calc(var(--s4) * 2);align-items:start}
+/* 왼쪽 목록: 작은 정사각 그림 + 번호. 지금 보는 것만 또렷하게, 포인트 색 테두리 */
+.gp-nav{list-style:none;margin:0;padding:var(--s1);display:flex;flex-direction:column;gap:var(--s3);max-height:var(--gp-h);overflow:auto;scrollbar-width:thin;position:sticky;top:var(--s4)}
+.gp-nav li{flex:none}
+.gp .gp-b{position:relative;display:block;width:100%;height:auto;min-height:0;aspect-ratio:1;padding:0;margin:0;border:var(--bw) solid var(--line);border-radius:var(--r2);overflow:hidden;background:var(--base-sub);box-shadow:none;
+  opacity:.5;filter:grayscale(.6);transition:opacity var(--ani) var(--ease),filter var(--ani) var(--ease),border-color var(--ani-fast),transform var(--ani) var(--ease)}
+.gp .gp-b img{width:100%;height:100%;object-fit:cover;display:block}
+.gp .gp-b:hover{opacity:.85;filter:none;transform:translateY(var(--lift))}
+.gp .gp-b.on{opacity:1;filter:none;border-color:var(--point);outline:1px solid var(--point);outline-offset:1px}
+.gp-no{position:absolute;left:var(--s1);bottom:var(--s1);padding:0 var(--s1);font:var(--fs-xs)/1.4 var(--f-mono);background:var(--base-op);color:var(--text);border-radius:var(--r1)}
+.gp-b.on .gp-no{background:var(--point);color:var(--on-point)}
+/* 오른쪽 슬라이드: 옆으로 넘김(밀기 · 화살표 · ← →), 그림은 잘리지 않게 */
+.gp-stage{position:relative;min-width:0;outline:0}
+.gp-stage:focus-visible .gp-img{outline:2px solid var(--point);outline-offset:2px}
+.gp-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.gp-track::-webkit-scrollbar{display:none}
+.gp-s{flex:0 0 100%;min-width:0;margin:0;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;gap:var(--s4)}
+.gp-img{display:grid;place-items:center;height:var(--gp-h);background:var(--base-sub);border-radius:var(--r3);overflow:hidden}
+.gp-img img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;cursor:zoom-in}
+.gp-s figcaption{display:flex;flex-direction:column;gap:var(--s2);max-width:62ch}
+.gp-s figcaption b{font:700 var(--fs-h3)/1.4 var(--f-head);overflow-wrap:anywhere}
+.gp-s figcaption span{font-size:var(--fs);line-height:1.8;color:var(--text-sub);white-space:pre-line;overflow-wrap:anywhere}
+.gp-arrow{position:absolute;top:calc(var(--gp-h) / 2);margin-top:-14px;--bg:var(--base-op);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transition:opacity var(--ani) var(--ease)}
+.gp-prev{left:var(--s4)}
+.gp-next{right:var(--s4)}
+.gp-stage:hover .gp-arrow,.gp-arrow:focus-visible{opacity:1}
+.gp-count{position:absolute;top:var(--s3);right:var(--s3);margin:0;padding:var(--s1) var(--s2);background:var(--base-op);border-radius:var(--r1);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.gp-count b{color:var(--point)}
+.gp.one .gp-nav,.gp.one .gp-arrow,.gp.one .gp-count{display:none}
+.gp.one{grid-template-columns:minmax(0,1fr)}
+.gp-body{margin-top:calc(var(--s4) * 2);padding-top:var(--s4);border-top:1px solid var(--line)}
+@media (hover:none){ .gp-arrow{opacity:1} }
+@media (max-width:640px){
+  .gp{--gp-h:min(58vh,440px);grid-template-columns:minmax(0,1fr);gap:var(--s3)}
+  .gp-nav{order:2;flex-direction:row;max-height:none;position:static;overflow-x:auto;overflow-y:hidden}
+  .gp-nav li{width:48px}
+}

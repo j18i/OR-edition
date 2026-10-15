@@ -436,3 +436,17 @@ body.tb-fade :is(.re-top,.st-drawer,.wd-drawer,.st-panel){opacity:.18;pointer-ev
 .wr-side .lw-fig{width:56px;flex:none;container-type:inline-size;position:relative;aspect-ratio:1/var(--ar,1.5);overflow:hidden;margin:0;background:var(--text-op)}
 .wr-side .lw-fig img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .wr-side .lw-fig.rot img{inset:auto;left:50%;top:50%;width:calc(100cqw * var(--ar,1.5));height:100cqw;max-width:none;max-height:none;transform:translate(-50%,-50%) rotate(90deg)}
+/* 갤러리 글쓰기: 이미지 전용 — 한 장마다 그림 + 이미지 제목 · 설명, 글은 아래에 (비워도 됨) */
+.wr-main.wr-gal{display:flex;flex-direction:column}
+.wr-gl{display:flex;flex-direction:column;gap:var(--s3)}
+.wr-gl-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--s3)}
+.wr-gl-i{display:grid;grid-template-columns:120px minmax(0,1fr);gap:var(--s4);align-items:start;padding:var(--s3);border:var(--bw) solid var(--line);border-radius:var(--r2);background:var(--base);transition:opacity var(--ani) var(--ease)}
+.wr-gl-i.off{opacity:.5}
+.wr-gl-th{position:relative;display:block;aspect-ratio:1;border-radius:var(--r1);overflow:hidden;background:var(--base-sub)}
+.wr-gl-th img{width:100%;height:100%;object-fit:cover;display:block}
+.wr-gl-th .wr-no{position:absolute;left:var(--s2);top:var(--s2)}
+.wr-gl-f{display:flex;flex-direction:column;gap:var(--s2);min-width:0}
+.wr-gl-f input,.wr-gl-f textarea{width:100%;min-width:0}
+.wr .wr-gl-f textarea{height:64px;min-height:64px;max-height:240px;resize:vertical}
+.wr-gl-ctl{display:flex;gap:var(--s2);align-items:center;justify-content:flex-end}
+@media (max-width:480px){ .wr-gl-i{grid-template-columns:72px minmax(0,1fr);gap:var(--s3)} }

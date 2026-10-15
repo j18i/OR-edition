@@ -70,7 +70,11 @@ function post_images(array $p): array
     $out = [];
     foreach (is_array($list) ? $list : [] as $i) {
         if (is_array($i) && isset($i['src']) && post_img_ok((string)$i['src'])) {
-            $out[] = ['src' => (string)$i['src'], 'w' => (int)($i['w'] ?? 0), 'h' => (int)($i['h'] ?? 0)];
+            $im = ['src' => (string)$i['src'], 'w' => (int)($i['w'] ?? 0), 'h' => (int)($i['h'] ?? 0)];
+            // 갤러리: 한 장마다 이미지 제목 · 설명 (비워도 됨)
+            if (($i['t'] ?? '') !== '') $im['t'] = (string)$i['t'];
+            if (($i['d'] ?? '') !== '') $im['d'] = (string)$i['d'];
+            $out[] = $im;
         }
     }
     return $out;
@@ -88,6 +92,7 @@ function images_ctx(array $imgs): array
     $out = [];
     foreach ($imgs as $i => $im) {
         $out[] = ['src' => $im['src'], 'thumb' => img_thumb($im['src'], $im['w'], $im['h']), 'no' => $i + 1, 'w' => $im['w'], 'h' => $im['h'],
+                  't' => (string)($im['t'] ?? ''), 'd' => (string)($im['d'] ?? ''), 'cap' => ($im['t'] ?? '') !== '' || ($im['d'] ?? '') !== '',
                   'ratio' => $im['w'] && $im['h'] ? round($im['w'] / $im['h'], 3) : 1, 'wide' => $im['w'] > $im['h'] * 1.2];
     }
     return $out;
@@ -166,6 +171,24 @@ function post_files(array $p): array
     $side = post_meta($p)['side'] ?? null;
     if (is_array($side) && !empty($side['src'])) $out[] = $side;
     return $out;
+}
+
+/** 갤러리 글쓰기: 이미지마다 제목 · 설명 (img_info = 저장할 이미지 순서대로 [{t, d}]) */
+function post_images_info(array $images): array
+{
+    $info = json_decode((string)($_POST['img_info'] ?? ''), true);
+    if (!is_array($info)) return $images;
+    foreach ($images as $i => $im) {
+        unset($images[$i]['t'], $images[$i]['d']);
+        $x = $info[$i] ?? null;
+        if (!is_array($x)) continue;
+        $t = trim(preg_replace('/\s+/u', ' ', (string)($x['t'] ?? '')));
+        $d = trim(str_replace("\r", '', (string)($x['d'] ?? '')));
+        if (!mb_check_encoding($t, 'UTF-8') || !mb_check_encoding($d, 'UTF-8')) continue;
+        if ($t !== '') $images[$i]['t'] = mb_substr($t, 0, 80);
+        if ($d !== '') $images[$i]['d'] = mb_substr($d, 0, 500);
+    }
+    return $images;
 }
 
 /** 지운 이미지 파일 정리 (우리 폴더의 것만) */

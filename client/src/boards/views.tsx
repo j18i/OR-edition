@@ -126,18 +126,62 @@ const gallery: BoardView = {
       <WriteBtn c={c} />
     </>
   ),
-  Post: ({ c, nav }) => (
+  Post: ({ c, nav }) => <GalleryPost c={c} nav={nav} />,
+};
+/** 갤러리 글: 위 = 제목 한 줄, 왼쪽 = 이미지 목록(번호), 오른쪽 = 큰 슬라이드 + 이미지 제목 · 설명, 글은 아래 */
+function GalleryPost({ c, nav }: { c: Any; nav: Nav }) {
+  const x = c.post, ims: Any[] = x.images || [], n = ims.length;
+  const [cur, setCur] = useState(0);
+  const track = useRef<HTMLDivElement>(null), list = useRef<HTMLOListElement>(null);
+  const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const go = (i: number) => { const t = track.current; if (!t || !n) return; t.scrollTo({ left: ((i + n) % n) * t.clientWidth, behavior: reduce ? 'auto' : 'smooth' }); };
+  const raf = useRef(0);
+  const onScroll = () => {
+    if (raf.current) return;
+    raf.current = requestAnimationFrame(() => { raf.current = 0; const t = track.current; if (t) setCur(Math.round(t.scrollLeft / Math.max(1, t.clientWidth))); });
+  };
+  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+  // 지금 보는 그림이 목록 밖이면 목록을 그쪽으로
+  useEffect(() => {
+    const b = list.current?.children[cur]?.firstElementChild as HTMLElement | undefined, l = list.current;
+    if (!b || !l) return;
+    const r = b.getBoundingClientRect(), q = l.getBoundingClientRect();
+    if (r.top < q.top || r.bottom > q.bottom || r.left < q.left || r.right > q.right) b.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+  }, [cur]);   // eslint-disable-line react-hooks/exhaustive-deps
+  return (
     <>
-      <article className="post post-gl">
-        <div className="gl-view">{c.post.rest_images.map((i: Any, n: number) => <figure className="pimg reveal in" key={i.no} style={{ ['--i' as string]: n }}><img src={i.thumb || i.src} alt="" data-zoom={i.src} /></figure>)}</div>
-        <h1>{c.post.title}</h1>
-        <p className="meta muted">{c.post.author} · {c.post.date} · 조회 {c.post.views}</p>
-        <Html className="body" html={c.post.body} />
+      <article className="post post-gl gp-post">
+        <header className="gp-head"><h1>{x.title}</h1><p className="lbl">{x.author} · {x.date} · 조회 {x.views} · {n}장</p></header>
+        {n > 0 && (
+          <div className={'gp' + (n < 2 ? ' one' : '')}>
+            <ol className="gp-nav" ref={list} aria-label="이미지 목록">
+              {ims.map((im, i) => (
+                <li key={im.no}><button type="button" className={'gp-b' + (i === cur ? ' on' : '')} aria-current={i === cur || undefined} title={im.t || `${im.no}번 이미지`} onClick={() => go(i)}>
+                  <img src={im.thumb || im.src} alt="" loading="lazy" /><span className="gp-no">{im.no}</span></button></li>
+              ))}
+            </ol>
+            <div className="gp-stage" tabIndex={0} aria-label="이미지 슬라이드 (← → 로 넘김)"
+              onKeyDown={(e) => { if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur - 1); } else if (e.key === 'ArrowRight') { e.preventDefault(); go(cur + 1); } }}>
+              <div className="gp-track" ref={track} onScroll={onScroll}>
+                {ims.map((im, i) => (
+                  <figure className="gp-s" key={im.no}>
+                    <div className="gp-img"><img src={im.thumb || im.src} alt={im.t || ''} data-zoom={im.src} loading={i ? 'lazy' : undefined} /></div>
+                    {im.cap && <figcaption>{im.t && <b>{im.t}</b>}{im.d && <span>{im.d}</span>}</figcaption>}
+                  </figure>
+                ))}
+              </div>
+              <button type="button" className="sq gp-arrow gp-prev" title="이전" onClick={() => go(cur - 1)}><i className="ph ph-caret-left" /><span className="sr">이전</span></button>
+              <button type="button" className="sq gp-arrow gp-next" title="다음" onClick={() => go(cur + 1)}><i className="ph ph-caret-right" /><span className="sr">다음</span></button>
+              <p className="gp-count lbl"><b>{cur + 1}</b> / {n}</p>
+            </div>
+          </div>
+        )}
+        {x.has_body && <Html className="body gp-body" html={x.body} />}
       </article>
       <PostActions c={c} nav={nav} />
     </>
-  ),
-};
+  );
+}
 
 /* ---------- 로드비: 글이 흐르고 그 자리에서 읽고 덧글. 아래로 내리면 다음 쪽을 이어 붙임 ---------- */
 function TimelineItem({ p, nav, b }: { p: Any; nav: Nav; b?: Any }) {

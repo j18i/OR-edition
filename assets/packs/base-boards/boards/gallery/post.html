@@ -1,9 +1,16 @@
 {{board.assets}}
-<article class="post post-gl">
-  <p class="crumb"><a href="{{board.url}}">{{board.name}}</a></p>
-  <div class="gl-view">{{#each post.rest_images}}<figure class="pimg reveal" style="--i:{{@index}}"><img src="{{#if thumb}}{{thumb}}{{else}}{{src}}{{/if}}" alt="" data-zoom="{{src}}"></figure>{{/each}}</div>
-  <h1>{{post.title}}</h1>
-  <p class="meta muted">{{post.author}} · {{post.date}} · 조회 {{post.views}}</p>
-  <div class="body">{{post.body}}</div>
+{{! 갤러리 글: 위 = 제목 한 줄, 왼쪽 = 이미지 목록(번호), 오른쪽 = 큰 슬라이드(이미지 제목 · 설명), 글은 그 아래 }}
+<article class="post post-gl gp-post">
+  <header class="gp-head"><h1>{{post.title}}</h1><p class="lbl">{{post.author}} · {{post.date}} · 조회 {{post.views}} · {{post.img_count}}장</p></header>
+  <div class="gp{{#if post.img_count}}{{else}} empty{{/if}}" data-gp>
+    <ol class="gp-nav" aria-label="이미지 목록">{{#each post.images}}<li><button type="button" class="gp-b{{#if @first}} on{{/if}}" data-i="{{@index}}" title="{{#if t}}{{t}}{{else}}{{no}}번 이미지{{/if}}"><img src="{{thumb}}" alt="" loading="lazy"><span class="gp-no">{{no}}</span></button></li>{{/each}}</ol>
+    <div class="gp-stage" tabindex="0" aria-label="이미지 슬라이드 (← → 로 넘김)">
+      <div class="gp-track">{{#each post.images}}<figure class="gp-s"><div class="gp-img"><img src="{{thumb}}" alt="{{t}}" data-zoom="{{src}}"{{#if @first}}{{else}} loading="lazy"{{/if}}></div>{{#if cap}}<figcaption>{{#if t}}<b>{{t}}</b>{{/if}}{{#if d}}<span>{{d}}</span>{{/if}}</figcaption>{{/if}}</figure>{{/each}}</div>
+      <button type="button" class="sq gp-arrow gp-prev" data-prev title="이전"><i class="ph ph-caret-left"></i><span class="sr">이전</span></button>
+      <button type="button" class="sq gp-arrow gp-next" data-next title="다음"><i class="ph ph-caret-right"></i><span class="sr">다음</span></button>
+      <p class="gp-count lbl"><b data-cur>1</b> / {{post.img_count}}</p>
+    </div>
+  </div>
+  {{#if post.has_body}}<div class="body gp-body">{{post.body}}</div>{{/if}}
 </article>
 {{> post_actions}}

@@ -63,6 +63,7 @@ export function WriteScreen({ url, api, nav }: Props) {
   const [keep, setKeep] = useState<boolean[]>([]);
   const [urls, setUrls] = useState('');
   const [added, setAdded] = useState<NewImg[]>([]);
+  const [info, setInfo] = useState<Record<string, { t: string; d: string }>>({});   // 갤러리: 이미지마다 제목 · 설명 (키 = o<i> · u:<주소> · n:<미리보기 주소>)
   const [pv, setPv] = useState<string | null>(null);
   const pvInner = useInner(pv || '');
   const [busy, setBusy] = useState(false);
@@ -77,7 +78,7 @@ export function WriteScreen({ url, api, nav }: Props) {
 
   useEffect(() => {
     api<Any>(route.kind, null, route.params)
-      .then((x) => { setD(x.ctx); setKeep((x.ctx.old_images || []).map(() => true)); nav.setTitle(x.ctx.board.name + ' · ' + (x.ctx.is_edit ? '글 수정' : '글쓰기')); })
+      .then((x) => { setD(x.ctx); setKeep((x.ctx.old_images || []).map(() => true)); setInfo(Object.fromEntries((x.ctx.old_images || []).map((im: Any, i: number) => ['o' + i, { t: im.t || '', d: im.d || '' }]))); nav.setTitle(x.ctx.board.name + ' · ' + (x.ctx.is_edit ? '글 수정' : '글쓰기')); })
       .catch((e) => { setErr(String(e.message || e)); nav.setTitle('글쓰기'); });
   }, [url]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { loadEmo(api).then((x) => { setEmo(emoMap(x.packs)); }).catch(() => {}); }, [api]);
@@ -202,7 +203,7 @@ export function WriteScreen({ url, api, nav }: Props) {
     const add = files.map((f) => ({ file: f, url: URL.createObjectURL(f) }));
     setAdded((x) => [...x, ...add]);
     // 일반 게시판은 커서 자리에 한 장씩 이미지 블록 (크기 · 정렬을 따로). 로드비는 글 아래에 저절로 묶여 나옴
-    if (!d.is_timeline) ed.current?.insert(add.map((a) => 'n:' + a.url));
+    if (!d.is_timeline && !d.is_gallery) ed.current?.insert(add.map((a) => 'n:' + a.url));   // 갤러리는 글에 넣지 않고 슬라이드로
   };
   const dropZone = {
     onDragOver: (e: React.DragEvent) => { if (Array.from(e.dataTransfer.types).includes('Files')) { e.preventDefault(); setDrag(true); } },
@@ -227,9 +228,10 @@ export function WriteScreen({ url, api, nav }: Props) {
     e.preventDefault();
     if (busy) return;
     const body = ed.current?.text() || '';
-    if (!body.trim() && !(d.is_timeline && (kept.length || urlList.length || added.length))) { window.UI?.toast?.('내용을 입력해 주십시오.', false); return; }
+    if (!body.trim() && !((d.is_timeline || d.is_gallery) && (kept.length || urlList.length || added.length))) { window.UI?.toast?.(d.is_gallery ? '이미지를 한 장 이상 넣어 주십시오.' : '내용을 입력해 주십시오.', false); return; }
     const fd = new FormData(form.current!);
     fd.set('content', body);
+    if (d.is_gallery) fd.set('img_info', JSON.stringify(imgs.map((x) => info[x.key] || { t: '', d: '' })));   // 저장 순서(남긴 것 → 주소 → 새 파일)대로
     added.forEach((a) => fd.append('img_files[]', a.file));
     // 서버가 한 번에 받는 크기를 넘으면 보내기 전에 알림 (넘으면 서버가 내용을 통째로 버림)
     const total = added.reduce((n, a) => n + a.file.size, 0) + body.length * 3;
@@ -267,8 +269,38 @@ export function WriteScreen({ url, api, nav }: Props) {
         {d.is_timeline ? <input type="hidden" name="title" defaultValue={d.form.title} />
           : <label>제목 <input name="title" defaultValue={d.form.title} maxLength={200} required /></label>}
 
-        <div className="wr-main">
-          {d.allow_images && (
+        <div className={'wr-main' + (d.is_gallery ? ' wr-gal' : '')}>
+          {d.allow_images && d.is_gallery && (
+            <section className={'wr-box wr-gl' + (drag ? ' drag' : '')} {...dropZone}>
+              <span className="lbl">IMAGES · 최대 {d.img_max}장 · 한 장 {d.img_size}{d.post_bytes ? ` · 한 번에 ${mb(d.post_bytes)}` : ''} · 한 장 이상 필요</span>
+              {/* 한 장마다 이미지 제목 · 설명 (비워도 됨). 글 보기에서 슬라이드 아래에 나옴 */}
+              <ol className="wr-gl-list">
+                {[...old.map((im, i) => ({ key: 'o' + i, src: im.thumb || im.src, old: i })), ...urlList.map((u) => ({ key: 'u:' + u, src: u, old: -1 })), ...added.map((a) => ({ key: 'n:' + a.url, src: a.url, old: -1 }))].map((x) => {
+                  const on = x.old < 0 || !!keep[x.old], no = on ? imgs.findIndex((m) => m.key === x.key) + 1 : 0, v = info[x.key] || { t: '', d: '' };
+                  const set = (k: 't' | 'd', val: string) => setInfo((m) => ({ ...m, [x.key]: { ...(m[x.key] || { t: '', d: '' }), [k]: val } }));
+                  return (
+                    <li className={'wr-gl-i' + (on ? '' : ' off')} key={x.key}>
+                      <span className="wr-gl-th"><img src={x.src} alt="" loading="lazy" /><span className="tag ink wr-no">{no || '–'}</span></span>
+                      <span className="wr-gl-f">
+                        <input value={v.t} maxLength={80} placeholder="이미지 제목 (비워도 됨)" aria-label="이미지 제목" disabled={!on} onChange={(e) => set('t', e.target.value)} />
+                        <textarea value={v.d} maxLength={500} rows={2} placeholder="이미지 설명 (비워도 됨)" aria-label="이미지 설명" disabled={!on} onChange={(e) => set('d', e.target.value)} />
+                        <span className="wr-gl-ctl">
+                          {x.old >= 0
+                            ? <label className="check"><input type="checkbox" name="img_keep[]" value={x.old} checked={on} onChange={(e) => setKeep((k) => k.map((q, j) => (j === x.old ? e.target.checked : q)))} /> 남기기</label>
+                            : x.key.startsWith('n:') && <button type="button" className="ghost danger" onClick={() => { const u = x.key.slice(2); URL.revokeObjectURL(u); setAdded((a) => a.filter((q) => q.url !== u)); }}><i className="ph ph-x" /> 빼기</button>}
+                        </span>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+              <button type="button" className="wr-drop" onClick={() => picker.current?.click()}><i className="ph ph-images-square" /><span>이미지 고르기 · 끌어다 놓기<small>여러 장 한 번에 · 저장할 때 함께 올라감</small></span></button>
+              <input ref={picker} type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ''; }} />
+              <details className="fold wr-urls"><summary className="lbl"><i className="ph ph-link" /> 이미지 주소로 넣기</summary>
+                <textarea name="img_urls" rows={2} placeholder="https://… (한 줄에 하나)" value={urls} onChange={(e) => setUrls(e.target.value)} /></details>
+            </section>
+          )}
+          {d.allow_images && !d.is_gallery && (
             <section className={'wr-box wr-img' + (drag ? ' drag' : '')} {...dropZone}>
               <span className="lbl">IMAGES · 최대 {d.img_max}장 · 한 장 {d.img_size}{d.post_bytes ? ` · 한 번에 ${mb(d.post_bytes)}` : ''}{d.images_required && ' · 한 장 이상 필요'}</span>
               <div className="wr-thumbs">
@@ -294,7 +326,7 @@ export function WriteScreen({ url, api, nav }: Props) {
           )}
 
           <div className="wr-ed">
-            <label className="wr-ed-l">내용 <small className="muted">최대 {d.max_size}</small></label>
+            <label className="wr-ed-l">{d.is_gallery ? '글 (비워도 됨)' : '내용'} <small className="muted">최대 {d.max_size}</small></label>
             <div className="ed-bar" role="toolbar" aria-label="글 꾸미기">
               <B ic="text-b" t="굵게 (Ctrl+B)" on={() => wrap('[b]', '[/b]')} />
               <B ic="text-italic" t="기울임 (Ctrl+I)" on={() => wrap('[i]', '[/i]')} />
@@ -332,13 +364,13 @@ export function WriteScreen({ url, api, nav }: Props) {
               <B ic="caret-circle-down" t="접기·펼치기" label="접기" on={() => { const x = prompt('접기 제목 (누르면 펼쳐지는 글자)', '더 보기'); if (x !== null) block(`[fold=${x.replace(/[\]\n]/g, '')}]`, '[/fold]', '숨길 내용'); }} />
               <B ic="link-simple" t="링크 (https 주소는 그대로 써도 링크가 됨)" on={() => { const u = prompt('주소 (https://…)', 'https://'); if (u && /^https:\/\//.test(u)) { const s = sel(); put((s.s ? s.s + ' ' : '') + u, s.a, s.b); } }} />
               <B ic="code" t="HTML (허용한 태그만 남음)" label="HTML" on={() => block('[html]', '[/html]', '<p>HTML</p>')} />
-              {d.allow_images && <><span className="ed-sep" aria-hidden="true" /><B ic="image-square" t="이미지 넣기" label="이미지" on={() => picker.current?.click()} /></>}
+              {d.allow_images && !d.is_gallery && <><span className="ed-sep" aria-hidden="true" /><B ic="image-square" t="이미지 넣기" label="이미지" on={() => picker.current?.click()} /></>}
               <B ic="text-aa" t="글 블록을 결과 모양으로 보기 (누르면 표기 글자로 고침)" label="모양" on={() => { const v = !lookOn; setLookOn(v); try { localStorage.setItem('or-ed-look', v ? '1' : '0'); } catch { /* 무시 */ } }} cls={'ed-lookb' + (lookOn ? ' on' : '')} />
               <B ic="eye" t="미리보기" label="미리보기" on={preview} cls={'ed-pvb' + (pv !== null ? ' on' : '')} />
             </div>
             <div hidden={pv !== null}>
               <Suspense fallback={<div className="be-wait"><i className="ph ph-circle-notch adm-spin" /> 편집기를 불러오는 중…</div>}>
-                <BlockEditor key={edKey} handle={ed} look={look} init={initText ?? (d.form.content || '')} imgs={imgs} allowImages={!!d.allow_images && !d.is_timeline} onKeys={keys}
+                <BlockEditor key={edKey} handle={ed} look={look} init={initText ?? (d.form.content || '')} imgs={imgs} allowImages={!!d.allow_images && !d.is_timeline && !d.is_gallery} onKeys={keys}
                   initKeyOf={(n) => (n >= 1 && n <= old.length ? 'o' + (n - 1) : null)} onFiles={(f) => addFiles(f)} />
               </Suspense>
             </div>
