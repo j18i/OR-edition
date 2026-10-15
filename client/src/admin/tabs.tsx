@@ -821,4 +821,50 @@ function Settings({ d, post, toast, api }: TabProps) {
   );
 }
 
-export const TABS: Record<string, (p: TabProps) => React.ReactNode> = { users: Users, boards: Boards, content: Content, menus: Menus, design: DesignTab, main: MainTab, packs: Packs, neighbors: Neighbors, settings: Settings };
+/* ---------- 음악: 켜기 · 유튜브 · 섞어 재생 · 환경음 처음 음량 (플레이어 모양 · 위치는 디자인 탭) ---------- */
+function Music({ d, post, toast }: TabProps) {
+  const { busy, send } = useSend(post, toast);
+  const [amb, setAmb] = useState<Record<string, number>>(d.amb || {});
+  const [ambOn, setAmbOn] = useState<boolean>(!!d.ambient);
+  useEffect(() => { setAmb(d.amb || {}); setAmbOn(!!d.ambient); }, [d]);
+  return (
+    <form className="stack" onSubmit={submitter(send)}>
+      <section className="panel">
+        <div className="panel-head"><span className="no">A</span><i className="ph ph-music-notes" /> 음악 <span className="lbl">YOUTUBE PLAYLIST · ALWAYS ON</span></div>
+        <div className="panel-body stack">
+          <label className="check"><input type="checkbox" name="on" value="1" defaultChecked={d.on} /> 사이트에서 음악을 틉니다 <span className="sub small">(재생 목록이나 환경음이 있어야 켜집니다.)</span></label>
+          <Field label="유튜브 주소 (재생 목록 또는 곡 하나)"><input name="src" defaultValue={d.list_url} placeholder="https://www.youtube.com/playlist?list=… 또는 https://youtu.be/…" className="mono" maxLength={300} /></Field>
+          <label className="check"><input type="checkbox" name="shuffle" value="1" defaultChecked={d.shuffle} /> 처음 들어올 때 순서를 섞습니다</label>
+          <p className="sub small"><i className="ph ph-info" /> 플레이어 모양과 위치는 디자인 &gt; 테마 &gt; 뮤직 플레이어에서 고릅니다.</p>
+        </div>
+      </section>
+      <section className="panel">
+        <div className="panel-head"><span className="no">B</span><i className="ph ph-waveform" /> 환경음 <span className="lbl">AMBIENT · {d.ambs.length}</span></div>
+        <div className="panel-body stack">
+          <label className="check"><input type="checkbox" name="ambient" value="1" checked={ambOn} onChange={(e) => setAmbOn(e.target.checked)} /> 환경음 쓰기</label>
+          <p className="sub small">방문자가 처음 들어왔을 때의 음량입니다. 들어온 뒤에는 방문자마다 자기 플레이어에서 따로 바꿀 수 있습니다.</p>
+          {ambOn && (
+            <div className="amb-grid" role="group" aria-label="환경음 음량">
+              {d.ambs.map((x: Any) => {
+                const v = +(amb[x.id] || 0);
+                return (
+                  <label key={x.id} className={'amb-row' + (v > 0 ? ' on' : '')}>
+                    <i className={'ph ph-' + x.icon} /><span>{x.name}</span>
+                    <input type="range" name={`amb[${x.id}]`} min={0} max={100} step={5} value={v} aria-label={x.name + ' 음량'}
+                      onChange={(e) => { const n = +e.target.value; setAmb((m) => ({ ...m, [x.id]: n })); (window as Any).ORAmbient?.set?.(x.id, n, x); }} />
+                    <output>{v}</output>
+                  </label>
+                );
+              })}
+              <p className="sub small amb-note"><i className="ph ph-info" /> 막대를 움직이면 바로 미리 들립니다. (플레이어가 켜진 사이트에서) 저장해야 방문자의 처음 음량이 바뀝니다.</p>
+            </div>
+          )}
+          {!ambOn && Object.keys(amb).map((k) => <input key={k} type="hidden" name={`amb[${k}]`} value={amb[k]} />)}
+        </div>
+      </section>
+      <div className="cluster adm-actions"><SaveBtn busy={busy} label="저장" /></div>
+    </form>
+  );
+}
+
+export const TABS: Record<string, (p: TabProps) => React.ReactNode> = { users: Users, boards: Boards, content: Content, menus: Menus, design: DesignTab, main: MainTab, music: Music, packs: Packs, neighbors: Neighbors, settings: Settings };

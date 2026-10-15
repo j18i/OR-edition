@@ -129,7 +129,6 @@ function useHead(head: Any) {
 export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
   const [d, setD] = useState<Any>(() => clone(ctx.current));
   const [lists, setLists] = useState<Any>(ctx);           // 프리셋·폰트 목록 (저장 없이 바뀌는 것)
-  const [musicSrc, setMusicSrc] = useState<string>(ctx.music.list_url);
   const [busy, setBusy] = useState('');
   const [pvOpen, setPvOpen] = useState(false);
   const [cp, setCp] = useState<null | { k: string; el: HTMLElement }>(null);
@@ -299,9 +298,6 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
     Object.keys(fo).forEach((id) => Object.keys(fo[id] || {}).forEach((k) => fd.set(`theme[fx_opts][${id}][${k}]`, String(fo[id][k]))));
     Object.keys(d.theme.logo).forEach((k) => fd.set(`theme[logo][${k}]`, String(d.theme.logo[k])));
     const mu = d.theme.music;
-    fd.set('theme[music][on]', mu.on === '1' ? '1' : '0'); fd.set('theme[music][src]', musicSrc);
-    fd.set('theme[music][ambient]', mu.ambient === '1' ? '1' : '0');
-    Object.keys(mu.amb || {}).forEach((k) => fd.set(`theme[music][amb][${k}]`, String(mu.amb[k] || 0))); fd.set('theme[music][shuffle]', mu.shuffle === '1' ? '1' : '0');
     fd.set('theme[music][corner]', mu.corner); fd.set('theme[music][skin]', mu.skin);
     return fd;
   };
@@ -693,32 +689,9 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
         </section>
 
         <section className="panel set-sec" id="d-theme-music">
-          <div className="panel-head"><span className="no">B10</span> 뮤직 플레이어 <span className="lbl">YOUTUBE PLAYLIST · ALWAYS ON</span></div>
+          <div className="panel-head"><span className="no">B10</span> 뮤직 플레이어 <span className="lbl">POSITION · SKIN</span></div>
           <div className="panel-body">
-            <div className="set-row"><div className="set-k"><b>켜기</b><span className="sub small">재생 목록이나 환경음이 있어야 켜집니다.</span></div>
-              <div className="set-v"><label className="check"><input type="checkbox" checked={d.theme.music.on === '1'} onChange={(e) => set(['theme', 'music', 'on'], e.target.checked ? '1' : '0')} /> 사이트에서 음악을 틉니다</label></div></div>
-            <div className="set-row"><div className="set-k"><b>유튜브 주소</b><span className="sub small">재생 목록 또는 곡 하나의 주소</span></div>
-              <div className="set-v"><input value={musicSrc} onChange={(e) => setMusicSrc(e.target.value)} placeholder="https://www.youtube.com/playlist?list=… 또는 https://youtu.be/…" className="mono" maxLength={300} /></div></div>
-            <div className="set-row"><div className="set-k"><b>환경음</b><span className="sub small">방문자가 처음 들어왔을 때의 음량입니다. 들어온 뒤에는 방문자마다 자기 플레이어에서 따로 바꿀 수 있습니다.</span></div>
-              <div className="set-v"><label className="check"><input type="checkbox" checked={d.theme.music.ambient === '1'} onChange={(e) => set(['theme', 'music', 'ambient'], e.target.checked ? '1' : '0')} /> 환경음 쓰기</label></div></div>
-            {d.theme.music.ambient === '1' && (
-              <div className="amb-grid" role="group" aria-label="환경음 음량">
-                {(ctx.music.ambs || []).map((s: Any) => {
-                  const v = +((d.theme.music.amb || {})[s.id] || 0);
-                  return (
-                    <label key={s.id} className={'amb-row' + (v > 0 ? ' on' : '')}>
-                      <i className={'ph ph-' + s.icon} /><span>{s.name}</span>
-                      <input type="range" min={0} max={100} step={5} value={v} aria-label={s.name + ' 음량'}
-                        onChange={(e) => { const n = +e.target.value; set(['theme', 'music', 'amb', s.id], n); (window as Any).ORAmbient?.set?.(s.id, n, s); }} />
-                      <output>{v}</output>
-                    </label>
-                  );
-                })}
-                <p className="sub small amb-note"><i className="ph ph-info" /> 막대를 움직이면 바로 미리 들립니다. (플레이어가 켜진 사이트에서) 저장해야 방문자의 처음 음량이 바뀝니다.</p>
-              </div>
-            )}
-            <div className="set-row"><div className="set-k"><b>섞어 재생</b></div>
-              <div className="set-v"><label className="check"><input type="checkbox" checked={d.theme.music.shuffle === '1'} onChange={(e) => set(['theme', 'music', 'shuffle'], e.target.checked ? '1' : '0')} /> 처음 들어올 때 순서를 섞습니다</label></div></div>
+            <p className="sub small"><i className="ph ph-info" /> 켜기 · 유튜브 재생 목록 · 환경음은 관리 &gt; 음악 탭에서 정합니다.</p>
             <div className="set-row"><div className="set-k"><b>위치</b></div>
               {seg('theme[music][corner]', ctx.music.corners, d.theme.music.corner, (v) => set(['theme', 'music', 'corner'], v), '플레이어 위치')}</div>
             <div className="mo-grid mu-grid">
@@ -798,7 +771,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
         </div>
         <span className="grow" />
         <button type="button" className="ghost set-pv-btn" title="미리보기" onClick={() => setPvOpen((x) => !x)}><i className="ph ph-eye" /><span className="sr">미리보기</span></button>
-        <button type="button" className="ghost" title="마지막으로 저장한 상태로 되돌리기" onClick={() => { setD(clone(ctx.current)); setMusicSrc(ctx.music.list_url); setThemeOn(-1); toast('마지막으로 저장한 상태로 되돌렸습니다.'); }}><i className="ph ph-arrow-counter-clockwise" />리셋</button>
+        <button type="button" className="ghost" title="마지막으로 저장한 상태로 되돌리기" onClick={() => { setD(clone(ctx.current)); setThemeOn(-1); toast('마지막으로 저장한 상태로 되돌렸습니다.'); }}><i className="ph ph-arrow-counter-clockwise" />리셋</button>
         <button type="submit" className="pt" disabled={!!busy}>{busy === 'save' ? <i className="ph ph-circle-notch adm-spin" /> : <i className="ph ph-floppy-disk" />}저장</button>
       </div>
 

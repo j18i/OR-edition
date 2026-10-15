@@ -2,15 +2,17 @@
 defined('APP') || exit;
 
 /** 탭 => [이름, Phosphor 아이콘, 영문 코드] */
+/** 순서: 앞 = 회원 · 게시판 · 메뉴(게시판 바로 뒤) · 디자인, 뒤 = 팩 · 사이트 설정(맨 끝), 나머지는 그 사이 */
 const ADMIN_TABS = [
     'users'    => ['회원', 'users-three', 'USERS'],
     'boards'   => ['게시판', 'squares-four', 'BOARDS'],
-    'content'  => ['글 · 덧글', 'files', 'CONTENT'],
     'menus'    => ['메뉴', 'list-bullets', 'MENUS'],
     'design'   => ['디자인', 'palette', 'DESIGN'],
+    'content'  => ['글 · 덧글', 'files', 'CONTENT'],
     'main'     => ['메인 화면', 'house-line', 'HOME'],
-    'packs'    => ['팩', 'package', 'PACKS'],
+    'music'    => ['음악', 'music-notes', 'MUSIC'],
     'neighbors' => ['이웃', 'rss', 'NEIGHBORS'],
+    'packs'    => ['팩', 'package', 'PACKS'],
     'settings' => ['사이트 설정', 'gear-six', 'SETTINGS'],
 ];
 
@@ -790,10 +792,43 @@ function admin_ctx_design(): array
 function design_from_post(bool $strict): array
 {
     $p = fn($k) => isset($_POST[$k]) && is_array($_POST[$k]) ? $_POST[$k] : [];
-    return design_normalize([
+    $d = design_normalize([
         'colors' => $p('colors'), 'ani' => $_POST['ani'] ?? null, 'base' => $p('base'),
         'fonts' => $p('fonts'), 'theme' => $p('theme'),
     ], $strict);
+    // 디자인 탭은 플레이어의 모양 · 위치만 고침 — 켜기 · 재생 목록 · 환경음은 음악 탭의 값 그대로
+    $d['theme']['music'] = ['skin' => $d['theme']['music']['skin'], 'corner' => $d['theme']['music']['corner']] + design_get(true)['theme']['music'];
+    return $d;
+}
+
+/* ---------- 음악: 켜기 · 유튜브 재생 목록 · 섞어 재생 · 환경음(처음 음량) — 모양 · 위치는 디자인 탭 ---------- */
+function admin_ctx_music(): array
+{
+    $mu = design_get(true)['theme']['music'];
+    return [
+        'on' => $mu['on'] === '1', 'shuffle' => $mu['shuffle'] === '1', 'ambient' => $mu['ambient'] === '1',
+        'list_url' => $mu['video'] !== '' ? 'https://www.youtube.com/watch?v=' . $mu['video'] . ($mu['list'] !== '' ? '&list=' . $mu['list'] : '')
+            : ($mu['list'] !== '' ? 'https://www.youtube.com/playlist?list=' . $mu['list'] : ''),
+        'amb' => $mu['amb'],
+        'ambs' => array_map(fn($k, $s) => ['id' => $k, 'name' => $s[0], 'icon' => $s[1], 'src' => asset_url('assets/sounds/' . $s[2])], array_keys(AMBIENT_SOUNDS), AMBIENT_SOUNDS),
+    ];
+}
+
+function admin_post_music(): string
+{
+    $d = design_get(true);
+    $mu = $d['theme']['music'];
+    $src = trim((string)($_POST['src'] ?? ''));
+    if ($src !== '' && music_source($src) === ['list' => '', 'video' => '']) throw new FormError('유튜브 재생 목록이나 곡 주소가 아닙니다.');
+    $in = $d;
+    $in['theme']['music'] = [
+        'on' => ($_POST['on'] ?? '') === '1' ? '1' : '0', 'shuffle' => ($_POST['shuffle'] ?? '') === '1' ? '1' : '0',
+        'ambient' => ($_POST['ambient'] ?? '') === '1' ? '1' : '0', 'src' => $src,
+        'amb' => is_array($_POST['amb'] ?? null) ? $_POST['amb'] : $mu['amb'],
+        'skin' => $mu['skin'], 'corner' => $mu['corner'],
+    ];
+    setting_set('design', json_encode(design_normalize($in, true)));
+    return '음악 설정을 저장했습니다.';
 }
 
 function admin_post_design(): string
