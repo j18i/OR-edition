@@ -38,9 +38,12 @@
 .mp-bar{position:relative;height:6px;background:var(--line);border-radius:var(--r1);cursor:pointer;overflow:hidden}
 .mp-bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--point);transition:width var(--ani) linear}
 .mp-ctl{display:flex;gap:var(--s1);justify-content:space-between}
-.mp-ctl .mp-b{flex:1}
+.mp-ctl .mp-b{flex:1;min-width:0}   /* 단추가 7개(셔플 · 반복 포함)여도 패널 폭 안에 */
 .mp-ctl .mp-b.on{--bg:var(--text);--fg:var(--base);color:var(--base)}
-.mp.no-song .mp-head,.mp.no-song .mp-name,.mp.no-song .mp-bar,.mp.no-song .mp-ctl [data-act=prev],.mp.no-song .mp-ctl [data-act=toggle],.mp.no-song .mp-ctl [data-act=next],.mp.no-song .mp-ctl [data-act=mute]{display:none}
+/* 반복 · 셔플: 켜지면 포인트 색 아이콘 (면은 그대로 — 소리 조절 단추의 '열림'과 구별) */
+.mp-ctl .mp-b:is([data-act=loop],[data-act=shuffle]).on{--bg:transparent;--fg:var(--point);color:var(--point);background:transparent}
+.mp.no-song .mp-head,.mp.no-song .mp-name,.mp.no-song .mp-bar,.mp.no-song .mp-ctl [data-act=prev],.mp.no-song .mp-ctl [data-act=toggle],.mp.no-song .mp-ctl [data-act=next],.mp.no-song .mp-ctl [data-act=mute],.mp.no-song .mp-ctl [data-act=loop],.mp.no-song .mp-ctl [data-act=shuffle]{display:none}
+.mp.is-bgm .mp-ctl :is([data-act=loop],[data-act=shuffle]){display:none}   /* 캐릭터 BGM 이 나오는 동안은 바닥 목록의 반복 · 셔플을 숨김 */
 /* 환경음만 있을 때: 머리줄에 소리 단추 */
 .mp-mix>.lbl{display:flex;align-items:center;justify-content:space-between;gap:var(--s2)}
 @media (prefers-reduced-motion:reduce){.mp-name .mp-title{animation:none;padding-left:0}}

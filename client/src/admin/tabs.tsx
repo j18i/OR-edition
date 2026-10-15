@@ -1103,7 +1103,7 @@ function Music({ d, post, toast }: TabProps) {
         <div className="panel-body stack">
           <label className="check"><input type="checkbox" name="on" value="1" defaultChecked={d.on} /> 사이트에서 음악을 틉니다 <span className="sub small">(재생 목록이나 환경음이 있어야 켜집니다.)</span></label>
           <Field label="유튜브 주소 (재생 목록 또는 곡 하나)"><input name="src" defaultValue={d.list_url} placeholder="https://www.youtube.com/playlist?list=… 또는 https://youtu.be/…" className="mono" maxLength={300} /></Field>
-          <label className="check"><input type="checkbox" name="shuffle" value="1" defaultChecked={d.shuffle} /> 처음 들어올 때 순서를 섞습니다</label>
+          <label className="check"><input type="checkbox" name="shuffle" value="1" defaultChecked={d.shuffle} /> 처음 들어올 때 순서를 섞습니다 <span className="sub small">(방문자가 플레이어의 셔플 · 반복 단추로 바꾸면 그 사람 브라우저에는 그 설정이 남습니다)</span></label>
           <p className="sub small"><i className="ph ph-info" /> 플레이어 모양과 위치는 디자인 &gt; 테마 &gt; 뮤직 플레이어에서 고릅니다.</p>
         </div>
       </section>

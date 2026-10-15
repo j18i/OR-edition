@@ -36,6 +36,18 @@
   function fmt(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
   var sv = store('or-music-vol', undefined, true);
   st.vol = sv == null ? 70 : sv;
+  // 반복: 'all' 목록 반복(마지막 곡 다음 첫 곡) · 'one' 한 곡 반복 · 'off' 끝나면 멈춤 / 셔플 — 방문자마다 이 브라우저에 기억
+  // 처음 값: 반복은 목록이면 전체 · 곡 하나면 한 곡, 셔플은 관리자 설정(음악 탭)
+  var pm = store('or-music-mode', undefined, true) || {};
+  st.loop = pm.loop === 'all' || pm.loop === 'one' || pm.loop === 'off' ? pm.loop : (LIST ? 'all' : 'one');
+  if (!LIST && st.loop === 'all') st.loop = 'one';
+  st.shuffle = pm.shuffle == null ? box.dataset.shuffle === '1' : !!pm.shuffle;
+  var lastI = 0;   // 지금 곡의 목록 번호 (재생이 시작될 때 기억 → 한 곡 반복 · 목록 끝 판단)
+  function saveMode() { store('or-music-mode', { loop: st.loop, shuffle: st.shuffle }, true); }
+  function applyMode() {
+    if (!yt || !ready || !LIST) return;
+    try { yt.setLoop(st.loop === 'all'); } catch (e) {}
+  }
 
   /* ---------- 안쪽 화면 ↔ 주소창 ---------- */
   function sync() {
@@ -169,6 +181,20 @@
     next: function () { var p = cur(); if (!p) return; gesture(); if (p === yt && LIST) yt.nextVideo(); else p.seekTo(0, true); },
     prev: function () { var p = cur(); if (!p) return; gesture(); if (p === yt && LIST) yt.previousVideo(); else p.seekTo(0, true); },
     seek: function (r) { var p = cur(); if (p && st.d) p.seekTo(st.d * r, true); },
+    // 반복 단추: 목록이면 전체 → 한 곡 → 끔, 곡 하나면 한 곡 ↔ 끔
+    loop: function () {
+      var order = LIST ? ['all', 'one', 'off'] : ['one', 'off'];
+      st.loop = order[(order.indexOf(st.loop) + 1) % order.length];
+      saveMode(); applyMode(); paint();
+      if (window.UI && UI.toast) UI.toast(st.loop === 'all' ? '목록 반복: 마지막 곡 다음에 첫 곡' : st.loop === 'one' ? '한 곡 반복' : '반복 끔', true);
+    },
+    shuffle: function () {
+      if (!LIST) return;
+      st.shuffle = !st.shuffle; saveMode();
+      try { if (yt && ready) yt.setShuffle(st.shuffle); } catch (e) {}
+      paint();
+      if (window.UI && UI.toast) UI.toast(st.shuffle ? '셔플 켬' : '셔플 끔', true);
+    },
     bgm: bgm,
     vol: function (delta) { setVol(st.vol + delta); },
     gesture: function () { gesture(); },
@@ -194,7 +220,8 @@
       '<div class="mp-head"><span class="lbl mp-no">-- / --</span><span class="lbl mp-time">0:00</span></div>' +
       '<div class="mp-name"><b class="mp-title">' + (SONG ? '화면을 누르면 음악이 시작됩니다' : '') + '</b></div>' +
       '<div class="mp-bar" data-act="seek" role="slider" aria-label="재생 위치" tabindex="0"><i></i></div>' +
-      '<div class="mp-ctl">' + btn('prev', 'skip-back', '이전 곡') + btn('toggle', 'play', '재생') + btn('next', 'skip-forward', '다음 곡') + btn('mute', 'speaker-high', '소리') +
+      '<div class="mp-ctl">' + (LIST ? btn('shuffle', 'shuffle', '셔플') : '') + btn('prev', 'skip-back', '이전 곡') + btn('toggle', 'play', '재생') + btn('next', 'skip-forward', '다음 곡') +
+        (SONG ? btn('loop', 'repeat', '반복') : '') + btn('mute', 'speaker-high', '소리') +
         (mix && SONG ? btn('mix', 'sliders-horizontal', '소리 조절 (음악 · 환경음)') : '') + '</div>' +
       (mix ? '<div class="mp-mix" role="group" aria-label="소리 조절">' + (SONG ? '' : '<span class="lbl">AMBIENT · 환경음' + btn('mute', 'speaker-high', '소리') + '</span>') + mix +
         // 관리자만: 지금 듣는 환경음 음량을 사이트 처음 음량으로 (마우스를 올리면 설명)
@@ -226,6 +253,15 @@
       tg.title = st.playing ? '일시 정지' : '재생';
     });
     box.querySelectorAll('[data-act=mute]').forEach(function (mu) { mu.querySelector('i').className = 'ph ph-' + (off ? 'speaker-x' : 'speaker-high'); mu.title = off ? '소리 켜기' : '소리 끄기'; });
+    box.querySelectorAll('[data-act=loop]').forEach(function (b) {
+      b.querySelector('i').className = 'ph ph-' + (st.loop === 'one' ? 'repeat-once' : 'repeat');
+      b.classList.toggle('on', st.loop !== 'off');
+      b.title = st.loop === 'all' ? '목록 반복 중 (누르면 한 곡 반복)' : st.loop === 'one' ? '한 곡 반복 중 (누르면 반복 끔)' : '반복 꺼짐 (누르면 ' + (LIST ? '목록 반복)' : '한 곡 반복)');
+      b.setAttribute('aria-pressed', st.loop !== 'off' ? 'true' : 'false');
+    });
+    box.querySelectorAll('[data-act=shuffle]').forEach(function (b) {
+      b.classList.toggle('on', st.shuffle); b.title = st.shuffle ? '셔플 켜짐' : '셔플 꺼짐'; b.setAttribute('aria-pressed', st.shuffle ? 'true' : 'false');
+    });
   }
   box.addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]');
@@ -288,6 +324,7 @@
   };
   setInterval(function () {
     update();
+    if (ready && !ovId && st.loop === 'one' && st.playing && st.d > 2 && st.d - st.t < 1.2) { try { yt.seekTo(0, true); } catch (e) {} }
     if (ready && st.d && !ovId) store(KEY, { i: st.i, t: st.t });   // BGM 이 나오는 동안은 바닥 목록 자리를 덮어쓰지 않음
   }, 1000);
   if (!SONG) return;
@@ -295,7 +332,7 @@
     var saved = store(KEY);
     var vars = { autoplay: 1, mute: 1, playsinline: 1, controls: 0, disablekb: 1, rel: 0 };
     if (LIST) { vars.listType = 'playlist'; vars.list = LIST; if (saved) vars.index = saved.i || 0; }
-    else { vars.loop = 1; vars.playlist = VIDEO; }   // 곡 하나: 같은 곡을 목록으로 줘야 반복됨
+    else { vars.loop = 1; vars.playlist = VIDEO; }   // 곡 하나: 같은 곡을 목록으로 줘야 반복됨 (반복을 끄면 끝날 때 멈춤 — onStateChange)
     var opt = { width: '200', height: '200', playerVars: vars };
     if (VIDEO && (!LIST || !saved)) opt.videoId = VIDEO;
     opt.events = {
@@ -303,7 +340,8 @@
         ready = true;
         try {
           yt.mute();
-          if (LIST && box.dataset.shuffle === '1' && !saved) yt.setShuffle(true);
+          if (LIST && st.shuffle) yt.setShuffle(true);
+          applyMode();
           if (LIST && saved) yt.playVideoAt(saved.i || 0); else yt.playVideo();
         } catch (e) {}
         if (heard && !userMuted) gesture();   // 첫 동작 뒤에 만들어졌으니 바로 소리를 켬
@@ -321,11 +359,17 @@
         paint();
       },
       onStateChange: function (ev) {
-        if (ev.data === 1) st.skip = 0;
+        if (ev.data === 1) { st.skip = 0; try { lastI = Math.max(0, yt.getPlaylistIndex()); } catch (e) {} }
         // 새로고침 전 위치에서 이어서 (처음 한 번만)
         if (ev.data === 1 && saved && saved.t > 3) { var t = saved.t; saved = null; try { yt.seekTo(t, true); } catch (e) {} }
-        // 곡 하나: 끝나면 처음부터 (loop 가 안 먹는 경우 대비)
-        if (ev.data === 0 && !LIST) { try { yt.seekTo(0, true); yt.playVideo(); } catch (e) {} }
+        // 곡이 끝남: 한 곡 반복 → 같은 곡 처음부터, 목록 반복 → 마지막 곡이면 첫 곡 (setLoop 가 안 먹는 경우 대비), 반복 끔 → 곡 하나는 멈춤
+        if (ev.data === 0 && !ovId) {
+          try {
+            if (st.loop === 'one') { if (LIST) yt.playVideoAt(lastI); else { yt.seekTo(0, true); yt.playVideo(); } }
+            else if (st.loop === 'all' && LIST) { var n = (yt.getPlaylist() || []).length; if (n && lastI >= n - 1) yt.playVideoAt(0); }
+            else if (st.loop === 'off' && !LIST) yt.pauseVideo();
+          } catch (e) {}
+        }
         update();
       }
     };
