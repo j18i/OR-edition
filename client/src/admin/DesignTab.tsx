@@ -552,7 +552,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
         <section className="panel set-sec" id="d-theme-menu">
           <div className="panel-head"><span className="no">B3</span> 메뉴 테마 <span className="lbl">NAVIGATION</span></div>
           <div className="panel-body set-rows">
-            <div className="mn-demo" aria-hidden="true" data-pos={d.theme.menu.pos} data-mode={d.theme.menu.mode} data-style={d.theme.menu.style}><span className="mn-bar"><i /><i /><i /></span><span className="mn-page" /></div>
+            <div className="mn-demo" aria-hidden="true" data-pos={d.theme.menu.pos} data-mode={d.theme.menu.mode} data-style={d.theme.menu.style} data-dock={d.theme.menu.dock || 'basic'}><span className="mn-bar"><i /><i /><i /></span><span className="mn-page" /></div>
             {ctx.menu.map((m: Any) => (
               <div key={m.key} className="set-row"><div className="set-k"><b>{m.label}</b></div>
                 {m.key === 'round' ? (
@@ -729,9 +729,9 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
       <aside className="panel set-pv" aria-label="미리보기">
         <div className="panel-head"><span className="no">PV</span> 미리보기 <span className="lbl">LIVE</span>
           <button type="button" className="ghost sq set-pv-x" title="미리보기 닫기" onClick={() => setPvOpen(false)}><i className="ph ph-x" /><span className="sr">닫기</span></button></div>
-        <div className={'dz-pv pn-' + ((ctx.panels.find((p: Any) => p.key === d.theme.panel) || {}).cls || 'glass') + ' bt-' + ((ctx.buttons || []).find((b: Any) => b.key === d.theme.button) || { cls: 'basic' }).cls} style={pvStyle} data-pos={d.theme.menu.pos} data-mode={d.theme.menu.mode} data-style={d.theme.menu.style}>
+        <div className={'dz-pv pn-' + ((ctx.panels.find((p: Any) => p.key === d.theme.panel) || {}).cls || 'glass') + ' bt-' + ((ctx.buttons || []).find((b: Any) => b.key === d.theme.button) || { cls: 'basic' }).cls} style={pvStyle} data-pos={d.theme.menu.pos} data-mode={d.theme.menu.mode} data-style={d.theme.menu.style} data-dock={d.theme.menu.dock || 'basic'}>
           <div className="pv-shell">
-            <div className="pv-menu"><b className="pv-logo">{ctx.site_title}</b>
+            <div className="pv-menu">
               <nav ref={nav} key={d.theme.menu.style + d.theme.menu.pos + d.theme.menu.mode} className={'nav nav-' + String(d.theme.menu.style).replace('.', '-')} data-nav={d.theme.menu.style}>
                 <span className="nav-ind" />
                 {[['house', 'HOME'], ['note', 'BOARD'], ['chat-circle', 'CHAT'], ['bag', 'SHOP']].map(([ic, t], i) => (

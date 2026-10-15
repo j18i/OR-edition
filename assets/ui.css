@@ -313,10 +313,8 @@ details.fold>.fold-body{padding:var(--s4);border-top:var(--bw) solid var(--line)
 .nav-stamp .nav-i{color:var(--text-sub);border-radius:var(--r1);transition:transform var(--ani) var(--ease-back),color var(--ani-fast)}
 .nav-stamp .nav-i:hover{color:var(--text);transform:rotate(2deg)}
 .nav-stamp .nav-i.on{color:var(--point);box-shadow:inset 0 0 0 2px var(--point);transform:rotate(-4deg);font-weight:800;text-transform:uppercase;letter-spacing:.04em}
-.nav-index{counter-reset:ni}
 .nav-index .nav-i{font-family:var(--f-mono);font-size:var(--fs-s);text-transform:uppercase;letter-spacing:.04em;padding-left:14px;color:var(--text-sub);
   transition:color var(--ani-fast),padding var(--ani) var(--ease)}
-.nav-index .nav-i::before{counter-increment:ni;content:counter(ni,decimal-leading-zero);font-weight:700;color:var(--text)}
 .nav-index .nav-i .ph{display:none}
 .nav-index .nav-i::after{content:"";position:absolute;left:14px;right:var(--s4);bottom:5px;height:1px;background:var(--text);transform:scaleX(0);transform-origin:left;
   transition:transform var(--ani) var(--ease)}

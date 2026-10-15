@@ -132,17 +132,13 @@
 .adm-app .dz-pv[data-pos=right] .pv-menu{border-right:0;border-left:var(--bw,1px) solid var(--line)}
 .adm-app .dz-pv[data-pos=left] .pv-menu .t,.adm-app .dz-pv[data-pos=right] .pv-menu .t{display:none}
 .adm-app .dz-pv[data-pos=left] .pv-menu .nav-i,.adm-app .dz-pv[data-pos=right] .pv-menu .nav-i{justify-content:center;padding:0 var(--s2)}
-.adm-app .dz-pv[data-pos=left] .pv-logo,.adm-app .dz-pv[data-pos=right] .pv-logo{max-width:100%;overflow:hidden;text-overflow:clip;white-space:nowrap;font-size:11px}
 .adm-app .dz-pv[data-pos=left] .pv-menu .nav,.adm-app .dz-pv[data-pos=right] .pv-menu .nav{flex-direction:column;align-items:stretch;justify-content:flex-start}
 .adm-app .dz-pv[data-pos=left] .pv-menu .nav-dock,.adm-app .dz-pv[data-pos=right] .pv-menu .nav-dock{align-items:center}
 .adm-app .dz-pv[data-mode=float] .pv-menu{background:transparent;border:0;justify-content:center}
-.adm-app .dz-pv[data-mode=float] .pv-logo{display:none}
 .adm-app .dz-pv[data-mode=float] .pv-menu .nav{flex:none;padding:3px;gap:2px;background:color-mix(in srgb,var(--text) 7%,var(--base-op));border-radius:calc(var(--r-max) * 2.5 + 3px)}
 .adm-app .dz-pv[data-mode=float] .pv-menu .nav-i{font-weight:700;text-transform:uppercase;letter-spacing:.03em;border-radius:calc(var(--r-max) * 2.5)}
 .adm-app .dz-pv[data-mode=float][data-pos=left] .pv-menu,.adm-app .dz-pv[data-mode=float][data-pos=right] .pv-menu{width:auto;align-items:center;justify-content:center}
 .adm-app .dz-pv[data-mode=float][data-pos=left] .pv-menu .t,.adm-app .dz-pv[data-mode=float][data-pos=right] .pv-menu .t{display:none}
-.adm-app .pv-logo{font:800 15px/1 var(--f-display);font-synthesis:none;text-transform:uppercase;margin-right:auto}
-.adm-app .dz-pv[data-pos=left] .pv-logo,.adm-app .dz-pv[data-pos=right] .pv-logo{margin:0 0 var(--s2)}
 .adm-app .pv-main{display:grid;gap:var(--s4);padding:var(--s4);flex:1;min-width:0}
 .adm-app .pv-hero{display:flex;flex-direction:column;gap:var(--s2)}
 .adm-app .pv-hero p{margin:0}
@@ -406,3 +402,21 @@
 .adm-app .pn-tint .pn-win{background:color-mix(in srgb,var(--point) 14%,var(--base-op));backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .adm-app .pn-dots .pn-win{background:radial-gradient(var(--line) 1px,transparent 1.4px) 0 0/8px 8px,var(--base)}
 .adm-app .lk-demo.lk-firefly{background:linear-gradient(160deg,var(--text),color-mix(in srgb,var(--text) 75%,var(--point)))}
+
+/* 미리보기 · 홈 배치 '넘버'(assets/docks.css 의 dock-hud 와 같게): 번호 붙은 각진 칸, 아래 굵은 선 */
+.adm-app .dz-pv[data-dock=hud] .pv-menu{border-bottom:2px solid var(--text)}
+.adm-app .dz-pv[data-dock=hud][data-pos=left] .pv-menu{border-bottom:0;border-right:2px solid var(--text)}
+.adm-app .dz-pv[data-dock=hud] .nav{counter-reset:nv}
+.adm-app .dz-pv[data-dock=hud] .nav-i{counter-increment:nv;border-radius:0!important;font:600 var(--fs-xs)/1 var(--f-mono);text-transform:uppercase;letter-spacing:.08em}
+.adm-app .dz-pv[data-dock=hud] .nav-i::before{content:counter(nv,decimal-leading-zero);position:static;width:auto;height:auto;margin:0;background:none;border-radius:0;font:var(--fs-xs) var(--f-mono);color:var(--text-sub);opacity:1;transform:none}
+.adm-app .dz-pv[data-dock=hud] .nav-i.on::before{color:var(--point)}
+.adm-app .dz-pv[data-dock=hud] .nav-ind{border-radius:0!important}
+.adm-app .dz-pv[data-dock=hud][data-mode=float] .pv-menu .nav{border-radius:0!important;border:1px solid var(--text)}
+.adm-app .dz-pv[data-dock=hud][data-pos=left] .pv-menu .nav-i .ph{display:none}
+/* 메뉴 테마의 작은 그림: 넘버 = 각진 막대 + 굵은 선, 사이드 레일 = 가장자리 세로 막대 */
+.adm-app .mn-demo[data-dock=hud] .mn-bar{border-radius:0!important;box-shadow:0 2px 0 var(--text)}
+.adm-app .mn-demo[data-dock=hud] .mn-bar i{border-radius:0}
+.adm-app .mn-demo[data-dock=rail] .mn-bar{top:0!important;bottom:0!important;border-radius:0!important}
+/* 마름모: 미리보기 칸의 좁은 패딩이 표식 자리를 덮지 않게 */
+.adm-app .dz-pv .pv-menu .nav-index .nav-i{padding-left:14px}
+.adm-app .dz-pv .pv-menu .nav-index .nav-i.on,.adm-app .dz-pv .pv-menu .nav-index .nav-i.ind-on{padding-left:20px}

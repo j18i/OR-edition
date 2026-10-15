@@ -316,7 +316,7 @@
      bar   : 밑줄이 미끄러지듯 따라감 (두 끝이 같이 움직임)
      tab   : 알약 표시가 늘어나며 따라감 (앞 끝이 먼저, 뒤 끝이 늦게 — 액체처럼)
      dock  : 아이콘은 그대로, 마우스 자리에 포인트 색이 히트맵처럼 번지고 가까운 아이콘일수록 포인트 색. 이름은 말풍선
-     index : 번호 목차. 작은 표식이 줄을 따라 내려가고, 항목은 옆으로 밀리며 선이 그려짐 */
+     index : 마름모. 작은 표식이 줄을 따라 내려가고, 항목은 옆으로 밀리며 선이 그려짐 */
   function initNav(nav) {
     if (nav._nav) nav._nav.off();
     var style = nav.dataset.nav, ind = nav.querySelector('.nav-ind');
