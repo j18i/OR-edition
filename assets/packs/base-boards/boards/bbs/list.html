@@ -4,9 +4,9 @@
 <div class="lw">
   <p class="lw-cap"><b>{{board.name}}</b><span class="lbl">{{board.total}}편</span></p>
   {{#if posts}}
-  <ol class="lw-toc">
+  <ol class="lw-toc" data-lw>
   {{#each posts}}
-    <li class="lw-i" style="--i:{{@index}}">
+    <li class="lw-i{{#if @first}} on{{/if}}" style="--i:{{@index}}">
       <a href="{{url}}" class="lw-a">
         <span class="lw-sum"><span class="lw-row"><b class="lw-t">{{title}}{{#if img_count}}<i class="ph ph-image lw-ic" title="이미지 {{img_count}}장"></i>{{/if}}</b><time class="lw-d">{{md}}</time></span></span>
         <span class="lw-more"><span class="lw-in">

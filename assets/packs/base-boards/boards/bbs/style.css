@@ -1,5 +1,5 @@
 /* 기본 게시판 — 긴 글: '여백과 밑줄'. 색은 토큰만, 패딩 8px 까지, 시간은 --ani
-   목록 = 굵은 선 아래 제목 ··· 날짜 한 줄씩. 마우스를 올리면 펼쳐짐(번호 · 날짜 / 발췌 크게, 밑줄 효과 그대로 / 제목 · 글쓴이)
+   목록 = 굵은 선 아래 제목 ··· 날짜 한 줄씩. 펼친 글은 늘 하나 — 처음엔 맨 위 글, 커서가 머무는 글로 바뀜(번호 · 날짜 / 발췌 크게, 밑줄 효과 그대로 / 제목 · 글쓴이)
    글 = 넓은 바깥 여백(번호 · 날짜 · 읽는 시간) + 본문 한 단 · 넉넉한 줄 간격 · 끝 표시. 본문은 상자 없이 창 바탕 그대로
    글꼴: 제목 · 발췌 · 본문 = --f-head (명조 계열을 고르면 책처럼), 번호 · 날짜 = --f-mono */
 .lw{display:flex;flex-direction:column;width:calc(100% - var(--s4) * 4);margin:var(--s4) auto 0}   /* 양옆 · 위를 넉넉하게 (창 안쪽 여백 + 16px) */
@@ -7,15 +7,16 @@
 .lw-cap b{font-size:var(--fs-s);font-weight:700;letter-spacing:.08em}
 .lw-toc{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .lw-i{border-bottom:1px solid var(--line);animation:ui-in var(--ani-slow) var(--ease) calc(var(--i,0) * 40ms) both}
-/* 한 줄 = 위 칸(접힌 줄: 제목 ··· 날짜) + 아래 칸(펼친 내용). 펼치면 위 칸 1fr→0fr, 아래 칸 0fr→1fr 를 같은 시간에 바꿈
-   → 높이가 접힌 높이에서 펼친 높이까지 곧게 변해 아래 줄이 부드럽게 밀림. 펼친 내용은 아래에서 떠오르며 흐릿 → 또렷, 접힌 줄은 위로 흐려지며 사라짐
-   (두 칸을 겹치면 '큰 쪽' 높이가 되어, 위 글이 줄어드는 동안 아래 글이 늦게 자라 커서 밑으로 다음 글이 올라옴 — 쓰지 않음) */
+/* 한 줄 = 위 칸(접힌 줄: 제목 ··· 날짜) + 아래 칸(펼친 내용). 펼친 글은 늘 하나(.lw-i.on — 아코디언):
+   처음엔 맨 위 글, 커서가 다른 글에 잠깐 머물면 그 글로 바뀜(script.js · 앱은 views.tsx). 목록 밖으로 나가도 마지막 글은 열린 채
+   열기 · 닫기는 같은 길이 · 앞뒤가 같은 곡선이라 닫힘이 열림을 거꾸로 재생한 모양. 위 칸 1fr→0fr · 아래 칸 0fr→1fr 를 같은 시간에 바꿔
+   위 글이 줄어드는 만큼 아래 글이 늘어남 (두 글 높이의 합이 그대로 → 커서 밑이 바뀌지 않음) */
+.lw-toc{--lw-t:calc(var(--ani) * 3);--lw-ease:cubic-bezier(.45,0,.2,1)}   /* 앞뒤가 고르게 가속 · 감속 (거꾸로 해도 같은 느낌) */
 .lw-i{position:relative}
-/* 접힐 때도 펼칠 때와 같은 지연 · 같은 속도: 위 글이 줄어드는 만큼 아래 글이 같은 순간에 늘어나 두 글 높이의 합이 그대로 → 커서 밑이 바뀌지 않음 */
-.lw-a{display:grid;grid-template-rows:1fr 0fr;color:var(--text);text-decoration:none;transition:grid-template-rows var(--ani-slow) var(--ease) var(--ani-fast)}
+.lw-a{display:grid;grid-template-rows:1fr 0fr;color:var(--text);text-decoration:none;transition:grid-template-rows var(--lw-t) var(--lw-ease)}
 .lw-sum,.lw-more{min-height:0;min-width:0;overflow:hidden}
-/* 닫힐 때: 접힌 줄이 높이가 줄어드는 후반에 맞춰 흐릿 → 또렷하게 천천히 돌아옴 */
-.lw-sum{transition:opacity var(--ani-slow) var(--ease) var(--ani),transform var(--ani-slow) var(--ease) var(--ani),filter var(--ani-slow) var(--ease) var(--ani)}
+/* 접힌 줄: 열릴 땐 먼저 위로 흐려지며 빠지고, 닫힐 땐 끝 무렵에 흐릿 → 또렷하게 돌아옴 */
+.lw-sum{transition:opacity var(--ani) var(--lw-ease) calc(var(--lw-t) - var(--ani)),transform var(--ani) var(--lw-ease) calc(var(--lw-t) - var(--ani)),filter var(--ani) var(--lw-ease) calc(var(--lw-t) - var(--ani))}
 .lw-row{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s3);margin:calc(var(--s4) + var(--s3)) 0}
 .lw-t{font:700 var(--fs)/1.5 var(--f-head);overflow-wrap:anywhere;min-width:0;transition:opacity var(--ani) var(--ease)}
 .lw-ic{margin-left:var(--s2);font-size:var(--fs-s);color:var(--text-sub);vertical-align:middle}
@@ -24,35 +25,35 @@
 .lw-in{display:flex;flex-direction:column;gap:var(--s4)}
 .lw-in>:first-child{margin-top:calc(var(--s4) * 3)}
 .lw-in>:last-child{margin-bottom:calc(var(--s4) * 3)}
-/* 세 조각(번호 → 발췌 → 제목)이 차례로 아래에서 떠오르며 흐릿 → 또렷. 닫힐 때는 아래 조각부터 차례로 살짝 내려앉으며 흐려짐 (높이와 같이 부드럽게) */
-.lw-in>*{opacity:0;transform:translateY(var(--s4));filter:blur(6px);
-  transition:opacity var(--ani) var(--ease),transform var(--ani) var(--ease),filter var(--ani) var(--ease);transition-delay:calc(var(--ani-fast) * .6 + var(--ani) * (3 - var(--k,0)) * .15)}
+/* 세 조각: 열릴 땐 번호 → 발췌 → 제목 차례로 아래에서 떠오르며 흐릿 → 또렷, 닫힐 땐 제목 → 발췌 → 번호 차례로 거꾸로 */
+.lw-in>*{opacity:0;transform:translateY(calc(var(--s4) * 1.5));filter:blur(6px);
+  transition:opacity var(--ani-slow) var(--lw-ease),transform var(--ani-slow) var(--lw-ease),filter var(--ani-slow) var(--lw-ease);
+  transition-delay:calc(var(--ani) * (3 - var(--k,0)) * .3)}
+.lw-in>.lw-k{--k:1}
+.lw-in>.lw-ex{--k:2}
+.lw-in>.lw-by{--k:3}
 .lw-k{letter-spacing:.2em}
 .lw-ex{font:400 var(--fs-h2)/1.75 var(--f-head);word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
 .lw-by{font-size:var(--fs-s);color:var(--text-sub)}
 .lw-by b{color:var(--text);font-weight:700;transition:color var(--ani) var(--ease)}
-/* 아래 선: 펼친 글은 포인트 색 선이 왼쪽부터 그어짐 */
-.lw-i::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--point);transform:scaleX(0);transform-origin:right;transition:transform var(--ani) var(--ease);pointer-events:none}
-/* 펼침: 마우스를 올리거나 키보드로 고르면 (지나가기만 할 때 출렁이지 않게 조금 늦게) */
-.lw-a:hover,.lw-a:focus-visible{grid-template-rows:0fr 1fr}
-.lw-a:hover .lw-sum,.lw-a:focus-visible .lw-sum{opacity:0;transform:translateY(calc(var(--s3) * -1));filter:blur(4px);transition-delay:var(--ani-fast)}
-.lw-a:hover .lw-in>*,.lw-a:focus-visible .lw-in>*{opacity:1;transform:none;filter:blur(0);
-  transition:opacity var(--ani-slow) var(--ease),transform var(--ani-slow) var(--ease),filter var(--ani-slow) var(--ease);transition-delay:calc(var(--ani-fast) + var(--ani) * var(--k,0) * .4)}
-.lw-in>.lw-k{--k:1}
-.lw-in>.lw-ex{--k:2}
-.lw-in>.lw-by{--k:3}
-.lw-a:hover .lw-by b,.lw-a:focus-visible .lw-by b{color:var(--point)}
-.lw-i:hover::after,.lw-i:focus-within::after{transform:scaleX(1);transform-origin:left;transition:transform var(--ani-slow) var(--ease) var(--ani-fast)}
-/* 다른 글 제목은 조금 옅게 (지금 보는 글에 눈이 가도록) */
-@media (hover:hover){ .lw-toc:hover .lw-i:not(:hover) .lw-t{opacity:.45} }
+/* 아래 선: 펼친 글은 포인트 색 선이 왼쪽부터 그어짐, 닫힐 땐 오른쪽으로 빠짐 */
+.lw-i::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--point);transform:scaleX(0);transform-origin:right;transition:transform var(--lw-t) var(--lw-ease);pointer-events:none}
+/* 펼침 */
+.lw-i.on .lw-a{grid-template-rows:0fr 1fr}
+.lw-i.on .lw-sum{opacity:0;transform:translateY(calc(var(--s3) * -1));filter:blur(4px);transition-delay:0s}
+.lw-i.on .lw-in>*{opacity:1;transform:none;filter:blur(0);transition-delay:calc(var(--ani) * (.4 + var(--k,0) * .3))}
+.lw-i.on .lw-by b{color:var(--point)}
+.lw-i.on::after{transform:scaleX(1);transform-origin:left}
+/* 목록 위에 커서가 있을 때 펼친 글 말고는 제목을 조금 옅게 (지금 보는 글에 눈이 가도록) */
+@media (hover:hover){ .lw-toc:hover .lw-i:not(.on) .lw-t{opacity:.5} }
 .lw-empty{margin:0;padding:var(--s4) 0;text-align:center}
 @media (max-width:640px){
   .lw{width:calc(100% - var(--s4) * 2)}
   .lw-ex{font-size:var(--fs-h3)}
 }
 /* 마우스가 없는 기기(터치): 올릴 수 없으므로 모두 펼친 채로 */
-@media (hover:none){ .lw-a{grid-template-rows:0fr 1fr} .lw-sum{visibility:hidden} .lw-in>*{opacity:1;transform:none;filter:none} }
-@media (prefers-reduced-motion:reduce){ .lw-a,.lw-in>*,.lw-a:hover .lw-in>*,.lw-sum,.lw-i::after{transition:none!important;filter:none!important} }
+@media (hover:none){ .lw-a{grid-template-rows:0fr 1fr} .lw-sum{visibility:hidden} .lw-in>*{opacity:1;transform:none;filter:none} .lw-i::after{transform:none} }
+@media (prefers-reduced-motion:reduce){ .lw-a,.lw-in>*,.lw-sum,.lw-i::after{transition:none!important;filter:none!important} }
 
 /* ---------- 글: 여백과 밑줄 ---------- */
 .lw-bar{position:fixed;left:0;right:0;top:0;height:2px;z-index:40;pointer-events:none}

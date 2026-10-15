@@ -51,28 +51,41 @@ function LongPost({ c, nav }: { c: Any; nav: Nav }) {
     </>
   );
 }
-/* ---------- 긴 글: 여백과 밑줄 — 첫 쪽 맨 위 글은 첫 문장을 크게(형광펜), 나머지는 제목 한 줄 ---------- */
+/* ---------- 긴 글: 여백과 밑줄 — 펼친 글은 늘 하나(아코디언), 나머지는 제목 한 줄 ---------- */
+/** 긴 글 목록 아코디언: 펼친 글은 늘 하나 — 처음엔 맨 위 글(정렬을 바꿔도 맨 위), 커서가 다른 글에 잠깐 머물면 그 글로, 키보드로 고르면 바로.
+    목록 밖으로 나가도 마지막 글은 열린 채 (서버 화면은 boards/bbs/script.js) */
+function LwList({ c }: { c: Any }) {
+  const [on, setOn] = useState(0);
+  const t = useRef(0);
+  const first = c.posts[0]?.id;
+  useEffect(() => { setOn(0); }, [first, c.posts.length]);   // 쪽 · 정렬 · 검색이 바뀌면 다시 맨 위 글
+  useEffect(() => () => clearTimeout(t.current), []);
+  const enter = (i: number) => (e: React.PointerEvent) => { if (e.pointerType !== 'mouse') return; clearTimeout(t.current); t.current = window.setTimeout(() => setOn(i), 90); };
+  return (
+    <ol className="lw-toc" onPointerLeave={() => clearTimeout(t.current)}>
+      {c.posts.map((p: Any, i: number) => (
+        <li key={p.id} className={'lw-i' + (i === on ? ' on' : '')} style={{ ['--i' as string]: i }} onPointerEnter={enter(i)} onFocus={() => setOn(i)}>
+          <a href={p.url} className="lw-a">
+            {/* 접힌 줄: 제목 ··· 날짜 / 펼친 내용: 번호 · 날짜, 발췌(밑줄 효과 그대로), 제목 · 글쓴이 */}
+            <span className="lw-sum"><span className="lw-row"><b className="lw-t">{p.title}{p.img_count > 0 && <i className="ph ph-image lw-ic" title={`이미지 ${p.img_count}장`} />}</b><time className="lw-d">{p.md}</time></span></span>
+            <span className="lw-more"><span className="lw-in">
+              <span className="lw-k lbl">{p.no3} · {p.ymd}</span>
+              {p.ex_html ? <Html tag="span" className="lw-ex" html={p.ex_html} /> : <span className="lw-ex">{p.excerpt}</span>}
+              <span className="lw-by"><b>{p.title}</b> · {p.author}{p.is_guest_post && ' (손님)'} · {p.read_min}분</span>
+            </span></span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  );
+}
 const bbs: BoardView = {
   List: ({ c }) => (
     <>
       <div className="lw">
         <p className="lw-cap"><b>{c.board.name}</b><span className="lbl">{c.board.total}편</span></p>
         {c.posts.length ? (
-          <ol className="lw-toc">
-            {c.posts.map((p: Any, i: number) => (
-              <li key={p.id} className="lw-i" style={{ ['--i' as string]: i }}>
-                <a href={p.url} className="lw-a">
-                  {/* 접힌 줄: 제목 ··· 날짜 / 펼친 내용: 번호 · 날짜, 발췌(밑줄 효과 그대로), 제목 · 글쓴이 — 마우스를 올리면 */}
-                  <span className="lw-sum"><span className="lw-row"><b className="lw-t">{p.title}{p.img_count > 0 && <i className="ph ph-image lw-ic" title={`이미지 ${p.img_count}장`} />}</b><time className="lw-d">{p.md}</time></span></span>
-                  <span className="lw-more"><span className="lw-in">
-                    <span className="lw-k lbl">{p.no3} · {p.ymd}</span>
-                    {p.ex_html ? <Html tag="span" className="lw-ex" html={p.ex_html} /> : <span className="lw-ex">{p.excerpt}</span>}
-                    <span className="lw-by"><b>{p.title}</b> · {p.author}{p.is_guest_post && ' (손님)'} · {p.read_min}분</span>
-                  </span></span>
-                </a>
-              </li>
-            ))}
-          </ol>
+          <LwList c={c} />
         ) : <p className="lw-empty sub">{c.q ? '찾은 글이 없습니다.' : '아직 쓴 글이 없습니다.'}</p>}
       </div>
       <Pager p={c.pager} />
