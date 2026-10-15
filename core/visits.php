@@ -6,7 +6,7 @@ defined('APP') || exit;
  * - 방문: 주소로 처음 들어온 화면(홈 · 게시판 · 글)만 한 줄씩 — 30분 안에 다시 오면 다른 사이트에서 넘어온 때만 새로 적음 (쿠키 or_vs).
  *   관리자 · 검색 로봇 · 앱 안의 이동(fetch) · 창 조각(frag)은 적지 않음. 30일이 지난 기록은 가끔 지움
  * - 경로: 넘어온 사이트(Referer 의 호스트). x.com 의 짧은 주소(t.co)는 x.com 으로
- * - IP 차단: settings.ip_bans [{ip, at, note}] — 글쓰기 · 덧글 · 가입을 막음 (읽기는 그대로, 관리자는 막지 않음)
+ * - IP 차단: settings.ip_bans [{ip, at, note}] — 사이트 접속 자체를 막음 (ip_gate). 관리자는 막지 않음
  */
 
 const VISIT_KEEP_DAYS = 30;
@@ -77,7 +77,19 @@ function ip_ban_set(string $ip, bool $on, string $note = ''): string
         $l = array_slice($l, 0, IP_BAN_MAX);
     }
     setting_set('ip_bans', json_encode($l, JSON_UNESCAPED_UNICODE));
-    return $on ? "$ip 를 차단했습니다. (글쓰기 · 덧글 · 가입)" : "$ip 차단을 풀었습니다.";
+    return $on ? "$ip 를 차단했습니다. (사이트 접속을 막음)" : "$ip 차단을 풀었습니다.";
+}
+
+/** 차단한 IP 의 접속을 막음 — 모든 화면 · API (관리자로 로그인해 있으면 통과) */
+function ip_gate(): void
+{
+    if (!ip_bans() || !ip_banned(client_ip()) || can(LV_ADMIN)) return;
+    http_response_code(403);
+    header('Content-Type: text/html; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>접속 차단</title></head>'
+        . '<body style="margin:0;display:grid;place-items:center;min-height:100vh;font:13px/1.6 system-ui,sans-serif;background:#f5f5f5;color:#111"><p>이 IP 에서는 이 사이트에 접속할 수 없습니다.</p></body></html>';
+    exit;
 }
 
 /** 글쓰기 · 덧글 · 가입 전에: 차단된 IP 면 안내 문구 (관리자는 통과) */

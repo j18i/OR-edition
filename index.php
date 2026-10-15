@@ -29,6 +29,8 @@ db_migrate();
 require __DIR__ . '/core/admin.php';
 
 send_security_headers();
+// 검색 엔진: 기본은 색인 · 링크 따라가기를 막음 (관리 > 사이트 설정에서 풀 수 있음)
+if (setting('allow_index', '0') !== '1') header('X-Robots-Tag: noindex, nofollow, noarchive');
 https_upgrade();   // https 가 되는 것을 확인한 주소면 http 접속을 https 로
 
 const ROUTES = ['home', 'board', 'post', 'write', 'edit', 'delete', 'comment', 'preview', 'login', 'register', 'logout', 'me', 'admin', 'css', 'api', 'manifest', 'appicon', 'rss', 'backup'];
@@ -36,6 +38,7 @@ const ROUTES = ['home', 'board', 'post', 'write', 'edit', 'delete', 'comment', '
 try {
     $r = input_get('r', 'home');
     if (!in_array($r, ROUTES, true)) throw new HttpError('페이지를 찾을 수 없습니다.', 404);
+    ip_gate();        // 차단한 IP: 접속 자체를 막음 (관리자는 통과)
     gate_check($r);   // 대문 비밀번호 (켜져 있고 아직 안 넣었으면 대문만 그리고 끝)
     if ($r === 'home' || $r === 'board' || $r === 'post') visit_log($r);   // 방문자 기록 (주소로 들어온 첫 화면만)
     // 뮤직 플레이어가 켜져 있으면 주소창으로 들어온 첫 화면을 바깥 틀로 감쌈 (노래가 끊기지 않게)

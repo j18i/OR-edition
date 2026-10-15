@@ -282,7 +282,7 @@
 .adm-app .adm-ip.banned{color:#D7261E;text-decoration:line-through}
 .adm-app .adm-ip .ph{margin-right:2px}
 /* 방문자 */
-.adm-app .vs-sum{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:var(--s4) calc(var(--s4) * 3);align-items:start}
+.adm-app .vs-sum{display:grid;grid-template-columns:auto auto auto minmax(0,1fr);gap:var(--s4) calc(var(--s4) * 3);align-items:start}
 .adm-app .vs-k{display:flex;flex-direction:column;gap:var(--s1)}
 .adm-app .vs-k b{font:400 var(--fs-h1)/1 var(--f-display)}
 .adm-app .vs-top{display:flex;flex-direction:column;gap:var(--s2);min-width:0}
@@ -300,7 +300,7 @@
 .adm-app .vs-tbl .tag{margin-left:var(--s1)}
 .adm-app .vs-ban{grid-template-columns:auto minmax(0,1fr) auto}
 @media (max-width:640px){
-  .adm-app .vs-sum{grid-template-columns:1fr 1fr}
+  .adm-app .vs-sum{grid-template-columns:1fr 1fr 1fr}
   .adm-app .vs-top{grid-column:1 / -1}
   .adm-app .vs-path{max-width:none;white-space:normal;overflow-wrap:anywhere}
 }

@@ -425,7 +425,7 @@ function Content({ d, post, toast, params, setParams, ver, nav }: TabProps) {
   };
   const ipItems = (ip: string, banned: boolean, who: string) => !ip ? [] : banned
     ? [{ icon: 'lock-open', text: '이 IP 차단 풀기', on: () => void act({ do: 'ip_unban', ip }, `${ip} 차단을 푸시겠습니까?`) }]
-    : [{ icon: 'prohibit', text: '이 IP 차단하기', danger: true, on: () => void act({ do: 'ip_ban', ip, note: who }, `${ip} 를 차단하시겠습니까?\n이 IP 에서는 글쓰기 · 덧글 · 가입을 할 수 없게 됩니다.`) }];
+    : [{ icon: 'prohibit', text: '이 IP 차단하기', danger: true, on: () => void act({ do: 'ip_ban', ip, note: who }, `${ip} 를 차단하시겠습니까?\n이 IP 에서는 사이트에 접속할 수 없게 됩니다.`) }];
   return (
     <div className="stack">
       <div className="seg adm-cv" role="tablist" aria-label="보기">
@@ -796,6 +796,8 @@ function Settings({ d, post, toast, api }: TabProps) {
         <div className="panel-body set-rows">
           <Row k="사이트 이름"><input name="site_title" defaultValue={d.site_title} required maxLength={100} aria-label="사이트 이름" /></Row>
           <Row k="스킨"><Sel name="skin" opts={d.skins} label="스킨" /></Row>
+          <Row k="검색 엔진" sub="끄면(기본) 구글 · 네이버 같은 검색 엔진에 사이트가 나오지 않도록 막습니다.">
+            <label className="check"><input type="checkbox" name="allow_index" value="1" defaultChecked={d.allow_index} /> 검색 엔진에 보이기</label></Row>
         </div>
       </section>
       <section className="panel">
@@ -884,15 +886,17 @@ function Visitors({ d, post, toast, params, setParams }: TabProps) {
     const r = await post(fd, ask);
     if (r) toast(r.msg || '처리했습니다.', true);
   };
-  const ban = (ip: string, who: string) => void act({ do: 'ip_ban', ip, note: who }, `${ip} 를 차단하시겠습니까?\n이 IP 에서는 글쓰기 · 덧글 · 가입을 할 수 없게 됩니다.`);
+  const ban = (ip: string, who: string) => void act({ do: 'ip_ban', ip, note: who }, `${ip} 를 차단하시겠습니까?\n이 IP 에서는 사이트에 접속할 수 없게 됩니다.`);
   const unban = (ip: string) => void act({ do: 'ip_unban', ip }, `${ip} 차단을 푸시겠습니까?`);
   return (
     <div className="stack">
       <section className="panel">
         <div className="panel-head"><span className="no">A</span><i className="ph ph-chart-bar" /> 요약 <span className="lbl">TODAY · 7 DAYS</span></div>
         <div className="panel-body vs-sum">
-          <div className="vs-k"><span className="lbl">오늘 방문</span><b>{d.today}</b></div>
-          <div className="vs-k"><span className="lbl">오늘 IP</span><b>{d.today_ip}</b></div>
+          {/* 방문자: 같은 사람(같은 IP)은 여러 번 들어와도 1명 */}
+          <div className="vs-k"><span className="lbl">오늘 방문자</span><b>{d.today}</b></div>
+          <div className="vs-k"><span className="lbl">어제 방문자</span><b>{d.yday}</b></div>
+          <div className="vs-k"><span className="lbl">7일 방문자</span><b>{d.week}</b></div>
           <div className="vs-top"><span className="lbl">7일 동안 넘어온 곳</span>
             {d.top.length ? <ol>{d.top.map((t: Any) => <li key={t.host}><span>{t.host}</span><span className="vs-bar"><i style={{ width: `${Math.round(t.n / d.top[0].n * 100)}%` }} /></span><b>{t.n}</b></li>)}</ol>
               : <p className="sub small">아직 다른 사이트에서 넘어온 방문이 없습니다.</p>}
@@ -935,7 +939,7 @@ function Visitors({ d, post, toast, params, setParams }: TabProps) {
       <section className="panel">
         <div className="panel-head"><span className="no">C</span><i className="ph ph-prohibit" /> 차단한 IP <span className="lbl">BANNED · {d.bans.length}</span></div>
         <div className="panel-body stack tight">
-          <p className="sub small">차단한 IP 에서는 글쓰기 · 덧글 · 가입을 할 수 없습니다. 읽기는 그대로이고, 관리자는 막히지 않습니다.</p>
+          <p className="sub small">차단한 IP 에서는 사이트에 접속할 수 없습니다. 관리자로 로그인해 있으면 막히지 않습니다.</p>
           {d.bans.length ? d.bans.map((b: Any) => (
             <div key={b.ip} className="adm-crow vs-ban">
               <i className="ph ph-prohibit t-danger" />

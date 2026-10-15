@@ -473,8 +473,10 @@ function admin_ctx_visitors(): array
     $top = qall("SELECT ref_host, COUNT(*) AS n FROM {visits} WHERE at >= ? AND ref_host <> '' GROUP BY ref_host ORDER BY n DESC LIMIT 8", [time() - 7 * 86400]);
     return [
         'f' => in_array($f, ['ext', 'm'], true) ? $f : '', 'total' => $total, 'page' => $page, 'last' => $last, 'keep' => VISIT_KEEP_DAYS, 'me' => client_ip(),
-        'today' => (int)qval('SELECT COUNT(*) FROM {visits} WHERE at >= ?', [$day]),
-        'today_ip' => (int)qval('SELECT COUNT(DISTINCT ip) FROM {visits} WHERE at >= ?', [$day]),
+        // 방문자 = 같은 사람(같은 IP)은 여러 번 들어와도 1명
+        'today' => (int)qval('SELECT COUNT(DISTINCT ip) FROM {visits} WHERE at >= ?', [$day]),
+        'yday' => (int)qval('SELECT COUNT(DISTINCT ip) FROM {visits} WHERE at >= ? AND at < ?', [$day - 86400, $day]),
+        'week' => (int)qval('SELECT COUNT(DISTINCT ip) FROM {visits} WHERE at >= ?', [$day - 6 * 86400]),
         'top' => array_map(fn($r) => ['host' => $r['ref_host'], 'n' => (int)$r['n']], $top),
         'rows' => array_map(fn($r) => [
             'id' => (int)$r['id'], 'date' => date('m.d H:i', (int)$r['at']), 'ip' => $r['ip'], 'nick' => (string)$r['nick'], 'member' => $r['user_id'] !== null,
@@ -559,6 +561,7 @@ function admin_ctx_settings(): array
     }
     return [
         'site_title' => setting('site_title', ''),
+        'allow_index' => setting('allow_index', '0') === '1',
         'reg_opts' => choice_opts(['open' => '무조건 가입', 'approve' => '가입 신청 후 승인', 'closed' => '받지 않음'], registration_mode()),
         'default_levels' => level_options(clamp((int)setting('default_level', '1'), 1, 9), 1, 9),
         'level_names' => $names,
@@ -610,6 +613,7 @@ function admin_post_settings(): string
     setting_set('default_level', (string)post_int('default_level', 1, 9, 1));
     setting_set('level_names', json_encode($clean, JSON_UNESCAPED_UNICODE));
     setting_set('skin', $skin);
+    setting_set('allow_index', ($_POST['allow_index'] ?? '') === '1' ? '1' : '0');   // 검색 엔진에 보이기 (기본 끔)
 
     // 앱 설치 (PWA): 아이콘 · 짧은 이름
     if (!empty($_POST['app_icon_del'])) setting_set('app_icon', '');
