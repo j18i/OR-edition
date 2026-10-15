@@ -110,7 +110,7 @@
 .adm-app .adm-mrow.is-fold .adm-m-nm{font-weight:800}
 .adm-app .adm-mrow.is-kid .adm-m-pv{padding-left:14px;border-left:2px solid var(--line);margin-left:2px}
 .adm-app .adm-m-fdinfo{display:flex;align-items:center;gap:var(--s1);color:var(--text-sub)}
-.adm-app .adm-newfold>input{width:auto;flex:1 1 140px;min-width:0}.adm-app .adm-m-del{grid-area:del;color:var(--text-sub)}
+.adm-app .adm-newfold .cluster>input{width:auto;flex:1 1 160px;min-width:0}.adm-app .adm-m-del{grid-area:del;color:var(--text-sub)}
 .adm-app .adm-m-del:hover{color:#D7261E}
 .adm-app .adm-mrow.dragging{background:color-mix(in srgb,var(--point) 10%,var(--base));box-shadow:0 4px 12px color-mix(in srgb,var(--text) 18%,transparent);position:relative;z-index:1}
 .adm-app .adm-mrow.dragging .adm-m-dr{cursor:grabbing}
@@ -348,3 +348,17 @@
 .adm-app .set-grp:first-child{margin-top:0}
 .adm-app .set-grp b{color:var(--text);font-size:var(--fs);font-weight:700}
 .adm-app .set-grp .ph{font-size:15px;color:var(--text)}
+
+/* 폴더 아이콘 고르기 (게시판 유형 카드처럼) */
+.adm-app .fi-pick{display:flex;flex-direction:column;gap:var(--s2)}
+.adm-app .fi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:var(--s2)}
+.adm-app .fi-card{position:relative;display:grid;place-items:center;aspect-ratio:1;border:1px solid var(--line);border-radius:var(--r2);background:var(--base);cursor:pointer;
+  transition:border-color var(--ani-fast),background var(--ani-fast),transform var(--ani) var(--ease)}
+.adm-app .fi-card input{position:absolute;opacity:0;pointer-events:none}
+.adm-app .fi-card .ph{font-size:20px}
+.adm-app .fi-card:hover{border-color:var(--text);transform:translateY(var(--lift))}
+.adm-app .fi-card:has(input:checked){border-color:var(--point);box-shadow:0 0 0 1px var(--point) inset;background:color-mix(in srgb,var(--point) 8%,var(--base));color:var(--point)}
+.adm-app .fi-card:has(input:focus-visible){outline:2px solid var(--point);outline-offset:1px}
+.adm-app .fi-own{display:flex;align-items:center;gap:var(--s2)}
+.adm-app .fi-own input{flex:1;min-width:0}
+.adm-app .fi-own .ph{font-size:20px;color:var(--point)}

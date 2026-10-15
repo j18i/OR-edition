@@ -526,6 +526,25 @@ function MenuNew({ d, busy, send }: { d: Any; busy: string; send: ReturnType<typ
     </form>
   );
 }
+/** 폴더 아이콘 고르기: 게시판 만들기의 유형 카드처럼 눌러서 고름 (직접 이름을 넣어도 됨) */
+const FOLDER_ICONS = ['folder-simple', 'folder', 'folder-open', 'folder-star', 'folder-notch', 'folders', 'archive', 'tray', 'stack', 'books', 'book-open', 'squares-four',
+  'star', 'heart', 'sparkle', 'flower', 'house-line', 'users-three', 'image-square', 'music-notes', 'chats-circle', 'game-controller', 'coffee', 'palette'];
+function FolderIcons({ name = 'icon', value, onChange }: { name?: string; value?: string; onChange?: (v: string) => void }) {
+  const [v, setV] = useState(value || 'folder-simple');
+  const pick = (x: string) => { setV(x); onChange?.(x); };
+  return (
+    <div className="fi-pick">
+      <div className="fi-grid" role="radiogroup" aria-label="폴더 아이콘">
+        {FOLDER_ICONS.map((ic) => (
+          <label key={ic} className="fi-card" title={ic}><input type="radio" name={name} value={ic} checked={v === ic} onChange={() => pick(ic)} /><i className={'ph ph-' + ic} /><span className="sr">{ic}</span></label>
+        ))}
+      </div>
+      <label className="fi-own"><span className="lbl">직접 넣기</span><input className="mono" value={FOLDER_ICONS.includes(v) ? '' : v} maxLength={40} placeholder="다른 Phosphor 아이콘 이름"
+        onChange={(e) => pick(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') || 'folder-simple')} />
+        {!FOLDER_ICONS.includes(v) && <><input type="hidden" name={name} value={v} /><i className={'ph ph-' + v} /></>}</label>
+    </div>
+  );
+}
 type MItem = { id: number; icon: string; label: string; url: string; min_level: number; sort: number; parent: number; folder: boolean };
 /** 보이는 순서로: 위 줄 메뉴를 차례로, 폴더 바로 아래에 그 안의 메뉴 — 순서(sort)는 이 순서대로 다시 매김 */
 const mGroup = (rows: MItem[]): MItem[] => {
@@ -671,11 +690,13 @@ function Menus({ d, post, toast }: TabProps) {
       <details className="fold">
         <summary><i className="ph ph-folder-simple-plus" /> 새 폴더 <span className="lbl">NEW FOLDER</span></summary>
         <div className="fold-body">
-          <form className="cluster adm-newfold" onSubmit={submitter(send)}>
-            <input name="label" required maxLength={60} placeholder="폴더 이름" aria-label="폴더 이름" />
-            <input name="icon" maxLength={40} placeholder="folder-simple" aria-label="아이콘" className="mono" />
-            <Sel name="min_level" opts={d.new_levels} label="보이는 등급" />
-            <SaveBtn busy={busy} act="add_folder" label="폴더 만들기" icon="folder-simple-plus" />
+          <form className="stack adm-newfold" onSubmit={submitter(send)}>
+            <div className="cluster">
+              <input name="label" required maxLength={60} placeholder="폴더 이름" aria-label="폴더 이름" />
+              <Sel name="min_level" opts={d.new_levels} label="보이는 등급" />
+            </div>
+            <FolderIcons />
+            <div className="cluster"><span className="grow" /><SaveBtn busy={busy} act="add_folder" label="폴더 만들기" icon="folder-simple-plus" /></div>
           </form>
           <p className="sub small"><i className="ph ph-info" /> 폴더를 만든 뒤 목록의 '폴더' 칸에서 안에 넣을 메뉴를 고릅니다. 메뉴를 누르면 안의 메뉴가 작은 창으로 열리며, 창 모양은 디자인 &gt; 창 · 패널 테마를 따릅니다.</p>
         </div>
