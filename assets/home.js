@@ -482,16 +482,19 @@
   }
 
   /* ---------- 도형 '망점원': 하프톤 점을 캔버스로. 커서가 가까울수록 점이 굵어지고(어두워지고) 멀어지면 돌아옴.
-     바깥 모양은 조금 일그러진 원 (도형마다 모양이 다름) ---------- */
+     평소에는 동그란 원, 마우스를 올리면 커서 쪽으로 당겨지며 말랑하게 일그러지고(물결이 돎) 떠나면 다시 원으로 ---------- */
   root.querySelectorAll('.shp-halftone').forEach(function (el) {
     if (el._ht) return; el._ht = 1;
     var cv = document.createElement('canvas'), g = cv.getContext('2d');
     if (!g) return;
     el.appendChild(cv); el.classList.add('ht-on');
     var blk = el.closest('.blk') || el, dpr = Math.min(2, window.devicePixelRatio || 1);
-    var W = 0, H = 0, mx = -1e4, my = -1e4, heat = 0, want = 0, raf = 0, seed = Math.random() * 6.283;
-    // 각도마다 반지름이 조금씩 다른 원 (낮은 물결 세 겹)
-    function edge(a) { return 0.47 * (0.88 + 0.07 * Math.sin(3 * a + seed) + 0.05 * Math.sin(5 * a + seed * 1.7) + 0.04 * Math.sin(2 * a - seed * 0.6)); }
+    var W = 0, H = 0, mx = -1e4, my = -1e4, heat = 0, want = 0, raf = 0, seed = Math.random() * 6.283, ph = 0, ca = 0;
+    // 바깥선: heat 0 = 원, heat 1 = 물결 세 겹 + 커서 쪽(ca)으로 불룩 (ph 가 돌며 출렁임)
+    function edge(a) {
+      var w = 0.07 * Math.sin(3 * a + seed + ph) + 0.05 * Math.sin(5 * a + seed * 1.7 - ph * 1.3) + 0.04 * Math.sin(2 * a - seed * 0.6 + ph * 0.7) + 0.06 * Math.cos(a - ca);
+      return 0.44 * (1 + heat * w);
+    }
     function size() { var r = el.getBoundingClientRect(); W = r.width; H = r.height; cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(H * dpr)); }
     function draw() {
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -512,12 +515,13 @@
       if (raf) return;
       raf = requestAnimationFrame(function step() {
         heat += (want - heat) * 0.12;
+        if (heat > 0.01) ph += 0.05;
         draw();
         raf = Math.abs(want - heat) > 0.01 || want ? requestAnimationFrame(step) : 0;
         if (!raf) { heat = want; draw(); }
       });
     }
-    function aim(e) { var r = el.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; }
+    function aim(e) { var r = el.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; ca = Math.atan2(my - r.height / 2, mx - r.width / 2); }
     size(); draw();
     if (window.ResizeObserver) new ResizeObserver(function () { size(); draw(); }).observe(el);
     if (!reduce) {
