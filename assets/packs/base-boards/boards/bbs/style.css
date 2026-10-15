@@ -14,7 +14,8 @@
 /* 접힐 때도 펼칠 때와 같은 지연 · 같은 속도: 위 글이 줄어드는 만큼 아래 글이 같은 순간에 늘어나 두 글 높이의 합이 그대로 → 커서 밑이 바뀌지 않음 */
 .lw-a{display:grid;grid-template-rows:1fr 0fr;color:var(--text);text-decoration:none;transition:grid-template-rows var(--ani-slow) var(--ease) var(--ani-fast)}
 .lw-sum,.lw-more{min-height:0;min-width:0;overflow:hidden}
-.lw-sum{transition:opacity var(--ani) var(--ease) var(--ani-fast),transform var(--ani) var(--ease) var(--ani-fast),filter var(--ani) var(--ease) var(--ani-fast)}
+/* 닫힐 때: 접힌 줄이 높이가 줄어드는 후반에 맞춰 흐릿 → 또렷하게 천천히 돌아옴 */
+.lw-sum{transition:opacity var(--ani-slow) var(--ease) var(--ani),transform var(--ani-slow) var(--ease) var(--ani),filter var(--ani-slow) var(--ease) var(--ani)}
 .lw-row{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s3);margin:calc(var(--s4) + var(--s3)) 0}
 .lw-t{font:700 var(--fs)/1.5 var(--f-head);overflow-wrap:anywhere;min-width:0;transition:opacity var(--ani) var(--ease)}
 .lw-ic{margin-left:var(--s2);font-size:var(--fs-s);color:var(--text-sub);vertical-align:middle}
@@ -23,9 +24,9 @@
 .lw-in{display:flex;flex-direction:column;gap:var(--s4)}
 .lw-in>:first-child{margin-top:calc(var(--s4) * 3)}
 .lw-in>:last-child{margin-bottom:calc(var(--s4) * 3)}
-/* 세 조각(번호 → 발췌 → 제목)이 차례로 아래에서 떠오르며 흐릿 → 또렷. 접을 때는 한꺼번에 빠르게 */
-.lw-in>*{opacity:0;transform:translateY(calc(var(--s4) * 1.5));filter:blur(6px);
-  transition:opacity var(--ani-fast) var(--ease),transform var(--ani-fast) var(--ease),filter var(--ani-fast) var(--ease)}
+/* 세 조각(번호 → 발췌 → 제목)이 차례로 아래에서 떠오르며 흐릿 → 또렷. 닫힐 때는 아래 조각부터 차례로 살짝 내려앉으며 흐려짐 (높이와 같이 부드럽게) */
+.lw-in>*{opacity:0;transform:translateY(var(--s4));filter:blur(6px);
+  transition:opacity var(--ani) var(--ease),transform var(--ani) var(--ease),filter var(--ani) var(--ease);transition-delay:calc(var(--ani-fast) * .6 + var(--ani) * (3 - var(--k,0)) * .15)}
 .lw-k{letter-spacing:.2em}
 .lw-ex{font:400 var(--fs-h2)/1.75 var(--f-head);word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
 .lw-by{font-size:var(--fs-s);color:var(--text-sub)}
