@@ -405,10 +405,14 @@ html.or-cur iframe{cursor:auto !important}
 .yarn-rule{display:block;overflow:hidden;white-space:nowrap;color:var(--line);font-size:var(--fs-s);letter-spacing:.35em}
 .yarn-rule::before{content:"ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"}
 
-/* 메뉴 폴더: 단추 옆 작은 화살표, 열리면 rw-pop 틀의 작은 창 (창 · 패널 테마를 따름) */
-.nav-fold{cursor:pointer}
-.nav-fold .nav-car{font-size:.8em;opacity:.6;transition:transform var(--ani) var(--ease)}
-.nav-fold[aria-expanded=true] .nav-car{transform:rotate(180deg)}
+/* 메뉴 폴더: 다른 메뉴(a)와 똑같이 보이게 — 단추 기본 모양(테두리 · 바탕 · 떠오름)을 지움. 메뉴 모양별 규칙(.nav-xxx .nav-i)이 더 셈 */
+button.nav-i{--bg:transparent;--bd:transparent;border:0;background:transparent;min-width:0;font-family:inherit;line-height:inherit;box-shadow:none;cursor:pointer}
+button.nav-i:hover,button.nav-i:active{transform:none;box-shadow:none}
+/* 폴더 표시: 오른쪽 아래 구석의 작은 삼각형 (흐름 밖 — 메뉴 높이 · 폭이 바뀌지 않음), 열리면 뒤집힘 */
+.nav-car{position:absolute;right:3px;bottom:3px;width:0;height:0;border-left:3px solid transparent;border-right:3px solid transparent;border-top:4px solid currentColor;opacity:.55;pointer-events:none;
+  transition:transform var(--ani) var(--ease),opacity var(--ani-fast)}
+.nav-fold[aria-expanded=true] .nav-car{transform:rotate(180deg);opacity:1}
+.nav-fold:not(.nav-dock *){padding-right:calc(var(--s4) + 2px)}
 .rw-pop.nav-pop{position:fixed;z-index:120;width:auto;height:auto;min-width:180px;max-width:min(320px,calc(100vw - 16px));max-height:calc(100vh - 16px)}
 .nav-pop-b{display:flex;flex-direction:column;padding:var(--s1);overflow:auto}
 .nav-sub{display:flex;align-items:center;gap:var(--s3);height:32px;padding:0 var(--s3);border-radius:var(--r1);color:var(--text);text-decoration:none;font-size:var(--fs-m);white-space:nowrap}

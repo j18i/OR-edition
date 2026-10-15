@@ -433,9 +433,20 @@
     document.body.appendChild(pop);
     pop.hidden = false;
     var r = b.getBoundingClientRect(), w = pop.offsetWidth, hh = pop.offsetHeight, gap = 6;
-    var top = r.bottom + gap + hh <= innerHeight - 8 || r.top < hh + gap + 8 ? r.bottom + gap : r.top - gap - hh;
-    pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px';
-    pop.style.top = Math.max(8, top) + 'px';
+    var nav = b.closest('.nav'), vert = nav && /column/.test(getComputedStyle(nav).flexDirection);
+    var left, top;
+    if (vert) {   // 세로 메뉴: 화면 안쪽으로 (오른쪽 메뉴면 왼쪽으로), 자리가 모자라면 반대쪽
+      var toLeft = document.body.classList.contains('menu-right');
+      if (toLeft && r.left - gap - w < 8) toLeft = false;
+      if (!toLeft && r.right + gap + w > innerWidth - 8) toLeft = true;
+      left = toLeft ? r.left - gap - w : r.right + gap;
+      top = r.top;
+    } else {      // 가로 메뉴: 아래에 자리가 있으면 아래, 없으면 위
+      left = r.left;
+      top = r.bottom + gap + hh <= innerHeight - 8 || r.top < hh + gap + 8 ? r.bottom + gap : r.top - gap - hh;
+    }
+    pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, left)) + 'px';
+    pop.style.top = Math.max(8, Math.min(innerHeight - hh - 8, top)) + 'px';
     b.setAttribute('aria-expanded', 'true');
     foldOpen = { b: b, pop: pop };
     var first = pop.querySelector('a'); if (first && b.matches(':focus-visible')) first.focus();

@@ -545,6 +545,24 @@ function FolderIcons({ name = 'icon', value, onChange }: { name?: string; value?
     </div>
   );
 }
+/** 목록의 폴더 줄: 아이콘 칸을 누르면 아이콘 카드가 열림 (고르면 바로 바뀌고, '모두 저장'으로 저장) */
+function FolderIconBtn({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const off = (e: Event) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', off); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', off); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  return (
+    <span className="adm-m-ic fi-btnw" ref={box}>
+      <button type="button" className="fi-btn" aria-expanded={open} title="폴더 아이콘 고르기" onClick={() => setOpen(!open)}><i className={'ph ph-' + value} /><span className="mono">{value}</span><i className="ph ph-caret-down" /></button>
+      {open && <span className="fi-pop"><FolderIcons name={'fi-' + value} value={value} onChange={(v) => onChange(v)} /></span>}
+    </span>
+  );
+}
 type MItem = { id: number; icon: string; label: string; url: string; min_level: number; sort: number; parent: number; folder: boolean };
 /** 보이는 순서로: 위 줄 메뉴를 차례로, 폴더 바로 아래에 그 안의 메뉴 — 순서(sort)는 이 순서대로 다시 매김 */
 const mGroup = (rows: MItem[]): MItem[] => {
@@ -696,7 +714,9 @@ function Menus({ d, post, toast }: TabProps) {
                 <input type="checkbox" className="adm-pick adm-m-ck" checked={on} aria-label={m.label + ' 고르기'}
                   onChange={(e) => setPick((x) => (e.target.checked ? [...x, m.id] : x.filter((v) => v !== m.id)))} />
                 <span className="adm-m-pv" aria-hidden="true"><span className="adm-m-no lbl">{String(idx + 1).padStart(2, '0')}</span><i className={'ph ph-' + (m.icon || 'dot-outline')} /></span>
-                <input className="adm-m-ic mono" aria-label="아이콘" value={m.icon} onChange={(e) => set(m.id, 'icon', e.target.value.toLowerCase())} maxLength={40} placeholder="house" />
+                {m.folder
+                  ? <FolderIconBtn value={m.icon || 'folder-simple'} onChange={(v) => set(m.id, 'icon', v)} />
+                  : <input className="adm-m-ic mono" aria-label="아이콘" value={m.icon} onChange={(e) => set(m.id, 'icon', e.target.value.toLowerCase())} maxLength={40} placeholder="house" />}
                 <input className="adm-m-nm" aria-label="이름" value={m.label} onChange={(e) => set(m.id, 'label', e.target.value)} required maxLength={60} />
                 {m.folder
                   ? <span className="adm-m-url adm-m-fdinfo lbl"><i className="ph ph-folder-open" /> 폴더 · 안에 {rows.filter((k) => k.parent === m.id).length}개</span>

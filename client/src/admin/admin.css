@@ -35,7 +35,8 @@
 .adm-app .adm-head h1{margin:0;font-size:var(--fs-h2);line-height:1;letter-spacing:.02em}
 .adm-app .adm-title{display:flex;align-items:center;gap:var(--s2);font-weight:600}
 .adm-app .adm-meta{margin-left:auto}
-.adm-app .adm-note{display:flex;gap:var(--s2);align-items:center;margin:0;font-size:var(--fs-m)}
+.adm-app .adm-note{display:block;margin:0;font-size:var(--fs-m);line-height:1.6}   /* 글 · 링크가 섞여도 한 문단으로 (flex 면 조각마다 따로 줄바꿈됨) */
+.adm-app .adm-note>.ph:first-child{margin-right:var(--s1);vertical-align:-2px}
 .adm-app .adm-load{padding:var(--s4) 0}
 .adm-app .adm-spin{animation:ui-spin var(--ani-slow) linear infinite}
 
@@ -370,3 +371,10 @@
 .adm-app .adm-mrow.drop-after.drop-in{background:linear-gradient(90deg,transparent 90px,color-mix(in srgb,var(--point) 6%,transparent) 0)}
 .adm-app .adm-mrow.drop-into{outline:2px solid var(--point);outline-offset:-2px;background:color-mix(in srgb,var(--point) 10%,var(--base))}
 .adm-app .adm-mrow.dragging{opacity:.45}
+
+/* 목록의 폴더 아이콘 단추 + 카드 창 */
+.adm-app .fi-btnw{position:relative;display:flex;min-width:0}
+.adm-app .fi-btn{width:100%;min-width:0;height:28px;justify-content:flex-start;gap:var(--s2);padding:0 var(--s2);--bg:transparent;--bd:var(--line);font-weight:500}
+.adm-app .fi-btn span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:left;font-size:var(--fs-s)}
+.adm-app .fi-btn .ph:last-child{font-size:10px;color:var(--text-sub)}
+.adm-app .fi-pop{position:absolute;z-index:30;left:0;top:calc(100% + 4px);width:min(300px,calc(100vw - 96px));padding:var(--s3);background:var(--base);border:1px solid var(--text);border-radius:var(--r2);box-shadow:var(--hover-shadow);animation:ui-in var(--ani) var(--ease) both}
