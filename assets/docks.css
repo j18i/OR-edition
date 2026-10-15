@@ -93,3 +93,16 @@ body.dock-rail.dock-rail .nav-dock .nav-i.on{background:transparent;color:var(--
   body.dock-rail.dock-rail.menu-right .mp.mp-line{left:var(--s4);right:calc(var(--rail-w) + var(--s4))}
 }
 @media (max-width:640px){body.dock-rail.dock-rail .mp.mp-line.mp-br,body.dock-rail.dock-rail .mp.mp-line.mp-bl{bottom:64px}}
+
+/* 세로 조작 패널(바형 · 사이드 레일): 손님 단추는 아이콘만 (이름은 title) */
+:is(body.dock-rail,body.dock-hud) .room-zoom .room-me.guest{flex-direction:column;gap:var(--s1)}
+:is(body.dock-rail,body.dock-hud) .room-zoom .room-me.guest .btn{width:28px;height:28px;padding:0;justify-content:center}
+:is(body.dock-rail,body.dock-hud) .room-zoom .room-me.guest .t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* 사이드 레일: 메뉴가 많으면 아래 조작 패널 · 플레이어와 겹치지 않게 칸 높이를 줄임 (40px → 최소 28px, 이름 말풍선이 잘리지 않게 굴림은 쓰지 않음) */
+@media (min-width:641px){
+  body.dock-rail.dock-rail .menu{max-height:calc(100vh - 300px)}
+  body.dock-rail.dock-rail .nav-i{flex:0 1 40px;height:auto;min-height:28px}
+}
+/* 사이드 레일의 블록: 글자색 네모 + 포인트 색 그림자 (알약과 구별) */
+body.dock-rail.dock-rail .nav-block .nav-i{border-radius:var(--r1)}
+body.dock-rail.dock-rail .nav-block .nav-i.on{background:var(--text);color:var(--base);box-shadow:3px 3px 0 var(--point)}

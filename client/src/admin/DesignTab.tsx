@@ -175,17 +175,18 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
   });
 
   /* ---------- 메뉴: 홈 배치 · 모양마다 어울리는 선택지 (core/design.php DESIGN_MENU_FIT 와 같은 규칙) ---------- */
+  // 차례(위치 → 붙임 → 홈 배치 → 둥글기 → 모양): 위 칸 값과 어울리지 않는 아래 칸 선택지는 숨기고, 위 칸을 바꾸면 아래 칸을 맞춤
   const fitRules = ctx.menu_fit?.rules || { dock: {}, style: {} }, fitDef = ctx.menu_fit?.def || {};
-  const menuOk = (m: Any, k: string): string[] => {
-    let ok: string[] = ((ctx.menu as Any[]).find((x) => x.key === k)?.options || []).map((o: Any) => String(o.value));
-    const rules: Any[] = [fitRules.dock?.[m.dock] || {}];
-    if (k === 'pos') rules.push(fitRules.style?.[m.style] || {});
-    rules.forEach((r) => { if (r[k]) ok = ok.filter((v) => r[k].includes(v)); });
-    return ok;
+  const fitOrder: string[] = ctx.menu_fit?.order || ['pos', 'mode', 'dock', 'round', 'style'];
+  const menuOkAt = (m: Any, k: string) => {
+    const fixed = fitOrder.slice(0, fitOrder.indexOf(k) + 1);
+    return ['dock', 'style'].every((g) => !fixed.includes(g) || Object.entries(fitRules[g]?.[m[g]] || {}).every(([x, vals]) => !fixed.includes(x) || (vals as string[]).includes(String(m[x]))));
   };
+  const menuOk = (m: Any, k: string): string[] =>
+    ((ctx.menu as Any[]).find((x) => x.key === k)?.options || []).map((o: Any) => String(o.value)).filter((v: string) => menuOkAt({ ...m, [k]: v }, k));
   const menuFit = (m: Any) => {
     const n = { ...m };
-    ['mode', 'style', 'pos'].forEach((k) => { const ok = menuOk(n, k); if (ok.length && !ok.includes(n[k])) n[k] = ok.includes(fitDef[k]) ? fitDef[k] : ok[0]; });
+    fitOrder.forEach((k) => { const ok = menuOk(n, k); if (ok.length && !ok.includes(String(n[k]))) n[k] = ok.includes(fitDef[k]) ? fitDef[k] : ok[0]; });
     return n;
   };
   const setMenu = (k: string, v: string) => setD((x: Any) => { const n = clone(x); n.theme.menu[k] = v; n.theme.menu = menuFit(n.theme.menu); return n; });

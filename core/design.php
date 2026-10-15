@@ -87,21 +87,27 @@ const DESIGN_MENU = [
     'mode'  => ['붙임', ['attach' => '가장자리에 붙임', 'float' => '띄워서'], 'attach'],
     'dock'  => ['홈 배치', ['basic' => '기본', 'hud' => '바형', 'rail' => '사이드 레일'], 'basic'],   // 메뉴 · 조작 패널 · 플레이어 자리 (assets/docks.css)
     'round' => ['둥글기', ['0' => '0', '1' => '1', '2' => '2', '3' => '3'], '3'],   // 0 직각 · 1 살짝 · 2 둥글게 · 3 알약 (둥글기 최대값에 비례)
-    'style' => ['모양', ['bar' => '바', 'tab' => '탭', 'dock' => '도크 (아이콘)', 'index' => '목차', 'pill' => '알약', 'line' => '라인 (대문자)', 'stamp' => '도장'], 'bar'],
+    'style' => ['모양', ['bar' => '바', 'tab' => '탭', 'dock' => '도크 (아이콘)', 'index' => '목차', 'pill' => '알약', 'line' => '라인 (대문자)', 'stamp' => '도장',
+        'bracket' => '괄호', 'block' => '블록', 'marker' => '형광펜', 'slash' => '슬래시', 'tick' => '눈금자', 'file' => '파일 탭'], 'bar'],
 ];
 /**
- * 홈 배치 · 모양마다 어울리는 선택지 (없는 키는 전부 됨). 관리 화면은 나머지를 숨기고, 저장 · 읽을 때 맞지 않는 값은 기본값으로
- * - 사이드 레일: 화면 왼쪽 · 오른쪽 가장자리에 붙는 세로 막대 → 위치 왼쪽 · 오른쪽, 붙임만, 레일에서 모양이 살아나는 것만
- * - 바형: 오른쪽은 조작 패널 자리 → 위 · 왼쪽. 칸이 각지게 바뀌어 알약 · 도장 · 도크는 구별이 안 됨
- * - 라인(대문자 글자 줄)은 가로형이라 위 · 아래만
+ * 홈 배치 · 모양마다 어울리는 짝 (없는 키는 전부 됨). 고르는 차례는 DESIGN_MENU_ORDER(위치 → 붙임 → 홈 배치 → 둥글기 → 모양):
+ * 위에서 고른 값과 어울리지 않는 아래 선택지는 숨기고, 저장 · 읽을 때 맞지 않는 아래 값은 기본값(안 되면 첫 값)으로
+ * - 사이드 레일: 화면 왼쪽 · 오른쪽 가장자리에 붙는 세로 막대 → 위치 왼쪽 · 오른쪽, 붙임만, 아이콘 칸에서 살아나는 모양만
+ * - 바형: 오른쪽은 조작 패널 자리 → 위 · 왼쪽. 칸이 각지게 바뀌어 알약 · 도장 · 도크 · 형광펜은 구별이 안 됨
+ * - 라인 · 슬래시 · 눈금자 · 파일 탭은 가로로 늘어서는 모양이라 위 · 아래만, 파일 탭은 가장자리에 붙여야 탭이 바닥선에 닿음
  */
+const DESIGN_MENU_ORDER = ['pos', 'mode', 'dock', 'round', 'style'];
 const DESIGN_MENU_FIT = [
     'dock' => [
-        'hud'  => ['pos' => ['top', 'left'], 'style' => ['bar', 'tab', 'index', 'line']],
-        'rail' => ['pos' => ['left', 'right'], 'mode' => ['attach'], 'style' => ['dock', 'pill', 'stamp']],
+        'hud'  => ['pos' => ['top', 'left'], 'style' => ['bar', 'tab', 'index', 'line', 'bracket', 'block', 'slash', 'tick', 'file']],
+        'rail' => ['pos' => ['left', 'right'], 'mode' => ['attach'], 'style' => ['dock', 'pill', 'stamp', 'block']],
     ],
     'style' => [
-        'line' => ['pos' => ['top', 'bottom']],
+        'line'  => ['pos' => ['top', 'bottom']],
+        'slash' => ['pos' => ['top', 'bottom']],
+        'tick'  => ['pos' => ['top', 'bottom']],
+        'file'  => ['pos' => ['top', 'bottom'], 'mode' => ['attach']],
     ],
 ];
 /** 메뉴 모양 전부: 엔진 것 + 디자인 팩 것(pack.json menus: [{key, name, desc, css}] → id 팩.key, 클래스 nav-팩-key) */
@@ -117,15 +123,28 @@ function design_menu_cls(string $style): string
     return effect_class($style);
 }
 
-/** 메뉴 설정을 어울리는 값으로 (홈 배치 → 붙임 · 모양 → 위치 순서로 맞춤) */
+/** 메뉴 값 $m 에서 $k 까지(DESIGN_MENU_ORDER 차례)만 보고 규칙에 맞는지 */
+function design_menu_ok(array $m, string $k): bool
+{
+    $fixed = array_slice(DESIGN_MENU_ORDER, 0, array_search($k, DESIGN_MENU_ORDER, true) + 1);
+    foreach (['dock', 'style'] as $g) {
+        if (!in_array($g, $fixed, true)) continue;
+        foreach (DESIGN_MENU_FIT[$g][$m[$g] ?? ''] ?? [] as $x => $vals) if (in_array($x, $fixed, true) && !in_array((string)($m[$x] ?? ''), $vals, true)) return false;
+    }
+    return true;
+}
+/** $k 에서 고를 수 있는 값 (위 칸 값은 그대로 두고) */
+function design_menu_opts(array $m, string $k): array
+{
+    $all = array_map('strval', array_keys($k === 'style' ? design_menu_styles() : DESIGN_MENU[$k][1]));
+    return array_values(array_filter($all, fn($v) => design_menu_ok([$k => $v] + $m, $k)));
+}
+/** 메뉴 설정을 어울리는 값으로 (위치 → 붙임 → 홈 배치 → 둥글기 → 모양 차례로, 위 칸이 이김) */
 function design_menu_fit(array $m): array
 {
-    foreach (['mode', 'style', 'pos'] as $k) {
-        $ok = array_keys($k === 'style' ? design_menu_styles() : DESIGN_MENU[$k][1]);
-        $rules = [DESIGN_MENU_FIT['dock'][$m['dock'] ?? ''] ?? []];
-        if ($k === 'pos') $rules[] = DESIGN_MENU_FIT['style'][$m['style'] ?? ''] ?? [];
-        foreach ($rules as $r) if (isset($r[$k])) $ok = array_values(array_intersect($ok, $r[$k]));
-        if (!in_array($m[$k] ?? '', $ok, true)) $m[$k] = in_array(DESIGN_MENU[$k][2], $ok, true) ? DESIGN_MENU[$k][2] : $ok[0];
+    foreach (DESIGN_MENU_ORDER as $k) {
+        $ok = design_menu_opts($m, $k);
+        if ($ok && !in_array((string)($m[$k] ?? ''), $ok, true)) $m[$k] = in_array((string)DESIGN_MENU[$k][2], $ok, true) ? DESIGN_MENU[$k][2] : $ok[0];
     }
     return $m;
 }

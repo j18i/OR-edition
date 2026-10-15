@@ -17,6 +17,9 @@
 .mp-bl{left:var(--mp-side);bottom:var(--s4)}
 .mp-tr{right:var(--mp-side);top:var(--s4);flex-direction:row-reverse;align-items:flex-start}
 .mp-tl{left:var(--mp-side);top:var(--s4);align-items:flex-start}
+/* 아래 메뉴(좁은 화면은 왼쪽 · 오른쪽 메뉴도 아래로 감)가 있으면 그 위로 */
+.menu-bottom .mp:is(.mp-br,.mp-bl){bottom:64px}
+@media (max-width:760px){:is(.menu-left,.menu-right) .mp:is(.mp-br,.mp-bl){bottom:64px}}
 .mp-face{position:relative;flex:none;height:auto;padding:0;border:0;background:none;box-shadow:none;cursor:pointer;
   transition:transform var(--ani) var(--ease)}
 .mp-face:hover{transform:translateY(var(--lift));box-shadow:none}

@@ -294,8 +294,8 @@ export function MeCard({ me }: { me: MeInfo }) {
   if ('login' in me) {
     return (
       <div className="room-me guest">
-        <a className="btn ghost" href={me.login}><i className="ph ph-sign-in" />로그인</a>
-        {me.register && <a className="btn ghost" href={me.register}>가입</a>}
+        <a className="btn ghost" href={me.login} title="로그인"><i className="ph ph-sign-in" /><span className="t">로그인</span></a>
+        {me.register && <a className="btn ghost" href={me.register} title="가입"><i className="ph ph-user-plus" /><span className="t">가입</span></a>}
       </div>
     );
   }

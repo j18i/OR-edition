@@ -497,8 +497,8 @@ function room_me_html(): string
 {
     $u = current_user();
     if (!$u) {
-        return '<div class="room-me guest"><a class="btn ghost" href="' . h(url('login')) . '"><i class="ph ph-sign-in"></i>로그인</a>'
-            . (registration_mode() !== 'closed' ? '<a class="btn ghost" href="' . h(url('register')) . '">가입</a>' : '') . '</div>';
+        return '<div class="room-me guest"><a class="btn ghost" href="' . h(url('login')) . '" title="로그인"><i class="ph ph-sign-in"></i><span class="t">로그인</span></a>'
+            . (registration_mode() !== 'closed' ? '<a class="btn ghost" href="' . h(url('register')) . '" title="가입"><i class="ph ph-user-plus"></i><span class="t">가입</span></a>' : '') . '</div>';
     }
     $lv = user_level();
     $av = avatar_url($u['avatar'] ?? null);

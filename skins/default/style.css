@@ -103,6 +103,7 @@ main.wrap{padding-top:var(--s4);padding-bottom:var(--s4);margin-bottom:32px;min-
   backdrop-filter:var(--pn-blur,blur(10px));-webkit-backdrop-filter:var(--pn-blur,blur(10px))}
 .menu-float .nav-i{height:30px;padding:0 var(--s4);min-width:56px;justify-content:center;font-size:var(--fs-s);font-weight:700;text-transform:uppercase;letter-spacing:.03em;border-radius:var(--nav-r,calc(var(--r-max) * 2.5))}
 .menu-float .nav-tab .nav-ind{top:4px;bottom:4px}
+.menu-float :is(.nav-line,.nav-slash) .nav-i{min-width:0}
 /* 위 · 아래 띄움: 메뉴가 앱 화면 폭보다 길어도 화면 가운데 (기둥 폭에 묶이면 오른쪽으로 밀려남). 화면보다 길면 줄 바꿈 */
 .menu-float:is(.menu-top,.menu-bottom) .top-in{max-width:none;justify-content:center}
 .menu-float:is(.menu-top,.menu-bottom) .menu{max-width:calc(100% - var(--s4) * 2);flex-wrap:wrap;justify-content:center}
