@@ -35,6 +35,7 @@ function todo_clean_item($it, int $depth): ?array
     if ($done !== '' && todo_date_ok($done)) $o['done'] = $done;
     $log = array_values(array_filter((array)($it['log'] ?? []), fn($d) => is_string($d) && todo_date_ok($d)));
     if ($log) $o['log'] = array_slice(array_values(array_unique($log)), -TODO_LOG);
+    if (isset($it['n']) && is_numeric($it['n']) && (int)$it['n'] > 0) $o['n'] = min(99999, (int)$it['n']);   // 반복: 지금까지 끝낸 횟수
     if ($depth < TODO_DEPTH && is_array($it['items'] ?? null)) {
         $kids = [];
         foreach (array_slice($it['items'], 0, TODO_ITEMS) as $k) if ($c = todo_clean_item($k, $depth + 1)) $kids[] = $c;
@@ -60,6 +61,7 @@ function todo_clean_goal($g): array
     if ($done !== '' && todo_date_ok($done)) $o['done'] = $done;
     $log = array_values(array_filter((array)($g['log'] ?? []), fn($d) => is_string($d) && todo_date_ok($d)));
     if ($log) $o['log'] = array_slice(array_values(array_unique($log)), -TODO_LOG);
+    if (isset($g['n']) && is_numeric($g['n']) && (int)$g['n'] > 0) $o['n'] = min(99999, (int)$g['n']);
     foreach (array_slice((array)($g['items'] ?? []), 0, TODO_ITEMS) as $it) if ($c = todo_clean_item($it, 1)) $o['items'][] = $c;
     return $o;
 }
@@ -123,8 +125,10 @@ function todo_check(int $id, string $item, bool $done, string $d): array
     $mark = function (array &$n) use ($done, $d, &$hit) {
         $hit = true;
         $log = $n['log'] ?? [];
-        if ($done) { $n['done'] = $d; $log[] = $d; }
-        else { unset($n['done']); $log = array_values(array_filter($log, fn($x) => $x !== $d)); }
+        $cnt = (int)($n['n'] ?? count($log));   // 누적 횟수가 없던 항목은 남은 기록 수부터
+        if ($done) { if (!in_array($d, $log, true)) $cnt++; $n['done'] = $d; $log[] = $d; }
+        else { if (in_array($d, $log, true)) $cnt--; unset($n['done']); $log = array_values(array_filter($log, fn($x) => $x !== $d)); }
+        if ($cnt > 0) $n['n'] = $cnt; else unset($n['n']);
         $log = array_slice(array_values(array_unique($log)), -TODO_LOG);
         if ($log) $n['log'] = $log; else unset($n['log']);
     };
