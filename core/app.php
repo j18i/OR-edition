@@ -227,6 +227,31 @@ function page_api(): void
                 post_delete($p);
                 $out(true, '캐릭터를 지웠습니다.', oc_data((string)$p['board_slug']));
                 return;
+            case 'cal_data':
+                // 캘린더 게시판: 쪽(일간 · 주간 · 월간) 자료
+                $out(true, '', cal_data((string)input_get('b'), (string)input_get('p'), (string)input_get('mm')));
+                return;
+            case 'cal_lib':
+                $out(true, '', cal_lib((string)input_get('b')));
+                return;
+            case 'cal_ev':
+            case 'cal_ev_del':
+            case 'cal_dy':
+            case 'cal_dy_del':
+            case 'cal_deco':
+            case 'cal_up':
+                if (!is_post()) throw new HttpError('잘못된 요청입니다.', 405);
+                csrf_check();
+                $b = (string)($_POST['b'] ?? '');
+                try {
+                    if ($a === 'cal_ev') { cal_ev_save($b, (int)($_POST['id'] ?? 0), json_decode((string)($_POST['ev'] ?? ''), true)); $out(true, '일정을 저장했습니다.'); }
+                    elseif ($a === 'cal_ev_del') { cal_del((int)($_POST['id'] ?? 0), 'ev'); $out(true, '일정을 지웠습니다.'); }
+                    elseif ($a === 'cal_dy') { cal_dy_save($b, (int)($_POST['id'] ?? 0), (string)($_POST['d'] ?? ''), (string)($_POST['text'] ?? '')); $out(true, '일기를 저장했습니다.'); }
+                    elseif ($a === 'cal_dy_del') { cal_del((int)($_POST['id'] ?? 0), 'dy'); $out(true, '일기를 지웠습니다.'); }
+                    elseif ($a === 'cal_deco') { cal_deco_save($b, (string)($_POST['p'] ?? ''), json_decode((string)($_POST['items'] ?? ''), true)); $out(true, '데코를 저장했습니다.'); }
+                    else $out(true, '', cal_upload($b));
+                } catch (FormError $e) { $out(false, $e->getMessage()); }
+                return;
             case 'todo_data':
                 // 일정 관리 게시판: 목표 전부 (게시판 팩의 화면 · 그리드 체크리스트 블록)
                 $out(true, '', todo_data((string)input_get('b')));

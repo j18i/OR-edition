@@ -54,6 +54,8 @@ function pack_meta(string $id, array $j): array
         'license' => str_opt($j['license'] ?? '', 200), 'desc' => str_opt($j['desc'] ?? '', 300),
         'url' => preg_match('~^https://[^\s"<>]{1,300}$~', $url) ? $url : '',
         'path' => PACK_DIR . '/' . $id, 'j' => $j,
+        // 목록에 보이는 짧은 코드 (없으면 id) — 폴더 이름과 팩 이름이 다를 때 (pack-c → PACK-B)
+        'code' => preg_match('/^[A-Za-z0-9 ._-]{1,20}$/', (string)($j['code'] ?? '')) ? (string)$j['code'] : $id,
     ];
 }
 

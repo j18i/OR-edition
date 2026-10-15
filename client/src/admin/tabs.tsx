@@ -676,7 +676,7 @@ function Packs({ d, post, toast }: TabProps) {
               <form key={p.id} className={'adm-pack' + (p.on ? '' : ' off')} onSubmit={submitter(send, (act) => (act === 'delete' ? `'${p.name}' 팩을 지우시겠습니까? 이 팩의 가구·효과·프리셋을 쓰던 곳은 기본으로 돌아갑니다.` : undefined))}>
                 <input type="hidden" name="id" value={p.id} />
                 <div className="adm-pack-i">
-                  <div className="adm-pack-t"><b>{p.name}</b><span className="lbl">{p.id}{p.version && ' · v' + p.version}</span>{p.base && <span className="tag ink">기본</span>}{!p.on && <span className="tag">꺼짐</span>}</div>
+                  <div className="adm-pack-t"><b>{p.name}</b><span className="lbl">{p.code || p.id}{p.version && ' · v' + p.version}</span>{p.base && <span className="tag ink">기본</span>}{!p.on && <span className="tag">꺼짐</span>}</div>
                   {p.desc && <p className="sub small">{p.desc}</p>}
                   <p className="lbl">{p.summary}{p.author && ' · ' + p.author}</p>
                   {p.license && <p className="sub small adm-pack-lic"><i className="ph ph-scroll" />{p.license}</p>}

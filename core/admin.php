@@ -1089,7 +1089,7 @@ function admin_ctx_packs(): array
                 'effect' => count((array)($j['effects'] ?? [])) . '개 효과',
                 default => count((array)($j['boards'] ?? [])) . '종: ' . implode(' · ', array_map(fn($b) => (string)($b['name'] ?? $b['type'] ?? ''), (array)($j['boards'] ?? []))),
             };
-            $list[] = ['id' => $p['id'], 'name' => $p['name'], 'version' => $p['version'], 'author' => $p['author'], 'license' => $p['license'], 'desc' => $p['desc'],
+            $list[] = ['id' => $p['id'], 'code' => $p['code'], 'name' => $p['name'], 'version' => $p['version'], 'author' => $p['author'], 'license' => $p['license'], 'desc' => $p['desc'],
                 'url' => $p['url'], 'base' => $p['base'], 'on' => $p['on'], 'locked' => pack_locked($p['id']), 'summary' => $summary];
         }
         $kinds[] = ['no' => chr(65 + $n++), 'label' => $label, 'icon' => $icon, 'code' => $codes[$k], 'count' => count($list), 'packs' => $list];
