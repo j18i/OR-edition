@@ -24,6 +24,8 @@
     var c = ch[id];
     if (!ctx || c.g) return;
     try { c.node = ctx.createMediaElementSource(c.a); c.g = ctx.createGain(); c.g.gain.value = 0; c.node.connect(c.g); c.g.connect(master); } catch (e) { c.g = null; }
+    // Web Audio 로 옮기면 음량은 gain 이 맡음 → audio 자체 음량은 1 로 (음소거로 들어와 0 이 된 채 남으면 gain 을 올려도 소리가 안 남)
+    if (c.g) { try { c.a.volume = 1; } catch (e) {} }
   }
   function chan(id) {
     if (ch[id]) return ch[id];
