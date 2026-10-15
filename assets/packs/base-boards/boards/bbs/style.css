@@ -12,8 +12,9 @@
 .lw-i{position:relative}
 .lw-a{display:grid;color:var(--text);text-decoration:none}
 .lw-sum,.lw-more{grid-area:1 / 1;min-width:0}
-.lw-sum{transition:opacity var(--ani) var(--ease),transform var(--ani) var(--ease),filter var(--ani) var(--ease)}
-.lw-more{display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--ani-slow) var(--ease)}
+.lw-sum{transition:opacity var(--ani) var(--ease) var(--ani-fast),transform var(--ani) var(--ease) var(--ani-fast),filter var(--ani) var(--ease) var(--ani-fast)}
+/* 접힐 때도 펼칠 때와 같은 지연 · 같은 속도: 위 글이 줄어드는 만큼 아래 글이 같은 순간에 늘어나 커서 밑을 계속 덮음 (다음 글로 옮겨 가기 쉽게) */
+.lw-more{display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--ani-slow) var(--ease) var(--ani-fast)}
 .lw-row{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s3);margin:calc(var(--s4) + var(--s3)) 0}
 .lw-t{font:700 var(--fs)/1.5 var(--f-head);overflow-wrap:anywhere;min-width:0;transition:opacity var(--ani) var(--ease)}
 .lw-ic{margin-left:var(--s2);font-size:var(--fs-s);color:var(--text-sub);vertical-align:middle}
