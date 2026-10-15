@@ -695,7 +695,9 @@ function head_assets(bool $site): Html
     if ($site && function_exists('rss_link_tag')) $h .= rss_link_tag();   // 이웃에게 내보내는 RSS
     if ($site && function_exists('og_tags')) $h .= og_tags();   // 메신저 · SNS 링크 미리보기   // 홈 화면에 설치하는 앱 (PWA): manifest · 아이콘 · 색
     // 첫 접속 로딩 화면 (사이트만): 내용이 그려지기 전에 가림 → 로고·로딩 막대
-    if ($site) $h .= '<script src="' . h(asset_url('assets/boot.js')) . '" data-logo="' . h(json_encode(design_logo_ctx(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) . '"></script>' . "\n";
+    // 홈이면 홈 앱이 방 · 판을 다 그릴 때(room:ready / or-home-ready)까지 기다림 (data-wait)
+    if ($site) $h .= '<script src="' . h(asset_url('assets/boot.js')) . '" data-logo="' . h(json_encode(design_logo_ctx(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) . '"'
+        . ((($GLOBALS['r'] ?? '') === 'home') ? ' data-wait="home"' : '') . '></script>' . "\n";
     // 홈 위 창 안에서 열렸으면 머리글·바닥글을 숨기고 홈 링크는 창 닫기 (깜빡임 없게 defer 없이)
     $h .= '<script src="' . h(asset_url('assets/inpop.js')) . '"></script>' . "\n";
     $h .= '<script src="' . h(asset_url('assets/ui.js')) . '" defer></script>' . "\n";

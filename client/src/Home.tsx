@@ -114,6 +114,7 @@ function GridView({ grid, api, csrf, me, stickers }: { grid: NonNullable<Boot['g
       window.ORHome!.init(el);
       window.ORMusicBlocks?.(el);
       el.querySelectorAll('.reveal').forEach((r) => r.classList.add('in'));
+      window.dispatchEvent(new Event('or-home-ready'));   // 첫 로딩 화면(assets/boot.js)이 이걸 기다림
     });
     if (!grid.edit) return;
     return live(el, api, () => loadRef.current(), () => on.current, (h) => { setHtml(h); setData(null); });

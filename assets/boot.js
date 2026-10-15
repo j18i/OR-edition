@@ -32,20 +32,31 @@
     document.body.appendChild(box);
     tick();
   }
-  // 진행: 그림을 받는 비율 (원룸), 없으면 시간에 따라 천천히 → 다 받으면 끝까지 채우고 사라짐
-  var loaded = false, stable = 0, smooth = 0, last = 0;
-  window.addEventListener('load', function () { loaded = true; });
+  // 끝나는 때: ① 페이지 · 글꼴을 다 받음 ② (홈이면) 홈 앱이 방 · 판을 처음 다 그림 — 'load' 는 앱이 그리기 전에 끝나므로 따로 기다림
+  // ③ 원룸 그림을 다 받음 ④ 그 뒤 화면이 0.5초 넘게 끊기지 않고 돎 ⑤ 브라우저가 쉬는 틈(할 일 없음)이 옴 ⑥ 적어도 0.9초는 보임. 늦어도 12초면 걷음
+  var wantHome = me.getAttribute('data-wait') === 'home';
+  var loaded = false, fonts = !document.fonts, home = !wantHome, stable = 0, smooth = 0, last = 0, idle = false;
+  // 쉬는 틈: requestIdleCallback 이 제때(1초 안) 남은 시간과 함께 오면 (움직이는 화면은 프레임 사이의 짧은 틈) true, 프레임이 끊기면 다시 기다림 (없는 브라우저는 늘 true)
+  var ric = window.requestIdleCallback, askIdle = function () { if (!ric) { idle = true; return; } ric(function (d) { idle = !d.didTimeout && d.timeRemaining() > 2; if (!idle && !done) askIdle(); }, { timeout: 1000 }); };
+  askIdle();
+  window.addEventListener('load', function () { loaded = true; smooth = 0; });
+  if (document.fonts) document.fonts.ready.then(function () { fonts = true; });
+  var homeDone = function () { if (!home) { home = true; smooth = 0; } };   // 다 그린 다음부터 다시 셈 (그리자마자 무거운 일이 몰림)
+  document.addEventListener('room:ready', homeDone);
+  window.addEventListener('or-home-ready', homeDone);
+  window.addEventListener('load', function () { setTimeout(homeDone, 4000); });   // 알림을 보내지 않는 홈(앱 없이 그린 판 등)은 받은 뒤 4초까지만
   function tick(now) {
     if (done) return;
-    // 화면이 부드럽게 도는지: 프레임 사이가 34ms 안이면 +1, 끊기면 0부터
-    if (now) { smooth = last && now - last < 34 ? smooth + 1 : 0; last = now; }
-    var L = window.OrRoom && window.OrRoom.load, p = 1 - Math.exp(-(Date.now() - t0) / 1600);
-    if (L && L.total) p = Math.max(p * 0.5, L.done / L.total * 0.95);
-    var ready = loaded && (!L || L.done >= L.total) && smooth >= 12;
+    // 화면이 부드럽게 도는지: 프레임 사이가 34ms 안이면(30fps 기기도 됨) +1, 끊기면 0부터 (+ 쉬는 틈도 다시)
+    if (now) { if (last && now - last < 34) smooth++; else { if (last && idle) { idle = false; askIdle(); } smooth = 0; } last = now; }
+    var L = window.OrRoom && window.OrRoom.load, age = Date.now() - t0, p = 1 - Math.exp(-age / 2400);
+    if (L && L.total) p = Math.max(p * 0.6, L.done / L.total * 0.9);
+    if (!home) p = Math.min(p, 0.7);   // 앱이 다 그리기 전에는 막대를 끝까지 채우지 않음
+    var ready = loaded && fonts && home && (!L || L.done >= L.total) && smooth >= 30 && idle && age > 900;
     stable = ready ? stable + 1 : 0;
     shown = Math.max(shown, Math.min(0.95, p));
     bar.style.width = (shown * 100).toFixed(1) + '%';
-    if (stable > 3 || Date.now() - t0 > 9000) finish(); else requestAnimationFrame(tick);
+    if (stable > 6 || age > 12000) finish(); else requestAnimationFrame(tick);
   }
   function finish() {
     done = true;
