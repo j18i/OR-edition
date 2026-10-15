@@ -1891,7 +1891,9 @@
     var n = performance.now();
     if (n - (this._idleAt || 0) < 500) return this._idle;
     this._idleAt = n;
-    var cov = false;
+    var cov = false, mode = document.documentElement.getAttribute('data-pause') || 'cover';   // 관리 > 사이트 설정 > 성능
+    if (mode === 'never') return (this._idle = false);
+    if (mode === 'open' && document.documentElement.classList.contains('sheet-open')) return (this._idle = true);
     if (document.documentElement.classList.contains('sheet-open')) {
       var st = this.cv.parentNode.getBoundingClientRect();
       var L = Math.max(0, st.left), T = Math.max(0, st.top), R = Math.min(innerWidth, st.right), B = Math.min(innerHeight, st.bottom);

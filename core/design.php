@@ -666,6 +666,14 @@ function asset_url(string $path): string
     return $path . ($t ? '?v=' . base_convert((string)$t, 10, 36) : '');
 }
 
+/** 창이 떠 있을 때 메인 화면 멈춤: cover = 창이 거의 다 덮었을 때만(기본) · open = 창이 뜨면 늘 · never = 멈추지 않음 */
+const PERF_PAUSE = ['cover' => '창이 거의 다 덮었을 때만 멈춤 (기본)', 'open' => '창이 뜨면 늘 멈춤', 'never' => '멈추지 않음'];
+function perf_pause(): string
+{
+    $v = (string)setting('perf_pause', 'cover');
+    return isset(PERF_PAUSE[$v]) ? $v : 'cover';
+}
+
 /** 디자인 CSS 주소: 설정이나 폰트 엔진이 바뀌면 주소도 바뀜 */
 function design_css_url(): string
 {
@@ -696,8 +704,9 @@ function head_assets(bool $site): Html
     if ($site && function_exists('og_tags')) $h .= og_tags();   // 메신저 · SNS 링크 미리보기   // 홈 화면에 설치하는 앱 (PWA): manifest · 아이콘 · 색
     // 첫 접속 로딩 화면 (사이트만): 내용이 그려지기 전에 가림 → 로고·로딩 막대
     // 홈이면 홈 앱이 방 · 판을 다 그릴 때(room:ready / or-home-ready)까지 기다림 (data-wait)
+    // data-pause: 창(게시판 등)이 떠 있을 때 메인 화면(방 · 화면 효과)을 멈추는 방식 (관리 > 사이트 설정 > 성능)
     if ($site) $h .= '<script src="' . h(asset_url('assets/boot.js')) . '" data-logo="' . h(json_encode(design_logo_ctx(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) . '"'
-        . ((($GLOBALS['r'] ?? '') === 'home') ? ' data-wait="home"' : '') . '></script>' . "\n";
+        . ((($GLOBALS['r'] ?? '') === 'home') ? ' data-wait="home"' : '') . ' data-pause="' . h(perf_pause()) . '"></script>' . "\n";
     // 홈 위 창 안에서 열렸으면 머리글·바닥글을 숨기고 홈 링크는 창 닫기 (깜빡임 없게 defer 없이)
     $h .= '<script src="' . h(asset_url('assets/inpop.js')) . '"></script>' . "\n";
     $h .= '<script src="' . h(asset_url('assets/ui.js')) . '" defer></script>' . "\n";

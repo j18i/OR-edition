@@ -5,6 +5,8 @@
 (function () {
   'use strict';
   var me = document.currentScript;
+  // 창이 떠 있을 때 메인 화면 멈춤 방식 (fx.js rest · room.js idle 이 봄)
+  try { document.documentElement.setAttribute('data-pause', me.getAttribute('data-pause') || 'cover'); } catch (e) {}
   try { if (window.frameElement && window.frameElement.hasAttribute('data-sheet')) return; } catch (e) {}
   var root = document.documentElement;
   root.classList.add('or-loading');

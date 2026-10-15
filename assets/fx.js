@@ -30,6 +30,9 @@
       var n = performance.now();
       if (n - restAt < 400) return restV;
       restAt = n; restV = false;
+      var mode = document.documentElement.getAttribute('data-pause') || 'cover';   // 관리 > 사이트 설정 > 성능
+      if (mode === 'never') return false;
+      if (mode === 'open' && document.documentElement.classList.contains('sheet-open')) return (restV = true);
       if (document.documentElement.classList.contains('sheet-open')) {
         var area = innerWidth * innerHeight;
         document.querySelectorAll('.as-sheet:not([data-phase=out])').forEach(function (sh) {

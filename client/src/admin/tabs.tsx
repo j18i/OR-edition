@@ -896,7 +896,7 @@ function Backup({ d, busy, send }: { d: Any; busy: string; send: ReturnType<type
   };
   return (
     <section className="panel">
-      <div className="panel-head"><span className="no">G</span> 백업 <span className="lbl">BACKUP · 바로 실행</span></div>
+      <div className="panel-head"><span className="no">H</span> 백업 <span className="lbl">BACKUP · 바로 실행</span></div>
       <div className="panel-body stack">
         {!d.zip && <p className="flash"><i className="ph ph-warning" /> 이 서버에는 zip 기능(ZipArchive)이 없어 백업할 수 없습니다.</p>}
         <div className="cluster adm-actions">
@@ -935,7 +935,17 @@ function Settings({ d, post, toast, api }: TabProps) {
         </div>
       </section>
       <section className="panel">
-        <div className="panel-head"><span className="no">B</span> 회원가입 <span className="lbl">SIGN UP</span></div>
+        <div className="panel-head"><span className="no">B</span><i className="ph ph-gauge" /> 성능 <span className="lbl">PERFORMANCE</span></div>
+        <div className="panel-body set-rows">
+          <Row k="창이 떠 있을 때" sub="게시판 · 글 같은 창이 열려 있는 동안 메인 화면(방의 움직임 · 화면 효과)을 멈춰 가볍게 합니다.">
+            <div className="seg" role="radiogroup" aria-label="창이 떠 있을 때 메인 화면">{d.perf_pause.map((o: Opt) => (
+              <label key={o.value}><input type="radio" name="perf_pause" value={o.value} defaultChecked={o.checked} /><span>{o.label}</span></label>))}</div>
+          </Row>
+          <p className="sub small"><i className="ph ph-info" /> 움직임 줄이기는 방문자 기기의 설정을 따릅니다 (Windows: 설정 › 접근성 › 시각 효과 › 애니메이션 효과 끄기 · 맥: 손쉬운 사용 › 디스플레이 › 동작 줄이기 · 아이폰: 손쉬운 사용 › 동작 › 동작 줄이기 · 안드로이드: 접근성 › 애니메이션 삭제). 사이트 전체의 움직임 시간은 디자인 › 애니메이션 시간에서 0으로 끌 수 있습니다.</p>
+        </div>
+      </section>
+      <section className="panel">
+        <div className="panel-head"><span className="no">C</span> 회원가입 <span className="lbl">SIGN UP</span></div>
         <div className="panel-body set-rows">
           <Row k="가입 받기" sub="승인제는 관리자가 승인해야 로그인할 수 있습니다.">
             <div className="seg" role="radiogroup" aria-label="가입 받기">{d.reg_opts.map((o: Opt) => (
@@ -945,7 +955,7 @@ function Settings({ d, post, toast, api }: TabProps) {
         </div>
       </section>
       <section className="panel">
-        <div className="panel-head"><span className="no">C</span> 등급 이름 <span className="lbl">LEVEL NAMES · 0–10</span></div>
+        <div className="panel-head"><span className="no">D</span> 등급 이름 <span className="lbl">LEVEL NAMES · 0–10</span></div>
         <div className="panel-body stack">
           <p className="sub small"><i className="ph ph-info" /> 비워 두면 기본 이름(Guest, Lv.1 ~ Lv.10)을 씁니다.</p>
           <div className="fields" style={{ ['--col' as string]: '110px' }}>
@@ -954,7 +964,7 @@ function Settings({ d, post, toast, api }: TabProps) {
         </div>
       </section>
       <section className="panel">
-        <div className="panel-head"><span className="no">D</span> 앱 설치 <span className="lbl">PWA · HOME SCREEN</span></div>
+        <div className="panel-head"><span className="no">E</span> 앱 설치 <span className="lbl">PWA · HOME SCREEN</span></div>
         <div className="panel-body set-rows">
           <p className="sub small"><i className="ph ph-info" /> 휴대폰의 '홈 화면에 추가'로 앱처럼 설치됩니다 (https 에서만).</p>
           <Row k="앱 아이콘" sub="정사각형 PNG, 512px 권장. 비워 두면 자동으로 만듭니다.">
@@ -970,7 +980,7 @@ function Settings({ d, post, toast, api }: TabProps) {
         </div>
       </section>
       <section className="panel">
-        <div className="panel-head"><span className="no">E</span> 대문 비밀번호 <span className="lbl">GATE · OPTIONAL</span></div>
+        <div className="panel-head"><span className="no">F</span> 대문 비밀번호 <span className="lbl">GATE · OPTIONAL</span></div>
         <div className="panel-body set-rows">
           <p className="sub small"><i className="ph ph-info" /> 켜면 사이트에 들어올 때 비밀번호를 먼저 묻습니다. 로그인한 회원은 묻지 않습니다. 비밀번호는 암호화해 저장하므로 다시 볼 수 없습니다.</p>
           <Row k="대문 잠그기"><label className="check"><input type="checkbox" name="gate_on" value="1" defaultChecked={d.gate_on} /> 비밀번호를 넣어야 들어오기</label></Row>
@@ -984,7 +994,7 @@ function Settings({ d, post, toast, api }: TabProps) {
         </div>
       </section>
       <section className="panel">
-        <div className="panel-head"><span className="no">F</span> 라이브 서버 <span className="lbl">LIVE · OPTIONAL</span></div>
+        <div className="panel-head"><span className="no">G</span> 라이브 서버 <span className="lbl">LIVE · OPTIONAL</span></div>
         <div className="panel-body set-rows">
           <p className="sub small"><i className="ph ph-info" /> 채팅 · 접속자 같은 실시간 기능을 위한 연결입니다. 키는 이 서버에만 저장됩니다.</p>
           <Row k="연결"><label className="check"><input type="checkbox" name="live_on" value="1" defaultChecked={d.live_on} /> 라이브 서버 쓰기</label></Row>
@@ -1002,7 +1012,7 @@ function Settings({ d, post, toast, api }: TabProps) {
     </form>
     <Backup d={d.backup} busy={busy} send={send} />
     <section className="panel">
-      <div className="panel-head"><span className="no">H</span> 이모티콘 <span className="lbl">EMOTICON · 바로 저장</span></div>
+      <div className="panel-head"><span className="no">I</span> 이모티콘 <span className="lbl">EMOTICON · 바로 저장</span></div>
       <div className="panel-body stack">
         <p className="sub small"><i className="ph ph-info" /> 글쓰기 에디터의 이모티콘 팔레트입니다.</p>
         <EmojiPalette api={api} manage />

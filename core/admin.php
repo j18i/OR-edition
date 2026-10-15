@@ -608,6 +608,7 @@ function admin_ctx_settings(): array
     return [
         'site_title' => setting('site_title', ''),
         'allow_index' => setting('allow_index', '0') === '1',
+        'perf_pause' => choice_opts(PERF_PAUSE, perf_pause()),
         'reg_opts' => choice_opts(['open' => '무조건 가입', 'approve' => '가입 신청 후 승인', 'closed' => '받지 않음'], registration_mode()),
         'default_levels' => level_options(clamp((int)setting('default_level', '1'), 1, 9), 1, 9),
         'level_names' => $names,
@@ -660,6 +661,7 @@ function admin_post_settings(): string
     setting_set('level_names', json_encode($clean, JSON_UNESCAPED_UNICODE));
     setting_set('skin', $skin);
     setting_set('allow_index', ($_POST['allow_index'] ?? '') === '1' ? '1' : '0');   // 검색 엔진에 보이기 (기본 끔)
+    if (isset(PERF_PAUSE[input('perf_pause')])) setting_set('perf_pause', input('perf_pause'));   // 성능: 창이 떠 있을 때 메인 화면 멈춤
 
     // 앱 설치 (PWA): 아이콘 · 짧은 이름
     if (!empty($_POST['app_icon_del'])) setting_set('app_icon', '');
