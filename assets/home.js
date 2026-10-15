@@ -482,46 +482,42 @@
   }
 
   /* ---------- 도형 '망점원': 하프톤 점을 캔버스로. 커서가 가까울수록 점이 굵어지고(어두워지고) 멀어지면 돌아옴.
-     평소에는 동그란 원, 마우스를 올리면 커서 쪽으로 당겨지며 말랑하게 일그러지고(물결이 돎) 떠나면 다시 원으로 ---------- */
+     평소에는 동그란 원. 마우스를 올리면 커서 자리가 돋보기처럼 부풀어(점이 바깥으로 밀리며 커짐) 그 부분만 확대 · 일그러지고, 떠나면 다시 원으로 ---------- */
   root.querySelectorAll('.shp-halftone').forEach(function (el) {
     if (el._ht) return; el._ht = 1;
     var cv = document.createElement('canvas'), g = cv.getContext('2d');
     if (!g) return;
     el.appendChild(cv); el.classList.add('ht-on');
     var blk = el.closest('.blk') || el, dpr = Math.min(2, window.devicePixelRatio || 1);
-    var W = 0, H = 0, mx = -1e4, my = -1e4, heat = 0, want = 0, raf = 0, seed = Math.random() * 6.283, ph = 0, ca = 0;
-    // 바깥선: heat 0 = 원, heat 1 = 물결 세 겹 + 커서 쪽(ca)으로 불룩 (ph 가 돌며 출렁임)
-    function edge(a) {
-      var w = 0.07 * Math.sin(3 * a + seed + ph) + 0.05 * Math.sin(5 * a + seed * 1.7 - ph * 1.3) + 0.04 * Math.sin(2 * a - seed * 0.6 + ph * 0.7) + 0.06 * Math.cos(a - ca);
-      return 0.44 * (1 + heat * w);
-    }
+    var W = 0, H = 0, mx = -1e4, my = -1e4, heat = 0, want = 0, raf = 0, E = 0.44;   // E = 원 반지름 (짧은 변 대비)
     function size() { var r = el.getBoundingClientRect(); W = r.width; H = r.height; cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(H * dpr)); }
     function draw() {
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, W, H);
       g.fillStyle = getComputedStyle(el).color;
-      var R = Math.min(W, H), step = Math.max(5, R / 22), cx = W / 2, cy = H / 2, reach = R * 0.5;
+      var R = Math.min(W, H), step = Math.max(5, R / 22), cx = W / 2, cy = H / 2, reach = R * 0.4;
       for (var y = step / 2; y < H; y += step) for (var x = step / 2; x < W; x += step) {
-        var dx = x - cx, dy = y - cy, e = edge(Math.atan2(dy, dx)), d = Math.sqrt(dx * dx + dy * dy) / R;
-        if (d > e) continue;
-        var inner = 1 - d / e;                                   // 가운데일수록 진하게
-        var md = Math.sqrt((x - mx) * (x - mx) + (y - my) * (y - my)) / reach;
-        var near = heat * Math.max(0, 1 - md * md);              // 커서 가까이
-        var r = step * Math.min(0.68, 0.14 + 0.24 * Math.min(1, inner * 1.6) + 0.3 * near);
-        g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fill();
+        var dx = x - cx, dy = y - cy, d = Math.sqrt(dx * dx + dy * dy) / R;
+        if (d > E) continue;
+        var inner = 1 - d / E;                                   // 가운데일수록 진하게
+        // 돋보기: 커서에서 reach 안의 점은 커서 반대쪽으로 밀리고(부풂) 커짐 → 그 부분의 바깥선도 불룩해짐
+        var ux = x - mx, uy = y - my, md = Math.sqrt(ux * ux + uy * uy) / reach;
+        var f = md < 1 ? heat * (1 - md * md) * (1 - md * md) : 0;
+        var px = x + ux * f * 0.55, py = y + uy * f * 0.55;
+        var r = step * Math.min(0.62, 0.14 + 0.24 * Math.min(1, inner * 1.6)) * (1 + f * 0.9);
+        g.beginPath(); g.arc(px, py, r, 0, 6.2832); g.fill();
       }
     }
     function loop() {
       if (raf) return;
       raf = requestAnimationFrame(function step() {
         heat += (want - heat) * 0.12;
-        if (heat > 0.01) ph += 0.05;
         draw();
-        raf = Math.abs(want - heat) > 0.01 || want ? requestAnimationFrame(step) : 0;
+        raf = Math.abs(want - heat) > 0.01 ? requestAnimationFrame(step) : 0;   // 다 올라오면 멈춤 (커서가 움직일 때마다 loop 가 다시 그림)
         if (!raf) { heat = want; draw(); }
       });
     }
-    function aim(e) { var r = el.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; ca = Math.atan2(my - r.height / 2, mx - r.width / 2); }
+    function aim(e) { var r = el.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; }
     size(); draw();
     if (window.ResizeObserver) new ResizeObserver(function () { size(); draw(); }).observe(el);
     if (!reduce) {
