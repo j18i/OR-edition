@@ -177,10 +177,13 @@
 .lk1.has-img .lk1-t{padding:calc(var(--bpad,8px) * .75) var(--bpad,8px)}
 .lk1.has-img .lk1-go{background:var(--base-op);border-radius:50%;padding:3px;opacity:.9}
 .blk-link:hover .lk1-img{transform:scale(1.05)}
+/* 이름 · 설명이 비었으면 글 칸을 없앰 → 그림이 블록을 꽉 채움 */
+.lk1.has-img .lk1-t:not(:has(b:not(:empty))):not(:has(.sub)){display:none}
 @container (max-height:110px){
   .lk1.has-img{flex-direction:row;align-items:stretch}
-  .lk1.has-img .lk1-img{flex:0 0 42%;height:100%}
-  .lk1.has-img .lk1-t{justify-content:center}
+  .lk1.has-img .lk1-img{flex:0 0 42%;width:auto;min-width:0;height:100%}   /* 그림의 원래 폭 때문에 줄지 않던 것 (min-width) */
+  .lk1.has-img .lk1-t{flex:1;min-width:0;justify-content:center}
+  .lk1.has-img:not(:has(.lk1-t b:not(:empty))):not(:has(.lk1-t .sub)) .lk1-img{flex:1}
 }
 
 /* 도형 */
