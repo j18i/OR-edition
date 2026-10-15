@@ -192,6 +192,21 @@ function GalleryPost({ c, nav }: { c: Any; nav: Nav }) {
         {x.has_body && <Html className="body gp-body" html={x.body} />}
       </article>
       <PostActions c={c} nav={nav} />
+      {/* 덧글 아래: 같은 게시판의 다른 글 (이 글 앞뒤로) — 눌러서 바로 이동 */}
+      {(c.more || []).length > 0 && (
+        <section className="gp-more" aria-label="다른 글">
+          <div className="gp-more-h"><span className="lbl">MORE · {c.board.name}</span><a className="lbl" href={c.board.url}>목록 <i className="ph ph-arrow-right" /></a></div>
+          <div className="gp-more-g">
+            {c.more.map((p: Any) => (
+              <a className="gp-mi" href={p.url} key={p.id} title={p.title}>
+                {p.thumb ? <img src={p.thumb} alt="" loading="lazy" /> : <span className="gl-noimg">{p.title}</span>}
+                <span className="gp-mi-t"><b>{p.title}</b><time>{p.date}</time></span>
+                {p.has_more_img && <span className="tag ink gp-mi-n"><i className="ph ph-copy" />{p.img_count}</span>}
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
     </>
   );
 }

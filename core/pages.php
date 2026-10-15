@@ -220,6 +220,20 @@ function page_board(): void
     ], $b['name']);
 }
 
+/** 갤러리 글 아래 '다른 글': 이 글보다 앞(오래된) 글 · 뒤(새) 글을 반씩, 모자라면 다른 쪽으로 채워 최신순 */
+function gallery_more(array $b, int $id, int $n = 12): array
+{
+    $cols = 'id, title, author_name, user_id, created_at, views, excerpt, content_bytes, images, meta';
+    $old = qall("SELECT $cols FROM {posts} WHERE board_id = ? AND id < ? ORDER BY id DESC LIMIT $n", [$b['id'], $id]);
+    $new = qall("SELECT $cols FROM {posts} WHERE board_id = ? AND id > ? ORDER BY id ASC LIMIT $n", [$b['id'], $id]);
+    $h = intdiv($n, 2);
+    $takeNew = min(count($new), max($h, $n - count($old)));
+    $rows = array_merge(array_slice($new, 0, $takeNew), array_slice($old, 0, $n - $takeNew));
+    usort($rows, fn($x, $y) => (int)$y['id'] <=> (int)$x['id']);
+    $opt = board_opt($b);
+    return array_map(fn($r) => post_list_ctx($r, 'gallery', $opt), $rows);
+}
+
 function page_post(): void
 {
     $p = post_by_id(int_get('id'));
@@ -266,6 +280,7 @@ function page_post(): void
         'delete_url' => url('delete', ['id' => $p['id']]),
         'csrf' => can_edit_post($p) ? csrf_token() : '',
         'comments' => comments_ctx($p, ['comment_level' => $p['comment_level']]),
+        'more' => $type === 'gallery' ? gallery_more($b, (int)$p['id']) : [],   // 갤러리: 덧글 아래 다른 글
     ], $p['title']);
 }
 

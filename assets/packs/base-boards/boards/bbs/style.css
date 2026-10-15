@@ -11,12 +11,14 @@
    처음엔 맨 위 글, 커서가 다른 글에 잠깐 머물면 그 글로 바뀜(script.js · 앱은 views.tsx). 목록 밖으로 나가도 마지막 글은 열린 채
    열기 · 닫기는 같은 길이 · 앞뒤가 같은 곡선이라 닫힘이 열림을 거꾸로 재생한 모양. 위 칸 1fr→0fr · 아래 칸 0fr→1fr 를 같은 시간에 바꿔
    위 글이 줄어드는 만큼 아래 글이 늘어남 (두 글 높이의 합이 그대로 → 커서 밑이 바뀌지 않음) */
-.lw-toc{--lw-t:calc(var(--ani) * 3);--lw-ease:cubic-bezier(.45,0,.2,1)}   /* 앞뒤가 고르게 가속 · 감속 (거꾸로 해도 같은 느낌) */
+/* 시간 순서 — 열림: 접힌 줄이 빠지며 높이가 열리고(--lw-t) → 끝 무렵부터 글씨가 차례로 떠오름
+   닫힘: 글씨가 거꾸로 차례로 내려앉고 → 그 뒤에 높이가 닫히며 접힌 줄이 돌아옴 (--lw-w 만큼 기다림) */
+.lw-toc{--lw-t:calc(var(--ani) * 3.5);--lw-w:calc(var(--ani) * .9);--lw-ease:cubic-bezier(.65,0,.35,1)}   /* 앞뒤가 고르게 가속 · 감속 (거꾸로 해도 같은 느낌) */
 .lw-i{position:relative}
-.lw-a{display:grid;grid-template-rows:1fr 0fr;color:var(--text);text-decoration:none;transition:grid-template-rows var(--lw-t) var(--lw-ease)}
+.lw-a{display:grid;grid-template-rows:1fr 0fr;color:var(--text);text-decoration:none;transition:grid-template-rows var(--lw-t) var(--lw-ease) var(--lw-w)}
 .lw-sum,.lw-more{min-height:0;min-width:0;overflow:hidden}
 /* 접힌 줄: 열릴 땐 먼저 위로 흐려지며 빠지고, 닫힐 땐 끝 무렵에 흐릿 → 또렷하게 돌아옴 */
-.lw-sum{transition:opacity var(--ani) var(--lw-ease) calc(var(--lw-t) - var(--ani)),transform var(--ani) var(--lw-ease) calc(var(--lw-t) - var(--ani)),filter var(--ani) var(--lw-ease) calc(var(--lw-t) - var(--ani))}
+.lw-sum{--d:calc(var(--lw-w) + var(--lw-t) - var(--ani-slow));transition:opacity var(--ani-slow) var(--lw-ease) var(--d),transform var(--ani-slow) var(--lw-ease) var(--d),filter var(--ani-slow) var(--lw-ease) var(--d)}
 .lw-row{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s3);margin:calc(var(--s4) + var(--s3)) 0}
 .lw-t{font:700 var(--fs)/1.5 var(--f-head);overflow-wrap:anywhere;min-width:0;transition:opacity var(--ani) var(--ease)}
 .lw-ic{margin-left:var(--s2);font-size:var(--fs-s);color:var(--text-sub);vertical-align:middle}
@@ -27,8 +29,8 @@
 .lw-in>:last-child{margin-bottom:calc(var(--s4) * 3)}
 /* 세 조각: 열릴 땐 번호 → 발췌 → 제목 차례로 아래에서 떠오르며 흐릿 → 또렷, 닫힐 땐 제목 → 발췌 → 번호 차례로 거꾸로 */
 .lw-in>*{opacity:0;transform:translateY(calc(var(--s4) * 1.5));filter:blur(6px);
-  transition:opacity var(--ani-slow) var(--lw-ease),transform var(--ani-slow) var(--lw-ease),filter var(--ani-slow) var(--lw-ease);
-  transition-delay:calc(var(--ani) * (3 - var(--k,0)) * .3)}
+  transition:opacity var(--ani) var(--lw-ease),transform var(--ani) var(--lw-ease),filter var(--ani) var(--lw-ease);
+  transition-delay:calc(var(--ani) * (3 - var(--k,0)) * .12)}
 .lw-in>.lw-k{--k:1}
 .lw-in>.lw-ex{--k:2}
 .lw-in>.lw-by{--k:3}
@@ -37,13 +39,13 @@
 .lw-by{font-size:var(--fs-s);color:var(--text-sub)}
 .lw-by b{color:var(--text);font-weight:700;transition:color var(--ani) var(--ease)}
 /* 아래 선: 펼친 글은 포인트 색 선이 왼쪽부터 그어짐, 닫힐 땐 오른쪽으로 빠짐 */
-.lw-i::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--point);transform:scaleX(0);transform-origin:right;transition:transform var(--lw-t) var(--lw-ease);pointer-events:none}
+.lw-i::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--point);transform:scaleX(0);transform-origin:right;transition:transform var(--lw-t) var(--lw-ease) var(--lw-w);pointer-events:none}
 /* 펼침 */
-.lw-i.on .lw-a{grid-template-rows:0fr 1fr}
-.lw-i.on .lw-sum{opacity:0;transform:translateY(calc(var(--s3) * -1));filter:blur(4px);transition-delay:0s}
-.lw-i.on .lw-in>*{opacity:1;transform:none;filter:blur(0);transition-delay:calc(var(--ani) * (.4 + var(--k,0) * .3))}
+.lw-i.on .lw-a{grid-template-rows:0fr 1fr;transition-delay:0s}
+.lw-i.on .lw-sum{opacity:0;transform:translateY(calc(var(--s3) * -1));filter:blur(4px);transition-duration:var(--ani);transition-delay:0s}
+.lw-i.on .lw-in>*{opacity:1;transform:none;filter:blur(0);transition-duration:var(--ani-slow);transition-delay:calc(var(--lw-t) * .6 + var(--ani) * var(--k,0) * .3)}
 .lw-i.on .lw-by b{color:var(--point)}
-.lw-i.on::after{transform:scaleX(1);transform-origin:left}
+.lw-i.on::after{transform:scaleX(1);transform-origin:left;transition-delay:0s}
 /* 목록 위에 커서가 있을 때 펼친 글 말고는 제목을 조금 옅게 (지금 보는 글에 눈이 가도록) */
 @media (hover:hover){ .lw-toc:hover .lw-i:not(.on) .lw-t{opacity:.5} }
 .lw-empty{margin:0;padding:var(--s4) 0;text-align:center}

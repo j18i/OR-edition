@@ -73,3 +73,25 @@
   .gp-nav{order:2;flex-direction:row;max-height:none;position:static;overflow-x:auto;overflow-y:hidden}
   .gp-nav li{width:48px}
 }
+
+/* 갤러리 글 아래(덧글 다음): 같은 게시판의 다른 글 — 정사각 그림 격자, 마우스를 올리면 제목 */
+.gp-more{display:flex;flex-direction:column;gap:var(--s3);margin-top:calc(var(--s4) * 3)}
+.gp-more-h{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:var(--s2);border-bottom:2px solid var(--text)}
+.gp-more-h a{display:inline-flex;align-items:center;gap:var(--s1);color:var(--text-sub);text-decoration:none}
+.gp-more-h a:hover{color:var(--point)}
+.gp-more-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:var(--s3)}
+.gp-mi{position:relative;display:block;aspect-ratio:1;border-radius:var(--r2);overflow:hidden;background:var(--base-sub);border:var(--bw) solid var(--line);text-decoration:none;color:var(--text);
+  transition:transform var(--ani) var(--ease),box-shadow var(--ani) var(--ease)}
+.gp-mi img{width:100%;height:100%;object-fit:cover;display:block;transition:transform calc(var(--ani) * 2) var(--ease)}
+.gp-mi .gl-noimg{height:100%;min-height:0;font-size:var(--fs-s)}
+.gp-mi:hover{transform:translateY(var(--lift));box-shadow:var(--hover-shadow)}
+.gp-mi:hover img{transform:scale(1.05)}
+.gp-mi-t{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:0;padding:var(--s2) var(--s3);
+  background:linear-gradient(transparent,color-mix(in srgb,var(--text) 70%,transparent));color:var(--base);font-size:var(--fs-s);
+  opacity:0;transform:translateY(var(--s2));transition:opacity var(--ani) var(--ease),transform var(--ani) var(--ease)}
+.gp-mi-t b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gp-mi-t time{font:var(--fs-xs) var(--f-mono)}
+.gp-mi:hover .gp-mi-t,.gp-mi:focus-visible .gp-mi-t{opacity:1;transform:none}
+.gp-mi-n{position:absolute;top:var(--s2);right:var(--s2);gap:var(--s1)}
+@media (hover:none){ .gp-mi-t{opacity:1;transform:none} }
+@media (max-width:480px){ .gp-more-g{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s2)} .gp-mi-t{display:none} }
