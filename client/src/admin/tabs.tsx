@@ -581,19 +581,56 @@ function Menus({ d, post, toast }: TabProps) {
     return mGroup(y);
   });
   const [dragId, setDragId] = useState<number | null>(null);
-  /** 손잡이를 누른 채 위아래로 끌기 (마우스 · 터치 같이) */
+  /** 끄는 동안 놓일 자리: 폴더 줄 가운데 = 그 폴더 안으로(into), 줄 위 · 아래 가장자리 = 그 앞 · 뒤(before · after), indent = 오른쪽으로 들여 끌면 위 폴더 안으로 */
+  const [drop, setDrop] = useState<{ id: number; mode: 'into' | 'before' | 'after'; indent: boolean } | null>(null);
+  const rowsRef = useRef(rows); rowsRef.current = rows;
+  /** 놓기: 끈 줄(폴더면 안의 메뉴까지 함께)을 빼서 자리에 넣고, 폴더 안/밖을 정함 */
+  const place = (id: number, d: { id: number; mode: 'into' | 'before' | 'after'; indent: boolean }) => setRows((x) => {
+    const it = x.find((r) => r.id === id); if (!it || d.id === id) return x;
+    const block = it.folder ? x.filter((r) => r.id === id || r.parent === id) : [it];
+    const rest = x.filter((r) => !block.includes(r));
+    let idx: number, parent = 0;
+    if (d.mode === 'into') {
+      const kids = rest.filter((r) => r.parent === d.id);
+      idx = rest.indexOf(kids.length ? kids[kids.length - 1] : rest.find((r) => r.id === d.id)!) + 1;
+      parent = d.id;
+    } else {
+      const t = rest.findIndex((r) => r.id === d.id); if (t < 0) return x;
+      idx = d.mode === 'before' ? t : t + 1;
+      // 폴더 줄 바로 아래(after)는 그 폴더의 맨 앞 → 안으로, 그 밖은 위아래 이웃을 보고 정함
+      const above = rest[idx - 1], below = rest[idx];
+      const f = above ? (above.folder ? above.id : above.parent) : 0;
+      if (!it.folder) parent = f && ((below && below.parent === f) || d.indent || (above?.folder && d.mode === 'after')) ? f : 0;
+    }
+    const moved = block.map((r) => (r.id === id ? { ...r, parent: it.folder ? 0 : parent } : r));
+    const y = rest.slice(); y.splice(idx, 0, ...moved);
+    return mGroup(y);
+  });
+  /** 손잡이를 누른 채 위아래로 끌기 (마우스 · 터치 같이) — 끄는 동안은 자리 표시만, 놓을 때 한 번에 옮김 (줄이 튀지 않게) */
   const startDrag = (id: number) => (e: React.PointerEvent<HTMLButtonElement>) => {
     e.preventDefault();
     const h = e.currentTarget;
-    h.setPointerCapture(e.pointerId);
+    try { h.setPointerCapture(e.pointerId); } catch { /* 합성 이벤트 */ }
     setDragId(id);
+    let cur: { id: number; mode: 'into' | 'before' | 'after'; indent: boolean } | null = null;
+    const me = rowsRef.current.find((r) => r.id === id);
     const over = (ev: PointerEvent) => {
-      const els = Array.from(form.current?.querySelectorAll<HTMLElement>('.adm-mrow') || []);
-      let to = els.length - 1;
-      for (let i = 0; i < els.length; i++) { const r = els[i].getBoundingClientRect(); if (ev.clientY < r.top + r.height / 2) { to = i; break; } }
-      move(id, to);
+      const els = Array.from(form.current?.querySelectorAll<HTMLElement>('.adm-mrow[data-mid]') || []);
+      let hit: HTMLElement | null = null;
+      for (const el of els) { const r = el.getBoundingClientRect(); if (ev.clientY >= r.top && ev.clientY < r.bottom) { hit = el; break; } }
+      if (!hit && els.length) { const f = els[0].getBoundingClientRect(), l = els[els.length - 1].getBoundingClientRect(); hit = ev.clientY < f.top ? els[0] : ev.clientY >= l.bottom ? els[els.length - 1] : null; }
+      if (!hit) return;
+      const tid = Number(hit.dataset.mid), t = rowsRef.current.find((r) => r.id === tid), r = hit.getBoundingClientRect(), rel = (ev.clientY - r.top) / r.height;
+      if (!t || tid === id || (me?.folder && t.parent === id)) { cur = null; setDrop(null); return; }
+      const mode = t.folder && !me?.folder && rel > 0.25 && rel < 0.75 ? 'into' : rel < 0.5 ? 'before' : 'after';
+      const indent = !me?.folder && ev.clientX > r.left + 90;
+      if (!cur || cur.id !== tid || cur.mode !== mode || cur.indent !== indent) { cur = { id: tid, mode, indent }; setDrop(cur); }
     };
-    const up = () => { h.removeEventListener('pointermove', over); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); setDragId(null); };
+    const up = () => {
+      h.removeEventListener('pointermove', over); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up);
+      if (cur) place(id, cur);
+      setDrop(null); setDragId(null);
+    };
     h.addEventListener('pointermove', over);
     h.addEventListener('pointerup', up);
     h.addEventListener('pointercancel', up);
@@ -625,7 +662,7 @@ function Menus({ d, post, toast }: TabProps) {
   const lvOpts = d.new_levels as Opt[];
   return (
     <div className="stack">
-      <p className="sub adm-note"><i className="ph ph-info" /> 왼쪽 손잡이를 끌거나 ↑↓ 키로 순서를 바꿉니다. 아이콘 이름은 <a href="https://phosphoricons.com" target="_blank" rel="noopener">Phosphor</a>에서 찾을 수 있습니다.</p>
+      <p className="sub adm-note"><i className="ph ph-info" /> 왼쪽 손잡이를 끌거나 ↑↓ 키로 순서를 바꿉니다. 폴더 줄 한가운데에 놓으면 그 폴더 안으로, 오른쪽으로 들여 끌면 위 폴더 안으로 들어갑니다. 아이콘 이름은 <a href="https://phosphoricons.com" target="_blank" rel="noopener">Phosphor</a>에서 찾을 수 있습니다.</p>
       {/* 고른 메뉴 한꺼번에: 보이는 등급 · 삭제 (바로 저장됨) */}
       <div className={'adm-bulk' + (pick.length ? ' on' : '')}>
         <label className="check"><input type="checkbox" checked={!!rows.length && pick.length === rows.length} aria-label="메뉴 모두 고르기"
@@ -651,7 +688,8 @@ function Menus({ d, post, toast }: TabProps) {
           {rows.map((m, idx) => {
             const on = pick.includes(m.id), dirty = orig.get(m.id) !== JSON.stringify(m);
             return (
-              <div key={m.id} className={'adm-menu adm-mrow' + (on ? ' picked' : '') + (dirty ? ' dirty' : '') + (dragId === m.id ? ' dragging' : '') + (m.folder ? ' is-fold' : '') + (m.parent ? ' is-kid' : '')}>
+              <div key={m.id} data-mid={m.id} className={'adm-menu adm-mrow' + (on ? ' picked' : '') + (dirty ? ' dirty' : '') + (dragId === m.id ? ' dragging' : '') + (m.folder ? ' is-fold' : '') + (m.parent ? ' is-kid' : '')
+                + (drop?.id === m.id ? ' drop-' + drop.mode + (drop.indent ? ' drop-in' : '') : '')}>
                 <button type="button" className="ghost sq adm-m-dr" title="끌어서 순서 바꾸기 (↑↓ 키도 됨)" onPointerDown={startDrag(m.id)}
                   onKeyDown={(e) => { const i = rows.findIndex((r) => r.id === m.id); if (e.key === 'ArrowUp') { e.preventDefault(); move(m.id, i - 1); } if (e.key === 'ArrowDown') { e.preventDefault(); move(m.id, i + 1); } }}>
                   <i className="ph ph-dots-six-vertical" /><span className="sr">순서 바꾸기</span></button>
