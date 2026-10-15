@@ -69,9 +69,15 @@ export function markNav(urls: string[]) {
     if (nav.closest('.as-stack')) return;
     const items = [...nav.querySelectorAll<HTMLAnchorElement>('.nav-i')];
     if (nav._home === undefined) nav._home = items.find((i) => i.classList.contains('on')) || null;
+    // 폴더(button.nav-fold): 안의 메뉴 주소들로 맞춤 (창이 body 로 옮겨져 있으면 _pop 으로)
+    const hrefs = (i: Any): string[] => {
+      if (!i.matches('[data-fold]')) return i.href ? [i.href] : [];
+      const pop = i._pop || (i.nextElementSibling?.matches('.nav-pop') ? i.nextElementSibling : null);
+      return pop ? [...pop.querySelectorAll('a[href]')].map((a: Any) => a.href) : [];
+    };
     let el: Element | null = nav._home;
     for (let k = urls.length - 1; k >= 0; k--) {
-      const m = items.find((a) => same(a.href, urls[k]));
+      const m = items.find((a) => hrefs(a).some((h) => same(h, urls[k])));
       if (m) { el = m; break; }
     }
     nav._nav?.set?.(el);

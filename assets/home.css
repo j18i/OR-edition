@@ -667,6 +667,17 @@ body.home-grid.gz-narrow main.wrap{max-width:400px}
 .nb-ic{position:relative;display:grid;place-items:center;width:20px;height:20px}
 .nb-ic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border-radius:4px;background:var(--base)}
 
-/* 메뉴 블록: 폴더 머리 · 폴더 안의 메뉴(들여씀) */
-.blk-menu li.mn-fd{display:flex;align-items:center;gap:var(--s2);margin-top:var(--s2);font-weight:700;font-size:var(--fs-s);color:var(--text-sub)}
-.blk-menu li.mn-kid a{padding-left:calc(var(--s4) * 2)}
+/* 메뉴 블록 (목록): 폴더 머리 = 번호 + 폴더 아이콘 · 이름(굵게), 안의 메뉴 = 번호 대신 갈래 표시로 들여씀 */
+.blk-menu li.mn-fd{counter-increment:m;display:flex;align-items:center;gap:var(--s2);padding:var(--s1) 0;border-bottom:1px dashed var(--line);font-weight:700}
+.blk-menu li.mn-fd::before{content:counter(m,decimal-leading-zero);font:var(--fs-xs) var(--f-mono);color:var(--text-sub)}
+.blk-menu li.mn-fd .ph{font-size:14px;color:var(--text-sub)}
+.blk-menu li.mn-fd.on,.blk-menu li.mn-fd.on .ph{color:var(--point)}
+.blk-menu li.mn-kid a{padding-left:var(--s4)}
+.blk-menu li.mn-kid a::before{counter-increment:none;content:"└";width:14px;text-align:center;color:var(--line)}
+/* 메뉴 블록 (아이콘 모음): 폴더 칸 = 다른 칸과 같은 모양 + 구석의 작은 삼각형, 누르면 작은 창 */
+.lk-g .lk-fd{position:relative;display:flex;flex-direction:column;align-items:center;gap:var(--s1);height:auto;min-width:0;padding:var(--s2) var(--s1);border:0;border-radius:var(--r2);
+  background:transparent;box-shadow:none;color:inherit;font:inherit;text-align:center;cursor:pointer;transition:background var(--ani-fast),transform var(--ani) var(--ease)}
+.lk-g .lk-fd:hover{background:var(--text-op);transform:translateY(-2px);box-shadow:none}
+.lk-g .lk-fd.on{color:var(--point)}
+.lk-g .lk-fd span:not(.nav-car){font-size:var(--fs-xs);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lk-g .lk-fd .nav-car{right:6px;bottom:auto;top:8px}
