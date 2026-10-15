@@ -22,6 +22,7 @@ require __DIR__ . '/core/gate.php';
 require __DIR__ . '/core/comments.php';
 require __DIR__ . '/core/account.php';
 require __DIR__ . '/core/music.php';
+require __DIR__ . '/core/visits.php';
 require __DIR__ . '/core/app.php';
 
 db_migrate();
@@ -36,6 +37,7 @@ try {
     $r = input_get('r', 'home');
     if (!in_array($r, ROUTES, true)) throw new HttpError('페이지를 찾을 수 없습니다.', 404);
     gate_check($r);   // 대문 비밀번호 (켜져 있고 아직 안 넣었으면 대문만 그리고 끝)
+    if ($r === 'home' || $r === 'board' || $r === 'post') visit_log($r);   // 방문자 기록 (주소로 들어온 첫 화면만)
     // 뮤직 플레이어가 켜져 있으면 주소창으로 들어온 첫 화면을 바깥 틀로 감쌈 (노래가 끊기지 않게)
     if (app_should_host($r)) { $GLOBALS['app_open'] = (string)($_SERVER['REQUEST_URI'] ?? ''); $r = 'home'; }
     elseif (!app_build() && music_should_wrap($r)) { page_frame(); exit; }   // 홈 앱이 없을 때만 바깥 틀 (앱은 페이지를 옮기지 않으므로 노래가 이어짐)

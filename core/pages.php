@@ -363,7 +363,7 @@ function write_form(array $board, ?array $post): void
         // 로드비: 제목 없이 쓰고 저장한 날짜·시간을 제목으로
         if ($type === 'timeline' && $f['title'] === '') $f['title'] = date('Y.m.d H:i');
         $meta = post_meta_from_input($type, $opt);
-        $error = post_validate($f, $guest && !$post, $type === 'gallery' || $type === 'timeline') ?? '';   // 갤러리 · 로드비: 글 없이 이미지만 가능
+        $error = ip_block_msg() ?? post_validate($f, $guest && !$post, $type === 'gallery' || $type === 'timeline') ?? '';   // 갤러리 · 로드비: 글 없이 이미지만 가능
         // 도배 제한 (관리자는 제외)
         if (!$error && !can(LV_ADMIN) && !rate_allow('write:' . rate_actor(), 5, 60)) $error = '글을 너무 빠르게 쓰고 있습니다. 잠시 후 다시 시도해 주십시오.';
         if (!$error) {
@@ -478,7 +478,7 @@ function register_do(array $f): ?string
 {
     if (registration_mode() === 'closed') return '지금은 가입을 받지 않습니다.';
     if (input('website') !== '') return '가입할 수 없습니다.'; // 봇 함정 칸
-    $err = auth_register($f['username'], $f['nickname'], (string)($_POST['password'] ?? ''), (string)($_POST['password2'] ?? ''), (string)($_POST['email'] ?? ''));
+    $err = ip_block_msg() ?? auth_register($f['username'], $f['nickname'], (string)($_POST['password'] ?? ''), (string)($_POST['password2'] ?? ''), (string)($_POST['email'] ?? ''));
     if ($err) return $err;
     if (registration_mode() !== 'approve') auth_login($f['username'], (string)$_POST['password']);
     return null;

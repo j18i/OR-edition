@@ -147,6 +147,7 @@ function comment_do(array $p, array $in): array
     }
 
     if (!can((int)($board['comment_level'] ?? 1))) return ['ok' => false, 'msg' => '덧글을 쓸 수 없는 등급입니다.', 'id' => null, 'denied' => true];
+    if ($bm = ip_block_msg()) return ['ok' => false, 'msg' => $bm, 'id' => null];   // 차단된 IP
     $u = current_user();
     // 함정 칸: 사람은 보지 못하는 칸을 채웠으면 프로그램 → 받은 척만 함
     if (!$u && trim((string)($in['homepage'] ?? '')) !== '') return ['ok' => true, 'msg' => '', 'id' => null];

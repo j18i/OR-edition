@@ -12,6 +12,7 @@ const ADMIN_TABS = [
     'main'     => ['메인 화면', 'house-line', 'HOME'],
     'music'    => ['음악', 'music-notes', 'MUSIC'],
     'neighbors' => ['이웃', 'rss', 'NEIGHBORS'],
+    'visitors' => ['방문자', 'footprints', 'VISITORS'],
     'packs'    => ['팩', 'package', 'PACKS'],
     'settings' => ['사이트 설정', 'gear-six', 'SETTINGS'],
 ];
@@ -389,11 +390,13 @@ function admin_ctx_content(): array
         $total = (int)qval("SELECT COUNT(*) FROM {posts} p JOIN {boards} b ON b.id = p.board_id WHERE $where", $params);
         $last = max(1, (int)ceil($total / $per));
         $page = clamp(int_get('p', 1), 1, $last);
-        $rows = qall("SELECT p.id, p.title, p.author_name, p.created_at, p.views, b.name AS board, (SELECT COUNT(*) FROM {comments} c WHERE c.post_id = p.id AND c.deleted = 0) AS cmts
+        $bans = array_column(ip_bans(), 'ip');
+        $rows = qall("SELECT p.id, p.title, p.author_name, p.created_at, p.views, p.ip, b.name AS board, (SELECT COUNT(*) FROM {comments} c WHERE c.post_id = p.id AND c.deleted = 0) AS cmts
                       FROM {posts} p JOIN {boards} b ON b.id = p.board_id WHERE $where ORDER BY p.id DESC LIMIT $per OFFSET " . (($page - 1) * $per), $params);
         $out += ['b' => $b, 'total' => $total, 'page' => $page, 'last' => $last, 'posts' => array_map(fn($r) => [
             'id' => (int)$r['id'], 'title' => $r['title'], 'author' => $r['author_name'], 'board' => $r['board'], 'date' => fmt_time($r['created_at']),
             'views' => (int)$r['views'], 'cmts' => (int)$r['cmts'], 'url' => url('post', ['id' => $r['id']]), 'edit' => url('edit', ['id' => $r['id']]),
+            'ip' => (string)$r['ip'], 'banned' => in_array((string)$r['ip'], $bans, true),
         ], $rows)];
     } else {
         $u = current_user();
@@ -405,12 +408,14 @@ function admin_ctx_content(): array
         $total = (int)qval("SELECT COUNT(*) FROM {comments} c WHERE $where", $params);
         $last = max(1, (int)ceil($total / $per));
         $page = clamp(int_get('p', 1), 1, $last);
-        $rows = qall("SELECT c.id, c.post_id, c.author_name, c.user_id, c.body, c.created_at, c.pending, p.title FROM {comments} c LEFT JOIN {posts} p ON p.id = c.post_id
+        $bans = array_column(ip_bans(), 'ip');
+        $rows = qall("SELECT c.id, c.post_id, c.author_name, c.user_id, c.body, c.created_at, c.pending, c.ip, p.title FROM {comments} c LEFT JOIN {posts} p ON p.id = c.post_id
                       WHERE $where ORDER BY c.pending DESC, c.id DESC LIMIT $per OFFSET " . (($page - 1) * $per), $params);
         $out += ['f' => input_get('f') === 'wait' ? 'wait' : '', 'total' => $total, 'page' => $page, 'last' => $last, 'cmts' => array_map(fn($r) => [
             'id' => (int)$r['id'], 'author' => $r['author_name'], 'guest' => !$r['user_id'], 'body' => mb_substr(preg_replace('/\s+/u', ' ', (string)$r['body']), 0, 120),
             'date' => fmt_time($r['created_at']), 'pending' => (bool)$r['pending'], 'new' => (int)$r['id'] > $seen,
             'post' => (string)($r['title'] ?? ''), 'url' => url('post', ['id' => $r['post_id']]) . '#c' . (int)$r['id'],
+            'ip' => (string)$r['ip'], 'banned' => in_array((string)$r['ip'], $bans, true),
         ], $rows)];
         // 덧글 목록을 봤으면 '새 덧글' 알림은 여기까지 읽은 것으로
         $max = (int)qval('SELECT MAX(id) FROM {comments}');
@@ -422,6 +427,9 @@ function admin_ctx_content(): array
 
 function admin_post_content(): string
 {
+    // 글 · 덧글의 ⋯ 메뉴: 이 IP 차단하기 / 풀기
+    if (input('do') === 'ip_ban') return ip_ban_set(input('ip'), true, input('note'));
+    if (input('do') === 'ip_unban') return ip_ban_set(input('ip'), false);
     $ids = array_values(array_unique(array_filter(array_map('intval', (array)($_POST['ids'] ?? [])))));
     if (!$ids) throw new FormError('고른 것이 없습니다.');
     $do = input('do');
@@ -444,6 +452,44 @@ function admin_post_content(): string
         }
         return "덧글 {$n}개를 지웠습니다.";
     }
+    throw new FormError('알 수 없는 동작입니다.');
+}
+
+// ---------- 방문자 (누가 · 어디서 넘어왔는지) · IP 차단 목록 ----------
+function admin_ctx_visitors(): array
+{
+    $per = 100;
+    $f = input_get('f');   // 거르기: '' 모두 · 'ext' 다른 사이트에서 넘어온 것만 · 'm' 회원만
+    $where = '1 = 1';
+    if ($f === 'ext') $where = "ref_host <> ''";
+    elseif ($f === 'm') $where = 'user_id IS NOT NULL';
+    $total = (int)qval("SELECT COUNT(*) FROM {visits} WHERE $where");
+    $last = max(1, (int)ceil($total / $per));
+    $page = clamp(int_get('p', 1), 1, $last);
+    $bans = ip_bans();
+    $banned = array_column($bans, 'ip');
+    $rows = qall("SELECT id, at, ip, user_id, nick, ref_host, ref, path, ua FROM {visits} WHERE $where ORDER BY id DESC LIMIT $per OFFSET " . (($page - 1) * $per));
+    $day = strtotime('today');
+    $top = qall("SELECT ref_host, COUNT(*) AS n FROM {visits} WHERE at >= ? AND ref_host <> '' GROUP BY ref_host ORDER BY n DESC LIMIT 8", [time() - 7 * 86400]);
+    return [
+        'f' => in_array($f, ['ext', 'm'], true) ? $f : '', 'total' => $total, 'page' => $page, 'last' => $last, 'keep' => VISIT_KEEP_DAYS, 'me' => client_ip(),
+        'today' => (int)qval('SELECT COUNT(*) FROM {visits} WHERE at >= ?', [$day]),
+        'today_ip' => (int)qval('SELECT COUNT(DISTINCT ip) FROM {visits} WHERE at >= ?', [$day]),
+        'top' => array_map(fn($r) => ['host' => $r['ref_host'], 'n' => (int)$r['n']], $top),
+        'rows' => array_map(fn($r) => [
+            'id' => (int)$r['id'], 'date' => date('m.d H:i', (int)$r['at']), 'ip' => $r['ip'], 'nick' => (string)$r['nick'], 'member' => $r['user_id'] !== null,
+            'host' => (string)$r['ref_host'], 'ref' => (string)$r['ref'], 'path' => (string)$r['path'], 'ua' => visit_ua((string)$r['ua']), 'banned' => in_array($r['ip'], $banned, true),
+        ], $rows),
+        'bans' => array_map(fn($b) => ['ip' => $b['ip'], 'date' => date('Y.m.d', (int)($b['at'] ?? 0)), 'note' => (string)($b['note'] ?? '')], $bans),
+    ];
+}
+
+function admin_post_visitors(): string
+{
+    $do = input('do');
+    if ($do === 'ip_ban') return ip_ban_set(input('ip'), true, input('note'));
+    if ($do === 'ip_unban') return ip_ban_set(input('ip'), false);
+    if ($do === 'clear') { q('DELETE FROM {visits}'); return '방문 기록을 모두 지웠습니다.'; }
     throw new FormError('알 수 없는 동작입니다.');
 }
 

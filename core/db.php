@@ -108,6 +108,7 @@ function db_schema(string $driver): array
             "CREATE TABLE {rate_events} (rkey TEXT NOT NULL, at INTEGER NOT NULL)",
             "CREATE INDEX {rate_events}_key ON {rate_events} (rkey, at)",
             ...comments_schema('sqlite'),
+            ...visits_schema('sqlite'),
         ];
     }
     $t = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
@@ -131,6 +132,7 @@ function db_schema(string $driver): array
             PRIMARY KEY (post_id, seq)) $t",
         "CREATE TABLE {rate_events} (rkey VARCHAR(100) NOT NULL, at INT NOT NULL, KEY {rate_events}_key (rkey, at)) $t",
         ...comments_schema('mysql'),
+        ...visits_schema('mysql'),
     ];
 }
 
@@ -138,6 +140,19 @@ function db_schema(string $driver): array
  * 덧글. 답글은 끝없이 달 수 있고, 순서는 path(조상 id 를 8자리로 이어 붙인 것)로 정렬.
  * deleted = 1 이면 답글이 남아 있어서 자리만 남긴 덧글
  */
+/** 방문자 기록 (core/visits.php) */
+function visits_schema(string $driver): array
+{
+    if ($driver === 'sqlite') {
+        return ["CREATE TABLE IF NOT EXISTS {visits} (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, ip TEXT NOT NULL, user_id INTEGER NULL,
+                 nick TEXT NOT NULL DEFAULT '', ref_host TEXT NOT NULL DEFAULT '', ref TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '', ua TEXT NOT NULL DEFAULT '')",
+                "CREATE INDEX IF NOT EXISTS {visits}_at ON {visits} (at)"];
+    }
+    return ["CREATE TABLE IF NOT EXISTS {visits} (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, at INT UNSIGNED NOT NULL, ip VARCHAR(45) NOT NULL, user_id INT UNSIGNED NULL,
+             nick VARCHAR(40) NOT NULL DEFAULT '', ref_host VARCHAR(120) NOT NULL DEFAULT '', ref VARCHAR(300) NOT NULL DEFAULT '', path VARCHAR(200) NOT NULL DEFAULT '', ua VARCHAR(160) NOT NULL DEFAULT '',
+             INDEX (at)) DEFAULT CHARSET=utf8mb4"];
+}
+
 function comments_schema(string $driver): array
 {
     if ($driver === 'sqlite') {
@@ -156,7 +171,7 @@ function comments_schema(string $driver): array
     ];
 }
 
-const SCHEMA_VERSION = 10;
+const SCHEMA_VERSION = 11;
 
 /**
  * 설치된 DB를 새 버전에 맞게 고침. 한 번 끝나면 settings.schema 로 기록되어 다시 하지 않음.
@@ -169,6 +184,7 @@ const SCHEMA_VERSION = 10;
  * 8: 카드스티커 유형 없앰 → 그 게시판은 BBS
  * 9: 덧글 승인 대기 (링크가 있는 손님 덧글)
  * 10: 글 발췌를 새 표기(밑줄 효과 · 마크다운 · 이미지 꾸밈)를 뺀 글자로 다시 만듦
+ * 11: 방문자 기록 (core/visits.php)
  */
 function db_migrate(): void
 {
@@ -206,5 +222,6 @@ function db_migrate(): void
     if ($v < 8) q("UPDATE {boards} SET type = 'bbs' WHERE type = 'card'");
     if ($v < 9) { try { db()->exec(sql('ALTER TABLE {comments} ADD COLUMN pending ' . (db_driver() === 'sqlite' ? 'INTEGER NOT NULL DEFAULT 0' : 'TINYINT NOT NULL DEFAULT 0'))); } catch (Throwable $e) { /* 이미 있음 */ } }
     if ($v < 10) foreach (qall('SELECT id FROM {posts}') as $r) q('UPDATE {posts} SET excerpt = ? WHERE id = ?', [make_excerpt(body_plain(content_load((int)$r['id']))), $r['id']]);
+    if ($v < 11) foreach (visits_schema(db_driver()) as $s) { try { db()->exec(sql($s)); } catch (Throwable $e) { /* 이미 있음 */ } }
     setting_set('schema', (string)SCHEMA_VERSION);
 }

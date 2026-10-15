@@ -64,6 +64,33 @@ function SaveBtn({ busy, act = 'save', label = '저장', icon = 'floppy-disk', c
   return <button type="submit" data-do={act} className={cls} disabled={!!busy}>{busy === act ? <i className="ph ph-circle-notch adm-spin" /> : <i className={'ph ph-' + icon} />}{label}</button>;
 }
 
+/** ⋯ 메뉴: 누르면 아래에 항목 목록 (바깥을 누르거나 Esc 로 닫힘) */
+function RowMenu({ label, items }: { label: string; items: { icon: string; text: string; danger?: boolean; on: () => void }[] }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const off = (e: Event) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', off); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', off); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  return (
+    <span className="adm-rm" ref={box}>
+      <button type="button" className={'ghost sq' + (open ? ' on' : '')} title={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <i className="ph ph-dots-three-vertical" /><span className="sr">{label}</span></button>
+      {open && (
+        <span className="adm-rm-pop" role="menu">
+          {items.map((it) => (
+            <button key={it.text} type="button" role="menuitem" className={'adm-rm-o' + (it.danger ? ' danger-t' : '')} onClick={() => { setOpen(false); it.on(); }}>
+              <i className={'ph ph-' + it.icon} />{it.text}</button>
+          ))}
+        </span>
+      )}
+    </span>
+  );
+}
+
 /* ---------- 회원 ---------- */
 function Users({ d, post, toast, params, setParams, ver }: TabProps) {
   const { busy, send } = useSend(post, toast);
@@ -389,6 +416,16 @@ function Content({ d, post, toast, params, setParams, ver, nav }: TabProps) {
   const all = !!list.length && pick.length === list.length;
   const toggle = (id: number, on: boolean) => setPick((x) => (on ? [...x, id] : x.filter((v) => v !== id)));
   const view = (v: string) => setParams({ v, ...(v === 'cmts' && d.alerts?.wait ? { f: 'wait' } : {}) });
+  /** ⋯ 메뉴의 동작: 삭제(확인 창) · IP 차단 / 풀기 */
+  const act = async (fields: Record<string, string>, ask: string) => {
+    const fd = new FormData();
+    Object.entries(fields).forEach(([k, v]) => fd.append(k, v));
+    const r = await post(fd, ask);
+    if (r) toast(r.msg || '처리했습니다.', true);
+  };
+  const ipItems = (ip: string, banned: boolean, who: string) => !ip ? [] : banned
+    ? [{ icon: 'lock-open', text: '이 IP 차단 풀기', on: () => void act({ do: 'ip_unban', ip }, `${ip} 차단을 푸시겠습니까?`) }]
+    : [{ icon: 'prohibit', text: '이 IP 차단하기', danger: true, on: () => void act({ do: 'ip_ban', ip, note: who }, `${ip} 를 차단하시겠습니까?\n이 IP 에서는 글쓰기 · 덧글 · 가입을 할 수 없게 됩니다.`) }];
   return (
     <div className="stack">
       <div className="seg adm-cv" role="tablist" aria-label="보기">
@@ -428,16 +465,29 @@ function Content({ d, post, toast, params, setParams, ver, nav }: TabProps) {
               <input type="checkbox" className="adm-pick" checked={pick.includes(p.id)} aria-label={p.title + ' 고르기'} onChange={(e) => toggle(p.id, e.target.checked)} />
               <span className="adm-crow-i">
                 <a href={p.url} onClick={(e) => { e.preventDefault(); nav.open(p.url, p.title); }}><b>{p.title}</b></a>
-                <span className="lbl">#{p.id} · {p.board} · {p.author} · {p.date} · 조회 {p.views} · 덧글 {p.cmts}</span>
+                <span className="lbl">#{p.id} · {p.board} · {p.author} · {p.date} · 조회 {p.views} · 덧글 {p.cmts}{p.ip && <> · <span className={'adm-ip' + (p.banned ? ' banned' : '')} title={p.banned ? '차단된 IP' : 'IP'}>{p.banned && <i className="ph ph-prohibit" />}{p.ip}</span></>}</span>
               </span>
-              <button type="button" className="ghost sq" title="수정" onClick={() => nav.open(p.edit, '글 수정')}><i className="ph ph-pencil-simple" /><span className="sr">수정</span></button>
+              <span className="adm-crow-b">
+                <button type="button" className="ghost sq" title="수정" onClick={() => nav.open(p.edit, '글 수정')}><i className="ph ph-pencil-simple" /><span className="sr">수정</span></button>
+                <RowMenu label="더 보기" items={[
+                  { icon: 'trash', text: '삭제', danger: true, on: () => void act({ do: 'posts_del', 'ids[]': String(p.id), confirm: '1' }, `'${p.title}' 글을 삭제하시겠습니까?\n덧글도 함께 지워지며 되돌릴 수 없습니다.`) },
+                  ...ipItems(p.ip, p.banned, p.author),
+                ]} />
+              </span>
             </div>
           )) : d.cmts.map((c: Any) => (
             <div key={c.id} className={'adm-crow' + (pick.includes(c.id) ? ' picked' : '') + (c.pending ? ' wait' : '')}>
               <input type="checkbox" className="adm-pick" checked={pick.includes(c.id)} aria-label={c.author + ' 덧글 고르기'} onChange={(e) => toggle(c.id, e.target.checked)} />
               <span className="adm-crow-i">
                 <span>{c.new && <span className="tag pt">새 덧글</span>}{c.pending && <span className="tag ink">승인 대기</span>} {c.body}</span>
-                <span className="lbl">{c.author}{c.guest ? ' (손님)' : ''} · {c.date} · <a href={c.url} onClick={(e) => { e.preventDefault(); nav.open(c.url, c.post); }}>{c.post || '지워진 글'}</a></span>
+                <span className="lbl">{c.author}{c.guest ? ' (손님)' : ''} · {c.date} · <a href={c.url} onClick={(e) => { e.preventDefault(); nav.open(c.url, c.post); }}>{c.post || '지워진 글'}</a>{c.ip && <> · <span className={'adm-ip' + (c.banned ? ' banned' : '')} title={c.banned ? '차단된 IP' : 'IP'}>{c.banned && <i className="ph ph-prohibit" />}{c.ip}</span></>}</span>
+              </span>
+              <span className="adm-crow-b">
+                <RowMenu label="더 보기" items={[
+                  ...(c.pending ? [{ icon: 'check', text: '승인', on: () => void act({ do: 'cmts_ok', 'ids[]': String(c.id) }, '') }] : []),
+                  { icon: 'trash', text: '삭제', danger: true, on: () => void act({ do: 'cmts_del', 'ids[]': String(c.id) }, '이 덧글을 삭제하시겠습니까?') },
+                  ...ipItems(c.ip, c.banned, c.author),
+                ]} />
               </span>
             </div>
           ))}
@@ -539,7 +589,7 @@ function Menus({ d, post, toast }: TabProps) {
   const lvOpts = d.new_levels as Opt[];
   return (
     <div className="stack">
-      <p className="sub adm-note"><i className="ph ph-info" /> 아이콘 이름은 <a href="https://phosphoricons.com" target="_blank" rel="noopener">Phosphor</a>에서 찾을 수 있습니다.</p>
+      <p className="sub adm-note"><i className="ph ph-info" /> 왼쪽 손잡이를 끌거나 ↑↓ 키로 순서를 바꿉니다. 아이콘 이름은 <a href="https://phosphoricons.com" target="_blank" rel="noopener">Phosphor</a>에서 찾을 수 있습니다.</p>
       {/* 고른 메뉴 한꺼번에: 보이는 등급 · 삭제 (바로 저장됨) */}
       <div className={'adm-bulk' + (pick.length ? ' on' : '')}>
         <label className="check"><input type="checkbox" checked={!!rows.length && pick.length === rows.length} aria-label="메뉴 모두 고르기"
@@ -555,8 +605,14 @@ function Menus({ d, post, toast }: TabProps) {
       </div>
       <section className="panel">
         <div className="panel-head"><i className="ph ph-list-bullets" /> 메뉴 항목 <span className="lbl">NAV ITEMS · {rows.length}</span></div>
-        <form ref={form} className="panel-body stack tight" onSubmit={(e) => { e.preventDefault(); void commit(rows, [], 'all'); }}>
-          {rows.map((m) => {
+        <form ref={form} className="panel-body adm-mlist" onSubmit={(e) => { e.preventDefault(); void commit(rows, [], 'all'); }}>
+          {rows.length > 0 && (
+            <div className="adm-mrow adm-mhead lbl" aria-hidden="true">
+              <span className="adm-m-dr" /><span className="adm-m-ck" /><span className="adm-m-pv" />
+              <span className="adm-m-ic">아이콘</span><span className="adm-m-nm">이름</span><span className="adm-m-url">링크</span><span className="adm-m-lv">보이는 등급</span><span className="adm-m-del" />
+            </div>
+          )}
+          {rows.map((m, idx) => {
             const on = pick.includes(m.id), dirty = orig.get(m.id) !== JSON.stringify(m);
             return (
               <div key={m.id} className={'adm-menu adm-mrow' + (on ? ' picked' : '') + (dirty ? ' dirty' : '') + (dragId === m.id ? ' dragging' : '')}>
@@ -565,14 +621,13 @@ function Menus({ d, post, toast }: TabProps) {
                   <i className="ph ph-dots-six-vertical" /><span className="sr">순서 바꾸기</span></button>
                 <input type="checkbox" className="adm-pick adm-m-ck" checked={on} aria-label={m.label + ' 고르기'}
                   onChange={(e) => setPick((x) => (e.target.checked ? [...x, m.id] : x.filter((v) => v !== m.id)))} />
-                <span className="adm-menu-ic adm-m-pv" aria-hidden="true"><i className={'ph ph-' + (m.icon || 'dot-outline')} /></span>
-                <Field label="아이콘" cls="adm-m-ic"><input value={m.icon} onChange={(e) => set(m.id, 'icon', e.target.value.toLowerCase())} maxLength={40} placeholder="house" /></Field>
-                <Field label="이름" cls="adm-m-nm"><input value={m.label} onChange={(e) => set(m.id, 'label', e.target.value)} required maxLength={60} /></Field>
-                <Field label="링크" cls="adm-m-url"><input value={m.url} onChange={(e) => set(m.id, 'url', e.target.value)} placeholder="./?r=board&b=free" required /></Field>
-                <Field label="보이는 등급" cls="adm-m-lv"><select value={String(m.min_level)} onChange={(e) => set(m.id, 'min_level', Number(e.target.value))}>
-                  {lvOpts.map((o) => <option key={String(o.value)} value={String(o.value)}>{o.label}</option>)}</select></Field>
-                <Field label="순서" cls="adm-m-so"><input type="number" value={m.sort} onChange={(e) => set(m.id, 'sort', Number(e.target.value) || 0)} /></Field>
-                <button type="button" className="danger sq adm-m-del" title="삭제" disabled={!!saving || !!busy}
+                <span className="adm-m-pv" aria-hidden="true"><span className="adm-m-no lbl">{String(idx + 1).padStart(2, '0')}</span><i className={'ph ph-' + (m.icon || 'dot-outline')} /></span>
+                <input className="adm-m-ic mono" aria-label="아이콘" value={m.icon} onChange={(e) => set(m.id, 'icon', e.target.value.toLowerCase())} maxLength={40} placeholder="house" />
+                <input className="adm-m-nm" aria-label="이름" value={m.label} onChange={(e) => set(m.id, 'label', e.target.value)} required maxLength={60} />
+                <input className="adm-m-url mono" aria-label="링크" value={m.url} onChange={(e) => set(m.id, 'url', e.target.value)} placeholder="./?r=board&b=free" required />
+                <select className="adm-m-lv" aria-label="보이는 등급" value={String(m.min_level)} onChange={(e) => set(m.id, 'min_level', Number(e.target.value))}>
+                  {lvOpts.map((o) => <option key={String(o.value)} value={String(o.value)}>{o.label}</option>)}</select>
+                <button type="button" className="ghost sq adm-m-del" title="삭제" disabled={!!saving || !!busy}
                   onClick={() => void commit(rows.filter((r) => r.id !== m.id), [m.id], 'del', `'${m.label}' 메뉴를 지우시겠습니까?`)}><i className="ph ph-trash" /><span className="sr">삭제</span></button>
               </div>
             );
@@ -821,6 +876,83 @@ function Settings({ d, post, toast, api }: TabProps) {
   );
 }
 
+/* ---------- 방문자: 누가(IP · 회원) 어디서 넘어왔는지(경로) · IP 차단 목록 ---------- */
+function Visitors({ d, post, toast, params, setParams }: TabProps) {
+  const act = async (fields: Record<string, string>, ask: string) => {
+    const fd = new FormData();
+    Object.entries(fields).forEach(([k, v]) => fd.append(k, v));
+    const r = await post(fd, ask);
+    if (r) toast(r.msg || '처리했습니다.', true);
+  };
+  const ban = (ip: string, who: string) => void act({ do: 'ip_ban', ip, note: who }, `${ip} 를 차단하시겠습니까?\n이 IP 에서는 글쓰기 · 덧글 · 가입을 할 수 없게 됩니다.`);
+  const unban = (ip: string) => void act({ do: 'ip_unban', ip }, `${ip} 차단을 푸시겠습니까?`);
+  return (
+    <div className="stack">
+      <section className="panel">
+        <div className="panel-head"><span className="no">A</span><i className="ph ph-chart-bar" /> 요약 <span className="lbl">TODAY · 7 DAYS</span></div>
+        <div className="panel-body vs-sum">
+          <div className="vs-k"><span className="lbl">오늘 방문</span><b>{d.today}</b></div>
+          <div className="vs-k"><span className="lbl">오늘 IP</span><b>{d.today_ip}</b></div>
+          <div className="vs-top"><span className="lbl">7일 동안 넘어온 곳</span>
+            {d.top.length ? <ol>{d.top.map((t: Any) => <li key={t.host}><span>{t.host}</span><span className="vs-bar"><i style={{ width: `${Math.round(t.n / d.top[0].n * 100)}%` }} /></span><b>{t.n}</b></li>)}</ol>
+              : <p className="sub small">아직 다른 사이트에서 넘어온 방문이 없습니다.</p>}
+          </div>
+        </div>
+      </section>
+      <section className="panel">
+        <div className="panel-head"><span className="no">B</span><i className="ph ph-footprints" /> 방문 기록 <span className="lbl">VISITS · {d.total}</span></div>
+        <div className="panel-body stack tight">
+          <div className="cluster">
+            <div className="seg" role="tablist" aria-label="거르기">
+              {[['', '모두'], ['ext', '다른 사이트에서'], ['m', '회원만']].map(([k, t]) => (
+                <button key={k} type="button" role="tab" aria-selected={d.f === k} className={d.f === k ? 'on' : ''} onClick={() => setParams({ f: k, p: '1' })}>{t}</button>
+              ))}
+            </div>
+            <span className="grow" />
+            <button type="button" className="ghost danger-t" onClick={() => void act({ do: 'clear' }, '방문 기록을 모두 지우시겠습니까? 되돌릴 수 없습니다.')}><i className="ph ph-trash" />기록 비우기</button>
+          </div>
+          <p className="sub small"><i className="ph ph-info" /> 주소로 들어온 첫 화면만 적습니다. 30분 안에 다시 오면 다른 사이트에서 넘어온 때만 새로 적고, 관리자 · 검색 로봇은 빼며, {d.keep}일이 지난 기록은 지웁니다.</p>
+          {d.rows.length ? (
+            <table className="tbl stack-sm vs-tbl">
+              <thead><tr><th>시간</th><th>방문자</th><th>IP</th><th>경로</th><th>들어온 화면</th><th aria-label="더 보기" /></tr></thead>
+              <tbody>
+                {d.rows.map((r: Any) => (
+                  <tr key={r.id} className={r.banned ? 'banned' : ''}>
+                    <td data-label="시간" className="mono">{r.date}</td>
+                    <td data-label="방문자">{r.member ? <b>{r.nick}</b> : <span className="sub">손님</span>}{r.ua && <span className="lbl vs-ua">{r.ua}</span>}</td>
+                    <td data-label="IP" className="mono">{r.banned && <i className="ph ph-prohibit t-danger" title="차단된 IP" />}{r.ip}{r.ip === d.me && <span className="tag">나</span>}</td>
+                    <td data-label="경로">{r.host ? <a href={r.ref} target="_blank" rel="noopener noreferrer nofollow" title={r.ref}><i className="ph ph-arrow-square-in" />{r.host}</a> : <span className="sub">직접 · 즐겨찾기</span>}</td>
+                    <td data-label="들어온 화면" className="mono vs-path" title={r.path}>{r.path}</td>
+                    <td>{r.ip !== d.me && <RowMenu label="더 보기" items={r.banned ? [{ icon: 'lock-open', text: '이 IP 차단 풀기', on: () => unban(r.ip) }] : [{ icon: 'prohibit', text: '이 IP 차단하기', danger: true, on: () => ban(r.ip, r.nick) }]} />}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : <p className="sub">기록이 없습니다.</p>}
+          <Pager2 d={d} params={params} setParams={setParams} />
+        </div>
+      </section>
+      <section className="panel">
+        <div className="panel-head"><span className="no">C</span><i className="ph ph-prohibit" /> 차단한 IP <span className="lbl">BANNED · {d.bans.length}</span></div>
+        <div className="panel-body stack tight">
+          <p className="sub small">차단한 IP 에서는 글쓰기 · 덧글 · 가입을 할 수 없습니다. 읽기는 그대로이고, 관리자는 막히지 않습니다.</p>
+          {d.bans.length ? d.bans.map((b: Any) => (
+            <div key={b.ip} className="adm-crow vs-ban">
+              <i className="ph ph-prohibit t-danger" />
+              <span className="adm-crow-i"><b className="mono">{b.ip}</b><span className="lbl">{b.date}{b.note && ` · ${b.note}`}</span></span>
+              <button type="button" className="ghost" onClick={() => unban(b.ip)}><i className="ph ph-lock-open" />풀기</button>
+            </div>
+          )) : <p className="sub">차단한 IP 가 없습니다.</p>}
+          <form className="cluster" onSubmit={(e) => { e.preventDefault(); const f = e.currentTarget, ip = (f.elements.namedItem('ip') as HTMLInputElement).value.trim(); if (ip) ban(ip, ''); }}>
+            <label className="grow"><span className="sr">차단할 IP</span><input name="ip" className="mono" placeholder="차단할 IP 직접 넣기 (예: 203.0.113.7)" maxLength={45} /></label>
+            <button type="submit" className="danger"><i className="ph ph-prohibit" />차단</button>
+          </form>
+        </div>
+      </section>
+    </div>
+  );
+}
+
 /* ---------- 음악: 켜기 · 유튜브 · 섞어 재생 · 환경음 처음 음량 (플레이어 모양 · 위치는 디자인 탭) ---------- */
 function Music({ d, post, toast }: TabProps) {
   const { busy, send } = useSend(post, toast);
@@ -867,4 +999,4 @@ function Music({ d, post, toast }: TabProps) {
   );
 }
 
-export const TABS: Record<string, (p: TabProps) => React.ReactNode> = { users: Users, boards: Boards, content: Content, menus: Menus, design: DesignTab, main: MainTab, music: Music, packs: Packs, neighbors: Neighbors, settings: Settings };
+export const TABS: Record<string, (p: TabProps) => React.ReactNode> = { users: Users, boards: Boards, content: Content, menus: Menus, design: DesignTab, main: MainTab, music: Music, packs: Packs, neighbors: Neighbors, visitors: Visitors, settings: Settings };
