@@ -11,20 +11,26 @@
    처음엔 맨 위 글, 커서가 다른 글에 잠깐 머물면 그 글로 바뀜(script.js · 앱은 views.tsx). 목록 밖으로 나가도 마지막 글은 열린 채
    열기 · 닫기는 같은 길이 · 앞뒤가 같은 곡선이라 닫힘이 열림을 거꾸로 재생한 모양. 위 칸 1fr→0fr · 아래 칸 0fr→1fr 를 같은 시간에 바꿔
    위 글이 줄어드는 만큼 아래 글이 늘어남 (두 글 높이의 합이 그대로 → 커서 밑이 바뀌지 않음) */
-/* 슬라이드: 펼친 내용은 열리는 칸의 아래 끝에 붙어 함께 미끄러져 내려옴 (서랍처럼) — 칸 높이와 내용 위치가 같은 시간 · 같은 곡선
-   (칸이 H·e 만큼 열릴 때 내용은 -H·(1-e) 에 있음 → 늘 칸 아래 끝에 붙음). 닫힘은 같은 움직임을 거꾸로 */
+/* 슬라이드: 접힌 줄 · 펼친 내용이 각자 한 칸짜리 그리드(1fr↔0fr) — 한 칸짜리여야 높이가 '내용 × 비율'로 곧게 변함
+   (한 그리드에 두 칸을 함께 바꾸면 전체 높이가 끝값으로 바로 뛰어 버림). 안쪽 내용은 칸 아래 끝에 붙어
+   칸이 열리는 만큼 위에서부터 드러나며 미끄러져 내려옴 (서랍처럼). 닫힘은 같은 움직임을 거꾸로 */
 .lw-toc{--lw-t:calc(var(--ani) * 3.5);--lw-ease:cubic-bezier(.65,0,.35,1)}   /* 앞뒤가 고르게 가속 · 감속 (거꾸로 해도 같은 느낌) */
 .lw-i{position:relative}
-.lw-a{display:grid;grid-template-rows:1fr 0fr;color:var(--text);text-decoration:none;transition:grid-template-rows var(--lw-t) var(--lw-ease)}
-.lw-sum,.lw-more{min-height:0;min-width:0;overflow:hidden}
+.lw-a{display:flex;flex-direction:column;color:var(--text);text-decoration:none}
+.lw-sum,.lw-more{display:grid;min-width:0;overflow:hidden;transition:grid-template-rows var(--lw-t) var(--lw-ease)}
+.lw-sum{grid-template-rows:1fr}
+.lw-more{grid-template-rows:0fr}
+/* 안쪽 내용은 제 높이 그대로(위에 붙임), 칸과 같은 시간 · 곡선으로 -100% → 0 미끄러짐 → 내용의 아래 끝 = 칸의 아래 끝 (늘 붙어 있음) */
+.lw-sum>.lw-row,.lw-more>.lw-in{min-height:0;align-self:start}
+.lw-more>.lw-in{transform:translateY(-100%);transition:transform var(--lw-t) var(--lw-ease)}
 /* 접힌 줄: 열릴 땐 처음에 흐려지며 빠지고, 닫힐 땐 끝 무렵에 돌아옴 */
-.lw-sum{transition:opacity var(--ani) var(--lw-ease) calc(var(--lw-t) - var(--ani)),filter var(--ani) var(--lw-ease) calc(var(--lw-t) - var(--ani))}
-.lw-row{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s3);margin:calc(var(--s4) + var(--s3)) 0}
+.lw-row{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s3);transition:transform var(--lw-t) var(--lw-ease),opacity var(--ani) var(--lw-ease) calc(var(--lw-t) - var(--ani)),filter var(--ani) var(--lw-ease) calc(var(--lw-t) - var(--ani))}
+.lw-row>*{margin:calc(var(--s4) + var(--s3)) 0}   /* 줄 위아래 여백은 안쪽(칸이 0 이 되면 같이 0) */
 .lw-t{font:700 var(--fs)/1.5 var(--f-head);overflow-wrap:anywhere;min-width:0;transition:opacity var(--ani) var(--ease)}
 .lw-ic{margin-left:var(--s2);font-size:var(--fs-s);color:var(--text-sub);vertical-align:middle}
 .lw-d{flex:none;font:var(--fs-xs) var(--f-mono);color:var(--text-sub);letter-spacing:.06em}
 /* 안쪽 여백은 잘리는 상자 안의 margin 으로 (접혔을 때 높이 0) */
-.lw-in{display:flex;flex-direction:column;gap:var(--s4);transform:translateY(-100%);transition:transform var(--lw-t) var(--lw-ease)}
+.lw-in{display:flex;flex-direction:column;gap:var(--s4)}
 .lw-in>:first-child{margin-top:calc(var(--s4) * 3)}
 .lw-in>:last-child{margin-bottom:calc(var(--s4) * 3)}
 /* 세 조각: 미끄러져 내려오는 동안 흐릿 → 또렷 (번호 → 발췌 → 제목 차례로 조금씩), 닫힐 땐 거꾸로 */
@@ -39,9 +45,11 @@
 /* 아래 선: 펼친 글은 포인트 색 선이 칸이 열리는 동안 왼쪽부터 그어짐, 닫힐 땐 오른쪽으로 빠짐 */
 .lw-i::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--point);transform:scaleX(0);transform-origin:right;transition:transform var(--lw-t) var(--lw-ease);pointer-events:none}
 /* 펼침 */
-.lw-i.on .lw-a{grid-template-rows:0fr 1fr}
-.lw-i.on .lw-sum{opacity:0;filter:blur(4px);transition-delay:0s}
-.lw-i.on .lw-in{transform:none}
+.lw-i.on .lw-sum{grid-template-rows:0fr}
+.lw-i.on .lw-more{grid-template-rows:1fr}
+.lw-i.on .lw-more>.lw-in{transform:none}
+.lw-i.on .lw-sum>.lw-row{transform:translateY(-100%)}
+.lw-i.on .lw-row{opacity:0;filter:blur(4px);transition-delay:0s,0s,0s}
 .lw-i.on .lw-in>*{opacity:1;filter:blur(0);transition-delay:calc(var(--ani) * var(--k,0) * .1)}
 .lw-i.on .lw-by b{color:var(--point)}
 .lw-i.on::after{transform:scaleX(1);transform-origin:left}
@@ -53,8 +61,8 @@
   .lw-ex{font-size:var(--fs-h3)}
 }
 /* 마우스가 없는 기기(터치): 올릴 수 없으므로 모두 펼친 채로 */
-@media (hover:none){ .lw-a{grid-template-rows:0fr 1fr} .lw-sum{visibility:hidden} .lw-in{transform:none} .lw-in>*{opacity:1;filter:none} .lw-i::after{transform:none} }
-@media (prefers-reduced-motion:reduce){ .lw-a,.lw-in,.lw-in>*,.lw-sum,.lw-i::after{transition:none!important;filter:none!important} }
+@media (hover:none){ .lw-sum{grid-template-rows:0fr} .lw-more{grid-template-rows:1fr} .lw-more>.lw-in{transform:none} .lw-in>*{opacity:1;filter:none} .lw-i::after{transform:none} }
+@media (prefers-reduced-motion:reduce){ .lw-sum,.lw-more,.lw-row,.lw-in,.lw-in>*,.lw-i::after{transition:none!important;filter:none!important} }
 
 /* ---------- 글: 여백과 밑줄 ---------- */
 .lw-bar{position:fixed;left:0;right:0;top:0;height:2px;z-index:40;pointer-events:none}
