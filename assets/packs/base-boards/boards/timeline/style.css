@@ -40,6 +40,11 @@
 
 /* 그림이 '큰 그림 가로 기준'보다 작으면: 왼쪽에 '옆 그림 가로' 폭으로 쌓고 본문은 오른쪽 (좁은 화면은 위아래로) */
 .tl-split{display:grid;grid-template-columns:var(--tl-side,220px) minmax(0,1fr);gap:var(--s4);align-items:start}
-.tl-split .tl-pics{display:flex;flex-direction:column;gap:var(--s2);margin:0}
-.tl-split .tl-pics img{width:100%;height:auto;border-radius:var(--r2);cursor:zoom-in}
+.tl-split .tl-pics{display:grid;grid-template-columns:1fr 1fr;gap:var(--s1);margin:0;aspect-ratio:auto;border-radius:var(--r2)}
+.tl-split .tl-pics img{width:100%;height:auto;cursor:zoom-in}
+/* 한 장은 원래 비율로 꽉, 여러 장은 두 칸씩 정사각(세 장이면 첫 장이 위를 다 씀) — 4장 넘으면 넷째 칸에 +남은 수 */
+.tl-split .tl-pics.n1{grid-template-columns:1fr}
+.tl-split .tl-pics:not(.n1) img,.tl-split .tl-pics:not(.n1) .b-more{aspect-ratio:1;height:auto;object-fit:cover}
+.tl-split .tl-pics:not(.n1) .b-more img{height:100%}
+.tl-split .tl-pics.n3 > :first-child{grid-column:1 / -1;aspect-ratio:2}
 @media (max-width:560px){.tl-split{grid-template-columns:minmax(0,1fr)}}

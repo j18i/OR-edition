@@ -17,8 +17,8 @@
   function block(el, M) {
     if (el._mb) return; el._mb = 1;
     el.innerHTML = '<span class="mb-face mp-' + M.skin + '">' + (M.face || '') + '</span>' +
-      '<div class="mb-main"><div class="mp-head"><span class="lbl mp-no">-- / --</span><span class="lbl mp-time">0:00</span></div>' +
-      '<div class="mp-name"><b class="mp-title">…</b></div><div class="mp-bar" data-act="seek" role="slider" aria-label="재생 위치" tabindex="0"><i></i></div>' +
+      '<div class="mb-main">' + '<div class="mp-head"><span class="mp-no" title="지금 곡 / 전체 곡"><i class="ph ph-playlist"></i><b>--/--</b></span></div>' +
+      '<div class="mp-name"><b class="mp-title">…</b></div>' + '<div class="mp-prog"><span class="mp-cur">0:00</span><div class="mp-bar" data-act="seek" role="slider" aria-label="재생 위치" tabindex="0"><i></i></div><span class="mp-dur">0:00</span></div>' +
       '<div class="mp-ctl">' + btn('prev', 'skip-back', '이전 곡') + btn('toggle', 'play', '재생') + btn('next', 'skip-forward', '다음 곡') + '</div></div>';
     el.addEventListener('click', function (e) {
       var b = e.target.closest('[data-act]');
@@ -32,8 +32,9 @@
       el.querySelectorAll('.mp-title').forEach(function (t) { if (st.title && t.textContent !== st.title) t.textContent = st.title; });
       var art = st.id ? 'url("https://i.ytimg.com/vi/' + st.id + '/mqdefault.jpg")' : '';
       el.querySelectorAll('.mp-art').forEach(function (a) { a.style.backgroundImage = art; });
-      el.querySelector('.mp-no').textContent = st.n ? ('0' + (st.i + 1)).slice(-2) + ' / ' + ('0' + st.n).slice(-2) : '-- / --';
-      el.querySelector('.mp-time').textContent = fmt(st.t) + ' / ' + fmt(st.d);
+      el.querySelector('.mp-no b').textContent = st.n ? (st.i + 1) + '/' + st.n : '--/--';
+      el.querySelector('.mp-cur').textContent = fmt(st.t);
+      el.querySelector('.mp-dur').textContent = fmt(st.d);
       el.querySelector('.mp-bar i').style.width = (st.d ? st.t / st.d * 100 : 0) + '%';
       var tg = el.querySelector('[data-act=toggle]');
       tg.querySelector('i').className = 'ph ph-' + (st.playing ? 'pause' : 'play');

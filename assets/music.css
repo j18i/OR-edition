@@ -31,6 +31,16 @@
   background:var(--pn-bg);backdrop-filter:var(--pn-blur);-webkit-backdrop-filter:var(--pn-blur);border:1px solid var(--text);border-radius:var(--r2)}
 .mp.open .mp-panel{display:flex;animation:ui-in var(--ani) var(--ease) both}
 .mp-head{display:flex;justify-content:space-between;gap:var(--s2)}
+/* 숫자(곡 번호 · 시간): 고정 폭 숫자의 본문 글꼴 (자리마다 폭이 같아 흔들리지 않음) */
+.mp-no,.mp-cur,.mp-dur{font:600 var(--fs-xs)/1 var(--f-sans);font-variant-numeric:tabular-nums;letter-spacing:.02em;color:var(--text-sub)}
+.mp-no{display:inline-flex;align-items:center;gap:var(--s1)}
+.mp-no .ph{font-size:13px;color:var(--point)}
+.mp-no b{font-weight:700;color:var(--text)}
+/* 진행: 지금 시간 · 막대 · 전체 시간 */
+.mp-prog{display:flex;align-items:center;gap:var(--s2)}
+.mp-prog .mp-bar{flex:1;min-width:0}
+.mp-cur,.mp-dur{flex:none;min-width:28px}
+.mp-dur{text-align:right}
 .mp-name{overflow:hidden;white-space:nowrap}
 .mp-name .mp-title{display:inline-block;font-weight:700;padding-left:100%;animation:mp-marquee calc(var(--ani) * 60) linear infinite}
 .mp-name .mp-title:hover{animation-play-state:paused}
@@ -42,7 +52,7 @@
 .mp-ctl .mp-b.on{--bg:var(--text);--fg:var(--base);color:var(--base)}
 /* 반복 · 셔플: 켜지면 포인트 색 아이콘 (면은 그대로 — 소리 조절 단추의 '열림'과 구별) */
 .mp-ctl .mp-b:is([data-act=loop],[data-act=shuffle]).on{--bg:transparent;--fg:var(--point);color:var(--point);background:transparent}
-.mp.no-song .mp-head,.mp.no-song .mp-name,.mp.no-song .mp-bar,.mp.no-song .mp-ctl [data-act=prev],.mp.no-song .mp-ctl [data-act=toggle],.mp.no-song .mp-ctl [data-act=next],.mp.no-song .mp-ctl [data-act=mute],.mp.no-song .mp-ctl [data-act=loop],.mp.no-song .mp-ctl [data-act=shuffle]{display:none}
+.mp.no-song .mp-head,.mp.no-song .mp-name,.mp.no-song .mp-prog,.mp.no-song .mp-ctl [data-act=prev],.mp.no-song .mp-ctl [data-act=toggle],.mp.no-song .mp-ctl [data-act=next],.mp.no-song .mp-ctl [data-act=mute],.mp.no-song .mp-ctl [data-act=loop],.mp.no-song .mp-ctl [data-act=shuffle]{display:none}
 .mp.is-bgm .mp-ctl :is([data-act=loop],[data-act=shuffle]){display:none}   /* 캐릭터 BGM 이 나오는 동안은 바닥 목록의 반복 · 셔플을 숨김 */
 /* 환경음만 있을 때: 머리줄에 소리 단추 */
 .mp-mix>.lbl{display:flex;align-items:center;justify-content:space-between;gap:var(--s2)}
@@ -121,9 +131,10 @@
 .mp-line .mp-panel{display:flex;flex-direction:row;align-items:center;gap:var(--s3);flex:1;width:auto;max-width:none;padding:var(--s1) var(--s2);border-radius:0;border-width:1px;animation:none}
 .mp-line .mp-panel::before{content:"BGM \25B8";flex:none;font:600 var(--fs-xs)/1 var(--f-mono);letter-spacing:.1em;color:var(--point)}
 .mp-line .mp-head{order:4;flex:none}
-.mp-line .mp-head .mp-no{display:none}
-.mp-line .mp-name{flex:0 1 180px;min-width:0}
-.mp-line .mp-bar{flex:1;min-width:40px;height:4px;border-radius:0}
+
+.mp-line .mp-name{flex:1 1 60px;min-width:0;max-width:180px}
+.mp-line .mp-prog{flex:2 1 140px;min-width:100px}
+.mp-line .mp-bar{height:4px;border-radius:0}
 .mp-line .mp-ctl{flex:none;order:5}
 .mp-line .mp-ctl .mp-b{flex:none;width:26px;height:26px;border-radius:0}
 .mp-line .mp-mix{position:absolute;right:0;bottom:calc(100% + var(--s2));width:240px;padding:var(--s2);background:var(--pn-bg,var(--base));border:1px solid var(--text)}
@@ -145,7 +156,8 @@ body.menu-bottom:has(.mp-line:is(.mp-br,.mp-bl):not([hidden])) section.room .roo
 @media (max-width:640px){
   .mp-line .mp-head{display:none}
   .mp-line .mp-name{flex:1 1 auto}
-  .mp-line .mp-bar{flex:0 0 56px}
+  .mp-line .mp-prog{flex:0 1 120px;min-width:0}
+  .mp-line .mp-cur{display:none}
   .mp-line .mp-ctl .mp-b:not([data-act=toggle]):not([data-act=next]){display:none}
 }
 /* 관리 화면 카드 그림: 점 + 진행 막대 */
@@ -157,7 +169,7 @@ body.menu-bottom:has(.mp-line:is(.mp-br,.mp-bl):not([hidden])) section.room .roo
 @keyframes ln-go{to{width:90%}}
 
 /* 캐릭터 BGM 이 사이트 음악 대신 나오는 중 */
-.mp.is-bgm .mp-head .mp-no::before{content:'BGM · '}
+.mp.is-bgm .mp-head .mp-no b::before{content:'BGM · '}
 
 /* 관리자만: [설정에 적용] — 마우스를 올리면 툴바 팝업(.as-tool-pop)과 같은 모양의 설명 */
 .mp-apply{position:relative;display:flex;justify-content:flex-end;margin-top:var(--s1);padding-top:var(--s2);border-top:1px dashed var(--line)}

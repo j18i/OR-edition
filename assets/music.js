@@ -217,9 +217,9 @@
   box.innerHTML =
     '<button type="button" class="mp-face no-fill" data-act="open" title="뮤직 플레이어" aria-expanded="false">' + FACE[SKIN] + '<span class="sr">뮤직 플레이어 열기</span></button>' +
     '<div class="mp-panel" role="group" aria-label="뮤직 플레이어">' +
-      '<div class="mp-head"><span class="lbl mp-no">-- / --</span><span class="lbl mp-time">0:00</span></div>' +
+      '<div class="mp-head"><span class="mp-no" title="지금 곡 / 전체 곡"><i class="ph ph-playlist"></i><b>--/--</b></span></div>' +
       '<div class="mp-name"><b class="mp-title">' + (SONG ? '화면을 누르면 음악이 시작됩니다' : '') + '</b></div>' +
-      '<div class="mp-bar" data-act="seek" role="slider" aria-label="재생 위치" tabindex="0"><i></i></div>' +
+      '<div class="mp-prog"><span class="mp-cur">0:00</span><div class="mp-bar" data-act="seek" role="slider" aria-label="재생 위치" tabindex="0"><i></i></div><span class="mp-dur">0:00</span></div>' +
       '<div class="mp-ctl">' + (LIST ? btn('shuffle', 'shuffle', '셔플') : '') + btn('prev', 'skip-back', '이전 곡') + btn('toggle', 'play', '재생') + btn('next', 'skip-forward', '다음 곡') +
         (SONG ? btn('loop', 'repeat', '반복') : '') + btn('mute', 'speaker-high', '소리') +
         (mix && SONG ? btn('mix', 'sliders-horizontal', '소리 조절 (음악 · 환경음)') : '') + '</div>' +
@@ -243,9 +243,11 @@
     box.querySelectorAll('.mp-title').forEach(function (el) { if (st.title && el.textContent !== st.title) el.textContent = st.title; });
     var art = st.id ? 'url("https://i.ytimg.com/vi/' + st.id + '/mqdefault.jpg")' : '';
     box.querySelectorAll('.mp-art').forEach(function (el) { el.style.backgroundImage = art; });
-    var no = st.n > 1 ? ('0' + (st.i + 1)).slice(-2) + ' / ' + ('0' + st.n).slice(-2) : st.n === 1 ? 'REPEAT' : '-- / --';
-    box.querySelectorAll('.mp-no').forEach(function (el) { el.textContent = no; });
-    box.querySelectorAll('.mp-time').forEach(function (el) { el.textContent = fmt(st.t) + ' / ' + fmt(st.d); });
+    // 목록 아이콘 옆 '지금 곡/전체 곡' (2/8), 막대 왼쪽 지금 시간 · 오른쪽 전체 시간
+    var no = st.n ? (st.i + 1) + '/' + st.n : '--/--';
+    box.querySelectorAll('.mp-no b').forEach(function (el) { el.textContent = no; });
+    box.querySelectorAll('.mp-cur').forEach(function (el) { el.textContent = fmt(st.t); });
+    box.querySelectorAll('.mp-dur').forEach(function (el) { el.textContent = fmt(st.d); });
     box.querySelectorAll('.mp-bar i').forEach(function (el) { el.style.width = (st.d ? st.t / st.d * 100 : 0) + '%'; });
     box.querySelectorAll('[data-act=toggle]').forEach(function (tg) {
       var i = tg.querySelector('i');

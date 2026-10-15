@@ -230,7 +230,12 @@ function TimelineItem({ p, nav, b }: { p: Any; nav: Nav; b?: Any }) {
         {(() => {
           const imgs = p.rest_images as Any[], big = +(b?.tl_big || 600), w0 = +(imgs[0]?.w || 0);
           const side = imgs.length > 0 && w0 > 0 && w0 < big;
-          const pics = imgs.length > 0 && <div className={'b-imgs' + (side ? ' tl-pics' : ' n' + p.img_n)}>{imgs.map((i: Any) => <img key={i.no} src={i.thumb || i.src} alt="" loading="lazy" data-zoom={i.src} />)}</div>;
+          // 4장까지 미리보기, 더 있으면 넷째 칸 오른쪽 아래에 '+남은 수' — 숨긴 그림도 크게 보기 슬라이드에는 들어감 (assets/board.js)
+          const shown = Math.min(4, imgs.length), more = imgs.length - shown;
+          const pics = imgs.length > 0 && <div className={'b-imgs' + (side ? ' tl-pics' : '') + ' n' + shown}>{imgs.map((i: Any, k: number) => {
+            const im = <img key={i.no} src={i.thumb || i.src} alt="" loading="lazy" data-zoom={i.src} hidden={k >= shown} />;
+            return more > 0 && k === shown - 1 ? <span key={i.no} className="b-more" data-more={'+' + more}>{im}</span> : im;
+          })}</div>;
           return side
             ? <div className="tl-split" style={{ ['--tl-side' as string]: (+(b?.tl_side || 220)) + 'px' }}>{pics}<Html className="tl-body" html={p.body} /></div>
             : <><Html className="tl-body" html={p.body} />{pics}</>;
