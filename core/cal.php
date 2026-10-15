@@ -21,6 +21,13 @@ const CAL_DECO_MAX = 60;           // 한 쪽에 붙이는 것
 const CAL_SPAN_MAX = 366;          // 일정 하나의 최대 날 수
 const CAL_UP_DIR = 'assets/uploads/cal';
 
+/** 목록 · 최근 글 · RSS 등에서 뺄 글: 캘린더 데코 저장용 글 (쪽마다 하나, 사람이 쓴 글이 아님). $a = posts 표 별칭 */
+function post_listed_sql(string $a = 'p'): string
+{
+    $col = $a === '' ? 'meta' : "$a.meta";
+    return "($col IS NULL OR $col NOT LIKE '%\"cal\":{\"k\":\"dc\"%')";
+}
+
 function cal_board(string $slug): array
 {
     $b = board_by_slug($slug);
@@ -76,7 +83,8 @@ function cal_clean_item($it): ?array
     if ($k === 'im') {
         $src = (string)($it['src'] ?? '');
         // 우리 서버에 올린 그림만 (스티커 보관함 · 캘린더에 올린 것)
-        if (!preg_match('~^assets/uploads/(cal|sticker)/[A-Za-z0-9_./-]{1,120}\.(png|jpe?g|gif|webp)$~', $src) || str_contains($src, '..')) return null;
+        if ((!preg_match('~^assets/uploads/(cal|sticker)/[A-Za-z0-9_./-]{1,120}\.(png|jpe?g|gif|webp)$~', $src)
+             && !preg_match('~^assets/packs/[a-z0-9-]{1,40}/boards/cal/img/[a-z0-9_-]{1,40}\.(png|webp)$~', $src)) || str_contains($src, '..')) return null;   // 올린 그림 · 팩의 기본 스티커
         $o['src'] = $src;
         $o['fr'] = in_array($it['fr'] ?? '', CAL_FRAMES, true) ? $it['fr'] : 'none';
         return $o;
@@ -239,6 +247,11 @@ function cal_lib(string $slug): array
     $b = cal_board($slug);
     if (!can((int)$b['write_level'])) deny();
     $list = [];
+    // 팩의 기본 스티커 (반짝이 등): 캘린더 화면을 준 팩의 boards/cal/img 의 png
+    $pk = board_types()['cal'][3] ?? '';
+    if ($pk !== '' && preg_match('/^[a-z0-9-]{1,40}$/', $pk)) {
+        foreach (glob(ROOT . '/' . PACK_DIR . "/$pk/boards/cal/img/*.png") ?: [] as $f) $list[] = [PACK_DIR . "/$pk/boards/cal/img/" . basename($f), PHP_INT_MAX, 'pack'];
+    }
     foreach ([STICKER_DIR, CAL_UP_DIR] as $dir) {
         foreach (glob(ROOT . '/' . $dir . '/*') ?: [] as $f) if (preg_match('/\.(png|jpe?g|gif|webp)$/i', $f)) $list[] = [$dir . '/' . basename($f), (int)@filemtime($f), $dir === STICKER_DIR ? 'sticker' : 'cal'];
     }

@@ -383,7 +383,7 @@ function admin_ctx_content(): array
     $esc = db_driver() === 'sqlite' ? " ESCAPE '\\'" : '';
     $out = ['v' => $v, 'q' => $q, 'boards' => $boards];
     if ($v === 'posts') {
-        $where = '1 = 1'; $params = [];
+        $where = post_listed_sql('p'); $params = [];   // 캘린더 데코 저장용 글은 빼고
         if ($q !== '') { $where .= " AND (p.title LIKE ?$esc OR p.author_name LIKE ?$esc)"; array_push($params, $like, $like); }
         $b = input_get('b');
         if ($b !== '' && preg_match('/^[a-z0-9_-]{1,30}$/', $b)) { $where .= ' AND b.slug = ?'; $params[] = $b; }

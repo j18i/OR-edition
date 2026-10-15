@@ -60,7 +60,7 @@ function page_rss(): void
     if ($slugs) {
         $in = implode(',', array_fill(0, count($slugs), '?'));
         $rows = qall("SELECT p.id, p.title, p.author_name, p.created_at, p.excerpt, b.name AS board_name FROM {posts} p JOIN {boards} b ON b.id = p.board_id
-                      WHERE b.read_level = 0 AND b.slug IN ($in) ORDER BY p.id DESC LIMIT " . RSS_COUNT, $slugs);
+                      WHERE b.read_level = 0 AND b.slug IN ($in) AND " . post_listed_sql('p') . " ORDER BY p.id DESC LIMIT " . RSS_COUNT, $slugs);
     }
     $base = site_base();
     $x = fn($s) => htmlspecialchars((string)$s, ENT_XML1 | ENT_QUOTES, 'UTF-8');

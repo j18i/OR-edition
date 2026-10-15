@@ -65,7 +65,7 @@ function grid_pack_assets(): string
 /** 캘린더: 최근 400일 동안 글을 쓴 날 {Y-m-d: 글 수} — 지금 사람이 읽을 수 있는 게시판의 글만 */
 function cal_written_days(): array
 {
-    $rows = qall('SELECT p.created_at FROM {posts} p JOIN {boards} b ON b.id = p.board_id WHERE b.read_level <= ? AND p.created_at >= ? ORDER BY p.id DESC LIMIT 5000',
+    $rows = qall('SELECT p.created_at FROM {posts} p JOIN {boards} b ON b.id = p.board_id WHERE b.read_level <= ? AND p.created_at >= ? AND ' . post_listed_sql('p') . ' ORDER BY p.id DESC LIMIT 5000',
         [user_level(), time() - 400 * 86400]);
     $out = [];
     foreach ($rows as $r) { $d = date('Y-m-d', (int)$r['created_at']); $out[$d] = ($out[$d] ?? 0) + 1; }
@@ -77,7 +77,7 @@ function cal_day(string $d): array
     if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $d, $m) || !checkdate((int)$m[2], (int)$m[3], (int)$m[1])) throw new HttpError('날짜가 올바르지 않습니다.', 400);
     $t0 = strtotime($d . ' 00:00:00');
     $rows = qall('SELECT p.id, p.title, p.created_at, b.name AS board, b.type FROM {posts} p JOIN {boards} b ON b.id = p.board_id
-                  WHERE b.read_level <= ? AND p.created_at >= ? AND p.created_at < ? ORDER BY p.created_at LIMIT 60', [user_level(), $t0, $t0 + 86400]);
+                  WHERE b.read_level <= ? AND p.created_at >= ? AND p.created_at < ? AND ' . post_listed_sql('p') . ' ORDER BY p.created_at LIMIT 60', [user_level(), $t0, $t0 + 86400]);
     $posts = array_map(fn($r) => ['title' => (string)$r['title'], 'url' => url('post', ['id' => $r['id']]), 'board' => (string)$r['board'], 'time' => date('H:i', (int)$r['created_at'])], $rows);
     $done = function_exists('todo_done_on') ? todo_done_on($d) : [];
     return ['date' => $d, 'posts' => $posts, 'done' => $done];
@@ -531,7 +531,7 @@ function grid_block_ctx(array $b): array
         case 'posts':
             $lv = user_level();
             $params = [$lv];
-            $where = 'b.read_level <= ?';
+            $where = 'b.read_level <= ? AND ' . post_listed_sql('p');
             if (($o['board'] ?? '') !== '') { $where .= ' AND b.slug = ?'; $params[] = $o['board']; }
             if (!empty($o['skip'])) { $where .= ' AND b.slug NOT IN (' . implode(',', array_fill(0, count($o['skip']), '?')) . ')'; array_push($params, ...$o['skip']); }
             $rows = qall("SELECT p.id, p.title, p.author_name, p.user_id, p.created_at, p.views, p.excerpt, p.content_bytes, b.name AS board_name
@@ -703,7 +703,7 @@ function page_home(): void
     $boards = [];
     foreach (qall('SELECT * FROM {boards} WHERE read_level <= ? ORDER BY sort, id', [$lv]) as $b) {
         $rows = qall('SELECT id, title, author_name, user_id, created_at, views, excerpt, content_bytes
-                      FROM {posts} WHERE board_id = ? ORDER BY id DESC LIMIT 5', [$b['id']]);
+                      FROM {posts} WHERE board_id = ? AND ' . post_listed_sql('') . ' ORDER BY id DESC LIMIT 5', [$b['id']]);
         $boards[] = ['name' => $b['name'], 'url' => url('board', ['b' => $b['slug']]), 'posts' => array_map('post_row_ctx', $rows)];
     }
     $preview = $GLOBALS['home_preview'] ?? null; // 관리자 그리드 미리보기 (저장 전)
