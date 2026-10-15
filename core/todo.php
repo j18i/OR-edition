@@ -126,11 +126,15 @@ function todo_check(int $id, string $item, bool $done, string $d): array
         $hit = true;
         $log = $n['log'] ?? [];
         $cnt = (int)($n['n'] ?? count($log));   // 누적 횟수가 없던 항목은 남은 기록 수부터
-        if ($done) { if (!in_array($d, $log, true)) $cnt++; $n['done'] = $d; $log[] = $d; }
-        else { if (in_array($d, $log, true)) $cnt--; unset($n['done']); $log = array_values(array_filter($log, fn($x) => $x !== $d)); }
+        if ($done) { if (!in_array($d, $log, true)) { $cnt++; $log[] = $d; } }
+        else { if (in_array($d, $log, true)) $cnt--; $log = array_values(array_filter($log, fn($x) => $x !== $d)); }
         if ($cnt > 0) $n['n'] = $cnt; else unset($n['n']);
+        sort($log);
         $log = array_slice(array_values(array_unique($log)), -TODO_LOG);
         if ($log) $n['log'] = $log; else unset($n['log']);
+        // 끝낸 날: 반복은 기록 중 가장 늦은 날 (지난 날짜를 체크해도 오늘 상태를 덮지 않음), 반복 없음은 체크한 날
+        if (!empty($n['repeat'])) { if ($log) $n['done'] = end($log); else unset($n['done']); }
+        elseif ($done) $n['done'] = $d; else unset($n['done']);
     };
     if ($item === '') $mark($g);
     else {
