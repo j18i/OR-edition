@@ -172,7 +172,8 @@ function send_security_headers(): void
     // blob: = 글쓰기·가구 올리기에서 고른 그림을 올리기 전에 미리 보여 줄 때
     header("Content-Security-Policy: default-src 'self'; img-src 'self' data: blob: https:; "
         . "style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; "
-        . "script-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'");
+        . "script-src 'self'; connect-src 'self'; frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com; "   // 본문 [html] 의 유튜브 영상 (core/content.php)
+        . "frame-ancestors 'self'; base-uri 'self'; form-action 'self'");
 }
 
 /** 짧은 글 옵션: 글자·숫자만, 앞뒤 공백 빼고 max 자까지 */

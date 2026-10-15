@@ -272,6 +272,18 @@ function body_font_css(?string $id = null): string
     return $h . ($faces !== '' ? '<style>' . $faces . '</style>' : '');
 }
 
+/** 유튜브 주소(embed · watch · youtu.be · shorts) → 개인정보 보호 모드 embed 주소. 아니면 null */
+function body_youtube_embed(string $src): ?string
+{
+    if (!preg_match('~^https?://(?:www\.|m\.)?(?:youtube(?:-nocookie)?\.com/(?:embed/|shorts/|watch\?(?:.*&)?v=)|youtu\.be/)([A-Za-z0-9_-]{11})~', $src, $m)) return null;
+    $q = [];
+    parse_str((string)parse_url(html_entity_decode($src), PHP_URL_QUERY), $p);
+    $t = $p['start'] ?? $p['t'] ?? '';
+    if (is_string($t) && preg_match('/^(\d{1,6})s?$/', $t, $tm)) $q['start'] = $tm[1];
+    if (isset($p['list']) && is_string($p['list']) && preg_match('/^[A-Za-z0-9_-]{10,64}$/', $p['list'])) $q['list'] = $p['list'];
+    return 'https://www.youtube-nocookie.com/embed/' . $m[1] . ($q ? '?' . http_build_query($q) : '');
+}
+
 /** [html] 블록: 허용한 태그·속성만 남기고 나머지는 글자로 (DOM 이 없으면 전부 글자로) */
 function body_html_clean(string $src): string
 {
@@ -291,6 +303,17 @@ function body_html_clean(string $src): string
             if ($c instanceof DOMComment || $c instanceof DOMProcessingInstruction) { $n->removeChild($c); continue; }
             if (!($c instanceof DOMElement)) continue;
             $tag = strtolower($c->nodeName);
+            // 유튜브 영상 iframe 만: 붙여 넣은 속성은 버리고 영상 ID · 시작 시각 · 재생 목록만 뽑아 우리가 만든 플레이어로 (그 밖의 iframe 은 아래에서 지움)
+            if ($tag === 'iframe' && ($yt = body_youtube_embed((string)$c->getAttribute('src')))) {
+                $box = $doc->createElement('div');
+                $box->setAttribute('class', 'b-video');
+                $f = $doc->createElement('iframe');
+                foreach (['src' => $yt, 'title' => 'YouTube 영상', 'loading' => 'lazy', 'referrerpolicy' => 'strict-origin-when-cross-origin',
+                          'allow' => 'encrypted-media; picture-in-picture; fullscreen', 'allowfullscreen' => ''] as $k => $v) $f->setAttribute($k, $v);
+                $box->appendChild($f);
+                $n->replaceChild($box, $c);
+                continue;
+            }
             if (!in_array($tag, $allow, true)) {
                 if (in_array($tag, ['script', 'style', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'textarea', 'select', 'svg', 'math', 'link', 'meta', 'base'], true)) { $n->removeChild($c); continue; }
                 // 모르는 태그는 껍데기만 벗기고 안의 내용은 살림
