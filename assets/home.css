@@ -691,13 +691,13 @@ body.home-grid.gz-narrow main.wrap{max-width:400px}
    body.tools-bl(기본) · br · tl · tr · ml · mr = 메뉴와 겹치지 않게 엔진이 고른 구석 (core/design.php design_tools_eff)
    위 메뉴 · 아래 메뉴와는 메뉴 높이만큼, 같은 구석의 뮤직 플레이어와는 플레이어 크기만큼(tools-stack) 비킴. 바형 · 레일은 docks.css 가 정함
    ===================================================================== */
-body{--tools-side:max(var(--s4),calc(50% - var(--appw-c,100vw) / 2 + var(--s4)));--tools-y:var(--s4)}
+/* --edge: 화면(앱 폭) 가장자리와의 틈 = 띄운 메뉴와 같은 10px — 툴바 · 뮤직 플레이어(music.css)가 같이 씀 */
+body{--edge:10px;--tools-side:max(var(--edge),calc(50% - var(--appw-c,100vw) / 2 + var(--edge)));--tools-y:var(--edge)}
 /* 플레이어와 겹칠 때(tools-stack): 아래 구석 = 툴바가 밑 · 플레이어를 툴바 높이만큼 위로, 위 구석 = 플레이어가 위 · 툴바를 플레이어 높이만큼 밑으로
    (--tools-h · --mp-h 는 music.js 가 잰 값) */
-body.tools-stack:is(.tools-bl,.tools-br) .mp{margin-bottom:calc(var(--tools-h,40px) + var(--s2))}
-body.tools-stack:is(.tools-bl,.tools-br) .mp.mp-line{margin-bottom:calc(var(--tools-h,40px) + var(--s4))}   /* 막대는 바닥에서 4px 라 틈을 더 */
+body.tools-stack:is(.tools-bl,.tools-br) .mp{margin-bottom:var(--mp-lift,calc(var(--tools-h,40px) + var(--s2)))}   /* --mp-lift = 툴바 실제 위 끝에서 잰 값 (music.js) */
 /* 위 구석: 플레이어 아래 끝(화면 기준) 밑으로 — 원래 자리가 이미 그보다 밑이면 그대로 (--room-y = 방 칸 위 끝, music.js) */
-body.tools-stack:is(.tools-tl,.tools-tr){--stk-gz:calc(var(--s4) + var(--mp-h,64px) + var(--s2));--stk-room:calc(var(--stk-gz) - var(--room-y,0px))}
+body.tools-stack:is(.tools-tl,.tools-tr){--stk-gz:calc(var(--edge) + var(--mp-h,64px) + var(--s2));--stk-room:calc(var(--stk-gz) - var(--room-y,0px))}
 body.menu-top.tools-stack:is(.tools-tl,.tools-tr):has(.mp.mp-line){--stk-gz:calc(60px + var(--mp-h,32px) + var(--s2))}   /* 한 줄 막대는 위 메뉴 아래(60px)에 있음 */
 /* 얼마나 비킬지: 그리드 .gz-dock 은 화면 기준(fixed)이라 위 · 아래 메뉴 높이만큼 늘 비킴.
    원룸 .room-zoom 은 방 칸 기준이라, 붙인 메뉴는 이미 방 칸을 밀어냈으므로 그대로 · 띄운 메뉴는 방 위에 떠 있으므로 비킴 */
@@ -714,8 +714,8 @@ body:is(.tools-bl,.tools-br) .gz-dock{bottom:calc(var(--gz-bot,0px) + var(--tool
 body:is(.tools-tl,.tools-tr) section.room .room-zoom{top:max(calc(var(--rz-top,0px) + var(--tools-y)),var(--stk-room,0px));bottom:auto!important}
 body:is(.tools-tl,.tools-tr) .gz-dock{top:max(calc(var(--gz-top,0px) + var(--tools-y)),var(--stk-gz,0px));bottom:auto!important;flex-direction:column-reverse}   /* 위쪽이면 단추 줄이 위, 내 정보 상자가 아래 */
 /* 왼쪽 · 오른쪽(ml · mr): 옆 가운데에 세로 줄 (좁은 화면도 같음 — 아래 구석의 플레이어 · 메뉴 막대와 겹치지 않게) */
-body.tools-mr section.room .room-zoom,body.tools-mr .gz-dock{left:auto;right:var(--s4)}
-body.tools-ml section.room .room-zoom,body.tools-ml .gz-dock{left:var(--s4)}   /* 옆 가운데는 앱 폭이 아니라 화면 가장자리에 붙임 */
+body.tools-mr section.room .room-zoom,body.tools-mr .gz-dock{left:auto;right:var(--edge)}
+body.tools-ml section.room .room-zoom,body.tools-ml .gz-dock{left:var(--edge)}   /* 옆 가운데는 앱 폭이 아니라 화면 가장자리에 붙임 */
 body.tools-mr .gz-dock{align-items:flex-end}
 body:is(.tools-ml,.tools-mr) section.room .room-zoom,body:is(.tools-ml,.tools-mr) .gz-dock{top:50%;bottom:auto!important;transform:translateY(-50%)}
 body:is(.tools-ml,.tools-mr) .room-zoom{flex-direction:column;align-items:center}
@@ -734,12 +734,12 @@ body:is(.tools-ml,.tools-mr) .room-zoom-sep{width:auto;height:1px;align-self:str
    같은 쪽 구석에 플레이어가 있으면 그 높이만큼 비킴 */
 body:is(.tools-tr,.tools-mr,.tools-br) .rw-dock{right:auto;left:var(--s2);flex-wrap:wrap}
 /* --dk-t = 플레이어 아래 끝 + 틈 (화면 기준, 방 칸 위 끝 --room-y 를 빼서 씀) */
-body:not(.tools-tr,.tools-mr,.tools-br):has(.mp.mp-tr:not([hidden])) .rw-dock,body:is(.tools-tr,.tools-mr,.tools-br):has(.mp.mp-tl:not([hidden])) .rw-dock{--dk-t:calc(var(--s4) + var(--mp-h,56px) + var(--s2))}
+body:not(.tools-tr,.tools-mr,.tools-br):has(.mp.mp-tr:not([hidden])) .rw-dock,body:is(.tools-tr,.tools-mr,.tools-br):has(.mp.mp-tl:not([hidden])) .rw-dock{--dk-t:calc(var(--edge) + var(--mp-h,56px) + var(--s2))}
 body:not(.tools-tr,.tools-mr,.tools-br):has(.mp.mp-br:not([hidden])) .rw-dock,body:is(.tools-tr,.tools-mr,.tools-br):has(.mp.mp-bl:not([hidden])) .rw-dock{--dk-b:calc(var(--mp-h,56px) + var(--s2))}
 body:has(.mp.mp-line:not([hidden])) .rw-dock{--dk-t:0px;--dk-b:0px}
 body:has(.mp.mp-line:is(.mp-br,.mp-bl):not([hidden])) .rw-dock{--dk-b:calc(var(--mp-h,32px) + var(--s2))}
 body.tools-stack:is(.tools-bl,.tools-br):has(.mp.mp-line:not([hidden])) .rw-dock{--dk-b:calc(var(--mp-h,32px) + var(--tools-h,40px) + var(--s4) * 2)}
-body:has(.mp.mp-line.mp-tr:not([hidden])) .rw-dock,body:has(.mp.mp-line.mp-tl:not([hidden])) .rw-dock{--dk-t:calc(var(--s2) + var(--mp-h,32px) + var(--s2))}
+body:has(.mp.mp-line.mp-tr:not([hidden])) .rw-dock,body:has(.mp.mp-line.mp-tl:not([hidden])) .rw-dock{--dk-t:calc(var(--edge) + var(--mp-h,32px) + var(--s2))}
 body.menu-top:has(.mp.mp-line.mp-tr:not([hidden])) .rw-dock,body.menu-top:has(.mp.mp-line.mp-tl:not([hidden])) .rw-dock{--dk-t:calc(60px + var(--mp-h,32px) + var(--s2))}
 /* 그리드: 띄운 위 메뉴 아래로 붙임 메뉴와 같은 틈 */
 body.menu-float.menu-top .bento-wrap{margin-top:var(--s4)}

@@ -19,6 +19,12 @@
       if (f && f.offsetHeight) root.style.setProperty('--mp-h', f.offsetHeight + 'px');
       var t = document.querySelector('.gz-dock') || document.querySelector('section.room .room-zoom');
       if (t && t.offsetHeight) root.style.setProperty('--tools-h', t.offsetHeight + 'px');
+      // 아래 구석에서 툴바와 쌓일 때: 플레이어 아래 끝을 툴바 위 끝 + 4px 로 (툴바가 아래 막대 · 메뉴로 올라가 있어도 맞게)
+      var B = document.body;
+      if (t && t.offsetHeight && B.classList.contains('tools-stack') && /(^| )tools-b[lr]( |$)/.test(B.className)) {
+        var base = parseFloat(getComputedStyle(box).bottom) || 0;
+        root.style.setProperty('--mp-lift', Math.max(0, Math.round(innerHeight - t.getBoundingClientRect().top + 4 - base)) + 'px');
+      } else root.style.removeProperty('--mp-lift');
       var rm = document.querySelector('section.room');
       if (rm) root.style.setProperty('--room-y', Math.round(rm.getBoundingClientRect().top + (window.scrollY || 0)) + 'px');
       if (ro && t && t !== seen) { if (seen) ro.unobserve(seen); ro.observe(t); seen = t; }
@@ -26,6 +32,7 @@
     }
     // 툴바는 홈 앱이 나중에 그림 → 화면이 바뀔 때 한 번씩 다시 (프레임당 한 번)
     new MutationObserver(function () { if (!q) q = requestAnimationFrame(function () { q = 0; sync(); }); }).observe(document.body, { childList: true, subtree: true });
+    window.addEventListener('resize', function () { if (!q) q = requestAnimationFrame(function () { q = 0; sync(); }); });
     setTimeout(sync, 0);
   })();
   var FACE = {

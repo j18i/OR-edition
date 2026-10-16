@@ -12,11 +12,11 @@
 .mp[hidden]{display:none}
 .mp.covered{z-index:-1;pointer-events:none}   /* 안쪽 화면의 창(게시판 등)이 플레이어를 덮음 */
 /* 구석 = 앱 화면 폭(--appw-c) 기둥의 구석 (끄면 화면 구석) */
-.mp{--mp-side:max(var(--s4),calc(50% - var(--appw-c,100vw) / 2 + var(--s4)))}
-.mp-br{right:var(--mp-side);bottom:var(--s4);flex-direction:row-reverse}
-.mp-bl{left:var(--mp-side);bottom:var(--s4)}
-.mp-tr{right:var(--mp-side);top:var(--s4);flex-direction:row-reverse;align-items:flex-start}
-.mp-tl{left:var(--mp-side);top:var(--s4);align-items:flex-start}
+.mp{--mp-side:max(var(--edge,10px),calc(50% - var(--appw-c,100vw) / 2 + var(--edge,10px)))}   /* --edge = 띄운 메뉴와 같은 틈 (home.css) */
+.mp-br{right:var(--mp-side);bottom:var(--edge,10px);flex-direction:row-reverse}
+.mp-bl{left:var(--mp-side);bottom:var(--edge,10px)}
+.mp-tr{right:var(--mp-side);top:var(--edge,10px);flex-direction:row-reverse;align-items:flex-start}
+.mp-tl{left:var(--mp-side);top:var(--edge,10px);align-items:flex-start}
 /* 아래 메뉴(좁은 화면은 왼쪽 · 오른쪽 메뉴도 아래로 감)가 있으면 그 위로 */
 .menu-bottom .mp:is(.mp-br,.mp-bl){bottom:64px}
 @media (max-width:760px){:is(.menu-left,.menu-right) .mp:is(.mp-br,.mp-bl){bottom:64px}}
@@ -126,8 +126,8 @@
 
 /* 7) LINE — 화면 끝(위 · 아래)에 붙는 한 줄: 곡 이름 · 진행 막대 · 시간 · 단추. 원판 없이 늘 펼친 채 */
 .mp.mp-line{left:var(--mp-side);right:var(--mp-side);align-items:center;flex-direction:row}
-.mp-line.mp-br,.mp-line.mp-bl{top:auto;bottom:var(--s2)}
-.mp-line.mp-tr,.mp-line.mp-tl{bottom:auto;top:var(--s2)}
+.mp-line.mp-br,.mp-line.mp-bl{top:auto;bottom:var(--edge,10px)}
+.mp-line.mp-tr,.mp-line.mp-tl{bottom:auto;top:var(--edge,10px)}
 .mp-line .mp-face{display:none}
 .mp-line .mp-panel{display:flex;flex-direction:row;align-items:center;gap:var(--s3);flex:1;width:auto;max-width:none;padding:var(--s1) var(--s2);border-radius:0;border-width:1px;animation:none}
 .mp-line .mp-panel::before{content:"BGM \25B8";flex:none;font:600 var(--fs-xs)/1 var(--f-mono);letter-spacing:.1em;color:var(--point)}
