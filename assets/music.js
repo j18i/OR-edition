@@ -11,6 +11,23 @@
   var box = document.getElementById('mp'), site = document.getElementById('mf-site');   // site = 예전 바깥 틀의 안쪽 화면 (홈 앱에서는 없음)
   if (!box || box._mp) return;
   box._mp = 1;
+  // 툴바와 겹칠 때 쌓기용 크기: --mp-h(플레이어 앞모습 · 한 줄 막대 높이) · --tools-h(툴바 높이) → home.css body.tools-stack
+  (function () {
+    var root = document.documentElement, ro = window.ResizeObserver ? new ResizeObserver(sync) : null, seen = null, q = 0;
+    function sync() {
+      var f = SKIN === 'line' ? box : box.querySelector('.mp-face');
+      if (f && f.offsetHeight) root.style.setProperty('--mp-h', f.offsetHeight + 'px');
+      var t = document.querySelector('.gz-dock') || document.querySelector('section.room .room-zoom');
+      if (t && t.offsetHeight) root.style.setProperty('--tools-h', t.offsetHeight + 'px');
+      var rm = document.querySelector('section.room');
+      if (rm) root.style.setProperty('--room-y', Math.round(rm.getBoundingClientRect().top + (window.scrollY || 0)) + 'px');
+      if (ro && t && t !== seen) { if (seen) ro.unobserve(seen); ro.observe(t); seen = t; }
+      if (ro && f && !f._ro) { f._ro = 1; ro.observe(f); }
+    }
+    // 툴바는 홈 앱이 나중에 그림 → 화면이 바뀔 때 한 번씩 다시 (프레임당 한 번)
+    new MutationObserver(function () { if (!q) q = requestAnimationFrame(function () { q = 0; sync(); }); }).observe(document.body, { childList: true, subtree: true });
+    setTimeout(sync, 0);
+  })();
   var FACE = {
     cd: '<span class="cd-disc"><span class="cd-art mp-art"></span><i class="cd-hole"></i></span>',
     lp: '<span class="lp-base"><span class="lp-rec"><span class="lp-lbl mp-art"></span></span><span class="lp-arm"><i></i></span></span>',

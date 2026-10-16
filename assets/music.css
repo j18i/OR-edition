@@ -20,6 +20,7 @@
 /* 아래 메뉴(좁은 화면은 왼쪽 · 오른쪽 메뉴도 아래로 감)가 있으면 그 위로 */
 .menu-bottom .mp:is(.mp-br,.mp-bl){bottom:64px}
 @media (max-width:760px){:is(.menu-left,.menu-right) .mp:is(.mp-br,.mp-bl){bottom:64px}}
+@media (max-width:760px){.menu-float:is(.menu-left,.menu-right) .mp:is(.mp-br,.mp-bl),.menu-float:is(.menu-left,.menu-right) .mp-line:is(.mp-br,.mp-bl){bottom:80px}}   /* 떠 있는 아래 막대(바닥에서 32px · 높이 40) 위 */
 .mp-face{position:relative;flex:none;height:auto;padding:0;border:0;background:none;box-shadow:none;cursor:pointer;
   transition:transform var(--ani) var(--ease)}
 .mp-face:hover{transform:translateY(var(--lift));box-shadow:none}
@@ -143,15 +144,8 @@
 /* 메뉴와 겹치지 않게: 아래 메뉴(좁은 화면의 왼쪽 · 오른쪽 메뉴 포함) 위, 위 메뉴 아래 */
 .menu-bottom .mp-line.mp-br,.menu-bottom .mp-line.mp-bl{bottom:64px}
 .menu-top .mp-line.mp-tr,.menu-top .mp-line.mp-tl{top:60px}
-/* 아래 줄을 쓰면 왼쪽 아래 조작 패널 · 내 정보 상자를 그 위로 (줄 높이 32 + 틈) */
-body:has(.mp-line:is(.mp-br,.mp-bl):not([hidden])) .gz-dock,body:has(.mp-line:is(.mp-br,.mp-bl):not([hidden])) section.room .room-zoom{bottom:calc(var(--s4) + 40px)}
-body:has(.mp-line:is(.mp-br,.mp-bl):not([hidden])) section.room .room-me{bottom:calc(var(--s4) + 40px + 38px + var(--s2))}
-body.menu-bottom:has(.mp-line:is(.mp-br,.mp-bl):not([hidden])) .gz-dock,body.menu-bottom:has(.mp-line:is(.mp-br,.mp-bl):not([hidden])) section.room .room-zoom{bottom:104px}
-body.menu-bottom:has(.mp-line:is(.mp-br,.mp-bl):not([hidden])) section.room .room-me{bottom:calc(104px + 38px + var(--s2))}
 @media (max-width:760px){
   .menu-left .mp-line.mp-br,.menu-left .mp-line.mp-bl,.menu-right .mp-line.mp-br,.menu-right .mp-line.mp-bl{bottom:64px}
-  body:is(.menu-left,.menu-right):has(.mp-line:is(.mp-br,.mp-bl):not([hidden])) .gz-dock,body:is(.menu-left,.menu-right):has(.mp-line:is(.mp-br,.mp-bl):not([hidden])) section.room .room-zoom{bottom:104px}
-  body:is(.menu-left,.menu-right):has(.mp-line:is(.mp-br,.mp-bl):not([hidden])) section.room .room-me{bottom:calc(104px + 38px + var(--s2))}
 }
 @media (max-width:640px){
   .mp-line .mp-head{display:none}

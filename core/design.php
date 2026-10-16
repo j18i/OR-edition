@@ -688,7 +688,11 @@ function design_tools_eff(?array $d = null): array
     if (($m['pos'] ?? '') === 'left' && $h === 'l') $h = 'r';
     if (($m['pos'] ?? '') === 'right' && $h === 'r') $h = 'l';
     $eff = $v . $h;
-    $stack = function_exists('music_cfg') && music_cfg()['active'] && (string)($d['theme']['music']['corner'] ?? 'br') === $eff;
+    // 뮤직 플레이어와 겹치면 'stack': 아래 구석은 툴바가 밑 · 플레이어가 그 위, 위 구석은 플레이어가 위 · 툴바가 그 밑 (home.css)
+    // 한 줄 막대(line)는 폭 전체라 같은 높이(위 · 아래)면 겹침. 바형 · 레일은 툴바 자리를 docks.css 가 정하므로 제외
+    $mu = $d['theme']['music']; $cn = (string)($mu['corner'] ?? 'br');
+    $stack = ($m['dock'] ?? 'basic') === 'basic' && function_exists('music_cfg') && music_cfg()['active']
+        && ($cn === $eff || (($mu['skin'] ?? '') === 'line' && $v !== 'm' && $cn[0] === $v));
     return [$eff, $stack, $eff !== $t];
 }
 
