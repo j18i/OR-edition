@@ -996,6 +996,33 @@
     var cellSum = function (fp) { return Math.floor((fp.x + fp.w - 1) / T) + Math.floor((fp.y + fp.d - 1) / T); };
     var overlap = function (a, b) { return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.d && b.y < a.y + a.d; };
     var cellsOf = function (a, o, n) { var s = Math.floor(o / T), e = Math.ceil((o + n) / T - 1e-6) - 1; return [s, Math.max(s, e)]; };
+    // 팩 가구 그림이 자기 칸 밖으로 나오면(열린 냉장고 문 등) 칸마다 잘라 앞뒤를 따로: 화면 가로(A = x - y)로 자르고,
+    //   왼쪽으로 나온 조각은 앞 왼쪽 칸(+y), 오른쪽으로 나온 조각은 앞 오른쪽 칸(+x)에 놓인 것처럼 정렬 (같은 가구라 누르기 · 외곽선은 하나로)
+    var packPieces = function (f) {
+      var e = f.m.pack;
+      if (!e || f.m.wall || e._st !== 2) return [f];
+      var vv = e._vars[varIndex(f.it, f.m)];
+      if (!vv || !vv.f.length) return [f];
+      if (!vv._ext) {
+        var lo = Infinity, hi = -Infinity;
+        vv.f.concat(vv.h || []).forEach(function (fr) {
+          if (!fr || !fr.d) return;
+          for (var xx = 0; xx < fr.w; xx++) for (var yy = 0; yy < fr.h; yy++) if (fr.d[(yy * fr.w + xx) * 4 + 3]) { lo = Math.min(lo, xx); hi = Math.max(hi, xx); break; }
+        });
+        var u = 16 / (e.base || 32);
+        vv._ext = lo > hi ? [0, 0] : [(vv.ax - lo) * u, (hi + 1 - vv.ax) * u];   // 기준점(앞 모서리)에서 왼쪽 · 오른쪽으로 그림이 뻗은 길이 (단위)
+      }
+      var mir = !!f.it.flip, eL = mir ? vv._ext[1] : vv._ext[0], eR = mir ? vv._ext[0] : vv._ext[1];
+      var oL = eL - f.w, oR = eR - f.d, A0 = (f.x + f.w) - (f.y + f.d);
+      if (oL <= 2 && oR <= 2) return [f];
+      var share = { pid: null }, cp = function (b, clip) {
+        return { x: b.x, y: b.y, z: f.z, w: b.w, d: b.d, h: f.h, i: f.i, layer: f.layer, it: f.it, m: f.m, lv: f.lv, clipA: clip, share: share, main: f };
+      };
+      var out = [cp(f, [oL > 2 ? A0 - f.w : -Infinity, oR > 2 ? A0 + f.d : Infinity])];
+      if (oL > 2) out.push(cp({ x: f.x, y: f.y + f.d, w: f.w, d: Math.max(2, Math.ceil(oL)) }, [-Infinity, A0 - f.w]));
+      if (oR > 2) out.push(cp({ x: f.x + f.w, y: f.y, w: Math.max(2, Math.ceil(oR)), d: f.d }, [A0 + f.d, Infinity]));
+      return out;
+    };
     if (!C) { this._fps = list; this._nav = null; }   // 캐릭터가 부딪히는 가구 · 길 찾기 이웃 (전체를 그릴 때마다 새로)
     for (var L2 = 0; L2 < maxL; L2++) {
       var mine = list.filter(function (f) { return (f.it.f || 0) === L2; });
@@ -1013,7 +1040,7 @@
       var group = (landBox[L2] || []).concat(upPieces[L2] || []);
       mine.forEach(function (f) {
         if (f.lv === 0 && !f.m.wall) return;
-        if (!f.m.stair) { group.push(f); return; }
+        if (!f.m.stair) { packPieces(f).forEach(function (pc) { group.push(pc); }); return; }
         stairPieces(f).forEach(function (pc) { if (pc.up) (upPieces[L2 + 1] = upPieces[L2 + 1] || []).push(pc); else group.push(pc); });
       });
       depthSort(group.concat(extra)).forEach(function (fp, n) {
@@ -1085,7 +1112,12 @@
         if (self.musicOn && fp.i >= 0 && isMusic(it, m)) { dy -= self.t % 2 ? 0 : 1; self._an[fp.i] = self._an[fp.i] || 1; }
         if (fp.i === -2) id = -1;
         // 조명은 밤에도 어두워지지 않음 (불이 켜진 채로)
-        if (m.pack) { self.blitPack(it, m, fp, id, dy, pidN++, fp.i, m.pack.glow ? null : dark); return; }
+        if (m.pack) {
+          var pp0 = fp.share ? (fp.share.pid != null ? fp.share.pid : (fp.share.pid = pidN++)) : pidN++;   // 잘린 조각끼리는 같은 번호 (외곽선 · 누르기)
+          self.blitPack(it, m, fp, id, dy, pp0, fp.i, m.pack.glow ? null : dark);
+          if (fp.main) { fp.main._px = fp._px; fp.main._py = fp._py; }
+          return;
+        }
         fp._py = null;
         if (m.img) { self.blit(it, m, fp, id, dy, pidN++); return; }
         depthSort(itemBoxes(it, m, R)).forEach(function (b) {
@@ -1406,11 +1438,12 @@
     }
     // 배율: 팩 원본(64 기준) → 이 방의 칸. 원본 칸 64 방이면 1배, 32 방이면 0.5배(한 칸 건너 읽기)
     var s = this.k * 32 / (e.base || 32);
-    var p = m.wall ? (it.wall === 'l' ? this.P(fp.x, fp.y + fp.d / 2, fp.z) : this.P(fp.x + fp.w / 2, fp.y, fp.z)) : this.P(fp.x + fp.w, fp.y + fp.d, fp.z);
+    var af = fp.main || fp;   // 잘린 조각도 그림 자리는 원래 가구 기준
+    var p = m.wall ? (it.wall === 'l' ? this.P(af.x, af.y + af.d / 2, af.z) : this.P(af.x + af.w / 2, af.y, af.z)) : this.P(af.x + af.w, af.y + af.d, af.z);
     var mirror = m.wall ? it.wall !== vv.side : !!it.flip;
     var x0 = Math.round(p[0]), y0 = Math.round(p[1] + (dy || 0) * this.k);
     var tint = it.tint || (this.room.palette === 'token' && this.opt.tokens ? tokenTint(vv.tint, this.opt.tokens(), ['point', 'point-sub', 'text-sub', 'base-sub', 'text']) : null);
-    var d = recolor(fr, vv.tint, tint), W = this.W, H = this.H, CB = this.C;
+    var d = recolor(fr, vv.tint, tint), W = this.W, H = this.H, CB = this.C, CA = fp.clipA || null;
     var ox = Math.round(vv.ax * s), oy = Math.round(vv.ay * s), dw = Math.ceil(fr.w * s), dh = Math.ceil(fr.h * s);
     // 그림이 실제로 그려진 위쪽 끝 (음표 등 효과를 가구 머리 위에서 시작하려고)
     fp._px = mirror ? x0 + ox - dw / 2 : x0 - ox + dw / 2; fp._py = y0 - oy + Math.round((vv.top || 0) * s);
@@ -1432,6 +1465,7 @@
       if (!a && !(shut && shut[o + 3] >= 200)) continue;
       var X = mirror ? x0 + ox - 1 - xx : x0 + xx - ox, Y = y0 + yy - oy;
       if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
+      if (CA) { var Ap = (X + .5 - this.ox) / (2 * this.k); if (Ap < CA[0] || Ap >= CA[1]) continue; }   // 칸마다 자른 조각 (packPieces)
       if (CB && (X < CB.x0 || X > CB.x1 || Y < CB.y0 || Y > CB.y1)) continue;
       if (!a) {
         var kh = Y * W + X;
