@@ -138,6 +138,8 @@ function oc_clean($in, array $opt, int $nimg, bool $top = true): array
         'bgm' => oc_ytid($in['bgm'] ?? ''),   // 이 버전을 보는 동안 사이트 음악 대신 나오는 곡
         'stats' => oc_stats($in['stats'] ?? null),
         'cover' => in_array($in['cover'] ?? '', OC_COVERS, true) ? $in['cover'] : 'slab',
+        // 영문 이름 표시: below 이름 아래에 따로(기본) · top / mid / bottom 이름 위 · 가운데 · 아래쪽에 필기체로 겹침
+        'enpos' => in_array($in['enpos'] ?? '', ['below', 'top', 'mid', 'bottom'], true) ? $in['enpos'] : 'below',
         'rdeco' => in_array($in['rdeco'] ?? '', OC_RDECO, true) ? $in['rdeco'] : 'nums',
         'scan' => !empty($in['scan']),
         'ovl' => in_array($in['ovl'] ?? '', OC_OVL, true) ? $in['ovl'] : 'dots',
