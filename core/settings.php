@@ -4,6 +4,8 @@ defined('APP') || exit;
 function &settings_cache(): array
 {
     static $all = null;
+    // 설치 전(설정 파일 없음): DB 를 찾지 않고 기본값으로 — 설치 화면이 디자인 기본값으로 그려짐 (저장하지 않으므로 설치 뒤에는 DB 에서 다시 읽음)
+    if ($all === null && !is_file(DATA . '/config.php')) { $none = []; return $none; }
     if ($all === null) {
         $all = [];
         foreach (qall('SELECT k, v FROM {settings}') as $r) $all[$r['k']] = $r['v'];

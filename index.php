@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 
+// 낡은 PHP · 꺼진 확장: 엔진 파일을 읽기 전에 설치 화면의 안내로 (install.php 첫 부분은 PHP 7 에서도 읽힘)
+if (PHP_VERSION_ID < 80000 || !extension_loaded('mbstring') || !extension_loaded('pdo')) { header('Location: install.php'); exit; }
+
 require __DIR__ . '/core/bootstrap.php';
 // 치명 오류(문법 · 메모리 등): 쓰던 화면을 버리고 단독 500 화면 (서버 경로는 보이지 않음 — 로그에만)
 ob_start();
