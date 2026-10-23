@@ -670,6 +670,13 @@
     if (w < -0.9) return 0.94;
     return 1;   // (예전: 아무 데서나 가끔 밝은 점이 깜빡였음 → 뺌)
   }
+  /** 물 종류별 밝기 (c = 재질 글자 코드: w 물 · h 온천 · b 빛나는 물 · x 독). 처음 그릴 때와 물결만 다시 칠할 때(waterTick)가 꼭 같은 식을 써야 함
+     — 다르면 가구가 들려 전체를 다시 그리거나 캐릭터 둘레만 다시 그릴 때마다 그 순간만 색이 튐 */
+  function waterOf(c, u, v) {
+    if (c === 98) return water(u, v) * 1.08;                                                      // 빛나는 물: 조금 더 밝게
+    if (c === 120) { var wx = water(u * .7, v * .7); return wx > 1 ? 1 + (wx - 1) * .6 : wx; }  // 독: 느리고 무겁게
+    return water(u, v);
+  }
 
   /* ---------- 질감 (바닥·벽만, 가구는 깨끗하게) ---------- */
   function texture(mat, face, u, v, t) {
@@ -691,9 +698,7 @@
       }
       case 'f_c': return m4(u, 8) < 0.5 || m4(v, 8) < 0.5 ? 0.92 : 1;
       case 'f_g': { var n = hash(Math.floor(u * 2), Math.floor(v * 2)); return n < 0.1 ? 0.86 : n > 0.92 ? 1.1 : 1; }
-      case 'f_w': case 'f_h': return water(u, v);
-      case 'f_b': { var wb = water(u, v); return wb * 1.08; }                                       // 빛나는 물: 조금 더 밝게
-      case 'f_x': { var wx = water(u * .7, v * .7); return wx > 1 ? 1 + (wx - 1) * .6 : wx; }    // 독: 느리고 무겁게
+      case 'f_w': case 'f_h': case 'f_b': case 'f_x': return waterOf(mat.charCodeAt(2), u, v);
       case 'f_f': { var nf = hash(Math.floor(u * 2), Math.floor(v * 2)); return nf < 0.1 ? 0.86 : nf > 0.92 ? 1.1 : 1; }
       case 'f_o': return hash(Math.floor(u * 2), Math.floor(v * 2)) < 0.06 ? 0.92 : 1;
       case 'wb': return m4(u, 4) < 2 ? 0.96 : 1;                                             // 줄무늬 벽지
@@ -769,7 +774,7 @@
             // 바닥 무늬는 윗면에만 (옆면에 칸마다 줄이 찍혀 계단처럼 보이지 않게)
             var s = /^f_/.test(tex.mat) && face !== 1 ? 1 : texture(tex.mat, face, u, v, this.t);
             if (s !== 1) c = mul(rgb, s);
-            if (face === 1 && /^f_[wbxh]$/.test(tex.mat)) { var kw = y * this.W + x; this.wF[kw] = 1; this.wU[kw] = u; this.wV[kw] = v; this.wS[kw] = s; this.wT[kw] = tex.mat.charCodeAt(2); isW = true; }
+            if (face === 1 && /^f_[wbxh]$/.test(tex.mat)) { isW = true; var wu = u, wv = v, ws = s, wt = tex.mat.charCodeAt(2); }
             // 꽃밭: 잔디 사이사이 흰 꽃 (칸마다 정해진 자리 — 다시 그려도 그대로), 가끔 노란 꽃술
             if (tex.mat === 'f_f' && face === 1) {
               var fu = Math.floor(u / 1.5), fv = Math.floor(v / 1.5), fh = hash(fu * 3 + 7, fv * 5 + 1);
@@ -789,7 +794,8 @@
           else { var yy3 = pl.c - qa; D = pl.c + yy3 + (pl.c + yy3 - qb) / 2; }
           if (!this.ztest(kk, D, tex && tex.alpha != null && typeof tex.alpha !== 'function' && tex.alpha < 1)) continue;
         } else if (ids.weak) { this.dz[kk] = -1e9; this.sz[kk] = -1e9; this.sl[kk] = -1; }
-        if (!isW) this.wF[kk] = 0;
+        // 물 픽셀 표시는 깊이 검사를 통과한 뒤에만 (뒤에 가려진 물이 앞 픽셀의 물결 자리 · 밝기를 덮어쓰지 않게)
+        if (isW) { this.wF[kk] = 1; this.wU[kk] = wu; this.wV[kk] = wv; this.wS[kk] = ws; this.wT[kk] = wt; } else this.wF[kk] = 0;
         if (ids.wall && !this.uset[kk]) { this.uset[kk] = 1; this.under[kk] = this.px[kk]; }
         // 반투명 면 (유리 벽): 뒤에 이미 그린 것과 섞음, 뒤가 비었으면 반투명 그대로
         if (tex && tex.alpha != null) {
@@ -1462,12 +1468,12 @@
     WATER.now = performance.now() / 1000;
     this.ripples = (this.ripples || []).filter(function (r) { return WATER.now - r.t < r.life; });
     WATER.rip = this.ripples;
-    var L = this.wList, C = this.wC, px = this.px, wU = this.wU, wV = this.wV, wS = this.wS;
+    var L = this.wList, C = this.wC, px = this.px, wU = this.wU, wV = this.wV, wS = this.wS, wT = this.wT;
     for (var i = 0; i < L.length; i++) {
       var k = L[i], o = C[i];
       if (!o) continue;
-      var f = water(wU[k], wV[k]) / (wS[k] || 1);
-      if (f === 1) { px[k] = o; continue; }
+      var f = waterOf(wT[k], wU[k], wV[k]) / (wS[k] || 1);
+      if (f > .9999 && f < 1.0001) { px[k] = o; continue; }   // 그릴 때와 같은 밝기 (소수 오차로 1 색씩 어긋나지 않게)
       var r = Math.min(255, (o & 255) * f) | 0, g = Math.min(255, (o >> 8 & 255) * f) | 0, b = Math.min(255, (o >> 16 & 255) * f) | 0;
       px[k] = (255 << 24) | (b << 16) | (g << 8) | r;
     }
