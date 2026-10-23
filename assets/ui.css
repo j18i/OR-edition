@@ -58,7 +58,7 @@
   --f-base:Freesentation,system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;   /* 기본 글꼴 (core/fonts.php FONT_DEFAULT 와 같게) — 디자인 > 글꼴에서 고르면 그것 */
   --f-sans:var(--f-base);
   --f-head:var(--f-sans);
-  --f-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Consolas,monospace;
+  --f-mono:"DM Sans",var(--f-base);          /* 코드 라벨 · 날짜 · 숫자: DM Sans (관리 화면과 같게, 한글은 기본 글꼴로) */
   --f-digit:"DM Sans",var(--f-sans);           /* 작은 숫자 (날짜 · 시각 · 개수 · 안 읽음 수): 관리 화면과 같은 DM Sans, 같은 폭 숫자 */
   --f-display:Anton,var(--f-base);
   --f-num:"Jersey 10",var(--f-digit);         /* 작지 않은 숫자 (번호 · 큰 수 · 통계): 관리 화면과 같은 Jersey 10 */

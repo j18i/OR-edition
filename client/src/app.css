@@ -451,3 +451,39 @@ body.tb-fade :is(.re-top,.st-drawer,.wd-drawer,.st-panel){opacity:.18;pointer-ev
 .wr .wr-gl-f textarea{height:64px;min-height:64px;max-height:240px;resize:vertical}
 .wr-gl-ctl{display:flex;gap:var(--s2);align-items:center;justify-content:flex-end}
 @media (max-width:480px){ .wr-gl-i{grid-template-columns:72px minmax(0,1fr);gap:var(--s3)} }
+
+/* ---------- 편집용 떠 있는 창 (edit/FloatWin.tsx — 스티커 · 위젯 편집) · 확인 창 ----------
+   바탕은 디자인 > 창 · 패널 테마(--pn-bg). 팩 테마(픽셀 · 98)는 팩 panel*.css 의 창 목록에 .fw 가 있어 같이 바뀜 */
+.fw{position:fixed;z-index:61;display:flex;flex-direction:column;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:hidden;
+  background:var(--pn-bg,var(--base));backdrop-filter:var(--pn-blur,none);-webkit-backdrop-filter:var(--pn-blur,none);color:var(--text);
+  border:1px solid var(--text);border-radius:var(--r2);box-shadow:0 10px 28px color-mix(in srgb,var(--text) 20%,transparent);animation:ui-in var(--ani) var(--ease) both}
+.fw.is-drag{box-shadow:0 16px 36px color-mix(in srgb,var(--text) 28%,transparent);transition:none}
+.fw-h{flex:none;display:flex;align-items:center;gap:var(--s2);height:34px;padding:0 var(--s1) 0 var(--s3);border-bottom:1px solid var(--line);cursor:move;user-select:none;touch-action:none}
+.fw.is-fold .fw-h{border-bottom:0}
+.fw-h>.ph{color:var(--point)}
+.fw-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs);font-weight:700}
+.fw-l{margin-left:auto;color:var(--text-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.fw-b{flex:none;width:26px;height:26px;min-width:0}
+.fw-h .fw-l+.fw-b,.fw-h .fw-t+.fw-b{margin-left:auto}
+.fw-body{min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;display:flex;flex-direction:column;gap:var(--s2);padding:var(--s3)}
+.fw-body>*{min-width:0;max-width:100%}
+.fw-body :is(input,select,textarea){max-width:100%;min-width:0}
+.fw-body .cluster{flex-wrap:wrap;min-width:0}
+/* 좁은 화면: 아래에 붙는 시트 */
+@media (max-width:640px){
+  .fw:not(.fw-ask){left:0!important;right:0;top:auto!important;bottom:0;width:auto!important;max-width:none;max-height:58vh;border-radius:var(--r2) var(--r2) 0 0;border-bottom:0}
+  .fw-h{cursor:default}
+}
+/* 확인 창 */
+.fw-ask-bg{position:fixed;inset:0;z-index:95;display:grid;place-items:center;padding:var(--s4);background:color-mix(in srgb,var(--text) 22%,transparent);animation:ui-in var(--ani-fast) var(--ease) both}
+.fw.fw-ask{position:relative;width:min(360px,100%)}
+.fw-ask .fw-h{cursor:default}
+.fw-ask .fw-h>.ph{color:#D7261E}
+.fw-ask-t{margin:0;font-size:var(--fs);line-height:1.6}
+.fw-ask-b{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--s2);margin-top:var(--s2)}
+@media (prefers-reduced-motion:reduce){ .fw,.fw-ask-bg{animation:none} }
+/* 책갈피는 켜고 끄는 탭만 (내용은 떠 있는 창) */
+.st-drawer.tab-only,.st-drawer.tab-only.open{width:auto;min-width:112px}
+.st-drawer.tab-only.open>.st-tab{border-top:0;color:var(--point)}
+/* 방 편집 중에는 위젯을 숨김 (위젯 편집을 켰을 때만 보임) */
+.room-editing .rw-layer:not(.rw-editing){display:none}

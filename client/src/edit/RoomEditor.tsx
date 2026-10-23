@@ -2,6 +2,7 @@ import { useEffect, useReducer, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Api } from '../api';
 import { Undo } from './undo';
+import { AskModal } from './FloatWin';
 
 /* 메인 화면 원룸 바로 편집 (관리자). 방 그리기는 room.js(캔버스 렌더러)가 하고, 편집 상태·도구·창은 여기서.
    - 도구: 가구 · 바닥 칠하기 · 바닥 지우기 · 단차 · 벽 그리기 · 벽 지우기 (+ 층), 재질은 아래 띠에서
@@ -703,12 +704,14 @@ export function RoomEditor({ sec, api, onClose, onSaved, onPaint }: { sec: HTMLE
   }, [c]);
   useEffect(() => { onPaint(c.tool !== 'item'); }, [c.tool, onPaint]);
 
-  const close = () => {
-    if (c.dirty && !confirm('저장하지 않은 변경 사항이 있습니다. 버리고 끝내시겠습니까?')) return;
+  const [ask, setAsk] = useState(false);   // 저장하지 않은 변경이 있을 때 끝내기 → 확인 창
+  const end = () => {
+    setAsk(false);
     c.finish();
     setOut(true);
     window.setTimeout(onClose, (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ani')) || 240));
   };
+  const close = () => { if (c.dirty) setAsk(true); else end(); };
   // room.js 의 연필 단추를 다시 누르면 끝내기
   const closeRef = useRef(close); closeRef.current = close;
   useEffect(() => {
@@ -748,6 +751,8 @@ export function RoomEditor({ sec, api, onClose, onSaved, onPaint }: { sec: HTMLE
         </div>
         <Mats c={c} />
       </div>
+      {ask && <AskModal title="편집 끝내기" text={<>저장하지 않은 변경 사항이 있습니다.<br />저장하고 끝낼까요?</>} onCancel={() => setAsk(false)}
+        buttons={[['저장하고 끝내기', 'pt', () => { void c.save().then(() => { if (!c.dirty) end(); else setAsk(false); }); }], ['버리고 끝내기', 'danger', end], ['계속 편집', 'ghost', () => setAsk(false)]]} />}
       {!out && c.hint && <p className="re-hint" role="status">{c.hint}</p>}
       {!out && c.ibar && it && (
         <div className="re-ibar" role="toolbar" aria-label="고른 가구" style={{ left: c.ibar.x, top: c.ibar.y }} onPointerDown={(e) => e.stopPropagation()}>

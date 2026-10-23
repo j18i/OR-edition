@@ -1,4 +1,5 @@
 import { tbFade } from './tbFade';
+import { FloatWin } from './FloatWin';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Api } from '../api';
@@ -7,7 +8,8 @@ import type { Api } from '../api';
    - 펼친 창(panel): 무대 안 x · y(%) 자리에 w × h 크기로 늘 보임
    - 아이콘(icon): 바탕화면 아이콘처럼 있다가 누르면 창이 펼쳐짐 (화면 밖으로 나가지 않게 맞춤)
    - 좁은 화면(640px 이하)은 모두 아이콘으로 오른쪽 위에 줄 세우고, 펼친 창은 화면 가운데
-   - 관리자: 방 편집 중 스티커 책갈피 옆 '위젯' 책갈피 → 서랍에서 추가 · 내용(GridFields) · 모양 · 크기, 무대에서 끌어 옮기고 모서리로 크기. 고치는 대로 저장 */
+   - 관리자: 방 편집 중 스티커 책갈피 옆 '위젯' 책갈피 → 떠 있는 창(FloatWin)에서 추가 · 내용(GridFields) · 모양 · 크기, 무대에서 끌어 옮기고 모서리로 크기. 고치는 대로 저장
+   - 방 편집 중에는 위젯을 숨김 (위젯 편집을 켰을 때만 보임 — app.css .room-editing .rw-layer) */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Any = any;
@@ -54,7 +56,6 @@ const nameOf = (w: Widget, types: Record<string, WidgetType>) => String(w.opt?.t
 export function RoomWidgets({ boot, api, csrf, editing: roomEdit, slot }: { boot: WidgetBoot; api: Api; csrf: string; editing: boolean; slot: HTMLElement | null }) {
   const narrow = useNarrow();
   const [drawer, setDrawer] = useState(false);              // 위젯 책갈피 서랍 열림 = 위젯 편집 중
-  const [fold, setFold] = useState(false);                  // 편집은 계속하면서 설정 창만 접음 (방 위가 가려지지 않게)
   const [moving, setMoving] = useState(false);              // 위젯을 끄는 중: 서랍이 흐려지며 비켜 줌
   const editing = roomEdit && drawer && !!boot.boards;
   const [list, setList] = useState<Widget[]>(boot.list || []);
@@ -81,8 +82,8 @@ export function RoomWidgets({ boot, api, csrf, editing: roomEdit, slot }: { boot
     }, now ? 0 : 700);
   };
   useEffect(() => () => window.clearTimeout(timer.current), []);
-  useEffect(() => { if (!editing) { setSel(null); setFold(false); } }, [editing]);
-  useEffect(() => { if (!roomEdit) setDrawer(false); }, [roomEdit]);
+  useEffect(() => { if (!editing) setSel(null); }, [editing]);
+  useEffect(() => { if (!roomEdit) setDrawer(false); else setOpen(null); }, [roomEdit]);
   // 책갈피는 하나만 열림 (스티커 서랍이 열리면 닫힘)
   useEffect(() => {
     const f = (e: Event) => { if ((e as CustomEvent).detail !== 'widget') setDrawer(false); };
@@ -90,7 +91,6 @@ export function RoomWidgets({ boot, api, csrf, editing: roomEdit, slot }: { boot
     return () => removeEventListener('bm:open', f);
   }, []);
   const toggle = () => {
-    if (drawer && fold) { setFold(false); return; }   // 접어 둔 상태에서 누르면 다시 펼침
     if (!drawer) dispatchEvent(new CustomEvent('bm:open', { detail: 'widget' }));
     setDrawer(!drawer);
   };
@@ -177,18 +177,16 @@ export function RoomWidgets({ boot, api, csrf, editing: roomEdit, slot }: { boot
         </div>
       )}
       {ow && html[ow.id] != null && <Pop w={ow} html={html[ow.id]} narrow={narrow} name={nameOf(ow, types)} onClose={() => setOpen(null)} />}
+      {editing && (
+        <FloatWin id="widget" title="위젯 편집" icon="squares-four" lbl={'WIDGETS · ' + list.length + '/' + MAX} onClose={() => setDrawer(false)}>
+          <WidgetPanel list={list} types={types} boot={boot} csrf={csrf} sel={sel} setSel={setSel} save={save} onClose={() => setDrawer(false)} />
+        </FloatWin>
+      )}
       {roomEdit && boot.boards && slot && createPortal(
-        <div className={'st-drawer wd-drawer' + (drawer && !fold ? ' open' : '') + (drawer ? ' is-edit' : '') + (moving ? ' is-moving' : '')}>
-          <div className="st-slide" aria-hidden={!drawer || fold}>
-            <div className="st-body">
-              {drawer && !fold && <WidgetPanel list={list} types={types} boot={boot} csrf={csrf} sel={sel} setSel={setSel} save={save} onClose={() => setDrawer(false)} onFold={() => setFold(true)} />}
-            </div>
-          </div>
+        <div className={'st-drawer wd-drawer tab-only' + (drawer ? ' open is-edit' : '') + (moving ? ' is-moving' : '')}>
           <div className="wd-tabs">
-            <button type="button" className="st-tab" onClick={toggle} aria-pressed={drawer} aria-expanded={drawer && !fold}
-              title={drawer ? (fold ? '설정 창 펼치기' : '위젯 편집 끝내기') : '위젯 편집'}>
-              <i className="ph ph-squares-four" />위젯{drawer ? ' 편집 중' : ''}<i className={'ph ph-caret-' + (drawer && !fold ? 'up' : 'down') + ' st-car'} /></button>
-            {drawer && fold && <button type="button" className="st-tab wd-done" onClick={() => setDrawer(false)} title="위젯 편집 끝내기"><i className="ph ph-check" /><span className="sr">편집 끝내기</span></button>}
+            <button type="button" className="st-tab" onClick={toggle} aria-pressed={drawer} title={drawer ? '위젯 편집 끝내기' : '위젯 편집'}>
+              <i className="ph ph-squares-four" />위젯{drawer ? ' 편집 중' : ''}</button>
           </div>
         </div>, slot)}
     </>
@@ -219,8 +217,8 @@ function Pop({ w, html, narrow, name, onClose }: { w: Widget; html: string; narr
 }
 
 /** 위젯 설정 창 (방 편집 > 위젯) */
-function WidgetPanel({ list, types, boot, csrf, sel, setSel, save, onClose, onFold }: {
-  list: Widget[]; types: Record<string, WidgetType>; boot: WidgetBoot; csrf: string; sel: string | null; setSel(id: string | null): void; save(l: Widget[], now?: boolean): void; onClose(): void; onFold(): void }) {
+function WidgetPanel({ list, types, boot, csrf, sel, setSel, save, onClose }: {
+  list: Widget[]; types: Record<string, WidgetType>; boot: WidgetBoot; csrf: string; sel: string | null; setSel(id: string | null): void; save(l: Widget[], now?: boolean): void; onClose(): void }) {
   const [add, setAdd] = useState(Object.keys(types)[0] || '');
   const cur = list.find((w) => w.id === sel) || null;
   useEffect(() => {
@@ -242,11 +240,8 @@ function WidgetPanel({ list, types, boot, csrf, sel, setSel, save, onClose, onFo
   };
   return (
     <div className="rw-panel" onPointerDown={(e) => e.stopPropagation()}>
-      <div className="st-row"><span className="lbl">{cur ? nameOf(cur, types) : 'WIDGETS · ' + list.length + '/' + MAX}</span>
-        <span className="cluster">
-          {cur && <button type="button" className="ghost" onClick={() => setSel(null)}><i className="ph ph-caret-left" />목록</button>}
-          <button type="button" className="ghost" title="설정 창만 접고 편집은 계속 (방 위를 가리지 않게)" onClick={onFold}><i className="ph ph-arrows-in-line-vertical" />접기</button>
-        </span></div>
+      {cur && <div className="st-row"><span className="lbl">{nameOf(cur, types)}</span>
+        <button type="button" className="ghost" onClick={() => setSel(null)}><i className="ph ph-caret-left" />목록</button></div>}
       <div className="rw-pb">
         {!cur && (
           <>

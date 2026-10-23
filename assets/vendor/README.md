@@ -4,7 +4,6 @@
 |---|---|---|---|
 | `phosphor/` | Phosphor Icons 2.1.2 (regular, light, bold, fill) | MIT | npm `@phosphor-icons/web` |
 | `pretendard/` | Pretendard Variable 1.3.9 (dynamic subset) | SIL OFL 1.1 | npm `pretendard` |
-| `jetbrains-mono/` | JetBrains Mono 5.3.0 (400, 700 / latin, latin-ext) | SIL OFL 1.1 | npm `@fontsource/jetbrains-mono` |
 | `anton/` | Anton 5.3.0 (400 / latin, latin-ext) | SIL OFL 1.1 | npm `@fontsource/anton` |
 | `dm-sans/` | DM Sans v17 (가변 400–700 / latin, latin-ext) — 관리 화면 라벨 · 숫자 | SIL OFL 1.1 | Google Fonts |
 | `jersey-10/` | Jersey 10 v4 (400 / latin, latin-ext) — 숫자 `--f-num` | SIL OFL 1.1 | Google Fonts |

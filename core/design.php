@@ -325,7 +325,7 @@ function design_default(): array
                 'body'    => ['en' => FONT_DEFAULT, 'ja' => 'noto-sans-jp', 'ko' => FONT_DEFAULT],   // 기본 글꼴 (core/fonts.php FONT_DEFAULT)
                 'head'    => ['en' => FONT_DEFAULT, 'ja' => 'noto-sans-jp', 'ko' => FONT_DEFAULT],
                 'display' => ['en' => 'anton', 'ja' => '', 'ko' => FONT_DEFAULT],
-                'mono'    => ['en' => 'jetbrains-mono', 'ja' => 'noto-sans-jp', 'ko' => FONT_DEFAULT],
+                'mono'    => ['en' => 'dm-sans', 'ja' => 'noto-sans-jp', 'ko' => FONT_DEFAULT],   // 라벨 · 숫자: 관리 화면과 같은 DM Sans
             ],
             'v' => 2,   // 2 = 기본 글꼴을 FONT_DEFAULT 로 바꾼 뒤 (예전 기본값 Pretendard 를 옮김)
         ],
@@ -720,7 +720,7 @@ function head_assets(bool $site): Html
     $css = ['assets/vendor/phosphor/regular/style.css', FONTS_BUNDLED[FONT_DEFAULT][4], 'assets/vendor/jersey-10/font.css', 'assets/vendor/dm-sans/font.css', 'assets/vendor/yarndings-12/font.css', 'assets/ui.css', 'assets/docks.css'];   // docks = 홈 배치 테마 · Jersey 10 = 숫자(--f-num), Yarndings 12 = 장식(.yarn) — 쓰는 화면에서만 받아짐
     if ($site) { $css[] = 'assets/home.css'; $css[] = 'assets/board.css'; }
     $fx = $site ? (effect_list()[design_get()['theme']['look']] ?? null) : null;
-    if (!$site) array_unshift($css, 'assets/vendor/anton/font.css', 'assets/vendor/jetbrains-mono/font.css');
+    if (!$site) array_unshift($css, 'assets/vendor/anton/font.css');
     foreach ($css as $c) $h .= '<link rel="stylesheet" href="' . h(asset_url($c)) . '">' . "\n";
     if ($site) {
         [$links] = font_url_assets(design_font_ids(design_get()));

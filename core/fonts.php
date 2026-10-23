@@ -31,7 +31,6 @@ const FONTS_BUNDLED = [
     'libre-caslon-c'  => ['Libre Caslon Condensed', 'Libre Caslon Condensed', ['en'], 'serif', 'assets/vendor/libre-caslon-condensed/font.css', 'OFL'],
     'petit-formal'    => ['Petit Formal Script', 'Petit Formal Script', ['en'], 'script', 'assets/vendor/petit-formal-script/font.css', 'OFL'],
     'unifraktur'      => ['UnifrakturMaguntia', 'UnifrakturMaguntia', ['en'], 'display', 'assets/vendor/unifrakturmaguntia/font.css', 'OFL'],
-    'jetbrains-mono'  => ['JetBrains Mono', 'JetBrains Mono', ['en'], 'mono', 'assets/vendor/jetbrains-mono/font.css', 'OFL'],
     'dm-sans'         => ['DM Sans', 'DM Sans', ['en'], 'sans', 'assets/vendor/dm-sans/font.css', 'OFL'],
     'jersey-10'       => ['Jersey 10', 'Jersey 10', ['en'], 'pixel', 'assets/vendor/jersey-10/font.css', 'OFL'],
     'noto-sans-jp'    => ['Noto Sans JP', 'Noto Sans JP', ['ja', 'en'], 'sans', 'assets/vendor/noto-sans-jp/font.css', 'OFL'],

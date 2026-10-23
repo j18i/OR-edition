@@ -56,7 +56,7 @@ description: OR-edition 홈페이지 엔진의 디자인 지침. 스킨·관리�
 
 ## 3. 글자
 - `--f-sans` **Freesentation (프리젠테이션)**: 기본 글꼴. 본문, UI 전반 (관리자가 디자인 > 글꼴에서 바꾸면 그것을 따름. 관리 화면만 Pretendard 고정)
-- `--f-mono` JetBrains Mono: 코드 · **코드 라벨** (`.lbl`)
+- `--f-mono` DM Sans: 코드 · **코드 라벨** (`.lbl`) · 날짜 (한글은 기본 글꼴로 이어짐). JetBrains Mono 는 쓰지 않는다 (엔진에서 뺐음)
 - `--f-display` Anton: 영문 대제목. 한글이 섞이면 Pretendard 800으로 대체된다 (`font-synthesis:none`)
 
 ### 숫자 — 홈페이지 전체가 관리 화면과 같은 숫자 글꼴 (같은 톤 유지)
@@ -67,7 +67,7 @@ description: OR-edition 홈페이지 엔진의 디자인 지침. 스킨·관리�
 | **작은 숫자** | **DM Sans** `var(--f-digit)` + `font-variant-numeric:tabular-nums` | 500 (강조 600~700) | **10px** `--fs-xs` · **11px** `--fs-s` | 날짜 · 시각 · 개수 · 용량 · 안 읽음 배지 · 표 안의 값 |
 | **작지 않은 숫자** | **Jersey 10** `var(--f-num)` | 400 고정, 자간 `.02em` | 패널 번호 **11px** `--fs-s` · 목록 번호 · 쪽 번호 **13px** `--fs` · 머리줄 번호 **16px** `--fs-h3` · 큰 통계 **약 39px** `calc(var(--fs-h1) * 1.15)` | 순서 번호(01 · 02) · 카운터 · 통계 · 쪽 번호 |
 
-- DM Sans 는 영문 · 숫자만 있으므로 한글은 `--f-sans` 로 이어진다. 0 가운데 점이 있는 JetBrains Mono 로 숫자를 쓰지 않는다.
+- DM Sans 는 영문 · 숫자만 있으므로 한글은 `--f-sans` 로 이어진다. 고정폭 코딩 글꼴(JetBrains Mono 등)로 숫자 · 라벨을 쓰지 않는다.
 - Jersey 10 은 픽셀 글꼴이라 작으면 뭉개진다. 11px 미만에는 쓰지 않는다 (그 크기는 DM Sans).
 - 관리 화면(`.adm-app`)은 `--f-mono` 자체가 DM Sans 이다. 사이트 화면에서는 `--f-mono` 가 관리자 글꼴 설정을 따르므로, 숫자에는 반드시 `--f-digit` · `--f-num` 을 쓴다.
 

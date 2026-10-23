@@ -6,7 +6,7 @@
   --f-sans:var(--f-base);   /* 기본 글꼴 (assets/ui.css --f-base) */
   --s1:2px;--s2:4px;--s3:6px;--s4:8px;   /* 관리 화면은 사이트 여백 설정(--pad-k)을 따르지 않음 */
   --f-head:var(--f-sans);
-  /* 라벨 · 작은 숫자 · 코드: DM Sans (한글은 기본 글꼴로 이어짐, 숫자는 같은 폭) — 예전 JetBrains Mono(0 가운데 점) 대신. 큰 번호 · 통계는 Jersey 10 */
+  /* 라벨 · 작은 숫자 · 코드: DM Sans (한글은 기본 글꼴로 이어짐, 숫자는 같은 폭) . 큰 번호 · 통계는 Jersey 10 */
   --f-mono:"DM Sans",var(--f-base);--f-num:"Jersey 10",var(--f-mono);
   font-variant-numeric:tabular-nums;
   --f-display:Anton,var(--f-base);

@@ -1,4 +1,5 @@
 import { tbFade } from './tbFade';
+import { FloatWin } from './FloatWin';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Api } from '../api';
@@ -10,6 +11,7 @@ import type { Api } from '../api';
  * - 편집: 끌어 옮기기 · 오른쪽 아래 손잡이로 크기 · 위 손잡이로 회전 · 효과 3 · 움직임 5 · 앞/뒤 층 · 겹침 순서 · 여러 장 올리기
  * - 휴대폰에서 보이는 범위를 점선으로 (원룸 = 처음 크기의 휴대폰 화면, 그리드 = 가로 375px 폭)
  * - 바꾸면 잠시 뒤 저절로 저장 (core/stickers.php)
+ * - 편집 칸은 옮길 수 있는 떠 있는 창(FloatWin) — 방 위를 막지 않음. 책갈피(편집 도구 줄 아래 탭)는 켜고 끄기만
  */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -216,13 +218,9 @@ export function Stickers({ kind, init, editing, api, csrf, getHost, room, onSlot
     <>
       {layers && createPortal(sorted.filter((s) => s.layer === 'back').map(one), layers.back)}
       {layers && createPortal(<>{sorted.filter((s) => s.layer === 'front').map(one)}{guide}</>, layers.front)}
-      {editing && createPortal(
-        <div className={'st-panel' + (on ? ' open' : '')} style={tabTop != null ? { top: tabTop } : undefined}>
-          {/* 책갈피: 패널 아래에 붙은 탭. 누르면 탭 위로 서랍이 열리듯 길어짐 (탭은 서랍 아래 손잡이) */}
-          <div className={'st-drawer' + (on ? ' open' : '')}>
-            <div className="st-slide" aria-hidden={!on}>
-            <div className="st-body">
-              <div className="st-row"><span className="lbl">IMAGES · 여러 장 올리기</span><small className="muted">{state}</small></div>
+      {active && (
+        <FloatWin id={'sticker-' + kind} title="스티커 편집" icon="sticker" lbl={state || 'STICKERS · ' + list.length} onClose={() => { setOn(false); setSel(null); }}>
+              <div className="st-row"><span className="lbl">IMAGES · 여러 장 올리기</span></div>
               <label className="btn st-up"><i className="ph ph-upload-simple" />그림 올리기
                 <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden onChange={(e) => { if (e.target.files?.length) upload(e.target.files); e.target.value = ''; }} /></label>
               <div className="st-lib">
@@ -254,10 +252,14 @@ export function Stickers({ kind, init, editing, api, csrf, getHost, room, onSlot
                   </div>
                 </div>
               ) : <p className="muted small">그림을 누르면 화면 가운데에 붙습니다. 붙인 스티커를 끌어 옮기고, 모서리로 크기, 위 손잡이로 돌립니다. 점선 안이 휴대폰에서 보이는 곳입니다.</p>}
-            </div>
-            </div>
+        </FloatWin>
+      )}
+      {editing && createPortal(
+        <div className={'st-panel' + (on ? ' open' : '')} style={tabTop != null ? { top: tabTop } : undefined}>
+          {/* 책갈피: 편집 도구 줄 아래에 붙은 탭 — 누르면 스티커 편집 창이 열림 */}
+          <div className={'st-drawer tab-only' + (on ? ' open' : '')}>
             <button type="button" className="st-tab" onClick={() => { if (!on) dispatchEvent(new CustomEvent('bm:open', { detail: 'sticker' })); setOn((v) => !v); setSel(null); }} aria-pressed={on} aria-expanded={on}>
-              <i className="ph ph-sticker" />스티커{on ? ' 편집 중' : ''}<i className={'ph ph-caret-' + (on ? 'up' : 'down') + ' st-car'} /></button>
+              <i className="ph ph-sticker" />스티커{on ? ' 편집 중' : ''}</button>
           </div>
           {onSlot && <div className="bm-slot" ref={onSlot} />}
         </div>, document.body)}

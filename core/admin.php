@@ -53,7 +53,7 @@ function admin_shell(): array
     foreach (design_default()['colors'] as $k => $v) $vars['--' . $k] = $v;
     return [
         'tabs' => $tabs, 'vars' => $vars, 'version' => ENGINE_VERSION,
-        'css' => array_map('asset_url', [FONTS_BUNDLED[FONT_DEFAULT][4], 'assets/vendor/anton/font.css', 'assets/vendor/jetbrains-mono/font.css', 'assets/vendor/dm-sans/font.css']),   // Jersey 10 · Yarndings 12 는 head_assets 가 늘 넣음
+        'css' => array_map('asset_url', [FONTS_BUNDLED[FONT_DEFAULT][4], 'assets/vendor/anton/font.css', 'assets/vendor/dm-sans/font.css']),   // Jersey 10 · Yarndings 12 는 head_assets 가 늘 넣음
         'legacy' => url('admin'),
     ];
 }
