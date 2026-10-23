@@ -1,11 +1,11 @@
 {
   "id": "base-boards",
   "kind": "board",
-  "name": "기본 게시판 5종",
+  "name": "기본 게시판 6종",
   "version": "1.0.0",
   "author": "OR-edition",
   "license": "엔진과 같은 조건으로 함께 배포",
-  "desc": "긴 글 · 갤러리 · 로드비 · 아티클 · 짧은 글",
+  "desc": "긴 글 · 갤러리 · 로드비 · 아티클 · 짧은 글 · 일기장",
   "boards": [
     {
       "type": "bbs",
@@ -37,6 +37,14 @@
       "icon": "quotes",
       "desc": "글귀 · 가사 · 방명록 카드",
       "view": "boards/memo/view.js",
+      "list_body": true
+    },
+    {
+      "type": "diary",
+      "name": "일기장",
+      "icon": "notebook",
+      "desc": "메모지 같은 일기 — 긴 글은 넓게, 짧은 글은 2열",
+      "view": "boards/diary/view.js",
       "list_body": true
     }
   ]

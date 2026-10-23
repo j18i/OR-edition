@@ -1,11 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import type { Boot, MeInfo, RoomBoot } from './types';
 import type { Api } from './api';
-import { RoomEditor, type RoomLink } from './edit/RoomEditor';
-import { GridEditor, type GridData } from './edit/GridEditor';
+import type { RoomLink } from './edit/RoomEditor';
+import type { GridData } from './edit/GridEditor';
+// 편집기는 관리자가 '편집'을 누를 때만 받음 (방문자 첫 화면에서 빠져 앱 묶음이 작아짐)
+const RoomEditor = lazy(() => import('./edit/RoomEditor').then((m) => ({ default: m.RoomEditor })));
+const GridEditor = lazy(() => import('./edit/GridEditor').then((m) => ({ default: m.GridEditor })));
 import { useInner } from './boards/common';
 import { Stickers } from './edit/Stickers';
 import { RoomWidgets } from './edit/Widgets';
@@ -66,7 +69,7 @@ function RoomView({ room, me, api, csrf, stickers }: { room: RoomBoot; me: MeInf
             <button type="button" className="sq room-pop-x" title="닫기 (Esc)"><i className="ph ph-x" /><span className="sr">닫기</span></button></div>
           <div className="room-pop-body" />
         </div>
-        {editing && sec.current && <RoomEditor sec={sec.current} api={api} onClose={done} onSaved={setLinks} onPaint={setPaint} />}
+        {editing && sec.current && <Suspense fallback={null}><RoomEditor sec={sec.current} api={api} onClose={done} onSaved={setLinks} onPaint={setPaint} /></Suspense>}
         {room.widgets && <RoomWidgets boot={room.widgets} api={api} csrf={csrf} editing={editing} slot={slot} />}
       </div>
       <DockMe me={me} find={() => sec.current?.querySelector<HTMLElement>('.room-zoom') || null} />
@@ -146,8 +149,8 @@ function GridView({ grid, api, csrf, me, stickers }: { grid: NonNullable<Boot['g
       {/* 왼쪽 아래: 내 정보 상자(앱) + 보기 단추 줄(서버 HTML) */}
       <div className="gz-dock"><div className="app-dock" dangerouslySetInnerHTML={dock} /><DockMe me={me} find={() => box.current?.parentElement?.querySelector<HTMLElement>('.app-dock .room-zoom') || null} /></div>
       <Stickers kind="grid" init={stickers} editing={editing} api={api} csrf={csrf} getHost={() => box.current?.parentElement || null} />
-      {editing && data && <GridEditor data={data} wrap={wrap} api={api} csrf={csrf} html={html}
-        onHtml={setHtml} onClose={() => { setEditing(false); setData(null); }} />}
+      {editing && data && <Suspense fallback={null}><GridEditor data={data} wrap={wrap} api={api} csrf={csrf} html={html}
+        onHtml={setHtml} onClose={() => { setEditing(false); setData(null); }} /></Suspense>}
     </div>
   );
 }

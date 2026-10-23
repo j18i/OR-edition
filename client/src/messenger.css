@@ -1,0 +1,104 @@
+/* ---- 메신저 (Messenger.tsx) ---- */
+.room-msg-slot{display:contents}
+.msg-btn{position:relative}
+.msg-btn.on{--bg:var(--text-op);color:var(--text)!important}
+.msg-badge{position:absolute;top:-3px;right:-3px;min-width:15px;height:15px;padding:0 3px;border-radius:calc(var(--r-max) * 2.5);background:var(--point);color:var(--on-point);
+  font:700 10px/15px var(--f-digit);font-variant-numeric:tabular-nums;text-align:center;pointer-events:none;animation:ui-in var(--ani) var(--ease-back) both}
+.msg-float{position:fixed;right:var(--s4);bottom:var(--s4);z-index:26;padding:var(--s1);background:var(--pn-bg,var(--base-op));border:1px solid var(--text);border-radius:var(--r2);
+  backdrop-filter:var(--pn-blur,blur(8px));-webkit-backdrop-filter:var(--pn-blur,blur(8px))}
+
+.msg-panel{position:fixed;z-index:58;left:max(var(--s4),calc(50% - var(--appw-c,100vw) / 2 + var(--s4)));bottom:56px;width:340px;height:min(520px,calc(100dvh - 120px));
+  display:flex;flex-direction:column;color:var(--text);border:1px solid var(--text);border-radius:var(--r2);overflow:hidden;
+  background:var(--pn-bg,var(--base));backdrop-filter:var(--pn-blur,none);-webkit-backdrop-filter:var(--pn-blur,none);   /* 디자인 > 창 · 패널 테마 */
+  box-shadow:0 12px 32px color-mix(in srgb,var(--text) 22%,transparent);font-size:var(--fs);animation:ui-in var(--ani) var(--ease-back) both}
+body:is(.tools-tl,.tools-tr) .msg-panel{bottom:auto;top:56px}
+body:is(.tools-br,.tools-tr,.tools-mr) .msg-panel{left:auto;right:max(var(--s4),calc(50% - var(--appw-c,100vw) / 2 + var(--s4)))}
+body:is(.tools-ml,.tools-mr) .msg-panel{bottom:var(--s4)}
+body.tools-ml .msg-panel{left:64px}
+body.tools-mr .msg-panel{right:64px}
+
+.msg-h{flex:none;display:flex;align-items:center;gap:var(--s2);min-height:40px;padding:var(--s2) var(--s2) var(--s2) var(--s3);border-bottom:2px solid var(--text)}
+.msg-h .sq{flex:none}
+.msg-h-t{flex:1;min-width:0;display:flex;align-items:baseline;gap:var(--s2);flex-wrap:wrap}
+.msg-h-t>.lbl{flex-basis:100%;line-height:1.2}
+.msg-h-t b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:800 var(--fs-h3)/1.2 var(--f-head)}
+.msg-h-t .sq{margin-left:auto}
+.msg-live{align-self:center;width:7px;height:7px;border-radius:50%;background:var(--text-op)}
+.msg-live.on{background:var(--point);box-shadow:0 0 0 3px color-mix(in srgb,var(--point) 25%,transparent);animation:ui-blink calc(var(--ani) * 8) steps(2) infinite}
+
+/* 대화방 목록 */
+.msg-rooms{flex:1;min-height:0;overflow-y:auto;margin:0;padding:0;list-style:none}
+.msg-rooms li+li{border-top:1px dashed var(--line)}
+.msg-room{position:relative;display:flex;align-items:center;gap:var(--s3);width:100%;min-height:52px;padding:var(--s3) var(--s4);border:0;border-radius:0;background:transparent;color:inherit;
+  text-align:left;box-shadow:none;transform:none!important;transition:background var(--ani-fast) var(--ease)}
+.msg-room::before{content:"";position:absolute;left:0;top:var(--s3);bottom:var(--s3);width:3px;border-radius:0 var(--r1) var(--r1) 0;background:var(--point);
+  transform:scaleY(0);transition:transform var(--ani) var(--ease-back)}
+.msg-room>*{transition:transform var(--ani) var(--ease),color var(--ani-fast) var(--ease),box-shadow var(--ani-fast) var(--ease)}
+.msg-room:hover,.msg-room:focus-visible{background:color-mix(in srgb,var(--point) 7%,transparent)}
+.msg-room:hover::before,.msg-room:focus-visible::before{transform:scaleY(1)}
+.msg-room:hover .msg-no,.msg-room:focus-visible .msg-no{color:var(--point)}
+.msg-room:hover .msg-room-t,.msg-room:focus-visible .msg-room-t{transform:translateX(3px)}
+.msg-room:hover .msg-av,.msg-room:focus-visible .msg-av{box-shadow:0 0 0 2px var(--base),0 0 0 3px var(--point)}
+.msg-room:active>*{transform:scale(var(--press))}
+.msg-no{flex:none;width:18px;font:400 var(--fs)/1 var(--f-num);letter-spacing:.02em;color:var(--text-sub)}   /* 목록 번호: Jersey 10 13px */
+.msg-room-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.msg-room-t b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs);font-weight:700}
+.msg-room-t small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-s);color:var(--text-sub)}
+.msg-room.is-new .msg-room-t small{color:var(--text);font-weight:600}
+.msg-room-m{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.msg-room-m time{font:500 var(--fs-xs)/1 var(--f-digit);font-variant-numeric:tabular-nums;color:var(--text-sub)}
+.msg-room-m .lbl{display:inline-flex;align-items:center;gap:var(--s1)}
+.msg-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--point)}
+
+.msg-av{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;overflow:hidden;background:var(--text-op);color:var(--text-sub);font:700 var(--fs-m)/1 var(--f-sans)}
+.msg-av img{width:100%;height:100%;object-fit:cover}
+.msg-av.is-ic{border-radius:var(--r2);font-size:16px;background:color-mix(in srgb,var(--point) 14%,transparent);color:var(--point)}
+
+.msg-f{flex:none;display:flex;gap:var(--s2);padding:var(--s3);border-top:1px solid var(--line)}
+.msg-f>button{flex:1;justify-content:center}
+.msg-f>input{flex:1;min-width:0}
+.msg-empty{margin:0;padding:var(--s4);text-align:center;font-size:var(--fs-s);color:var(--text-sub);list-style:none}
+
+/* 새 대화 */
+.msg-new{flex:1;min-height:0;display:flex;flex-direction:column;gap:var(--s2);padding:var(--s3)}
+.msg-new>input{width:100%}
+.msg-picked{display:flex;flex-wrap:wrap;gap:var(--s1)}
+.msg-chip{display:inline-flex;align-items:center;gap:var(--s1);height:24px;padding:0 var(--s2);border-radius:calc(var(--r-max) * 2.5);background:var(--point);color:var(--on-point);
+  border:0;font-size:var(--fs-s);box-shadow:none}
+.msg-people{flex:1;min-height:0;overflow-y:auto;margin:0;padding:0;list-style:none}
+.msg-person{display:flex;align-items:center;gap:var(--s3);padding:var(--s2);border-radius:var(--r2);cursor:pointer}
+.msg-person:hover{background:var(--text-op)}
+.msg-person.on{background:color-mix(in srgb,var(--point) 12%,transparent)}
+.msg-person b{font-size:var(--fs);font-weight:600}
+.msg-person input{margin:0}
+
+/* 대화 */
+.msg-log{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:var(--s2);padding:var(--s4);overscroll-behavior:contain;
+  background:color-mix(in srgb,var(--base-sub) 35%,transparent)}   /* 창 바탕(테마 무늬)이 비치게 */
+.msg-more{align-self:center;height:24px;font-size:var(--fs-s)}
+/* 날짜 칸: 가운데 작은 블록 (10/22 · 해가 바뀌면 2027/1/3) */
+.msg-day{display:flex;justify-content:center;margin:var(--s4) 0 var(--s2)}
+.msg-day span{padding:var(--s1) var(--s4);border-radius:calc(var(--r-max) * 2.5);background:color-mix(in srgb,var(--text) 10%,transparent);color:var(--text-sub);
+  font:600 var(--fs-xs)/1.3 var(--f-digit);font-variant-numeric:tabular-nums;letter-spacing:.04em}
+/* 보낸 사람 (이어 보내면 한 번만) — 말풍선은 들여쓰지 않음 */
+.msg-who{display:flex;align-items:center;gap:var(--s2);margin-top:var(--s3)}
+.msg-who .msg-av{width:22px;height:22px;font-size:var(--fs-xs)}
+.msg-who b{font-size:var(--fs-s);font-weight:700;color:var(--text-sub)}
+.msg-m{display:flex;align-items:flex-end;gap:var(--s2);max-width:100%;margin-top:-2px}
+.msg-m.is-me{flex-direction:row-reverse}
+.msg-m p{min-width:0;max-width:80%;margin:0;padding:var(--s3) var(--s4);border-radius:var(--r3);background:var(--base);border:1px solid var(--line);
+  white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45;font-size:var(--fs)}
+.msg-m.is-first p{border-top-left-radius:var(--r1)}
+.msg-m.is-me p{background:var(--point);color:var(--on-point);border-color:var(--point)}
+.msg-m.is-wait p{opacity:.55}
+.msg-m time{flex:none;font:500 var(--fs-xs)/1 var(--f-digit);font-variant-numeric:tabular-nums;color:var(--text-sub);white-space:nowrap}
+
+.msg-in{flex:none;display:flex;align-items:flex-end;gap:var(--s2);padding:var(--s3);border-top:1px solid var(--line)}
+.msg-in textarea{flex:1;min-width:0;min-height:var(--h-ctl,28px);max-height:120px;resize:none;field-sizing:content;font-size:var(--fs)}
+.msg-in .sq{flex:none}
+
+/* 좁은 화면: 화면 전체 */
+@media (max-width:560px){
+  .msg-panel{inset:0!important;z-index:70;width:auto;height:auto;border:0;border-radius:0;box-shadow:none;padding-bottom:env(safe-area-inset-bottom)}
+}
+@media (prefers-reduced-motion:reduce){ .msg-live.on{animation:none} }

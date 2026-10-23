@@ -303,7 +303,7 @@ function design_pack_css(): ?string
 /* ---------- 설치 · 삭제 · 켜기 ---------- */
 
 /** zip 파일로 설치 (같은 id 가 있으면 새 버전으로 바꿈). 설치한 팩 정보를 돌려줌 */
-function pack_install_zip(string $tmp): array
+function pack_install_zip(string $tmp, bool $trustCode = false): array
 {
     if (!class_exists('ZipArchive')) throw new FormError('이 서버에는 zip 기능(ZipArchive)이 없어 팩을 설치할 수 없습니다.');
     $z = new ZipArchive();
@@ -350,6 +350,15 @@ function pack_install_zip(string $tmp): array
             $total += $st['size'];
             if ($total > PACK_MAX_BYTES) throw new FormError('팩이 너무 큽니다. (풀었을 때 80MB 까지)');
             $files[$i] = $rel;
+        }
+
+        // 방문자 브라우저에서 돌아가는 코드(JS · 게시판 템플릿 HTML)가 든 팩: 관리자가 '믿고 설치'를 고른 때만
+        //   (팩의 JS 는 사이트의 모든 방문자 화면에서 실행되므로, 출처를 모르는 zip 하나로 사이트 전체가 넘어갈 수 있음)
+        $code = array_values(array_filter($files, fn($rel) => in_array(strtolower(pathinfo($rel, PATHINFO_EXTENSION)), ['js', 'html'], true)));
+        if ($code && !$trustCode) {
+            $nj = count(array_filter($code, fn($r) => substr(strtolower($r), -3) === '.js'));
+            throw new FormError('이 팩에는 방문자 화면에서 실행되는 코드가 들어 있습니다 (JS ' . $nj . '개 · HTML ' . (count($code) - $nj) . '개: '
+                . implode(', ', array_slice($code, 0, 4)) . (count($code) > 4 ? ' …' : '') . '). 만든 사람을 믿을 수 있을 때만 「코드가 든 팩도 설치」에 체크하고 다시 올려 주십시오.');
         }
 
         // 임시 폴더에 풀고 → 검사가 끝나면 바꿔 끼움 (중간에 실패해도 예전 팩은 그대로)

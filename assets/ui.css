@@ -45,7 +45,8 @@
   --ani-slow:calc(var(--ani) * 2);
 
   /* 간격 — 4의 배수, 패딩은 8px까지 */
-  --s1:2px; --s2:4px; --s3:6px; --s4:8px;
+  /* 여백: 디자인 > 폭 · 모양의 '전체 여백'(--pad-k 배율)에 비례 */
+  --s1:calc(2px * var(--pad-k, 1)); --s2:calc(4px * var(--pad-k, 1)); --s3:calc(6px * var(--pad-k, 1)); --s4:calc(8px * var(--pad-k, 1));
   /* 둥글기 — r-max 에 비례 (작은 요소 .25 / 보통 .5 / 큰 면 1) */
   --r1:calc(var(--r-max) * .25); --r2:calc(var(--r-max) * .5); --r3:var(--r-max);
   /* 글자 — 기본 크기에 비례, 최소 10px */
@@ -54,11 +55,13 @@
   --fs-s:max(10px,calc(var(--u) * .846));
   --fs-xs:max(10px,calc(var(--u) * .77));
   --fs-h3:calc(var(--u) * 1.23); --fs-h2:calc(var(--u) * 1.7); --fs-h1:calc(var(--u) * 2.6); --fs-hero:calc(var(--u) * 4.9);
-  --f-sans:"Pretendard Variable",Pretendard,system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-base:Freesentation,system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;   /* 기본 글꼴 (core/fonts.php FONT_DEFAULT 와 같게) — 디자인 > 글꼴에서 고르면 그것 */
+  --f-sans:var(--f-base);
   --f-head:var(--f-sans);
   --f-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Consolas,monospace;
-  --f-display:Anton,"Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;
-  --f-num:"Jersey 10",var(--f-mono);          /* 숫자 (관리 화면의 번호 · 큰 수) */
+  --f-digit:"DM Sans",var(--f-sans);           /* 작은 숫자 (날짜 · 시각 · 개수 · 안 읽음 수): 관리 화면과 같은 DM Sans, 같은 폭 숫자 */
+  --f-display:Anton,var(--f-base);
+  --f-num:"Jersey 10",var(--f-digit);         /* 작지 않은 숫자 (번호 · 큰 수 · 통계): 관리 화면과 같은 Jersey 10 */
   --f-yarn:"Yarndings 12";                    /* 장식: 뜨개 · 십자수 무늬 글꼴 (글자 = 그림, 읽는 글에는 쓰지 않음) */
   /* 조작 요소 높이 */
   --h-ctl:28px;

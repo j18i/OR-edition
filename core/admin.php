@@ -42,7 +42,7 @@ function page_admin(): void
 
 /* ---------- 홈 앱의 관리 화면 (React) 이 쓰는 JSON API: ./?r=api&a=admin&t=<탭> ----------
    권한·검사는 위의 페이지와 같은 함수(admin_ctx_* · admin_post_*)를 그대로 씀 — 관리자만, 저장은 CSRF 까지.
-   비밀값(라이브 서버 키 등)은 ctx 에 원문이 없음 (가린 값만) */
+   비밀값(외부 서버 키 등)은 ctx 에 원문이 없음 (가린 값만) */
 
 /** 관리 화면 틀: 탭 · 기본 토큰(사이트 색을 따르지 않음) · 글꼴 CSS */
 function admin_shell(): array
@@ -53,7 +53,7 @@ function admin_shell(): array
     foreach (design_default()['colors'] as $k => $v) $vars['--' . $k] = $v;
     return [
         'tabs' => $tabs, 'vars' => $vars, 'version' => ENGINE_VERSION,
-        'css' => array_map('asset_url', ['assets/vendor/pretendard/pretendard.css', 'assets/vendor/anton/font.css', 'assets/vendor/jetbrains-mono/font.css', 'assets/vendor/dm-sans/font.css']),   // Jersey 10 · Yarndings 12 는 head_assets 가 늘 넣음
+        'css' => array_map('asset_url', [FONTS_BUNDLED[FONT_DEFAULT][4], 'assets/vendor/anton/font.css', 'assets/vendor/jetbrains-mono/font.css', 'assets/vendor/dm-sans/font.css']),   // Jersey 10 · Yarndings 12 는 head_assets 가 늘 넣음
         'legacy' => url('admin'),
     ];
 }
@@ -616,6 +616,7 @@ function admin_ctx_settings(): array
         'app_icon' => setting('app_icon', '') !== '', 'app_icon_name' => (string)setting('app_icon', ''), 'app_icon_url' => app_icon_url(), 'app_short' => setting('app_short', ''),
         'live_on' => setting('live_on', '0') === '1', 'live_url' => setting('live_url', ''),
         'live_key_set' => setting('live_key', '') !== '', 'live_key_mask' => live_key_mask(),
+        'live_anon' => (string)setting('live_anon', ''), 'msg_on' => setting('msg_on', '0') === '1', 'msg_sql' => msg_setup_sql(),
         // 대문 비밀번호: 비밀번호(해시도)는 보내지 않고 정해져 있는지만
         'gate_on' => gate_get()['on'], 'gate_set' => gate_get()['hash'] !== '', 'gate_hint' => gate_get()['hint'],
         'backup' => ['zip' => class_exists('ZipArchive'), 'url' => url('backup'), 'csrf' => csrf_token(), 'max' => ini_get('upload_max_filesize'),
@@ -637,12 +638,12 @@ function admin_post_settings(): string
         [$n, $b] = png_strip_dir(ROOT . '/assets/uploads');
         return $n ? "그림 {$n}개에서 " . fmt_bytes($b) . '를 줄였습니다. (촬영 위치 등 부가 정보)' : '정리할 그림이 없습니다.';
     }
-    // 라이브 서버 연결 확인: 저장하지 않고 지금 칸의 주소·키(비우면 저장된 키)로
+    // 외부 서버(라이브 기능) 연결 확인: 저장하지 않고 지금 칸의 주소·키(비우면 저장된 키)로
     if (input('do') === 'live_test') {
         $url = live_url_clean(input('live_url'));
         if ($url === null) throw new FormError('서버 주소를 https://… 로 입력해 주십시오.');
         $key = (string)($_POST['live_key'] ?? '') !== '' ? (string)$_POST['live_key'] : (string)setting('live_key', '');
-        return live_ping($url, $key);
+        return live_is_supabase($url) ? live_ping_supabase($url, $key) : live_ping($url, $key);
     }
     $title = input('site_title');
     if ($title === '' || mb_strlen($title) > 100) throw new FormError('사이트 이름은 1~100자입니다.');
@@ -673,10 +674,10 @@ function admin_post_settings(): string
     }
     setting_set('app_short', mb_substr(input('app_short'), 0, 12));
 
-    // 라이브 서버 (선택): 키는 비워 두면 그대로
+    // 외부 서버(라이브 기능, 선택): 키는 비워 두면 그대로
     $lu = trim(input('live_url'));
     $clean = $lu === '' ? '' : live_url_clean($lu);
-    if ($clean === null) throw new FormError('라이브 서버 주소를 https://… 로 입력해 주십시오.');
+    if ($clean === null) throw new FormError('외부 서버 주소를 https://… 로 입력해 주십시오.');
     setting_set('live_url', $clean);
     if (!empty($_POST['live_key_del'])) setting_set('live_key', '');
     $key = (string)($_POST['live_key'] ?? '');
@@ -684,7 +685,12 @@ function admin_post_settings(): string
         if (strlen($key) > 500 || preg_match('/\s/', $key)) throw new FormError('API 키에 공백이 있거나 너무 깁니다.');
         setting_set('live_key', $key);
     }
+    $anon = trim(input('live_anon'));
+    if (strlen($anon) > 500 || preg_match('/\s/', $anon)) throw new FormError('공개 키에 공백이 있거나 너무 깁니다.');
+    if ($anon !== '' && (str_starts_with($anon, 'sb_secret_') || $anon === (string)setting('live_key', ''))) throw new FormError('공개 키 칸에는 관리 키가 아닌 공개 키(anon · publishable)를 넣어 주십시오. 공개 키는 방문자 브라우저에 보입니다.');
+    setting_set('live_anon', $anon);
     setting_set('live_on', !empty($_POST['live_on']) && $clean !== '' ? '1' : '0');
+    setting_set('msg_on', !empty($_POST['msg_on']) ? '1' : '0');
 
     // 대문 비밀번호: 새로 넣을 때만 바뀜 (비우면 그대로)
     $g = gate_get();
@@ -1155,7 +1161,7 @@ function admin_post_packs(): string
             if (in_array($f['error'] ?? 0, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) throw new FormError('파일이 서버 업로드 한도보다 큽니다. FTP 로 assets/packs/ 에 폴더째 올려도 됩니다.');
             throw new FormError('팩 zip 파일을 골라 주십시오.');
         }
-        $p = pack_install_zip($f['tmp_name']);
+        $p = pack_install_zip($f['tmp_name'], ($_POST['trust_code'] ?? '') === '1');   // 코드(JS · HTML)가 든 팩은 체크해야 설치
         return "'{$p['name']}' 팩을 설치했습니다." . ($p['version'] !== '' ? " (v{$p['version']})" : '');
     }
     $id = input('id');

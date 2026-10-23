@@ -59,6 +59,8 @@ const DESIGN_PALETTES = [
 // ---------- 기본 화면 ----------
 
 /** 키 => [이름, 설명, 종류, 옵션|[최소,최대,간격], 기본값, 단위] */
+/** 여백 단계 → 배율 (지금 정해 둔 값들에 곱함: 하나로 맞추지 않고 비례해서) */
+const DESIGN_PAD = ['xs' => 0.6, 's' => 0.8, 'm' => 1, 'l' => 1.3, 'xl' => 1.6];
 const DESIGN_BASE = [
     'size'     => ['기본 글자 크기', '', 'range', [11, 16, 1], 13, 'px'],
     'lh'       => ['줄 간격', '', 'range', [1.2, 2.0, 0.05], 1.55, '×'],
@@ -66,6 +68,8 @@ const DESIGN_BASE = [
     'width'    => ['내용 최대 폭', '글 · 목록이 이보다 넓어지지 않음', 'range', [720, 1600, 20], 1080, 'px'],
     'appw'     => ['앱 화면 폭', '0이면 화면 폭 전체', 'range', [0, 960, 10], 480, 'px'],
     'radius'   => ['둥글기', '0이면 직각', 'range', [0, 20, 1], 8, 'px'],
+    'pad'      => ['전체 여백', '글 · 목록 · 창 안쪽 여백 — 지금 값에 비례해서', 'choice', ['xs' => '꽤 작게', 's' => '작게', 'm' => '보통', 'l' => '크게', 'xl' => '꽤 크게'], 'm', ''],
+    'wpad'     => ['위젯 · 블록 여백', '메인 화면 블록(그리드) · 방 위젯 안쪽 — 지금 값에 비례해서', 'choice', ['xs' => '꽤 작게', 's' => '작게', 'm' => '보통', 'l' => '크게', 'xl' => '꽤 크게'], 'm', ''],
     'line'     => ['선 두께', '', 'choice', ['1' => '1px 가늘게', '2' => '2px 두껍게'], '1', ''],
     'button'   => ['전송 버튼', '저장 · 전송 버튼을 눌렀을 때', 'choice', ['basic' => '기본', 'morph' => 'MORPH', 'bar' => '진행 막대', 'pulse' => '맥박', 'dots' => '점 세 개'], 'basic', ''],
     'hover'    => ['버튼 마우스오버', '', 'choice', ['lift' => '떠오름', 'fill' => '채움', 'scale' => '커짐', 'ring' => '테두리 빛', 'underline' => '밑줄', 'shine' => '반짝 스침', 'sink' => '눌려 들어감'], 'lift', ''],
@@ -318,11 +322,12 @@ function design_default(): array
         'fonts' => [
             'order' => 'en-ja-ko',
             'roles' => [
-                'body'    => ['en' => 'pretendard', 'ja' => 'noto-sans-jp', 'ko' => 'pretendard'],
-                'head'    => ['en' => 'pretendard', 'ja' => 'noto-sans-jp', 'ko' => 'pretendard'],
-                'display' => ['en' => 'anton', 'ja' => '', 'ko' => 'pretendard'],
-                'mono'    => ['en' => 'jetbrains-mono', 'ja' => 'noto-sans-jp', 'ko' => 'pretendard'],
+                'body'    => ['en' => FONT_DEFAULT, 'ja' => 'noto-sans-jp', 'ko' => FONT_DEFAULT],   // 기본 글꼴 (core/fonts.php FONT_DEFAULT)
+                'head'    => ['en' => FONT_DEFAULT, 'ja' => 'noto-sans-jp', 'ko' => FONT_DEFAULT],
+                'display' => ['en' => 'anton', 'ja' => '', 'ko' => FONT_DEFAULT],
+                'mono'    => ['en' => 'jetbrains-mono', 'ja' => 'noto-sans-jp', 'ko' => FONT_DEFAULT],
             ],
+            'v' => 2,   // 2 = 기본 글꼴을 FONT_DEFAULT 로 바꾼 뒤 (예전 기본값 Pretendard 를 옮김)
         ],
         'theme' => [
             'menu' => ['pos' => 'top', 'mode' => 'attach', 'style' => 'bar', 'round' => '3', 'dock' => 'basic', 'tools' => 'bl'],
@@ -396,6 +401,10 @@ function design_normalize($in, bool $strict = false): array
             $v = $in['fonts']['roles'][$r][$l];
             if (is_string($v) && ($v === '' || isset($lib[$v]))) $d['fonts']['roles'][$r][$l] = $v;
         }
+    }
+    // 예전 기본 글꼴(Pretendard)이 그대로 남은 칸은 지금 기본 글꼴로 (한 번 저장하면 v = 2 — 그 뒤에 일부러 고른 것은 그대로)
+    if ((int)($in['fonts']['v'] ?? 1) < 2) {
+        foreach ($d['fonts']['roles'] as $r => $slots) foreach ($slots as $l => $id) if ($id === 'pretendard') $d['fonts']['roles'][$r][$l] = FONT_DEFAULT;
     }
 
     // 예전 '위치: 없음' → 위 + 원룸에서 메뉴 출력 안 함 (메뉴 숨김은 메인 화면 설정이 맡음)
@@ -585,6 +594,7 @@ function design_css(array $d): string
     $css .= '--fs-base:' . (int)$b['size'] . 'px;--lh:' . design_num((float)$b['lh']) . ';--ls:' . design_num((float)$b['ls']) . 'em;'
         . '--wrap:' . ((int)$b['appw'] > 0 ? min((int)$b['width'], (int)$b['appw']) : (int)$b['width']) . 'px;--appw:' . ((int)$b['appw'] > 0 ? (int)$b['appw'] . 'px' : 'none') . ';--appw-c:' . ((int)$b['appw'] > 0 ? (int)$b['appw'] . 'px' : '100vw') . ';--r-max:' . (int)$b['radius'] . 'px;--bw:' . $b['line'] . 'px;'
         . '--select:var(--' . $b['select'] . ');--btn-style:' . $b['button'] . ';'
+        . '--pad-k:' . design_num(DESIGN_PAD[$b['pad']] ?? 1) . ';--blk-k:' . design_num(DESIGN_PAD[$b['wpad']] ?? 1) . ';'
         . '--nav-r:' . ['0' => '0px', '1' => 'calc(var(--r-max) * .5)', '2' => 'var(--r-max)', '3' => 'calc(var(--r-max) * 2.5)'][$d['theme']['menu']['round'] ?? '3'] . ';';   // 메뉴 둥글기
     foreach (['ease', 'ease-back', 'lift', 'press', 'hover-shadow', 'rise', 'grow'] as $k) $css .= "--$k:{$mo[$k]};";
 
@@ -707,10 +717,10 @@ function design_css_url(): string
 function head_assets(bool $site): Html
 {
     $h = '';
-    $css = ['assets/vendor/phosphor/regular/style.css', 'assets/vendor/jersey-10/font.css', 'assets/vendor/yarndings-12/font.css', 'assets/ui.css', 'assets/docks.css'];   // docks = 홈 배치 테마 · Jersey 10 = 숫자(--f-num), Yarndings 12 = 장식(.yarn) — 쓰는 화면에서만 받아짐
+    $css = ['assets/vendor/phosphor/regular/style.css', FONTS_BUNDLED[FONT_DEFAULT][4], 'assets/vendor/jersey-10/font.css', 'assets/vendor/dm-sans/font.css', 'assets/vendor/yarndings-12/font.css', 'assets/ui.css', 'assets/docks.css'];   // docks = 홈 배치 테마 · Jersey 10 = 숫자(--f-num), Yarndings 12 = 장식(.yarn) — 쓰는 화면에서만 받아짐
     if ($site) { $css[] = 'assets/home.css'; $css[] = 'assets/board.css'; }
     $fx = $site ? (effect_list()[design_get()['theme']['look']] ?? null) : null;
-    if (!$site) array_unshift($css, 'assets/vendor/pretendard/pretendard.css', 'assets/vendor/anton/font.css', 'assets/vendor/jetbrains-mono/font.css');
+    if (!$site) array_unshift($css, 'assets/vendor/anton/font.css', 'assets/vendor/jetbrains-mono/font.css');
     foreach ($css as $c) $h .= '<link rel="stylesheet" href="' . h(asset_url($c)) . '">' . "\n";
     if ($site) {
         [$links] = font_url_assets(design_font_ids(design_get()));

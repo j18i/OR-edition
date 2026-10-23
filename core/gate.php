@@ -64,6 +64,7 @@ function gate_passed(): bool
 function gate_check(string $r): void
 {
     if (in_array($r, GATE_OPEN_ROUTES, true) || gate_passed()) return;
+    if ($r === 'upf') { http_response_code(403); header('Cache-Control: no-store'); exit; }   // 대문 앞에서 파일을 바로 열면 내용 없이 막음
     if ($r === 'api') {
         http_response_code(200);   // 호스팅이 4xx 를 자기 페이지로 바꿔치기하므로 200 + ok:false (앱이 gate 를 보고 대문으로)
         header('Content-Type: application/json; charset=utf-8');
@@ -136,4 +137,54 @@ function page_gate(): void
             . '<a class="gate-adm lbl" href="' . h(url('home')) . '">대문으로</a>'
         ))
         . '</main></body></html>';
+}
+
+/* ---------- 대문이 켜져 있을 때 올린 파일도 막기 ----------
+   assets/uploads/.htaccess 에 '이 폴더의 파일은 index.php?r=upf 로' 규칙을 넣고 빼서, 대문을 통과한 사람만 파일을 받게 함.
+   사이트 모양에 쓰는 것(앱 아이콘 · 로고 · 배경 · 커서)은 대문 화면에도 필요하므로 그대로 공개 */
+const UPF_PUBLIC = ['app', 'logo', 'bg', 'cursor'];
+const UPF_TYPES = ['png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'gif' => 'image/gif', 'webp' => 'image/webp', 'svg' => 'image/svg+xml',
+    'ico' => 'image/x-icon', 'mp3' => 'audio/mpeg', 'ogg' => 'audio/ogg', 'wav' => 'audio/wav', 'm4a' => 'audio/mp4', 'mp4' => 'video/mp4', 'webm' => 'video/webm',
+    'woff2' => 'font/woff2', 'woff' => 'font/woff', 'ttf' => 'font/ttf', 'otf' => 'font/otf', 'json' => 'application/json'];
+
+function upf_htaccess(bool $gated): string
+{
+    $s = "Options -Indexes -ExecCGI\nRemoveHandler .php .phtml .phar .cgi .pl\n<FilesMatch \"\.(php\d?|phtml|phar|cgi|pl)$\">\n  Require all denied\n</FilesMatch>\n";
+    if (!$gated) return $s;
+    return $s . "# OR-GATE: 대문을 통과한 사람만 (core/gate.php upf_sync — 직접 고치지 마세요)\n<IfModule mod_rewrite.c>\n  RewriteEngine On\n"
+        . '  RewriteCond $1 !^(' . implode('|', UPF_PUBLIC) . ")/\n"
+        . '  RewriteRule ^(.+)$ ' . cookie_path() . "index.php?r=upf&p=$1 [L,QSA]\n</IfModule>\n";
+}
+
+/** 대문 켜짐 · 꺼짐 · 사이트 주소가 바뀌면 규칙을 다시 씀 (바뀌었을 때만 파일을 건드림) */
+function upf_sync(): void
+{
+    $want = upf_htaccess(gate_get()['on']);
+    $key = substr(md5($want), 0, 12);
+    if (setting('upf_rule', '') === $key && is_file(ROOT . '/assets/uploads/.htaccess')) return;
+    $dir = ROOT . '/assets/uploads';
+    if (!is_dir($dir) && !@mkdir($dir, 0755, true)) return;
+    if (@file_put_contents($dir . '/.htaccess', $want, LOCK_EX) !== false) setting_set('upf_rule', $key);
+}
+
+/** r=upf: 대문을 통과한 사람에게 올린 파일을 내보냄 (gate_check 를 지난 뒤에만 옴) */
+function page_upf(): void
+{
+    $p = (string)($_GET['p'] ?? '');
+    $ext = strtolower(pathinfo($p, PATHINFO_EXTENSION));
+    $base = realpath(ROOT . '/assets/uploads');
+    $file = $base && preg_match('~^[A-Za-z0-9_\-]+(/[A-Za-z0-9_\-.]+)+$~', $p) && strpos($p, '..') === false ? realpath($base . '/' . $p) : false;
+    if (!$file || !isset(UPF_TYPES[$ext]) || strpos($file, $base . DIRECTORY_SEPARATOR) !== 0 || !is_file($file)) throw new HttpError('파일을 찾을 수 없습니다.', 404);
+    while (ob_get_level()) ob_end_clean();
+    $mt = filemtime($file); $size = filesize($file);
+    $etag = '"' . dechex($mt) . '-' . dechex($size) . '"';
+    header('Cache-Control: private, max-age=86400');   // 대문 뒤 파일: 공용 캐시에는 남기지 않음
+    header('ETag: ' . $etag);
+    header('Last-Modified: ' . gmdate('D, d M Y H:i:s', $mt) . ' GMT');
+    if (trim((string)($_SERVER['HTTP_IF_NONE_MATCH'] ?? '')) === $etag) { http_response_code(304); exit; }
+    header('Content-Type: ' . UPF_TYPES[$ext]);
+    header('Content-Length: ' . $size);
+    if ($ext === 'svg') header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox");
+    readfile($file);
+    exit;
 }

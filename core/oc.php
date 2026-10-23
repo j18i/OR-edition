@@ -42,7 +42,7 @@ define('OC_SLOTS', (function () {
 const OC_LAYOUTS = ['dossier', 'column', 'center', 'diagonal', 'grid', 'log', 'board', 'profile'];
 const OC_THEMES = ['noir', 'paper', 'mono', 'site'];
 const OC_FX = ['wipe', 'glitch', 'slide', 'fade'];
-const OC_DECO = ['tile', 'ransom', 'stamp', 'tape', 'dots', 'chain', 'bracket', 'bubble'];   // 외곽선+번호(line) · 구름(cloud)은 뺌 → 칸으로. ransom = 사각
+const OC_DECO = ['tile', 'ransom', 'tape', 'dots', 'chain', 'bracket'];   // 도장(stamp) · 말랑 스티커(bubble)도 뺌 → 칸   // 외곽선+번호(line) · 구름(cloud)은 뺌 → 칸으로. ransom = 사각
 const OC_FONTS = ['gothic', 'serif', 'pixel'];   // 기본 글꼴 테마 (프리셋은 p:아이디)   // 짧은 문구 한 자씩 꾸밈
 const OC_STAT_RULES = ['coc7', 'dx3', 'insane', 'dnd5'];   // 스탯 틀 (항목은 화면 view.js 가 앎) + 게시판 프리셋 p:아이디
 // 표지(MAIN) 모양: 예전 4 + 전신 6 + 두상(흉상)만 있어도 되는 4

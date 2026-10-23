@@ -245,6 +245,7 @@ function room_normalize($in): array
             if (!empty($it['v'])) $o['v'] = clamp((int)$it['v'], 0, 30); // 팩 가구의 모양·방향 번호
         }
         if (!empty($it['flip'])) $o['flip'] = true;
+        if (isset($it['sh']) && in_array((string)$it['sh'], ['0', '1'], true)) $o['sh'] = (int)$it['sh'];   // 벽 그림 방향: 1 글자 방향 유지(기울기만) · 0 좌우 뒤집기 (없으면 자동)
         if (isset($it['music'])) $o['music'] = (bool)$it['music'];   // 뮤직 플레이어와 연결 (없으면 가구 이름으로 정함)
         $layer = (int)($it['layer'] ?? 0);
         if ($layer) $o['layer'] = clamp($layer, -5, 5);
@@ -337,7 +338,7 @@ function grid_normalize($in): array
         }
         $enums = ['size' => ['s', 'm', 'l'], 'mode' => ['value', 'posts', 'members', 'days'], 'fx' => ['none', 'strips', 'halftone', 'dither', 'duotone'],
                   'kind' => ['blob', 'asterisk', 'halftone', 'ring', 'cross', 'rstar', 'flower'], 'tone' => ['text', 'text-sub', 'point', 'point-sub'], 'align' => ['left', 'center'],
-                  'face' => ['ruler', 'analog', 'digital'], 'look' => ['fold', 'tiles'],
+                  'face' => ['ruler', 'analog', 'digital'], 'look' => ['fold', 'tiles'], 'ddimg' => ['side', 'full'],
                   'anim' => ['none', 'spin', 'bounce', 'squish', 'wobble', 'pulse'], 'fit' => ['cover', 'contain'],
                   'from' => ['block', 'board']];   // 캘린더 블록: 일정을 블록에 직접 적기 · 캘린더 게시판과 연결
         if (($op['anim'] ?? '') === 'heat') $op['anim'] = 'pulse'; // 히트맵은 도형에서 빠지고 그리드 마우스 반응으로 옮김
@@ -445,6 +446,22 @@ function room_packs(?array $used = null): array
     return ['items' => array_values(array_filter($all['items'], fn($i) => in_array($i['id'], $used, true))), 'mats' => $all['mats'], 'walls' => $all['walls'], 'cats' => []];
 }
 
+/** 방에 놓인 팩 가구 그림을 미리 받으라고 브라우저에 알림 (Link 머리글) — 앱 JS 를 받는 동안 그림도 같이 받음.
+    주소는 room.js 가 쓰는 것(encodeURI)과 똑같이 만들어야 두 번 받지 않음 */
+function room_preload(array $packs): void
+{
+    if (headers_sent()) return;
+    $seen = [];
+    foreach ($packs['items'] as $e) foreach ($e['vars'] as $v) foreach ($v['f'] as $look) foreach ($look as $p) {
+        $p = explode('#', $p)[0];
+        if (isset($seen[$p]) || count($seen) >= 60) continue;
+        $seen[$p] = 1;
+    }
+    if (!$seen) return;
+    $enc = fn($p) => preg_replace_callback("%[^A-Za-z0-9\\-_.!~*'();/?:@&=+\$,#\\[\\]]%", fn($m) => rawurlencode($m[0]), $p);   // JS encodeURI 와 같게 (그 밖의 글자만 %XX)
+    header('Link: ' . implode(', ', array_map(fn($p) => '<' . cookie_path() . $enc($p) . '>; rel=preload; as=image', array_keys($seen))), false);
+}
+
 /** 원룸 HTML. 가구 링크는 목록으로도 내보냄 (스크립트가 없어도, 화면 낭독기로도 이동 가능) */
 function room_html(array $room, bool $menu): Html
 {
@@ -452,6 +469,7 @@ function room_html(array $room, bool $menu): Html
     $packs['mats'] = array_values(array_filter($packs['mats'], fn($m) => in_array($m['id'], $room['mats'], true)));
     $packs['walls'] = array_values(array_filter($packs['walls'], fn($m) => in_array($m['id'], $room['wmats'], true)));
     $data = ['room' => $room, 'assets' => room_assets(), 'packs' => $packs, 'motion' => design_get()['theme']['motion']];
+    room_preload($packs);
     $json = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     $list = '';
     foreach ($room['items'] as $i => $it) {
@@ -598,7 +616,7 @@ function grid_block_ctx(array $b): array
             $c['weekdays'] = array_map(fn($d) => ['d' => $d], ['S', 'M', 'T', 'W', 'T', 'F', 'S']);
             break;
         case 'dday':
-            // 한 줄 = "2026-12-24 | 이름 | 이미지" — 첫 줄은 크게, 나머지는 목록. 예전 데이터(이름·날짜 하나)도 읽음
+            // 한 줄 = "2026-12-24 | 이름 | 이미지" — 모두 같은 크기의 칸으로 (어느 것이 먼저랄 것 없이). 예전 데이터(이름·날짜 하나)도 읽음
             $rows = grid_lines($o['items'] ?? '');
             if (!$rows && ($o['date'] ?? '') !== '') $rows = [$o['date'] . ' | ' . $o['title']];
             $list = [];
@@ -610,8 +628,9 @@ function grid_block_ctx(array $b): array
                 $list[] = ['dd' => $diff === 0 ? 'D-DAY' : ($diff > 0 ? 'D-' . $diff : 'D+' . -$diff), 'ymd' => date('Y.m.d', $t), 'iso' => date('Y-m-d', $t),
                            'past' => $diff < 0, 'name' => mb_substr($p[1] ?? '', 0, 30), 'img' => home_link($p[2] ?? '')];
             }
-            $c['first'] = $list[0] ?? null;
-            $c['rest'] = array_slice($list, 1);
+            $c['all'] = $list;
+            $c['n'] = min(count($list), 6);   // 칸 수에 따라 숫자 크기 (home.css .dd-g[data-n])
+            $c['look'] = ($o['ddimg'] ?? 'side') === 'full' ? 'full' : 'side';   // 이미지 배치 (home.css .dd-side · .dd-full)
             break;
         case 'profile':
             $u = current_user();

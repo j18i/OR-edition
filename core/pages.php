@@ -149,7 +149,10 @@ function post_list_ctx(array $r, string $type, array $opt): array
         $c['can_edit'] = can_edit_post($r);
         $c['cmt_n'] = (int)qval('SELECT COUNT(*) FROM {comments} WHERE post_id = ? AND deleted = 0', [$r['id']]);   // 카드 모서리의 덧글 수
         // 그 자리에서 펼치는 덧글 (목록 화면으로 돌아오게)
-        $c['comments'] = comments_ctx($r, ['comment_level' => $opt['_comment_level'] ?? 1], url('board', ['b' => $opt['_slug'] ?? '']) . '#memo-' . (int)$r['id']);
+        $c['comments'] = comments_ctx($r, ['comment_level' => $opt['_comment_level'] ?? 1], url('board', ['b' => $opt['_slug'] ?? '']) . '#' . $type . '-' . (int)$r['id']);
+        $c['len'] = mb_strlen(trim(preg_replace('/\s+/u', ' ', strip_tags((string)$c['body']))));   // 글 길이 (일기장: 긴 글은 넓은 칸)
+        $c['can_edit_url'] = $c['can_edit'] ? url('edit', ['id' => $r['id']]) : '';
+        $c['rest_images'] = array_values(array_filter(images_ctx($imgs), fn($i) => !in_array($i['no'], body_image_refs($text), true)));   // 본문에 넣지 않은 사진
     }
     if ($type === 'timeline') {
         // 로드비: 본문을 그 자리에서 읽음 (아주 긴 글은 앞부분만)
@@ -419,6 +422,7 @@ function write_form(array $board, ?array $post): void
         // 에디터 글꼴 고르기 · 글 블록에서 글꼴이 바로 보이게: 모든 글꼴의 CSS (unicode-range 로 쓰는 글자만 받음)
         'font_assets' => (function () { [$l, $f] = font_preview_assets(); return ['links' => $l, 'faces' => $f]; })(),
         'preview_url' => url('preview', ['b' => $board['slug']]),
+        'html_ok' => can((int)($opt['html_level'] ?? LV_ADMIN)),   // 에디터 HTML 탭에서 고칠 수 있는지 (게시판 'HTML 작성' 등급)
         'editor_js' => asset_url('assets/editor.js'),
     ],$post ? '글 수정' : '글쓰기');
 }

@@ -1,9 +1,8 @@
 import { ErrCard, errOf, type ErrInfo } from './ErrCard';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { Api } from './api';
-import type { EdHandle, Img, Look } from './write/Blocks';
-import { EmojiPalette, loadEmo, type EmoPack } from './write/Emoji';
-import { useEmoCmd } from './write/EmoCmd';
+import type { EdHandle, Img, Look } from './write/Rich';
+import { EmojiPalette, loadEmo, emoCmds, type EmoPack, type EmoCmd } from './write/Emoji';
 import { forget } from './api';
 import { guard } from './guard';
 import { useInner, type Any } from './boards/common';
@@ -12,11 +11,11 @@ import { useInner, type Any } from './boards/common';
  * 글쓰기 · 수정 (앱 화면). 서버의 write_form 이 화면에 넘기던 데이터를 받아 그대로 그리고, 저장은 같은 함수에 보냄 (이미지 파일도 함께).
  * 본문은 표기 글자로 저장: [b] [i] [u] [s] [font=id] [fold=제목] [html] [img:n] [imgs:1,2] - 목록 > 인용 # ## ### 제목 --- 구분선 **굵게** ~~취소선~~ (core/content.php render_body)
  * 이미지 번호는 '남긴 이미지 → 주소 → 새 파일' 순서. 고르거나 끌어다 놓거나 붙여 넣으면 바로 미리보기, 저장할 때 같이 올라감
- * 본문 칸은 블록 에디터(write/Blocks.tsx): 글 · 이미지 · 단(2~3칸) 블록을 끌어 옮기고 이미지 크기 · 정렬을 바꿈. 저장할 때 표기 글자로 바꿔 보냄
- * 글 블록은 결과 모양(글꼴 · 이모티콘 · 목록…)으로 보이다가 누르면 표기 글자로 고침 ('모양 보기'로 끔). 이모티콘 팔레트는 write/Emoji.tsx
- * (에디터는 Motion · Radix 를 쓰므로 글쓰기를 열 때만 따로 불러옴)
+ * 본문 칸은 쓰는 대로 보이는 에디터(write/Rich.tsx): 꾸미기는 고른 글자에 바로, 이미지는 끌어서 문단 사이 · 글 옆으로. 저장할 때 표기 글자로 바꿔 보냄
+ * 'HTML' 탭: 지금까지 쓴 글을 HTML 로 보여 주고, 게시판 'HTML 작성' 등급이면 고쳐서 편집 칸으로 되돌림. 이모티콘 팔레트는 write/Emoji.tsx
+ * (에디터는 글쓰기를 열 때만 따로 불러옴)
  */
-const BlockEditor = lazy(() => import('./write/Blocks'));
+const RichEditor = lazy(() => import('./write/Rich'));
 
 interface Props {
   url: string;
@@ -24,17 +23,8 @@ interface Props {
   nav: { close(): void; setUrl(url: string): void; setTitle(t: string): void; refreshBelow(): void };
 }
 
-/** 주소 → 글쓰기(write: b) / 수정(edit: id) */
-export function writeRoute(url: string): null | { kind: 'write' | 'edit'; params: Record<string, string> } {
-  try {
-    const u = new URL(url, location.href);
-    if (u.origin !== location.origin) return null;
-    const r = u.searchParams.get('r');
-    if (r === 'write' && u.searchParams.get('b')) return { kind: 'write', params: { b: u.searchParams.get('b')! } };
-    if (r === 'edit' && u.searchParams.get('id')) return { kind: 'edit', params: { id: u.searchParams.get('id')! } };
-  } catch { /* 무시 */ }
-  return null;
-}
+export { writeRoute } from './routes';
+import { writeRoute } from './routes';
 
 interface NewImg { file: File; url: string }
 
@@ -71,8 +61,9 @@ export function WriteScreen({ url, api, nav }: Props) {
   const [drag, setDrag] = useState(false);
   const [emo, setEmo] = useState<Look['emo']>({});
   const [emoOpen, setEmoOpen] = useState(false);
-  const emoCmd = useEmoCmd(api);   // 이모티콘 명령어 (/아니 …) — write/EmoCmd.tsx
-  const [lookOn, setLookOn] = useState(() => { try { return localStorage.getItem('or-ed-look') !== '0'; } catch { return true; } });
+  const [cmds, setCmds] = useState<EmoCmd[]>([]);   // 이모티콘 명령어 (/아니 …) — 에디터가 칠 때 띄움
+  const [tab, setTab] = useState<'ed' | 'html'>('ed');
+  const [htmlText, setHtmlText] = useState('');
   const ed = useRef<EdHandle>(null);
   const form = useRef<HTMLFormElement>(null);
   const picker = useRef<HTMLInputElement>(null);
@@ -82,7 +73,7 @@ export function WriteScreen({ url, api, nav }: Props) {
       .then((x) => { setD(x.ctx); setKeep((x.ctx.old_images || []).map(() => true)); setInfo(Object.fromEntries((x.ctx.old_images || []).map((im: Any, i: number) => ['o' + i, { t: im.t || '', d: im.d || '' }]))); nav.setTitle(x.ctx.board.name + ' · ' + (x.ctx.is_edit ? '글 수정' : '글쓰기')); })
       .catch((e) => { setErr(errOf(e)); nav.setTitle('글쓰기'); });
   }, [url]);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { loadEmo(api).then((x) => { setEmo(emoMap(x.packs)); }).catch(() => {}); }, [api]);
+  useEffect(() => { loadEmo(api).then((x) => { setEmo(emoMap(x.packs)); setCmds(emoCmds(x.packs)); }).catch(() => {}); }, [api]);
   useFontAssets(d?.font_assets);
   useEffect(() => () => guard.set('write', null), []);   // 창이 닫히면 지킴 풂
   // 새로 고른 그림 미리보기 주소는 화면을 닫을 때 정리
@@ -149,48 +140,17 @@ export function WriteScreen({ url, api, nav }: Props) {
   const imgs: Img[] = [...old.map((im, i) => ({ key: 'o' + i, src: im.src, on: !!keep[i] })).filter((x) => x.on), ...urlList.map((u) => ({ key: 'u:' + u, src: u })), ...added.map((a) => ({ key: 'n:' + a.url, src: a.url }))]
     .map((x, i) => ({ key: x.key, src: x.src, n: i + 1 }));
 
-  /* ---------- 글자 다루기 (도구 막대) ---------- */
-  const t = () => ed.current!.area()!;
-  const sel = () => ({ a: t().selectionStart, b: t().selectionEnd, s: t().value.slice(t().selectionStart, t().selectionEnd) });
-  const put = (text: string, a: number, b: number, sa?: number, sb?: number) => {
-    const el = t(); el.focus(); el.setRangeText(text, a, b, 'end');
-    if (sa != null && sb != null) el.setSelectionRange(a + sa, a + sb);
-    el.dispatchEvent(new Event('input', { bubbles: true }));   // 글 블록 높이 다시 맞춤
-  };
-  const wrap = (open: string, close: string, hint = '') => { const s = sel(), x = s.s || hint; put(open + x + close, s.a, s.b, open.length, open.length + x.length); };
-  const prefix = (mark: string) => {
-    const el = t(), v = el.value, a = v.lastIndexOf('\n', el.selectionStart - 1) + 1;
-    let b = v.indexOf('\n', el.selectionEnd); if (b < 0) b = v.length;
-    const lines = v.slice(a, b).split('\n'); let n = 0;
-    const num = mark === '1. ';
-    const all = lines.every((l) => (num ? /^\d+[.)]\s/.test(l) : l.indexOf(mark) === 0));
-    const out = lines.map((l) => (all ? (num ? l.replace(/^\d+[.)]\s/, '') : l.slice(mark.length)) : (num ? ++n + '. ' : mark) + l)).join('\n');
-    put(out, a, b, 0, out.length);
-  };
-  /** 줄 머리 제목 표시: 이미 같은 단계면 지우고, 다른 단계면 바꿈 */
-  const heading = (n: number) => {
-    const el = t(), v = el.value, a = v.lastIndexOf('\n', el.selectionStart - 1) + 1;
-    let b = v.indexOf('\n', el.selectionEnd); if (b < 0) b = v.length;
-    const mark = '#'.repeat(n) + ' ';
-    const lines = v.slice(a, b).split('\n');
-    const all = lines.every((l) => l.startsWith(mark));
-    const out = lines.map((l) => { const bare = l.replace(/^#{1,3}\s+/, ''); return all ? bare : mark + bare; }).join('\n');
-    put(out, a, b, 0, out.length);
-  };
-  const block = (open: string, close: string, hint: string) => {
-    const s = sel(), v = t().value;
-    const pre = s.a > 0 && v[s.a - 1] !== '\n' ? '\n' : '', post = s.b < v.length && v[s.b] !== '\n' ? '\n' : '';
-    const x = s.s || hint;
-    put(pre + open + '\n' + x + '\n' + close + post, s.a, s.b, pre.length + open.length + 1, pre.length + open.length + 1 + x.length);
-  };
+  /* ---------- 글자 다루기 (도구 막대 → 에디터 명령. 고른 글자에 바로 적용) ---------- */
+  const cmd = (c: Parameters<EdHandle['cmd']>[0], arg?: string) => ed.current?.cmd(c, arg);
   const keys = (e: React.KeyboardEvent) => {
-    if (emoCmd.keyDown(e)) return;
-    if (!(e.ctrlKey || e.metaKey)) return;
-    const k = e.key.toLowerCase();
-    if (k === 'b') { e.preventDefault(); wrap('[b]', '[/b]'); }
-    else if (k === 'i') { e.preventDefault(); wrap('[i]', '[/i]'); }
-    else if (k === 'u') { e.preventDefault(); wrap('[u]', '[/u]'); }
-    else if (k === 'enter') { e.preventDefault(); form.current?.requestSubmit(); }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); form.current?.requestSubmit(); }
+  };
+  /** 편집 ↔ HTML: HTML 로 갈 때 지금 글을 HTML 로, 돌아올 때(고칠 수 있으면) 고친 HTML 을 편집 칸으로 */
+  const toTab = (t: 'ed' | 'html') => {
+    if (t === tab) return;
+    if (t === 'html') setHtmlText(ed.current?.html() || '');
+    else if (d?.html_ok && htmlText !== (ed.current?.html() || '')) { ed.current?.setHtml(htmlText); }
+    setTab(t);
   };
 
   /* ---------- 이미지 ---------- */
@@ -228,6 +188,7 @@ export function WriteScreen({ url, api, nav }: Props) {
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
+    if (tab === 'html' && d.html_ok && htmlText !== (ed.current?.html() || '')) ed.current?.setHtml(htmlText);   // HTML 탭에서 고친 것도 저장
     const body = ed.current?.text() || '';
     if (!body.trim() && !((d.is_timeline || d.is_gallery) && (kept.length || urlList.length || added.length))) { window.UI?.toast?.(d.is_gallery ? '이미지를 한 장 이상 넣어 주십시오.' : '내용을 입력해 주십시오.', false); return; }
     const fd = new FormData(form.current!);
@@ -254,11 +215,11 @@ export function WriteScreen({ url, api, nav }: Props) {
 
   let fonts: Any[] = [];
   try { fonts = JSON.parse(d.js_fonts || '[]'); } catch { /* 무시 */ }
-  const look: Look = { fonts: Object.fromEntries(fonts.map((f) => [f.id, f.family || f.name])), emo, on: lookOn };
+  const look: Look = { fonts: Object.fromEntries(fonts.map((f) => [f.id, f.family || f.name])), emo };
   const cat = (f: Any) => (f.langs && !f.langs.includes('ko') ? ' · ' + f.langs.map((l: string) => LANG[l] || l).join('/') + '만' : '');
   return (
     <div className="as-page">
-      <form ref={form} className={'form wr' + (d.is_timeline ? ' wr-tl' : '')} onSubmit={save} onInput={(e) => { guard.set('write', '작성 중인 글이 있습니다.'); keepDraft(); recount(); const tg = e.target as HTMLElement; if (tg instanceof HTMLTextAreaElement && tg.classList.contains('be-text')) emoCmd.check(tg); }}>
+      <form ref={form} className={'form wr' + (d.is_timeline ? ' wr-tl' : '')} onSubmit={save} onInput={() => { guard.set('write', '작성 중인 글이 있습니다.'); keepDraft(); recount(); }}>
         <input type="hidden" name="csrf" value={d.csrf} />
         {draft && (
           <p className="flash wr-draft"><i className="ph ph-clock-counter-clockwise" />
@@ -328,55 +289,63 @@ export function WriteScreen({ url, api, nav }: Props) {
 
           <div className="wr-ed">
             <label className="wr-ed-l">{d.is_gallery ? '글 (비워도 됨)' : '내용'} <small className="muted">최대 {d.max_size}</small></label>
-            <div className="ed-bar" role="toolbar" aria-label="글 꾸미기">
-              <B ic="text-b" t="굵게 (Ctrl+B)" on={() => wrap('[b]', '[/b]')} />
-              <B ic="text-italic" t="기울임 (Ctrl+I)" on={() => wrap('[i]', '[/i]')} />
-              <B ic="text-underline" t="밑줄 (Ctrl+U)" on={() => wrap('[u]', '[/u]')} />
-              <B ic="text-strikethrough" t="취소선" on={() => wrap('[s]', '[/s]')} />
+            <div className="ed-bar" role="toolbar" aria-label="글 꾸미기" onMouseDown={(e) => { if ((e.target as HTMLElement).closest('button')) e.preventDefault(); }}>
+              {tab === 'ed' && <>
+              <B ic="text-b" t="굵게 (Ctrl+B)" on={() => cmd('b')} />
+              <B ic="text-italic" t="기울임 (Ctrl+I)" on={() => cmd('i')} />
+              <B ic="text-underline" t="밑줄 (Ctrl+U)" on={() => cmd('u')} />
+              <B ic="text-strikethrough" t="취소선" on={() => cmd('s')} />
               {fonts.length > 0 && (
-                <select className="ed-font" aria-label="글꼴" title="글꼴 (고른 글자에). 한글이 없는 글꼴은 한글만 본문 글꼴로 나옴" value="" onChange={(e) => { if (e.target.value) wrap(`[font=${e.target.value}]`, '[/font]', '글자'); }}>
+                <select className="ed-font" aria-label="글꼴" title="글꼴 (고른 글자에 바로). 한글이 없는 글꼴은 한글만 본문 글꼴로 나옴" value="" onChange={(e) => { if (e.target.value) cmd('font', e.target.value); }}>
                   <option value="">글꼴</option>{fonts.map((f: Any) => <option key={f.id} value={f.id} style={{ fontFamily: `"${f.family}"` }}>{f.name}{cat(f)}</option>)}
                 </select>)}
               <span className="ed-pop-wrap">
-                <B ic="smiley" t="이모티콘" on={() => setEmoOpen(!emoOpen)} cls={emoOpen ? 'on' : ''} />
+                <B ic="smiley" t="이모티콘 (/명령어 로도 넣음)" on={() => setEmoOpen(!emoOpen)} cls={emoOpen ? 'on' : ''} />
                 {emoOpen && (
                   <div className="ed-pop" onKeyDown={(e) => { if (e.key === 'Escape') setEmoOpen(false); }}>
                     <div className="ed-pop-h"><span className="lbl">EMOTICON</span><button type="button" className="sq ghost" title="닫기" onClick={() => setEmoOpen(false)}><i className="ph ph-x" /><span className="sr">닫기</span></button></div>
-                    <EmojiPalette api={api} onPacks={(p) => { setEmo(emoMap(p)); emoCmd.setPacks(p); }} onPick={(x) => { const s = sel(); put(x, s.a, s.b); }} />
+                    <EmojiPalette api={api} onPacks={(p) => { setEmo(emoMap(p)); setCmds(emoCmds(p)); }} onPick={(x) => cmd('emo', x)} />
                   </div>
                 )}
               </span>
               <span className="ed-sep" aria-hidden="true" />
-              <B ic="list-bullets" t="글머리 목록" on={() => prefix('- ')} />
-              <B ic="list-numbers" t="번호 목록" on={() => prefix('1. ')} />
-              <B ic="quotes" t="인용" on={() => prefix('> ')} />
-              <B ic="text-h-one" t="제목 (# )" on={() => heading(1)} />
-              <B ic="text-h-two" t="소제목 (## )" on={() => heading(2)} />
-              <B ic="text-h-three" t="작은 제목 (### )" on={() => heading(3)} />
-              <select className="ed-font ed-mark" aria-label="밑줄 효과" title="밑줄 효과 (고른 글자에)" value="" onChange={(e) => { const v = e.target.value; if (v) wrap(`[${v}]`, `[/${v}]`, '강조할 문장'); }}>
+              <B ic="list-bullets" t="글머리 목록" on={() => cmd('ul')} />
+              <B ic="list-numbers" t="번호 목록" on={() => cmd('ol')} />
+              <B ic="quotes" t="인용" on={() => cmd('quote')} />
+              <B ic="text-h-one" t="제목" on={() => cmd('h1')} />
+              <B ic="text-h-two" t="소제목" on={() => cmd('h2')} />
+              <B ic="text-h-three" t="작은 제목" on={() => cmd('h3')} />
+              <select className="ed-font ed-mark" aria-label="밑줄 효과" title="밑줄 효과 (고른 글자에 바로, 다시 고르면 풂)" value="" onChange={(e) => { const v = e.target.value; if (v) cmd(v as 'hl'); }}>
                 <option value="">밑줄 효과</option>
                 <option value="hl">형광펜</option>
                 <option value="u2">빨간 두 줄</option>
                 <option value="pa">( 괄호 )</option>
                 <option value="sq">[ 대괄호 ]</option>
               </select>
-              <B ic="minus" t="구분선 (---)" on={() => { const s = sel(), v = t().value; const pre = s.a > 0 && v[s.a - 1] !== '\n' ? '\n' : ''; put(pre + '---\n', s.a, s.b); }} />
+              <B ic="minus" t="구분선" on={() => cmd('hr')} />
               <span className="ed-sep" aria-hidden="true" />
-              <B ic="caret-circle-down" t="접기·펼치기" label="접기" on={() => { const x = prompt('접기 제목 (누르면 펼쳐지는 글자)', '더 보기'); if (x !== null) block(`[fold=${x.replace(/[\]\n]/g, '')}]`, '[/fold]', '숨길 내용'); }} />
-              <B ic="link-simple" t="링크 (https 주소는 그대로 써도 링크가 됨)" on={() => { const u = prompt('주소 (https://…)', 'https://'); if (u && /^https:\/\//.test(u)) { const s = sel(); put((s.s ? s.s + ' ' : '') + u, s.a, s.b); } }} />
-              <B ic="code" t="HTML (허용한 태그만 남음)" label="HTML" on={() => block('[html]', '[/html]', '<p>HTML</p>')} />
-              {d.allow_images && !d.is_gallery && <><span className="ed-sep" aria-hidden="true" /><B ic="image-square" t="이미지 넣기" label="이미지" on={() => picker.current?.click()} /></>}
-              <B ic="text-aa" t="글 블록을 결과 모양으로 보기 (누르면 표기 글자로 고침)" label="모양" on={() => { const v = !lookOn; setLookOn(v); try { localStorage.setItem('or-ed-look', v ? '1' : '0'); } catch { /* 무시 */ } }} cls={'ed-lookb' + (lookOn ? ' on' : '')} />
+              <B ic="caret-circle-down" t="접기·펼치기" label="접기" on={() => { const x = prompt('접기 제목 (누르면 펼쳐지는 글자)', '더 보기'); if (x !== null) cmd('fold', x.replace(/[\]\n]/g, '')); }} />
+              <B ic="link-simple" t="링크 (https 주소는 그대로 써도 링크가 됨)" on={() => { const u = prompt('주소 (https://…)', 'https://'); if (u && /^https:\/\//.test(u)) cmd('link', u); }} />
+              <B ic="code" t="HTML 덩어리 넣기 (허용한 태그만 남음)" label="HTML" on={() => cmd('html')} />
+              {d.allow_images && !d.is_gallery && <><span className="ed-sep" aria-hidden="true" /><B ic="image-square" t="이미지 넣기 (커서 자리에)" label="이미지" on={() => picker.current?.click()} /></>}
               <B ic="eye" t="미리보기" label="미리보기" on={preview} cls={'ed-pvb' + (pv !== null ? ' on' : '')} />
+              </>}
+              <span className="ed-tabs" role="tablist" aria-label="보기">
+                <button type="button" role="tab" aria-selected={tab === 'ed'} className={tab === 'ed' ? 'on' : ''} onClick={() => toTab('ed')}><i className="ph ph-pencil-simple-line" /> 편집</button>
+                <button type="button" role="tab" aria-selected={tab === 'html'} className={tab === 'html' ? 'on' : ''} onClick={() => toTab('html')}><i className="ph ph-code" /> HTML</button>
+              </span>
             </div>
-            <div hidden={pv !== null}>
+            <div hidden={pv !== null || tab !== 'ed'}>
               <Suspense fallback={<div className="be-wait"><i className="ph ph-circle-notch adm-spin" /> 편집기를 불러오는 중…</div>}>
-                <BlockEditor key={edKey} handle={ed} look={look} init={initText ?? (d.form.content || '')} imgs={imgs} allowImages={!!d.allow_images && !d.is_timeline && !d.is_gallery} onKeys={keys}
-                  initKeyOf={(n) => (n >= 1 && n <= old.length ? 'o' + (n - 1) : null)} onFiles={(f) => addFiles(f)} />
+                <RichEditor key={edKey} handle={ed} look={look} init={initText ?? (d.form.content || '')} imgs={imgs} allowImages={!!d.allow_images && !d.is_timeline && !d.is_gallery} htmlOk={!!d.html_ok} onKeys={keys}
+                  initKeyOf={(n) => (n >= 1 && n <= old.length ? 'o' + (n - 1) : null)} onFiles={(f) => addFiles(f)} cmds={cmds} />
               </Suspense>
             </div>
+            {tab === 'html' && pv === null && <>
+              <textarea className="ed-html" value={htmlText} readOnly={!d.html_ok} spellCheck={false} aria-label="HTML" onChange={(e) => setHtmlText(e.target.value)} />
+              <p className="ed-html-note"><i className="ph ph-info" /> {d.html_ok ? '고친 HTML 은 편집으로 돌아가거나 저장할 때 반영됩니다. 이 편집기가 모르는 덩어리(표 등)는 HTML 블록으로 남고, 허용한 태그만 저장됩니다.' : '보기만 할 수 있습니다. HTML 을 고치려면 이 게시판의 HTML 작성 등급이 필요합니다.'}</p>
+            </>}
             {pv !== null && <div className="ed-pv post" dangerouslySetInnerHTML={pvInner} />}
-            {emoCmd.view}
             {d.is_bbs && <SideImg cur={d.form.side} />}
             {d.is_bbs && <label className="wr-src"><span className="lbl">추가 텍스트</span><input name="src" defaultValue={d.form.src || ''} maxLength={120} placeholder="출처·저자 등" /></label>}
             <p className="ed-count lbl" aria-live="off">공백 포함 <b>{count[0].toLocaleString()}</b>자 · 공백 제외 <b>{count[1].toLocaleString()}</b>자</p>

@@ -35,7 +35,8 @@ class Core {
   hint = ''; dirty = false; saving = false; info: Info | null = null;
   ibar: null | { x: number; y: number } = null;
   topEl: HTMLElement | null = null;
-  stroke: Any = null; drag: Any = null; justDragged = false; raf = 0;
+  stroke: Any = null; drag: Any = null; justDragged = false; raf = 0; xraf = 0;
+  carry: { it: Any; dx: number; dy: number }[] = [];   // 옮기는 가구 위에 얹힌 소품 (같이 움직임)
   orig: string; undo: Undo<string>;
   onSaved: (l: RoomLink[]) => void = () => {};
   private subs = new Set<() => void>();
@@ -65,6 +66,7 @@ class Core {
   }
   setTool(t: Tool) {
     if (this.tool === t) return;
+    if (this.room) { this.room.fade = null; this.room.fadeId = null; }
     this.tool = t; this.mode = null; this.placing = null; this.sel = -1; this.ctx = null;
     if (this.panel === 'set') this.panel = null;
     this.toolHint(); this.draw();
@@ -156,25 +158,77 @@ class Core {
   }
 
   /* ---------- 놓기 · 옮기기 ---------- */
-  free(it: Any, m: Any) { return !m.wall && (m.kind === 'small' || OR().levelOf(it, m) === 2); }
-  placeAt(it: Any, e: { clientX: number; clientY: number }) {
+  free(it: Any, m: Any) { return !m.wall && OR().isProp(it, m); }
+  assets() { return this.info ? this.info.assets : this.data.assets; }
+  /** 소품의 층을 놓인 자리로: 받치는 가구가 있으면 '가구 위', 없으면 '바닥에 놓기' (바닥에 까는 것은 그대로) */
+  propLevel(it: Any, m: Any) {
+    const O = OR();
+    if (!O.isProp(it, m) || it.lv === 0) return;
+    it.lv = O.supportsUnder(this.items, this.assets(), O.footprint(it, m), it.f || 0, [it]).length ? 2 : 1;
+  }
+  /** 받치던 가구가 없어진 '가구 위' 소품은 '바닥에 놓기'로 (화면에서는 이미 바닥에 있음 — 설정 표시만 맞춤) */
+  dropOrphans(except?: Any) {
+    const O = OR();
+    this.items.forEach((o) => {
+      const om = this.model(o.m);
+      if (o === except || !om || O.levelOf(o, om) !== 2) return;
+      if (!O.supportsUnder(this.items, this.assets(), O.footprint(o, om), o.f || 0, [o]).length) o.lv = 1;
+    });
+  }
+  /** 고른 가구 위에 얹힌 소품 (가구 위 · 이 가구와 겹침) */
+  carried(it: Any, m: Any) {
+    const O = OR(), a = O.footprint(it, m);
+    if (m.wall || O.levelOf(it, m) !== 1 || !O.canHold(m)) return [];
+    const top = O.topOf(m, a);
+    return this.items.filter((o) => {
+      const om = this.model(o.m);
+      if (o === it || !om || om.wall || O.levelOf(o, om) !== 2 || (o.f || 0) !== (it.f || 0)) return false;
+      const b = O.footprint(o, om);
+      if (!(a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.d && b.y < a.y + a.d)) return false;
+      return o._z == null || Math.abs(o._z - (o.lift || 0) - top) < 1.5;   // 실제로 이 가구 윗면에 놓인 것만
+    }).map((o) => ({ it: o, dx: (o.x || 0) - (it.x || 0), dy: (o.y || 0) - (it.y || 0) }));
+  }
+  /** 얹힌 소품을 가구를 따라 옮김 */
+  follow(it: Any) {
+    const O = OR(), R = this.R, T = this.T;
+    this.carry.forEach((c) => {
+      const cm = this.model(c.it.m), fp = O.footprint(c.it, cm);
+      c.it.x = clamp((it.x || 0) + c.dx, 0, Math.max(0, R.w - fp.w / T));
+      c.it.y = clamp((it.y || 0) + c.dy, 0, Math.max(0, R.d - fp.d / T));
+      c.it.f = it.f;
+    });
+  }
+  /** 벽 가구의 가운데(끌 때 커서가 잡는 점)의 화면 좌표 — 잡은 자리를 유지하려고 끌기 시작할 때 재 둠 */
+  wallCenterPx(it: Any, m: Any): [number, number] | null {
+    const O = OR(), R = this.R, T = this.T, L = it.f || 0;
+    if (m.kind === 'hang' && !m.wall) {   // 벽걸이 가구(선반 · 에어컨): 칸 + 높이(lift)
+      const fp = O.footprint(it, m, R);
+      return this.room.P(fp.x + fp.w / 2, fp.y + fp.d / 2, O.groundAt(R, L, Math.floor(it.x || 0), Math.floor(it.y || 0)) + (it.lift || 0) + fp.h / 2);
+    }
+    if (!m.wall || !it.wall) return null;
+    const base = O.wallGround(R, L, it.wall === 'l' ? { x: it.p || 0, y: Math.floor((it.u || 0) / T), s: 'l' } : { x: Math.floor((it.u || 0) / T), y: it.p || 0, s: 'r' });
+    const z = base + (it.v || 0) + O.wallTop(m) / 2, a = (it.u || 0) + m.wall / 2;
+    return it.wall === 'l' ? this.room.P((it.p || 0) * T, a, z) : this.room.P(a, (it.p || 0) * T, z);
+  }
+  placeAt(it: Any, e: { clientX: number; clientY: number }, off?: [number, number] | null) {
     const O = OR(), R = this.R, T = this.T, room = this.room;
     const m = this.model(it.m), p = room.toPx(e), k = room.k, L = it.f == null ? this.curL : it.f;
+    if (off) { p[0] -= off[0]; p[1] -= off[1]; }
     if (m.wall) {
+      // 커서(= 가구 가운데)가 어느 벽 위에 있는지. 벽 띠 밖이면 가장 가까운 벽(벗어난 거리가 가장 작은 것)에 붙이고 높이는 벽 안으로 맞춤
+      //   → 끄는 동안 벽에서 살짝 벗어나도 놓치지 않고, 벽 사이를 자유롭게 옮겨 다님
       const span = m.wall, topH = O.wallTop(m), A = (p[0] - room.ox) / (2 * k), B = (p[1] - room.oy) / k, whv = R.wh || 32;
       let best: Any = null;
+      const out = (v: number, lo: number, hi: number) => (v < lo ? lo - v : v > hi ? v - hi : 0);
       O.wallList(R, L).forEach((w: Any) => {
         if (w.m === 'f') return;
         const x = w.x, y = w.y, base = O.wallGround(R, L, w);
-        if (w.s === 'l') {
-          const yy = x * T - A, zz = (x * T + yy - B) / 2;
-          if (yy >= y * T && yy < y * T + T && zz >= base - 4 && zz <= base + whv + 4 && (!best || x + y > best.d)) best = { wall: 'l', p: x, along: yy, z: zz - base, d: x + y };
-        } else {
-          const xx = A + y * T, z2 = (xx + y * T - B) / 2;
-          if (xx >= x * T && xx < x * T + T && z2 >= base - 4 && z2 <= base + whv + 4 && (!best || x + y > best.d)) best = { wall: 'r', p: y, along: xx, z: z2 - base, d: x + y };
-        }
+        let c: Any;
+        if (w.s === 'l') { const yy = x * T - A, zz = (x * T + yy - B) / 2; c = { wall: 'l', p: x, along: yy, z: zz - base, d: x + y, miss: out(yy, y * T, y * T + T) + out(zz, base - 4, base + whv + 4) }; }
+        else { const xx = A + y * T, z2 = (xx + y * T - B) / 2; c = { wall: 'r', p: y, along: xx, z: z2 - base, d: x + y, miss: out(xx, x * T, x * T + T) + out(z2, base - 4, base + whv + 4) }; }
+        if (!best || c.miss < best.miss - 1e-6 || (Math.abs(c.miss - best.miss) < 1e-6 && c.d > best.d)) best = c;
       });
-      if (!best) return false;
+      if (!best || best.miss > 24) return false;   // 벽에서 너무 멀면 그대로
       it.wall = best.wall; it.p = best.p; it.f = L;
       it.u = clamp(Math.round(best.along - span / 2), 0, Math.max(0, (best.wall === 'l' ? R.d : R.w) * T - span));
       it.v = m.pack && m.pack.door ? 0 : clamp(Math.round(best.z - topH / 2), 0, Math.max(whv - 2, whv - topH));
@@ -183,16 +237,51 @@ class Core {
     }
     const fp = O.footprint(it, m), fw = fp.w / T, fd = fp.d / T;
     it.f = L;
+    if (m.kind === 'hang') {
+      // 벽걸이 가구(선반 · 수납장 · 에어컨): 커서가 가리키는 벽에 붙고 높이도 커서대로. 벽에서 멀면 바닥 칸으로(높이는 그대로)
+      const A = (p[0] - room.ox) / (2 * k), B = (p[1] - room.oy) / k, whv = R.wh || 32, hh = fp.h;
+      const out = (v: number, lo: number, hi: number) => (v < lo ? lo - v : v > hi ? v - hi : 0);
+      let best: Any = null;
+      O.wallList(R, L).forEach((w: Any) => {
+        if (/^[fjkl]$/.test(w.m)) return;   // 울타리에는 걸지 않음
+        const x = w.x, y = w.y, base = O.wallGround(R, L, w);
+        let c: Any;
+        if (w.s === 'l') { const yy = x * T - A, zz = (x * T + yy - B) / 2; c = { s: 'l', x, y, along: yy, z: zz - base, d: x + y, miss: out(yy, y * T, y * T + T) + out(zz, base, base + whv) }; }
+        else { const xx = A + y * T, z2 = (xx + y * T - B) / 2; c = { s: 'r', x, y, along: xx, z: z2 - base, d: x + y, miss: out(xx, x * T, x * T + T) + out(z2, base, base + whv) }; }
+        if (!best || c.miss < best.miss - 1e-6 || (Math.abs(c.miss - best.miss) < 1e-6 && c.d > best.d)) best = c;
+      });
+      if (best && best.miss <= 16) {
+        if (best.s === 'l') { it.x = clamp(best.x, 0, Math.max(0, R.w - Math.ceil(fw))); it.y = clamp(Math.round((best.along / T - fd / 2) * 8) / 8, 0, Math.max(0, R.d - fd)); }
+        else { it.y = clamp(best.y, 0, Math.max(0, R.d - Math.ceil(fd))); it.x = clamp(Math.round((best.along / T - fw / 2) * 8) / 8, 0, Math.max(0, R.w - fw)); }
+        it.lift = clamp(Math.round(best.z - hh / 2), 0, Math.max(0, whv - hh));
+        if (this.carry.length) this.follow(it);
+        return true;
+      }
+    }
     if (this.free(it, m)) {
-      const q = room.unproject(p[0], p[1], it._z != null ? it._z : O.levelZ(R, L));
-      it.x = clamp(Math.round((q.x / T - fw / 2) * 8) / 8, 0, Math.max(0, R.w - fw));
-      it.y = clamp(Math.round((q.y / T - fd / 2) * 8) / 8, 0, Math.max(0, R.d - fd));
+      // 커서가 어떤 가구 윗면 위에 있으면(가장 높은 것) 그 높이에서, 아니면 바닥 높이에서 자리를 풂
+      // — 지금 높이(_z)로 풀면 올라갔다 내려갔다 하면서 자리가 계속 바뀜
+      const at = (z: number) => {
+        const q = room.unproject(p[0], p[1], z);
+        return { x: clamp(Math.round((q.x / T - fw / 2) * 8) / 8, 0, Math.max(0, R.w - fw)), y: clamp(Math.round((q.y / T - fd / 2) * 8) / 8, 0, Math.max(0, R.d - fd)) };
+      };
+      let best: Any = null;
+      if (O.levelOf(it, m) !== 0) {
+        O.supportsUnder(this.items, this.assets(), { x: 0, y: 0, w: R.w * T, d: R.d * T }, L, [it]).forEach((c: Any) => {
+          const q = room.unproject(p[0], p[1], c.top);
+          if (q.x >= c.b.x && q.x < c.b.x + c.b.w && q.y >= c.b.y && q.y < c.b.y + c.b.d && (!best || c.top > best.top)) best = c;
+        });
+      }
+      const pos = at(best ? best.top : O.levelZ(R, L));
+      it.x = pos.x; it.y = pos.y;
+      if (O.isProp(it, m) && it.lv !== 0) it.lv = best ? 2 : 1;   // 소품: 가구 위에 놓이면 '가구 위', 바닥이면 '바닥에 놓기'
       return true;
     }
     const c = room.cellAt(e, L);
     if (c.x < -1 || c.y < -1 || c.x > R.w || c.y > R.d) return false;
     it.x = clamp(c.x - Math.floor((fw - 1) / 2), 0, Math.max(0, R.w - Math.ceil(fw)));
     it.y = clamp(c.y - Math.floor((fd - 1) / 2), 0, Math.max(0, R.d - Math.ceil(fd)));
+    if (this.carry.length) this.follow(it);
     return true;
   }
   /** 가구 추가: 지금 층에서 가장 앞쪽(화면 아래쪽) 빈자리에 바로 놓음 → 그대로 끌어서 옮김. 자리가 없으면 false */
@@ -234,6 +323,19 @@ class Core {
         const s2 = O.dims(o, om);
         for (let y = Math.floor(o.y || 0); y < Math.ceil((o.y || 0) + s2[1] - 1e-6); y++) for (let x = Math.floor(o.x || 0); x < Math.ceil((o.x || 0) + s2[0] - 1e-6); x++) occ[x + ',' + y] = 1;
       });
+      // 소품: 가구 위가 기본 — 앞쪽 가구부터, 위에 다른 소품이 없는 칸
+      if (O.isProp(it, m) && it.lv !== 0) {
+        const tops = O.supportsUnder(items, this.assets(), { x: 0, y: 0, w: R.w * T, d: R.d * T }, curL, []);
+        tops.sort((a: Any, b: Any) => (b.b.x + b.b.w + b.b.y + b.b.d) - (a.b.x + a.b.w + a.b.y + a.b.d));
+        for (const c of tops) {
+          for (let yy = c.b.y; yy + T <= c.b.y + c.b.d && !best; yy += T) for (let xx = c.b.x; xx + T <= c.b.x + c.b.w && !best; xx += T) {
+            const busy = items.some((o) => { const om = this.model(o.m); if (!om || om.wall || O.levelOf(o, om) !== 2 || (o.f || 0) !== curL) return false; const b = O.footprint(o, om); return xx < b.x + b.w && b.x < xx + T && yy < b.y + b.d && b.y < yy + T; });
+            if (!busy) best = { sc: 1e9, x: xx / T, y: yy / T, top: true };
+          }
+          if (best) break;
+        }
+      }
+      if (best) { it.lv = 2; it.x = best.x; it.y = best.y; } else
       for (let y0 = 0; y0 + fd <= R.d; y0++) for (let x0 = 0; x0 + fw <= R.w; x0++) {
         let ok = true;
         for (let yy = y0; yy < y0 + fd && ok; yy++) for (let xx = x0; xx < x0 + fw; xx++) if (occ[xx + ',' + yy] || !O.tileAt(R, xx, yy, curL) || holes[curL + ':' + xx + ',' + yy]) { ok = false; break; }
@@ -243,6 +345,7 @@ class Core {
       }
       if (!best) return false;
       it.x = best.x; it.y = best.y;
+      if (!best.top && O.isProp(it, m) && it.lv !== 0) it.lv = 1;   // 빈 가구 윗면이 없어 바닥에
     }
     this.before();
     items.push(it); this.sel = items.length - 1; this.changed();   // 목록은 열어 둠 (여러 개를 이어서 추가)
@@ -326,6 +429,35 @@ class Core {
     else if (tool === 'step' && t) O.setTile(R, c.x, c.y, { m: t.m, h: +this.brush.step }, curL);
   }
 
+  /* ---------- 가로막는 것을 반투명하게 ----------
+     가구 도구: 앞쪽 벽(맨 뒤 벽 말고) / 바닥 칠하기 · 지우기 · 단차: 가구와 앞쪽 벽 / 벽 그리기 · 지우기: 가구
+     커서가 그 위에 있는 동안만 반투명하고, 누르기 · 칸 찾기는 그 뒤의 것을 집음 */
+  xray(e: { clientX: number; clientY: number }) {
+    if (this.xraf) return;
+    this.xraf = requestAnimationFrame(() => {
+      this.xraf = 0;
+      const room = this.room, tool = this.tool, O = OR(), R = this.R;
+      const want: { items: number[]; walls: number[] } = { items: [], walls: [] };
+      const keep = room.fadedAt(e), top = room.topAt(e);
+      if (keep) { if (keep.item != null) want.items.push(keep.item); else want.walls.push(keep.wall); }
+      const fadeWalls = tool !== 'wall' && tool !== 'wallerase', fadeItems = tool !== 'item';
+      if (top && top.wall && fadeWalls) {
+        const w = O.wallList(R, top.L)[top.i];
+        const back = !w || (w.s === 'l' ? w.x === 0 : w.y === 0);   // 방 맨 뒤 벽은 뒤에 아무것도 없음
+        if (!back && want.walls.indexOf(top.wall) < 0) want.walls.push(top.wall);
+      }
+      if (top && top.item != null && fadeItems && want.items.indexOf(top.item) < 0) want.items.push(top.item);
+      this.setFade(want.items.length || want.walls.length ? want : null);
+    });
+  }
+  setFade(f: { items: number[]; walls: number[] } | null) {
+    const room = this.room, cur = room.fade;
+    const key = (x: Any) => (x ? x.items.slice().sort().join(',') + '|' + x.walls.slice().sort().join(',') : '');
+    if (key(cur) === key(f)) return;
+    room.fade = f; if (!f) { room.fadeId = null; room.fadeWid = null; }
+    room.render();
+  }
+
   /* ---------- 누르기 · 끌기 · 키보드 (편집하는 동안만 붙임) ----------
      칠하기 도구: 누르고 끄는 동안 방은 그대로 / 가구 도구: 고른 가구를 끌면 옮겨짐, 그 밖을 끌면 방 이동 */
   attach() {
@@ -348,10 +480,13 @@ class Core {
       }
       if (this.mode || this.sel < 0 || this.room.hit(e) !== this.sel) return;
       e.stopPropagation();
-      this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+      this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, off: null };
+      const it0 = this.items[this.sel], c0 = it0 ? this.wallCenterPx(it0, this.model(it0.m)) : null;
+      if (c0) { const q = this.room.toPx(e); this.drag.off = [q[0] - c0[0], q[1] - c0[1]]; }   // 벽 가구: 커서와 가구 가운데의 차이 (잡은 자리 그대로 따라오게)
       try { cv.setPointerCapture(e.pointerId); } catch { /* 무시 */ }
     });
     on(cv, 'pointermove', (e) => {
+      this.xray(pt(e));
       if (this.stroke) {
         // 실제로 바뀐 것이 있을 때만 다시 그림 (같은 칸 위에서 움직이는 동안은 그대로)
         const ev = pt(e), was = JSON.stringify(this.R.levels);
@@ -362,9 +497,12 @@ class Core {
       const d = this.drag;
       if (d && d.id === e.pointerId) {
         if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 5) return;
-        if (!d.moved) { d.moved = true; cv.style.cursor = 'grabbing'; this.before(); this.ibar = null; this.emit(); }
+        if (!d.moved) {
+          d.moved = true; cv.style.cursor = 'grabbing'; this.before(); this.ibar = null; this.emit();
+          const it0 = this.items[this.sel]; this.carry = it0 ? this.carried(it0, this.model(it0.m)) : [];
+        }
         const ev = pt(e);
-        this.later(() => { if (this.drag && this.placeAt(this.items[this.sel], ev)) { this.room.sel = this.sel; this.room.render(); } });
+        this.later(() => { if (this.drag && this.placeAt(this.items[this.sel], ev, this.drag.off)) { this.room.sel = this.sel; this.room.render(); } });
         return;
       }
       if (this.tool !== 'item' || this.mode) cv.style.cursor = 'crosshair';
@@ -378,11 +516,13 @@ class Core {
       }
       if (this.drag && this.drag.id === e.pointerId) {
         const moved = this.drag.moved;
-        this.drag = null; cv.style.cursor = '';
+        this.drag = null; cv.style.cursor = ''; this.carry = [];
+        if (moved) this.dropOrphans(this.items[this.sel]);
         if (moved) { this.justDragged = true; setTimeout(() => { this.justDragged = false; }, 0); this.changed(); this.say('옮겼습니다. 저장해야 반영됩니다'); }
       }
     };
     on(cv, 'pointerup', up);
+    on(cv, 'pointerleave', () => { if (!this.drag && !this.stroke) this.setFade(null); });
     on(cv, 'pointercancel', up);
     // 짧게 누르기: 가구 고르기 / 빈 곳은 고르기 풀기 / 놓기
     on(cv, 'click', (e) => {
@@ -391,6 +531,7 @@ class Core {
         const m = this.model(this.placing!), it: Any = { m: this.placing, label: '', link: '' };
         if (!m.wall) it.lv = OR().levelOf(it, m);
         if (m.kind === 'hang') it.lift = OR().hangLift(this.R);
+        it.f = this.curL;
         if (!this.placeAt(it, e)) { this.say('그 자리에는 놓을 수 없습니다. 다른 곳을 눌러 주십시오'); return; }
         this.before();
         this.items.push(it); this.sel = this.items.length - 1; this.mode = null; this.placing = null; this.changed();
@@ -447,11 +588,24 @@ class Core {
     e.preventDefault();
     this.before('key' + this.sel);
     const it = this.items[this.sel], m = this.model(it.m), R = this.R, T = this.T;
-    if (m.wall) it.u = clamp((it.u || 0) + (dir[0] + dir[1]) * 4, 0, Math.max(0, (it.wall === 'l' ? R.d : R.w) * T - m.wall));
-    else {
+    if (m.wall) {
+      // 왼쪽 벽은 화면 오른쪽이 안쪽(-u). ↑↓ 는 벽에서의 높이 (문은 바닥에 붙음)
+      if (dir[0]) it.u = clamp((it.u || 0) + dir[0] * (it.wall === 'l' ? -4 : 4), 0, Math.max(0, (it.wall === 'l' ? R.d : R.w) * T - m.wall));
+      else if (!(m.pack && m.pack.door)) it.v = clamp((it.v || 0) - dir[1] * (e.shiftKey ? 4 : 1), 0, Math.max((R.wh || 32) - 2, (R.wh || 32) - OR().wallTop(m)));
+    } else if (m.kind === 'hang' && dir[1] && !e.altKey) {
+      // 벽걸이 가구: ↑↓ 는 벽에서의 높이 (Alt+↑↓ 는 칸 이동)
+      const fp = OR().footprint(it, m);
+      this.carry = this.carried(it, m);
+      it.lift = clamp((it.lift || 0) - dir[1] * (e.shiftKey ? 4 : 1), 0, Math.max(0, (R.wh || 32) - fp.h));
+      this.follow(it); this.carry = [];
+    } else {
       const st = this.free(it, m) ? 1 / 8 : 1, fp = OR().footprint(it, m);
+      this.carry = this.carried(it, m);
       it.x = clamp((it.x || 0) + dir[0] * st, 0, Math.max(0, R.w - fp.w / T));
       it.y = clamp((it.y || 0) + dir[1] * st, 0, Math.max(0, R.d - fp.d / T));
+      this.follow(it); this.carry = [];
+      if (this.free(it, m)) this.propLevel(it, m);
+      this.dropOrphans(it);
     }
     this.changed();
   }
@@ -792,7 +946,7 @@ function NumInput({ value, min, max, label, onCommit }: { value: number; min: nu
 }
 
 function ItemSettings({ c, it, m }: { c: Core; it: Any; m: Any }) {
-  const O = OR(), R = c.R, links = c.info?.links || [];
+  const O = OR(), links = c.info?.links || [];
   const known = links.some((l) => l.url === (it.link || ''));
   const [custom, setCustom] = useState(!known && !!c.info);
   const set = (key: string, fn: () => void, draw = true) => { c.before(key + c.sel); fn(); if (draw) c.changed(); else c.mark(); };
@@ -827,19 +981,29 @@ function ItemSettings({ c, it, m }: { c: Core; it: Any; m: Any }) {
       {custom && <input value={it.link || ''} placeholder="./?r=board&b=… 또는 https://" aria-label="열 주소" autoFocus onChange={(e) => set('link', () => { it.link = e.target.value.trim(); }, false)} />}
       <label className="check"><input type="checkbox" checked={O.isMusic(it, m)} onChange={(e) => set('music', () => { it.music = e.target.checked; })} /> 음악과 연결 (누르면 재생·정지)</label>
       {m.wall ? (
-        <Field label="벽에서 높이"><input type="range" min={0} max={R.wh || 32} value={it.v || 0} onChange={(e) => set('v', () => { it.v = +e.target.value; })} /></Field>
+        <>
+          <p className="sub small re-wall-note"><i className="ph ph-arrows-out-cardinal" /> 끌어서 벽 위 아무 자리에나 붙입니다 (높이도 끄는 대로). 키보드 ←→ 벽을 따라, ↑↓ 높이 (Shift 로 크게)</p>
+          <Field label="그림 방향 (반대쪽 벽에 걸었을 때)">
+            <div className="seg" role="radiogroup" aria-label="그림 방향">
+              {([['', '자동'], ['1', '글자 방향 유지'], ['0', '좌우 뒤집기']] as [string, string][]).map((o) => (
+                <label key={o[0]}><input type="radio" name="re-sh" value={o[0]} checked={String(it.sh ?? '') === o[0]} onChange={() => set('sh', () => { if (o[0] === '') delete it.sh; else it.sh = +o[0]; })} /><span>{o[1]}</span></label>
+              ))}
+            </div>
+          </Field>
+        </>
       ) : (
         <>
           <Field label="층">
             <div className="seg" role="radiogroup" aria-label="층">
               {([[0, '바닥에 깔기'], [1, '바닥에 놓기'], [2, '가구 위']] as [number, string][]).map((o) => (
-                <label key={o[0]}><input type="radio" name="re-lv" value={o[0]} checked={O.levelOf(it, m) === o[0]} onChange={() => set('lv', () => { it.lv = o[0]; })} /><span>{o[1]}</span></label>
+                <label key={o[0]}>
+                  <input type="radio" name="re-lv" value={o[0]} checked={O.levelOf(it, m) === o[0]} onChange={() => set('lv', () => { it.lv = o[0]; })} /><span>{o[1]}</span></label>
               ))}
             </div>
           </Field>
-          <Field label={m.kind === 'hang' ? '벽에 건 높이' : '미세 높이'}>
-            <input type="range" min={0} max={m.kind === 'hang' ? 40 : 16} value={it.lift || 0} onChange={(e) => set('lift', () => { it.lift = +e.target.value; })} />
-          </Field>
+          {m.kind === 'hang'
+            ? <p className="sub small re-wall-note"><i className="ph ph-arrows-out-cardinal" /> 끌어서 벽 위 아무 자리에나 붙입니다 (높이도 끄는 대로). 키보드 ←→ 벽을 따라, ↑↓ 높이 (Shift 로 크게 · Alt+↑↓ 칸 이동)</p>
+            : <Field label="미세 높이"><input type="range" min={0} max={16} value={it.lift || 0} onChange={(e) => set('lift', () => { it.lift = +e.target.value; })} /></Field>}
         </>
       )}
       <Field label="겹침 순서 (뒤로 / 앞으로) — 보통은 자동">

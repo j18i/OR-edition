@@ -7,7 +7,7 @@ import './admin.css';
 
 /* 홈 앱의 관리 화면 (관리자만 내려받는 별도 파일 — App 이 React.lazy 로 불러옴)
    보안: 이 코드는 누구나 읽을 수 있는 JS 이므로 비밀은 없음. 데이터·저장은 서버 API(?r=api&a=admin)가 관리자인지·CSRF 를 매번 확인하고,
-   비밀값(라이브 서버 키 등)은 서버가 가린 값만 보냄. 화면을 조작해도 서버 검사를 넘지 못함 */
+   비밀값(외부 서버 키 등)은 서버가 가린 값만 보냄. 화면을 조작해도 서버 검사를 넘지 못함 */
 
 export function adminTab(url: string): string {
   try { return new URL(url, location.href).searchParams.get('a') || 'users'; } catch { return 'users'; }

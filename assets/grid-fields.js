@@ -75,7 +75,7 @@
     calendar: [['from', '일정', 'select', { block: '이 블록에 직접 적기', board: '캘린더 게시판과 연결 (일정만)' }], ['board', '연결할 캘린더 게시판', 'calboard'],
       ['events', '직접 적는 일정 (블록에 직접 적기일 때)', 'list', 'events']],
     profile: [['title', '이름표', 'text']],
-    dday: [['items', '디데이 (첫 줄이 크게)', 'list', 'dday']],
+    dday: [['items', '디데이 (모두 같은 크기로)', 'list', 'dday'], ['ddimg', '이미지 배치', 'select', { side: '세로로 나란히', full: '가로로 나란히' }]],
     slider: [['title', '설명', 'text'], ['srcs', '이미지', 'list', 'slides'], ['sec', '넘기는 간격(초)', 'number', 2, 20]],
     todo: [['title', '제목', 'text'], ['items', '할 일', 'list', 'todo']],
     links: [['title', '제목', 'text'], ['items', '링크', 'list', 'links']],

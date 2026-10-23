@@ -173,6 +173,18 @@ function nb_sites(): array
 }
 
 /** 바깥 주소 검사: http(s) + 공인 IP 로만 (서버 안쪽 주소로 요청을 보내지 못하게) */
+/** 검사한 IP 로만 접속하게 cURL 에 넘길 'host:port:ip' (검사와 접속 사이에 DNS 가 바뀌어 내부망으로 새는 것을 막음) */
+function nb_pin(string $u): ?string
+{
+    $p = parse_url($u);
+    if (!$p || empty($p['host'])) return null;
+    $ips = @gethostbynamel($p['host']) ?: [];
+    foreach ($ips as $ip) if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) return null;
+    if (!$ips) return null;
+    $port = (int)($p['port'] ?? (strtolower($p['scheme'] ?? '') === 'https' ? 443 : 80));
+    return $p['host'] . ':' . $port . ':' . $ips[0];
+}
+
 function nb_url_ok(string $u): bool
 {
     $p = parse_url($u);
@@ -197,7 +209,10 @@ function nb_fetch_many(array $urls, array $cond = [], int $timeout = 4): array
             $hd = ['Accept: application/rss+xml, application/atom+xml, application/xml, text/xml, text/html;q=0.5'];
             if (!empty($cond[$u][0])) $hd[] = 'If-None-Match: ' . $cond[$u][0];
             if (!empty($cond[$u][1])) $hd[] = 'If-Modified-Since: ' . $cond[$u][1];
+            $pin = nb_pin($u);
+            if ($pin === null) { $out[$u] = [0, '', '', '', '']; continue; }   // 검사 뒤 주소가 바뀜 → 받지 않음
             $ch = curl_init($u);
+            curl_setopt_array($ch, [CURLOPT_RESOLVE => [$pin], CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4]);   // 검사한 IPv4 로만
             $meta = ['etag' => '', 'lm' => '', 'body' => '', 'loc' => ''];
             curl_setopt_array($ch, [
                 CURLOPT_RETURNTRANSFER => false, CURLOPT_FOLLOWLOCATION => false, CURLOPT_TIMEOUT => $timeout, CURLOPT_CONNECTTIMEOUT => 3,

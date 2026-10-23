@@ -129,7 +129,7 @@ function useHead(head: Any) {
 /** 기본 화면을 나눠 보이는 묶음 (키가 없는 줄은 '그 밖에') */
 const BASE_GROUPS: { id: string; title: string; code: string; icon: string; keys: string[] }[] = [
   { id: 'type', title: '글자', code: 'TYPE', icon: 'text-aa', keys: ['size', 'lh', 'ls', 'select'] },
-  { id: 'layout', title: '폭 · 모양', code: 'LAYOUT', icon: 'frame-corners', keys: ['width', 'appw', 'radius', 'line', 'icon', 'scroll'] },
+  { id: 'layout', title: '폭 · 모양', code: 'LAYOUT', icon: 'frame-corners', keys: ['width', 'appw', 'radius', 'pad', 'wpad', 'line', 'icon', 'scroll'] },
   { id: 'bg', title: '배경', code: 'SURFACE', icon: 'image-square', keys: ['bg_img', 'bg_blend', 'bg_size', 'bg_fixed', 'bg'] },
   { id: 'btn', title: '버튼 · 반응', code: 'BUTTON', icon: 'cursor-click', keys: ['button', 'hover'] },
   { id: 'etc', title: '그 밖에', code: 'ETC', icon: 'dots-three', keys: [] },
@@ -300,6 +300,7 @@ export function DesignTab({ d: ctx, post, toast, ver }: TabProps) {
     Object.keys(d.base).forEach((k) => fd.set(`base[${k}]`, String(d.base[k])));
     fd.set('fonts[order]', d.fonts.order);
     Object.keys(d.fonts.roles).forEach((r) => LANGS.forEach((l) => fd.set(`fonts[roles][${r}][${l}]`, d.fonts.roles[r][l] || '')));
+    fd.set('fonts[v]', '2');   // 지금 고른 글꼴 그대로 (예전 기본값 옮기기는 한 번만 — core/design.php)
     ['pos', 'mode', 'style', 'round', 'dock', 'tools'].forEach((k) => fd.set(`theme[menu][${k}]`, d.theme.menu[k] ?? (k === 'dock' ? 'basic' : k === 'tools' ? 'bl' : '3')));
     Object.keys(d.theme.main).forEach((k) => fd.set(`theme[main][${k}]`, String(d.theme.main[k])));
     ['motion', 'look', 'panel', 'button', 'pack', 'modal'].forEach((k) => fd.set(`theme[${k}]`, d.theme[k] || ''));

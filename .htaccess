@@ -52,3 +52,14 @@ DirectoryIndex index.php
   RewriteCond %{REQUEST_URI} !\.(css|js|mjs|map|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|otf|mp3|ogg|wav|mp4|webm|json|webmanifest|txt|xml)$ [NC]
   RewriteRule ^ index.php?r=notfound [L,QSA]
 </IfModule>
+
+# 엔진 본체는 입구(index.php · install.php)를 거쳐서만 (바로 열면 막음)
+<FilesMatch "^(main|install-main)\.php$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>

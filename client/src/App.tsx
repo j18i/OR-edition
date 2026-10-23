@@ -7,8 +7,7 @@ import { Home } from './Home';
 import { Player } from './Player';
 import { sheetTarget, linkTitle } from './links';
 import { BoardScreen, boardRoute, loadBoard } from './BoardScreen';
-import { WriteScreen, writeRoute } from './WriteScreen';
-import { AccountScreen, accountRoute } from './AccountScreen';
+import { writeRoute, accountRoute } from './routes';
 
 /** 관리 화면 주소 (?r=admin) */
 function adminRoute(u: string) {
@@ -17,6 +16,11 @@ function adminRoute(u: string) {
 /** 관리 화면 코드는 따로 나눈 파일 — 관리자가 관리 화면을 열 때만 내려받음 (손님·회원은 받지 않음).
  *  코드에는 비밀이 없고, 데이터·저장 권한은 서버 API 가 매번 확인함 */
 const AdminScreen = lazy(() => import('./admin/AdminScreen'));
+// 글쓰기 · 로그인 · 내 정보 화면은 열 때 받음 (첫 화면 묶음에서 뺌)
+const WriteScreen = lazy(() => import('./WriteScreen').then((m) => ({ default: m.WriteScreen })));
+const AccountScreen = lazy(() => import('./AccountScreen').then((m) => ({ default: m.AccountScreen })));
+const Messenger = lazy(() => import('./Messenger'));   // 외부 서버 연결 + 메신저 켬 + 회원일 때만
+const screenWait = <p className="lbl as-page">LOADING<span className="blink">_</span></p>;
 
 /** 앱 화면으로 여는 주소 (게시판 · 글 · 글쓰기 · 수정 · 로그인 · 가입 · 내 정보 · 관리) */
 const appRoute = (u: string) => !!(boardRoute(u) || writeRoute(u) || accountRoute(u) || adminRoute(u));
@@ -251,12 +255,13 @@ export function App({ boot }: { boot: Boot }) {
     <>
     <Home boot={boot} api={api} me={me} />
     {boot.music && <Player m={boot.music} />}
+    {boot.msg && <Suspense fallback={null}><ErrorBoundary><Messenger api={api} /></ErrorBoundary></Suspense>}
     <div className="as-stack">
       <div className="as-scrim" data-on={anyOpen ? '1' : '0'} onClick={() => closeAll()} />
       {stack.map((s, i) => (
         <Sheet key={s.id} s={s} depth={i} onBack={() => closeTop()} onClose={() => closeAll()} onLoaded={onLoaded} onTool={(t) => open(t.href, t.label, !!t.wide)}
           onFrameBack={() => { skipHop.current[s.id] = true; setStack((x) => x.map((y) => (y.id === s.id ? { ...y, hops: Math.max(0, (y.hops || 0) - 1) } : y))); }}><ErrorBoundary>
-          {s.kind === 'app' && writeRoute(s.url) && <WriteScreen key={s.url} url={s.url} api={api} nav={{
+          {s.kind === 'app' && writeRoute(s.url) && <Suspense fallback={screenWait}><WriteScreen key={s.url} url={s.url} api={api} nav={{
             close: () => closeTop(),
             refreshBelow: () => setStack((x) => { const k = x.findIndex((y) => y.id === s.id); return x.map((y, j) => (j < k && y.kind === 'app' ? { ...y, rev: y.rev + 1 } : y)); }),
             setUrl: (u) => {
@@ -265,8 +270,8 @@ export function App({ boot }: { boot: Boot }) {
               const su = shownUrl(abs); if (su && history.state?.orSheet) { try { history.replaceState(history.state, '', su); } catch { /* 무시 */ } }
             },
             setTitle: (t) => setStack((x) => x.map((y) => (y.id === s.id ? { ...y, loaded: true, title: t || y.title } : y))),
-          }} />}
-          {s.kind === 'app' && accountRoute(s.url) && <AccountScreen key={s.url} url={s.url} api={api} nav={{
+          }} /></Suspense>}
+          {s.kind === 'app' && accountRoute(s.url) && <Suspense fallback={screenWait}><AccountScreen key={s.url} url={s.url} api={api} nav={{
             close: () => closeTop(),
             setUrl: (u) => {
               const abs = new URL(u, location.href).href;
@@ -275,7 +280,7 @@ export function App({ boot }: { boot: Boot }) {
             },
             setTitle: (t) => setStack((x) => x.map((y) => (y.id === s.id ? { ...y, loaded: true, title: t || y.title } : y))),
             onMe: setMe,
-          }} />}
+          }} /></Suspense>}
           {s.kind === 'app' && adminRoute(s.url) && (boot.user?.admin ? (
             <Suspense fallback={<p className="lbl as-page">LOADING<span className="blink">_</span></p>}>
               <AdminScreen url={s.url} api={api} nav={{

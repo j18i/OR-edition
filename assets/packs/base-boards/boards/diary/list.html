@@ -1,0 +1,9 @@
+{{board.assets}}
+<ul class="dy-m" style="--n:1">
+  {{#each posts}}
+  <li class="dy-c"><a class="dy-paper" href="{{url}}"><span class="lbl">{{ymd}}</span><b class="dy-t">{{title}}</b><span class="dy-ex">{{excerpt}}</span></a></li>
+  {{else}}
+  <li class="dy-empty sub">아직 쓴 일기가 없습니다.</li>
+  {{/each}}
+</ul>
+{{> pager}}

@@ -162,17 +162,33 @@ function https_probe(string $url): string
     return is_string($r) ? trim($r) : '';
 }
 
+/** CSP connect-src: 이 사이트 + 메신저가 켜져 있으면 외부 서버(Supabase)의 실시간 연결(wss)
+ *  보안 머리글을 따로 보내는 곳(홈 화면 · 음악 틀)도 모두 이것을 씀 — 빠지면 실시간이 막혀 주기 확인으로만 돎 */
+function csp_connect(): string
+{
+    $conn = "'self'";
+    try {
+        if (function_exists('msg_enabled') && msg_enabled()) {
+            $u = parse_url((string)setting('live_url', ''));
+            $h = (string)($u['host'] ?? '') . (isset($u['port']) ? ':' . (int)$u['port'] : '');
+            if (preg_match('/^[a-z0-9.\-]+(:\d+)?$/i', $h)) $conn .= (($u['scheme'] ?? '') === 'http' ? ' ws://' : ' wss://') . $h;   // http 는 내 컴퓨터 시험(localhost)뿐
+        }
+    } catch (Throwable $e) { /* 설치 전 · DB 오류: 기본값 */ }
+    return $conn;
+}
+
 function send_security_headers(): void
 {
     header('X-Content-Type-Options: nosniff');
     header('X-Frame-Options: SAMEORIGIN');
     header('Referrer-Policy: same-origin');
-    // 스킨 JS는 파일로만 허용(인라인 스크립트 차단). Supabase 연동 시 connect-src에 추가 예정.
+    // 스킨 JS는 파일로만 허용(인라인 스크립트 차단)
+    $conn = csp_connect();
     // 폰트는 관리자가 URL로 연결할 수 있으므로 https 스타일시트·폰트 허용
     // blob: = 글쓰기·가구 올리기에서 고른 그림을 올리기 전에 미리 보여 줄 때
     header("Content-Security-Policy: default-src 'self'; img-src 'self' data: blob: https:; "
         . "style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; "
-        . "script-src 'self'; connect-src 'self'; frame-src 'self' https:; media-src 'self' blob: https:; "   // 본문 [html] 의 iframe · 영상 (HTML 작성 등급 — core/content.php)
+        . "script-src 'self'; connect-src $conn; frame-src 'self' https:; media-src 'self' blob: https:; "   // 본문 [html] 의 iframe · 영상 (HTML 작성 등급 — core/content.php)
         . "frame-ancestors 'self'; base-uri 'self'; form-action 'self'");
 }
 

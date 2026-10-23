@@ -44,8 +44,10 @@ function app_boot(array $extra = []): array
         // 게시판 등 주소로 바로 들어왔을 때: 홈 위 창으로 그 페이지를 엶
         'open' => $GLOBALS['app_open'] ?? null,
         'me' => app_me(),
-        // 라이브 서버 (선택 연결): 켜져 있으면 주소만 (키는 서버에만)
+        // 외부 서버(라이브 기능, 선택 연결): 켜져 있으면 주소만 (키는 서버에만)
         'live' => setting('live_on', '0') === '1' && setting('live_url', '') !== '' ? ['url' => (string)setting('live_url', '')] : null,
+        // 메신저 (외부 서버 연결 + 메신저 켬 + 회원): 단추만 띄우고, 자세한 건 열 때 api msg
+        'msg' => $u && msg_enabled(),
     ] + $extra;
 }
 
@@ -77,7 +79,7 @@ function app_home_headers(): void
     header('Referrer-Policy: strict-origin-when-cross-origin');
     header("Content-Security-Policy: default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; "
         . "script-src 'self' https://www.youtube.com https://s.ytimg.com; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; "
-        . "connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'");
+        . "connect-src " . csp_connect() . "; frame-ancestors 'self'; base-uri 'self'; form-action 'self'");
 }
 
 /** 홈 화면 끝에 붙는 앱 자리 + 스크립트. $extra = 홈 화면 내용 (원룸 데이터 · 그리드 HTML) */
@@ -425,6 +427,31 @@ function page_api(): void
                 setting_set('home_grid', json_encode($grid, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
                 $out(true, '블록을 저장했습니다.', ['grid' => $grid, 'html' => grid_bento_html($grid)]);
                 return;
+            case 'msg':
+                // 메신저: GET = boot · rooms · list · users, POST(+CSRF) = send · read · dm · group · leave
+                $do = (string)input_get('do', 'boot');
+                if (in_array($do, ['send', 'read', 'dm', 'group', 'leave'], true)) {
+                    if (!is_post()) throw new HttpError('잘못된 요청입니다.', 405);
+                    csrf_check();
+                }
+                $room = int_get('room', 0);
+                // 과부하 막기: 회원마다 1분에 묻기 120번 · 읽음 60번 · 찾기 40번 (실시간 신호 · 주기 확인에는 넉넉한 수)
+                if ($u = current_user()) {
+                    $lim = ['read' => [60, 'msgr'], 'users' => [40, 'msgq'], 'boot' => [120, 'msgg'], 'rooms' => [120, 'msgg'], 'list' => [120, 'msgg']][$do] ?? null;
+                    if ($lim && !rate_allow($lim[1] . ':' . $u['id'], $lim[0], 60)) throw new FormError('요청이 너무 잦습니다. 잠시 뒤에 다시 시도해 주십시오.');
+                }
+                switch ($do) {
+                    case 'boot': $out(true, '', msg_boot()); return;
+                    case 'rooms': $out(true, '', ['rooms' => msg_rooms_list()]); return;
+                    case 'list': $out(true, '', msg_messages($room, int_get('before', 0), int_get('after', 0))); return;
+                    case 'users': $out(true, '', ['users' => msg_users((string)input_get('q', ''))]); return;
+                    case 'send': $out(true, '', msg_send($room, (string)input('body'))); return;
+                    case 'read': msg_read($room, (int)input('id')); $out(true); return;
+                    case 'dm': $out(true, '', msg_open_dm((int)input('user'))); return;
+                    case 'group': $out(true, '', msg_group((string)input('name'), array_map('intval', explode(',', (string)input('users'))))); return;
+                    case 'leave': msg_leave($room); $out(true, '대화방에서 나왔습니다.'); return;
+                }
+                break;
             case 'logout':
                 if (!is_post()) throw new HttpError('잘못된 요청입니다.', 405);
                 csrf_check();
@@ -499,7 +526,7 @@ function app_head_tags(): string
         . '<link rel="apple-touch-icon" href="' . h(app_icon_url()) . '">' . "\n";
 }
 
-/* ---------- 라이브 서버 (선택 연결) ----------
+/* ---------- 외부 서버 (라이브 기능, 선택 연결) ----------
    관리자 > 사이트 설정에서 주소 + API 키. 키는 서버에만 두고 방문자에게는 주소만 알림(app_boot live).
    실제 실시간 기능(채팅·접속자)은 이 연결 위에 나중에 붙임 */
 
@@ -516,6 +543,34 @@ function live_key_mask(): string
 {
     $k = (string)setting('live_key', '');
     return $k === '' ? '' : (strlen($k) <= 10 ? str_repeat('•', strlen($k)) : substr($k, 0, 4) . '••••' . substr($k, -4));
+}
+
+/** Supabase 프로젝트 주소인지 (https://<id>.supabase.co) */
+function live_is_supabase(string $url): bool
+{
+    return (bool)preg_match('#^https://[a-z0-9-]+\.supabase\.(co|in)$#i', $url);
+}
+
+/** Supabase 연결 확인: 관리 키로 메신저 표를 읽어 봄 → 결과 문구 (실패하면 FormError) */
+function live_ping_supabase(string $url, string $key): string
+{
+    if ($key === '') throw new FormError('관리 키(service_role · secret)를 넣어 주십시오.');
+    if (!function_exists('curl_init')) throw new FormError('이 서버에는 cURL 이 없어 외부 서버에 연결할 수 없습니다.');
+    $h = ['apikey: ' . $key, 'Accept: application/json'];
+    if (strncmp($key, 'eyJ', 3) === 0) $h[] = 'Authorization: Bearer ' . $key;
+    $t = microtime(true);
+    $c = curl_init($url . '/rest/v1/or_rooms?select=id&limit=1');
+    curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 6, CURLOPT_CONNECTTIMEOUT => 4, CURLOPT_HTTPHEADER => $h, CURLOPT_FOLLOWLOCATION => false]);
+    $r = (string)curl_exec($c);
+    $code = (int)curl_getinfo($c, CURLINFO_RESPONSE_CODE);
+    $err = curl_error($c);
+    curl_close($c);
+    $ms = (int)round((microtime(true) - $t) * 1000);
+    if ($code === 200) return "Supabase 에 연결됐고 메신저 표도 있습니다. ({$ms}ms)";
+    if ($code === 404 || ($code === 400 && str_contains($r, 'or_rooms'))) return "Supabase 에 연결됐습니다. 메신저를 쓰려면 아래 준비 SQL 을 Supabase 에서 한 번 실행해 주십시오. ({$ms}ms)";
+    if ($code === 401 || $code === 403) throw new FormError("Supabase 에는 닿았지만 관리 키가 맞지 않습니다. (HTTP $code)");
+    if ($code > 0) throw new FormError("Supabase 가 HTTP $code 로 답했습니다.");
+    throw new FormError('Supabase 에 닿지 못했습니다.' . ($err !== '' ? " ($err)" : ''));
 }
 
 /** 연결 확인: GET <주소>/health, Authorization: Bearer <키> → 결과 문구 (실패하면 FormError) */

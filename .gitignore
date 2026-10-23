@@ -31,3 +31,4 @@ client/node_modules/
 
 # 환경음 녹음 파일 (Pixabay 등 외부 소리 — 저장소에는 넣지 않고 서버에만 배포)
 assets/sounds/*.mp3
+.deploy.*.env

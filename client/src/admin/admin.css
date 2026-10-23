@@ -3,12 +3,13 @@
 .adm-app{
   --tabs-h:38px;   /* 위 탭 줄 높이 — 아래에 붙는 목차·미리보기의 기준 */
   --u:13px;--fs-base:13px;--lh:1.55;--ls:0em;--r-max:8px;--bw:1px;--ani:240ms;
-  --f-sans:"Pretendard Variable",Pretendard,system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-sans:var(--f-base);   /* 기본 글꼴 (assets/ui.css --f-base) */
+  --s1:2px;--s2:4px;--s3:6px;--s4:8px;   /* 관리 화면은 사이트 여백 설정(--pad-k)을 따르지 않음 */
   --f-head:var(--f-sans);
-  /* 라벨 · 작은 숫자 · 코드: DM Sans (한글은 Pretendard 로 이어짐, 숫자는 같은 폭) — 예전 JetBrains Mono(0 가운데 점) 대신. 큰 번호 · 통계는 Jersey 10 */
-  --f-mono:"DM Sans","Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;--f-num:"Jersey 10",var(--f-mono);
+  /* 라벨 · 작은 숫자 · 코드: DM Sans (한글은 기본 글꼴로 이어짐, 숫자는 같은 폭) — 예전 JetBrains Mono(0 가운데 점) 대신. 큰 번호 · 통계는 Jersey 10 */
+  --f-mono:"DM Sans",var(--f-base);--f-num:"Jersey 10",var(--f-mono);
   font-variant-numeric:tabular-nums;
-  --f-display:Anton,"Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;
+  --f-display:Anton,var(--f-base);
   --pn-bg:var(--base-op);--pn-blur:blur(10px);--select:var(--point);--line:var(--text-op);--on-point:var(--base);
   display:flex;flex-direction:column;gap:var(--s4);min-height:100%;padding:0 var(--s4) 96px;
   background:var(--base-sub);color:var(--text);font:400 var(--fs)/var(--lh) var(--f-sans);letter-spacing:0}
@@ -380,3 +381,9 @@
 .adm-app .dz-pv .ph.ph-light{font-family:"Phosphor-Light"!important}
 .adm-app .dz-pv .ph.ph-bold{font-family:"Phosphor-Bold"!important}
 .adm-app .dz-pv .ph.ph-fill{font-family:"Phosphor-Fill"!important}
+/* 외부 서버: Supabase 연결 방법 */
+.adm-app .sb-help .fold-body{display:flex;flex-direction:column;gap:var(--s3);padding:var(--s3) var(--s4) var(--s4)}
+.adm-app .sb-help p{margin:0}
+.adm-app .sb-help .btn{display:inline-flex;gap:var(--s1)}
+.adm-app .sb-help ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:var(--s3);font-size:var(--fs-m);line-height:1.6}
+.adm-app .sb-help ol small{color:var(--text-sub)}

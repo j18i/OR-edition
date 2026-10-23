@@ -84,11 +84,12 @@
   transition:transform var(--ani) var(--ease),box-shadow var(--ani) var(--ease),border-color var(--ani-fast)}
 .blk:hover{border-color:var(--text);box-shadow:var(--hover-shadow);z-index:2}
 .blk:active{transform:scale(var(--press))}
-.blk-h{display:flex;align-items:center;gap:var(--s2);height:22px;padding:0 var(--bpad,8px);border-bottom:var(--bw) solid var(--line);flex:none}
+.blk-h{display:flex;align-items:center;gap:var(--s2);height:22px;padding:0 var(--bp);border-bottom:var(--bw) solid var(--line);flex:none}
 .blk-h .lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .blk-h .lbl+.lbl{flex:none}
-.blk-b{flex:1;min-height:0;padding:calc(var(--bpad,8px) * .75) var(--bpad,8px);overflow:auto;scrollbar-width:none}
+.blk-b{flex:1;min-height:0;padding:calc(var(--bp) * .75) var(--bp);overflow:auto;scrollbar-width:none}
 .blk-b::-webkit-scrollbar{display:none}
+.blk{--bp:calc(var(--bpad,8px) * var(--blk-k,1))}   /* 안쪽 여백: 그리드 설정(--bpad) × 디자인 > '위젯 · 블록 여백' 배율 */
 .blk a{text-decoration:none}
 /* 넘치는 블록은 아래로 (home.js flow: 들어가는 열 수 --fc, 블록 폭 --wf) */
 .bento-flow .bento{grid-template-columns:repeat(var(--fc),minmax(0,1fr));grid-auto-flow:row dense}
@@ -152,7 +153,7 @@
 .fx-duotone::after{content:"";position:absolute;inset:0;background:var(--point);mix-blend-mode:screen;pointer-events:none}
 
 /* 텍스트 */
-.blk-text .blk-b{display:flex;flex-direction:column;gap:var(--s2)}
+.blk-text .blk-b{display:flex;flex-direction:column;justify-content:center;gap:var(--s2);padding-inline:calc(var(--bp) * 1.5)}   /* 세로 가운데 · 왼쪽 정렬도 가장자리에서 띄움 */
 .blk-text .tx-title{font:800 var(--fs-h2)/1 var(--f-display);font-synthesis:none;text-transform:uppercase}
 .blk-text.sz-l .tx-title{font-size:calc(var(--u) * 3.6)}
 .blk-text.sz-s .tx-title{font-size:var(--fs-h3)}
@@ -161,11 +162,11 @@
 
 /* 바로가기 */
 .blk-link{container-type:size}
-.lk1{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:var(--s2);height:100%;padding:var(--bpad,8px);color:inherit}
+.lk1{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:var(--s2);height:100%;padding:var(--bp);color:inherit}
 .lk1-ic{font-size:28px;margin-bottom:auto;transition:transform var(--ani) var(--ease-back)}
 .lk1-t{display:flex;flex-direction:column;gap:1px;min-width:0;position:relative}
 .lk1-t b{font-size:var(--fs-h3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lk1-go{position:absolute;right:var(--bpad,8px);top:var(--bpad,8px);font-size:14px;opacity:.5;transition:transform var(--ani) var(--ease-back),opacity var(--ani-fast)}
+.lk1-go{position:absolute;right:var(--bp);top:var(--bp);font-size:14px;opacity:.5;transition:transform var(--ani) var(--ease-back),opacity var(--ani-fast)}
 .blk-link:hover .lk1-ic{transform:rotate(-12deg) scale(1.15)}
 .blk-link:hover .lk1-go{transform:translate(2px,-2px);opacity:1}
 .blk-link:hover .lk1:not(.has-img){background:var(--text);color:var(--base)}
@@ -173,8 +174,8 @@
 /* 이미지 + 글: 이미지가 위를 채우고 글은 아래. 블록이 낮으면 왼쪽 그림 + 오른쪽 글 */
 .lk1.has-img{padding:0}
 .lk1-img{flex:1;min-height:0;width:100%;object-fit:cover;transition:transform calc(var(--ani) * 2) var(--ease)}
-.lk1-img.fit-contain{object-fit:contain;padding:var(--bpad,8px)}
-.lk1.has-img .lk1-t{padding:calc(var(--bpad,8px) * .75) var(--bpad,8px)}
+.lk1-img.fit-contain{object-fit:contain;padding:var(--bp)}
+.lk1.has-img .lk1-t{padding:calc(var(--bp) * .75) var(--bp)}
 .lk1.has-img .lk1-go{background:var(--base-op);border-radius:50%;padding:3px;opacity:.9}
 .blk-link:hover .lk1-img{transform:scale(1.05)}
 /* 이름 · 설명이 비었으면 글 칸을 없앰 → 그림이 블록을 꽉 채움 */
@@ -188,7 +189,7 @@
 
 /* 도형 */
 .blk-shape{container-type:size}
-.blk-shape .blk-b{display:grid;place-items:center;padding:var(--bpad,8px)}
+.blk-shape .blk-b{display:grid;place-items:center;padding:var(--bp)}
 .shp{width:min(68cqw,68cqh,160px);aspect-ratio:1;color:var(--tone)}
 .shp-blob{background:currentColor;border-radius:42% 58% 63% 37% / 41% 44% 56% 59%;animation:shp-blob calc(var(--ani) * 30) ease-in-out infinite}
 @keyframes shp-blob{50%{border-radius:58% 42% 37% 63% / 56% 59% 41% 44%;transform:rotate(30deg)}}
@@ -258,7 +259,7 @@
 .blk-calendar .blk-h .lbl{flex:1}
 .cal-nav,.cal-open{width:18px;height:18px;min-width:0;min-height:0;padding:0;font-size:11px}
 .cal-open{display:inline-grid;place-items:center;color:inherit}
-.blk-calendar .blk-b{display:flex;flex-direction:column;gap:var(--s1);padding:calc(var(--bpad,8px) * .5) calc(var(--bpad,8px) * .75)}
+.blk-calendar .blk-b{display:flex;flex-direction:column;gap:var(--s1);padding:calc(var(--bp) * .5) calc(var(--bp) * .75)}
 .cal-w,.cal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;font:var(--fs-xs)/1 var(--f-mono)}
 .cal-w span{color:var(--text-sub);padding:var(--s1) 0}
 .cal-g span{position:relative;display:grid;place-items:center;aspect-ratio:1;max-height:24px;margin:auto;width:100%;border-radius:var(--r1);font-variant-numeric:tabular-nums;transition:background var(--ani-fast)}
@@ -285,20 +286,43 @@
 
 /* 디데이 */
 .blk-dday{container-type:size}
-.blk-dday .blk-b{display:flex;flex-direction:column;gap:var(--s3)}
-.dd-main{display:flex;flex-direction:column;justify-content:center;gap:var(--s2);flex:1;min-height:0;position:relative}
-.dd-main.has-img{flex-direction:row;align-items:center;gap:var(--s4)}
-.dd-img{width:min(40cqw,64px);aspect-ratio:1;object-fit:cover;border-radius:var(--r3);flex:none;box-shadow:0 0 0 var(--bw) var(--line)}
-.dd-txt{display:flex;flex-direction:column;gap:var(--s1);min-width:0}
-.dd-n{font:800 clamp(var(--fs-h2),22cqmin,calc(var(--u) * 4))/1 var(--f-display);font-synthesis:none;letter-spacing:-.01em;color:var(--point)}
+.blk-dday .blk-b{display:flex;flex-direction:column}
+/* 디데이: 모두 같은 크기의 칸 (어느 것이 먼저랄 것 없이) — 블록 설정 '이미지 배치'
+   side(기본): 칸을 세로로 한 줄씩 쌓고, 그림은 칸 왼쪽을 덮어 30%부터 천천히 사라짐 · 글자는 절반쯤부터
+   full: 칸을 가로로 나란히, 그림은 칸 전체 · 아래로 갈수록 사라짐 · 글자는 아래 가운데
+   글자 크기는 칸마다 그 칸 크기에 맞춤(칸이 컨테이너) — 숫자 Jersey 10(--f-num) · 날짜 DM Sans(--f-digit) */
+.dd-g{--c:1;flex:1;min-height:0;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:var(--s3)}
+.dd-full[data-n="2"],.dd-full[data-n="4"]{--c:2}
+.dd-full[data-n="3"],.dd-full[data-n="5"],.dd-full[data-n="6"]{--c:3}
+.dd-c{position:relative;container:ddc / size;min-width:0;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:var(--s2) var(--s3);overflow:hidden;isolation:isolate;border-radius:var(--r2)}
+.dd-g:not([data-n="1"]) .dd-c{border:1px dashed var(--line)}
+.dd-g:not([data-n="1"]) .dd-c.has-img{border-style:solid}
+.dd-txt{display:flex;flex-direction:column;gap:var(--s1);min-width:0;max-width:100%}
+.dd-name{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(9px,min(13cqh,9cqw),var(--fs-m))}
+.dd-n{display:block;max-width:100%;font:400 clamp(12px,min(36cqh,30cqw),calc(var(--u) * 5))/.9 var(--f-num);letter-spacing:.02em;color:var(--point);white-space:nowrap}
 .dd-n.past{color:var(--text)}
-.dd-d{font-size:var(--fs-xs);color:var(--text-sub)}
-.dd-l{list-style:none;margin:0;padding:var(--s2) 0 0;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:var(--s1)}
-.dd-l li{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:var(--s2)}
-.dd-l img{width:18px;height:18px;border-radius:var(--r1);object-fit:cover}
-.dd-l .ph{color:var(--text-sub)}
-.dd-ln{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dd-l .dd-n{font:700 var(--fs-m)/1 var(--f-mono)}
+@container ddc (max-height:62px){ .dd-d{display:none} }
+@container ddc (max-height:38px){ .dd-txt{flex-direction:row;align-items:baseline;justify-content:space-between;gap:var(--s2)} .dd-n{font-size:clamp(12px,62cqh,var(--fs-h3))} }
+/* 그림: 칸보다 조금 크게(확대) · 가운데 기준 */
+.dd-img{position:absolute;z-index:-1;max-width:none;max-height:none;object-fit:cover;object-position:center;pointer-events:none;transition:width calc(var(--ani) * 1.5) var(--ease),scale calc(var(--ani) * 1.5) var(--ease)}
+.dd-side .dd-c.has-img{padding-left:46%}
+.dd-side .dd-img{top:-12%;left:-8%;width:84%;height:124%;   /* 칸의 20%부터 76%까지 부드러운 곡선(smoothstep)으로 천천히 사라짐 · 그림 가운데는 보이는 곳 가운데쯤 */
+  --dd-fade:linear-gradient(90deg,black 33%,rgb(0 0 0 / 0.97) 40%,rgb(0 0 0 / 0.90) 46%,rgb(0 0 0 / 0.78) 53%,rgb(0 0 0 / 0.65) 60%,rgb(0 0 0 / 0.50) 66%,rgb(0 0 0 / 0.35) 73%,rgb(0 0 0 / 0.22) 80%,rgb(0 0 0 / 0.10) 87%,rgb(0 0 0 / 0.03) 93%,transparent 100%);
+  -webkit-mask-image:var(--dd-fade);mask-image:var(--dd-fade)}
+.dd-side .dd-c.has-img:hover .dd-img{width:96%}
+/* 그림 위에 걸친 글자: 바탕색 테두리로 읽히게 */
+.dd-c.has-img .dd-txt{text-shadow:0 0 2px var(--base),0 0 2px var(--base),0 0 6px var(--base)}
+.dd-full .dd-c{align-items:center;text-align:center}
+.dd-full .dd-txt{align-items:center}
+.dd-full .dd-c.has-img{justify-content:flex-end}
+.dd-full .dd-img{top:-12%;left:-12%;width:124%;height:124%;
+  --dd-fade:linear-gradient(0deg,transparent 10%,rgb(0 0 0 / .18) 21%,rgb(0 0 0 / .42) 32%,rgb(0 0 0 / .66) 43%,rgb(0 0 0 / .86) 54%,black 64%);
+  -webkit-mask-image:var(--dd-fade);mask-image:var(--dd-fade)}
+.dd-full .dd-c.has-img:hover .dd-img{scale:1.06}
+.dd-full .dd-c.has-img .dd-n{font-size:clamp(12px,min(24cqh,24cqw),calc(var(--u) * 4))}
+.dd-full .dd-c.has-img .dd-name{font-size:clamp(9px,min(9cqh,7cqw),var(--fs-m))}
+@media (prefers-reduced-motion:reduce){ .dd-img{transition:none} }
+.dd-d{font:500 var(--fs-xs)/1 var(--f-digit);font-variant-numeric:tabular-nums;color:var(--text-sub)}
 
 /* 로그인 · 프로필 */
 .blk-profile .blk-b{display:flex;flex-direction:column;justify-content:space-between;gap:var(--s3)}
@@ -381,8 +405,8 @@
 
 /* 유리: 둥근 판 + 머리글 선 없음 */
 .th-glass .blk{--wr:calc(var(--r3) + 14px);border:0;border-radius:var(--wr)}
-.th-glass .blk-h{border-bottom:0;height:26px;padding:calc(var(--bpad,8px) * .75) var(--bpad,8px) 0}
-.th-glass .blk-b{padding:calc(var(--bpad,8px) * .75) var(--bpad,8px) var(--bpad,8px)}
+.th-glass .blk-h{border-bottom:0;height:26px;padding:calc(var(--bp) * .75) var(--bp) 0}
+.th-glass .blk-b{padding:calc(var(--bp) * .75) var(--bp) var(--bp)}
 /* 유리: 뒤에 포인트 색 덩어리를 흐리게 깔고, 블록은 반투명 + 배경 흐림 */
 .th-glass{isolation:isolate}
 .th-glass::before{content:"";position:absolute;inset:-24px 0;z-index:-1;pointer-events:none;filter:blur(36px);
@@ -443,7 +467,7 @@
 .th-win .blk:nth-child(3n){--wc:color-mix(in srgb,var(--text-sub) 70%,var(--base))}
 .th-win .blk:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--text)}
 /* 제목줄: 글자가 단추 자리(오른쪽 70px)까지 오면 단추를 숨기고 글자를 그대로 (home.js winFit → .wb-off) */
-.th-win .blk-h{position:relative;height:26px;padding:0 70px 0 var(--bpad,8px);background:var(--wc);border-bottom:2px solid var(--text);color:var(--text);overflow:hidden}
+.th-win .blk-h{position:relative;height:26px;padding:0 70px 0 var(--bp);background:var(--wc);border-bottom:2px solid var(--text);color:var(--text);overflow:hidden}
 .th-win .blk-h>*{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .th-win .blk-h>.ph{flex:none}
 .th-win .blk-h .lbl{color:inherit;font-weight:800;letter-spacing:.06em}
@@ -596,6 +620,14 @@ body.home-grid.gz-narrow main.wrap{max-width:400px}
 .rw-win>.rw-body>.blk:not(.blk-clear){background:var(--pn-bg,var(--base));backdrop-filter:var(--pn-blur);-webkit-backdrop-filter:var(--pn-blur)}
 .rw-pop .rw-body>.blk:not(.blk-clear){background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
 .rw-body>.blk:active{transform:none}
+/* 마우스를 올렸을 때: 유리(frost · tint 의 backdrop-filter) 창 자체는 그대로 두고, 창 바깥에 얇은 테두리만 떠오름
+   (창 안의 그림자 · 테두리색 · 그림 확대가 바뀌면 그때마다 뒤의 움직이는 방 그림을 다시 흐리게 계산해 버벅임 — 측정으로 확인) */
+.rw-win>.rw-body>.blk,.rw-win>.rw-body>.blk:hover{box-shadow:none;border-color:var(--line);z-index:auto;transition:none}
+.rw-win>.rw-body>.blk:hover :is(.lk1-img,.lk1-ic,.lk1-go,.blk-image img){transform:none}
+.rw-win>.rw-body>.blk-link:hover .lk1:not(.has-img){background:none;color:inherit}
+.rw-win::after{content:"";position:absolute;inset:-4px;border:1.5px solid var(--text);border-radius:calc(var(--r3) + 4px);opacity:0;pointer-events:none;transition:opacity var(--ani-fast) var(--ease);will-change:opacity}
+.rw-win:hover::after,.rw-win:focus-within::after{opacity:1}
+.rw-win .sl img{will-change:opacity}   /* 슬라이드가 넘어갈 때도 유리를 다시 칠하지 않게 (그림마다 따로 겹침) */
 /* 아이콘: 바탕화면 아이콘처럼 그림 + 이름 */
 .rw-ic{position:absolute;left:clamp(0px,calc(var(--x) * 1%),calc(100% - 64px));top:clamp(0px,calc(var(--y) * 1%),calc(100% - 56px));width:64px;height:auto;min-height:0;
   display:flex;flex-direction:column;align-items:center;gap:2px;padding:var(--s2) var(--s1);background:none;border:0;box-shadow:none;color:var(--text);border-radius:var(--r2)}

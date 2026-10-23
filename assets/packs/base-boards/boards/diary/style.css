@@ -1,0 +1,60 @@
+/* 기본 게시판 — 일기장. 메모지 느낌은 카드 안에서만 (창 · 패널 바탕은 그대로). 색은 토큰만, 패딩 8px 까지 */
+.dy{display:flex;flex-direction:column;gap:var(--s4)}
+/* 메이슨리: 2열(좁으면 1열) 격자에 칸 높이만큼 줄을 차지 (view.js 가 span 을 정함). 넓은 칸은 한 줄 전체 */
+.dy-m{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));grid-auto-rows:2px;grid-auto-flow:row dense;gap:0 calc(var(--s4) * 1.5);margin:0;padding:0;list-style:none;align-items:start}
+.dy-c{min-width:0;padding-bottom:calc(var(--s4) * 1.5);animation:ui-in var(--ani) var(--ease) calc(var(--i, 0) * 30ms) both}
+.dy-c.is-wide{grid-column:1 / -1}
+
+/* 메모지: 옅은 줄 노트 + 왼쪽 여백 선 + 위쪽 마스킹 테이프 */
+.dy-paper{--dy-lh:24px;position:relative;display:flex;flex-direction:column;gap:var(--s3);padding:var(--s4) var(--s4) var(--s3) calc(var(--s4) * 2.5);
+  background:repeating-linear-gradient(transparent 0 calc(var(--dy-lh) - 1px),color-mix(in srgb,var(--text) 7%,transparent) calc(var(--dy-lh) - 1px) var(--dy-lh)),var(--base);
+  background-position:0 calc(var(--s4) + 10px);border:var(--bw) solid var(--line);border-radius:var(--r1) var(--r2) var(--r2) var(--r1);
+  transition:border-color var(--ani-fast),box-shadow var(--ani) var(--ease),translate var(--ani) var(--ease)}
+.dy-paper::before{content:"";position:absolute;left:calc(var(--s4) * 1.5);top:0;bottom:0;width:1px;background:color-mix(in srgb,var(--point) 35%,transparent)}
+.dy-paper::after{content:"";position:absolute;top:-7px;left:50%;width:58px;height:14px;margin-left:-29px;rotate:-2deg;
+  background:color-mix(in srgb,var(--point-sub) 45%,transparent);border-left:2px dotted color-mix(in srgb,var(--base) 70%,transparent);border-right:2px dotted color-mix(in srgb,var(--base) 70%,transparent)}
+.dy-c:nth-child(3n+2) .dy-paper::after{rotate:3deg;left:30%}
+.dy-c:nth-child(3n) .dy-paper::after{rotate:-4deg;left:68%}
+.dy-c:hover .dy-paper,.dy-c.is-open .dy-paper{border-color:var(--point-sub);box-shadow:var(--hover-shadow);translate:0 var(--lift)}
+
+/* 날짜 머리: 큰 날(Jersey 10) + 연.월 · 요일(DM Sans) */
+.dy-h{display:flex;align-items:center;gap:var(--s3);min-height:28px}
+.dy-date{display:flex;align-items:center;gap:var(--s2);margin-right:auto}
+.dy-day{font:400 calc(var(--u) * 2.2)/.8 var(--f-num);letter-spacing:.02em;color:var(--point)}
+.dy-ym{display:flex;flex-direction:column;gap:2px;font:600 var(--fs-xs)/1 var(--f-digit);font-variant-numeric:tabular-nums;color:var(--text-sub)}
+.dy-wd{letter-spacing:.12em;color:var(--text)}
+.dy-cn{display:inline-flex;align-items:center;gap:2px;color:var(--text-sub);font-family:var(--f-digit)}
+.dy-go{display:grid;place-items:center;width:24px;height:24px;border-radius:var(--r1);color:var(--text-sub);text-decoration:none}
+.dy-go:hover{background:var(--text-op);color:var(--point)}
+
+.dy-t{margin:0;font:700 var(--fs-h3)/1.35 var(--f-head);overflow-wrap:anywhere}
+/* 글: 줄 노트 간격에 맞춤 */
+.dy-ex,.dy-b{margin:0;font:var(--fs)/var(--dy-lh) var(--f-sans);overflow-wrap:anywhere}
+.dy-ex{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden;white-space:pre-line}
+.dy-c.is-wide .dy-ex{-webkit-line-clamp:7}
+.dy-b img{max-width:100%;height:auto}
+.dy-fig{margin:0;border-radius:var(--r1);overflow:hidden;background:var(--text-op)}
+.dy-fig img{display:block;width:100%;aspect-ratio:4 / 3;object-fit:cover;object-position:center}
+.dy-c.is-wide .dy-fig img{aspect-ratio:16 / 7}
+/* 넣지 않은 사진: 1~4장 */
+.dy-ph{display:grid;gap:var(--s2);grid-template-columns:repeat(2,minmax(0,1fr))}
+.dy-ph.n1{grid-template-columns:1fr}
+.dy-ph img{display:block;width:100%;height:100%;aspect-ratio:1;object-fit:cover;border-radius:var(--r1);cursor:zoom-in}
+.dy-ph.n1 img{aspect-ratio:auto;max-height:420px}
+.dy-ph.n3 img:first-child{grid-row:span 2}
+.dy-cm{border-top:1px dashed var(--line);padding-top:var(--s3)}
+.dy-cm .cmt{margin:0}
+
+.dy-f{display:flex;align-items:center;gap:var(--s2);min-height:24px}
+.dy-au{color:var(--text-sub);margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dy-more{height:24px;padding:0 var(--s2);font-size:var(--fs-s);color:var(--text-sub)}
+.dy-more:hover{color:var(--point)}
+.dy-empty{margin:0;padding:var(--s4) 0;text-align:center}
+
+/* 글 하나 */
+.dy-one{max-width:720px;margin:0 auto;width:100%}
+.dy-paper.is-one{padding-top:calc(var(--s4) * 1.5)}
+.dy-paper.is-one .dy-t{font-size:var(--fs-h2)}
+.dy-paper.is-one:hover{translate:none}
+@media (max-width:420px){ .dy-paper{padding-left:calc(var(--s4) * 1.75)} .dy-paper::before{left:var(--s4)} }
+@media (prefers-reduced-motion:reduce){ .dy-c{animation:none} .dy-paper{transition:none} }

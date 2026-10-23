@@ -11,8 +11,10 @@ data/ 는 서버 설정·DB 보호를 위해 절대 올리지 않음 (.htaccess,
 import argparse
 import ftplib
 import hashlib
+import io
 import json
 import os
+import subprocess
 import sys
 from urllib.parse import urlparse
 
@@ -20,17 +22,46 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 ENV_FILE = os.path.join(ROOT, '.deploy.env')
 MANIFEST_FILE = os.path.join(ROOT, '.deploy-manifest.json')
 
-SKIP_DIRS = {'.git', '.claude', '__pycache__', 'node_modules', 'uploads', 'client', 'docs'}  # docs = 팩 만들기 안내·견본 팩 (저장소에만)  # client = 홈 앱 원본 (빌드 결과 assets/app 만 올림)  # uploads = 서버에서 올린 파일
+SKIP_DIRS = {'.git', '.claude', '__pycache__', 'node_modules', 'uploads', 'client', 'docs', 'tools'}  # docs = 팩 만들기 안내·견본 팩 (저장소에만)  # client = 홈 앱 원본 (빌드 결과 assets/app 만 올림)  # uploads = 서버에서 올린 파일
 SKIP_FILES = {'.deploy.env', '.deploy-manifest.json', 'deploy.py', '.gitignore', '.gitattributes'}
 SKIP_EXT = {'.md', '.zip'}
 DATA_ALLOW = {'data/.htaccess', 'data/index.php'}
 
+# 올릴 때 JS · CSS 최소화 (원본은 그대로, 서버에만 작게): 주석 · 공백 제거로 전송량을 줄임
+#   대상: assets/ 아래 .js · .css (이미 줄여진 assets/app · assets/vendor · *.min.* 은 제외)
+#   esbuild(client/node_modules) 가 없거나 실패하면 원본을 그대로 올림
+MINIFY_VER = 'm1'
+ESBUILD = os.path.join(ROOT, 'client', 'node_modules', '.bin', 'esbuild.cmd' if os.name == 'nt' else 'esbuild')
 
-def load_env():
-    if not os.path.isfile(ENV_FILE):
-        sys.exit('.deploy.env 파일이 없습니다.')
+
+def should_minify(rel):
+    return (rel.startswith('assets/') and rel.endswith(('.js', '.css')) and '.min.' not in rel
+            and not rel.startswith(('assets/app/', 'assets/vendor/')))
+
+
+def minify(path):
+    if not os.path.isfile(ESBUILD):
+        return None
+    try:
+        r = subprocess.run([ESBUILD, path, '--minify', '--charset=utf8', '--legal-comments=none', '--log-level=error'],
+                           capture_output=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if r.returncode != 0 or not r.stdout.strip():
+        print('  ! 최소화 실패 — 원본으로:', os.path.relpath(path, ROOT), r.stderr.decode('utf-8', 'replace')[:200])
+        return None
+    return r.stdout
+
+
+def load_env(target=None):
+    # target 이 있으면 .deploy.<target>.env (다른 홈), 없으면 .deploy.env (testhome)
+    path = ENV_FILE if not target else os.path.join(ROOT, f'.deploy.{target}.env')
+    if target and not all(c.isalnum() or c in '-_' for c in target):
+        sys.exit('대상 이름은 영문 · 숫자 · - · _ 만 됩니다.')
+    if not os.path.isfile(path):
+        sys.exit(os.path.basename(path) + ' 파일이 없습니다.')
     env = {}
-    with open(ENV_FILE, encoding='utf-8-sig') as f:
+    with open(path, encoding='utf-8-sig') as f:
         for line in f:
             line = line.strip()
             if not line or line.startswith('#') or '=' not in line:
@@ -56,6 +87,8 @@ def is_deployable(rel):
     if any(p in SKIP_DIRS for p in parts[:-1]):
         return False
     name = parts[-1]
+    if name.startswith('.deploy') and name.endswith('.env'):
+        return False
     if name in SKIP_FILES or os.path.splitext(name)[1].lower() in SKIP_EXT:
         return False
     if parts[0] == 'data':
@@ -72,7 +105,8 @@ def local_files():
             rel = os.path.relpath(full, ROOT).replace(os.sep, '/')
             if is_deployable(rel):
                 with open(full, 'rb') as f:
-                    out[rel] = hashlib.sha1(f.read()).hexdigest()
+                    h = hashlib.sha1(f.read()).hexdigest()
+                out[rel] = (MINIFY_VER + ':' + h) if should_minify(rel) else h   # 최소화 방식이 바뀌면 다시 올림
     return out
 
 
@@ -124,8 +158,12 @@ def upload(ftp, rel, remote_root, made):
     remote = f'{remote_root}/{rel}'
     ensure_dir(ftp, os.path.dirname(remote), made)
     tmp = remote + '.uploading'
-    with open(os.path.join(ROOT, rel), 'rb') as f:
-        ftp.storbinary(f'STOR {tmp}', f)
+    data = minify(os.path.join(ROOT, rel)) if should_minify(rel) else None
+    if data is not None:
+        ftp.storbinary(f'STOR {tmp}', io.BytesIO(data))
+    else:
+        with open(os.path.join(ROOT, rel), 'rb') as f:
+            ftp.storbinary(f'STOR {tmp}', f)
     # 임시 이름으로 올린 뒤 교체 → 업로드 도중 반쪽짜리 PHP가 실행되지 않게
     try:
         ftp.rename(tmp, remote)
@@ -142,9 +180,10 @@ def main():
     ap.add_argument('--dry-run', action='store_true')
     ap.add_argument('--all', action='store_true')
     ap.add_argument('--prune', action='store_true')
+    ap.add_argument('--target', default=None, help='다른 홈: .deploy.<이름>.env 로 접속')
     args = ap.parse_args()
 
-    env = load_env()
+    env = load_env(args.target)
     key = f"{env['FTP_HOST']}{env['FTP_ROOT']}"
     current = local_files()
     done = {} if args.all else load_manifest(key)

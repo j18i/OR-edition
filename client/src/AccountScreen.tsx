@@ -7,15 +7,8 @@ import type { Any } from './boards/common';
 /* 홈 앱의 계정 화면: 로그인 · 가입 · 내 정보 (스킨의 login.html · register.html · me.html 과 같은 마크업)
    로그인·가입이 끝나면 홈을 새로 그림 (방 편집 단추·내 정보 상자 등이 로그인 상태에 따라 다름) */
 
-export type AccountKind = 'login' | 'register' | 'me';
-export function accountRoute(url: string): AccountKind | null {
-  try {
-    const u = new URL(url, location.href);
-    if (u.origin !== location.origin) return null;
-    const r = u.searchParams.get('r');
-    return r === 'login' || r === 'register' || r === 'me' ? r : null;
-  } catch { return null; }
-}
+export { accountRoute, type AccountKind } from './routes';
+import { accountRoute } from './routes';
 
 interface Nav {
   close(): void;

@@ -775,10 +775,12 @@ function Packs({ d, post, toast }: TabProps) {
         <div className="panel-body stack">
           <form className="adm-pack-up" onSubmit={submitter(send)}>
             <Field label="팩 파일 (.zip)"><input type="file" name="pack" accept=".zip,application/zip" required /></Field>
+            <label className="check"><input type="checkbox" name="trust_code" value="1" /> 코드가 든 팩도 설치</label>
             <SaveBtn busy={busy} act="install" label="설치" icon="package" />
           </form>
           <p className="sub small">같은 id 의 팩을 올리면 새 버전으로 바뀝니다.
-            그림·CSS·JS·글꼴·소리·게시판 템플릿만 받고, 서버 실행 파일은 받지 않습니다. 이 서버가 받는 파일 크기 한도: <b>{d.upload_max}</b></p>
+            그림·CSS·JS·글꼴·소리·게시판 템플릿만 받고, 서버 실행 파일은 받지 않습니다.
+            JS · 게시판 템플릿이 든 팩은 모든 방문자 화면에서 실행되므로, 만든 사람을 믿을 수 있을 때만 '코드가 든 팩도 설치'에 체크하십시오. 이 서버가 받는 파일 크기 한도: <b>{d.upload_max}</b></p>
           {!d.zip && <p className="flash"><i className="ph ph-warning" /> 이 서버에는 zip 기능(ZipArchive)이 없어 설치할 수 없습니다. 팩 폴더를 FTP 로 assets/packs/ 에 올려도 됩니다.</p>}
         </div>
       </section>
@@ -994,18 +996,48 @@ function Settings({ d, post, toast, api }: TabProps) {
         </div>
       </section>
       <section className="panel">
-        <div className="panel-head"><span className="no">G</span> 라이브 서버 <span className="lbl">LIVE · OPTIONAL</span></div>
+        <div className="panel-head"><span className="no">G</span> 외부 서버 (라이브 기능) <span className="lbl">EXTERNAL · OPTIONAL</span></div>
         <div className="panel-body set-rows">
-          <p className="sub small"><i className="ph ph-info" /> 채팅 · 접속자 같은 실시간 기능을 위한 연결입니다. 키는 이 서버에만 저장됩니다.</p>
-          <Row k="연결"><label className="check"><input type="checkbox" name="live_on" value="1" defaultChecked={d.live_on} /> 라이브 서버 쓰기</label></Row>
-          <Row k="서버 주소" ><input name="live_url" defaultValue={d.live_url} placeholder="https://live.example.com" inputMode="url" aria-label="라이브 서버 주소" /></Row>
-          <Row k="API 키" sub={d.live_key_set ? <>저장된 키: {d.live_key_mask}</> : ''}>
+          <p className="sub small"><i className="ph ph-info" /> 실시간 기능(채팅 · 접속자 · 알림 등)을 맡는 외부 서비스(Supabase 등)에 연결합니다.</p>
+          <details className="fold sb-help">
+            <summary><i className="ph ph-question" /> Supabase 연결 방법</summary>
+            <div className="fold-body">
+              <p><a className="btn ghost" href="https://supabase.com/dashboard" target="_blank" rel="noopener noreferrer"><i className="ph ph-arrow-square-out" /> Supabase 열기</a></p>
+              <ol>
+                <li><b>새 프로젝트 만들기</b>: 지역(Region)은 <b>Northeast Asia (Seoul)</b>, <b>Automatically expose new tables</b> 는 체크를 끕니다. 이때 정하는 데이터베이스 비밀번호는 여기 넣지 않습니다. 따로 적어 두기만 하면 됩니다.</li>
+                <li><b>표 만들기</b>: 왼쪽 메뉴 <b>SQL Editor</b> 에 아래 <b>메신저 준비 SQL</b> 을 복사해 붙여 넣고 <b>Run</b> 을 누릅니다.</li>
+                <li><b>서버 주소</b>: 프로젝트 첫 화면(또는 Project Settings › Data API)의 <b>Project URL</b> 을 넣습니다.</li>
+                <li><b>키</b>: Project Settings › <b>API Keys</b> 에서
+                  <br />· <b>Publishable key</b> → 공개 키 칸
+                  <br />· <b>Secret key</b> (Reveal 을 눌러 복사) → 관리 키 칸
+                  <br /><small>예전 화면이면 anon → 공개 키, service_role → 관리 키</small></li>
+                <li><b>외부 서버 쓰기</b> · <b>메신저 쓰기</b> 를 켜고 <b>연결 확인</b> 후 저장합니다.</li>
+              </ol>
+              <p className="small"><i className="ph ph-warning" /> 관리 키는 남에게 보여 주지 마십시오. 이 서버에만 저장됩니다.</p>
+            </div>
+          </details>
+          <Row k="연결"><label className="check"><input type="checkbox" name="live_on" value="1" defaultChecked={d.live_on} /> 외부 서버 쓰기</label></Row>
+          <Row k="서버 주소" ><input name="live_url" defaultValue={d.live_url} placeholder="https://프로젝트.supabase.co" inputMode="url" aria-label="외부 서버 주소" /></Row>
+          <Row k="관리 키" sub={d.live_key_set ? <>저장된 키: {d.live_key_mask}</> : '서버에만 둡니다 (Supabase: service_role · secret)'}>
             <div className="stack tight">
-              <input type="password" name="live_key" autoComplete="off" placeholder={d.live_key_set ? '바꿀 때만 입력' : 'API 키'} aria-label="API 키" />
+              <input type="password" name="live_key" autoComplete="off" placeholder={d.live_key_set ? '바꿀 때만 입력' : '관리 키'} aria-label="관리 키" />
               {d.live_key_set && <label className="check"><input type="checkbox" name="live_key_del" value="1" /> 저장된 키 지우기</label>}
               <span className="cluster"><SaveBtn busy={busy} act="live_test" label="연결 확인" icon="plugs-connected" cls="ghost" /></span>
             </div>
           </Row>
+          <Row k="공개 키" sub="방문자 브라우저가 실시간 알림을 받을 때 씁니다 (Supabase: anon · publishable)">
+            <input name="live_anon" defaultValue={d.live_anon} autoComplete="off" spellCheck={false} placeholder="sb_publishable_… 또는 eyJ…" aria-label="공개 키" />
+          </Row>
+          <Row k="메신저" sub="회원끼리 1:1 · 단체방 · 공개 채팅방. 외부 서버가 연결돼 있을 때만 메인 화면에 단추가 나옵니다">
+            <label className="check"><input type="checkbox" name="msg_on" value="1" defaultChecked={d.msg_on} /> 메신저 쓰기</label>
+          </Row>
+          <details className="fold">
+            <summary><i className="ph ph-database" /> 메신저 준비 SQL (Supabase › SQL Editor 에서 한 번 실행)</summary>
+            <div className="fold-body stack tight">
+              <textarea readOnly rows={8} value={d.msg_sql} aria-label="메신저 준비 SQL" className="mono small" onFocus={(e) => e.currentTarget.select()} />
+              <span className="cluster"><button type="button" className="ghost" onClick={() => { navigator.clipboard?.writeText(d.msg_sql).then(() => window.UI?.toast?.('복사했습니다.', true)); }}><i className="ph ph-copy" /> 복사</button></span>
+            </div>
+          </details>
         </div>
       </section>
       <div className="adm-bar"><span className="grow lbl">SETTINGS · 저장해야 적용됩니다</span><SaveBtn busy={busy} /></div>

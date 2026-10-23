@@ -13,9 +13,10 @@
   animation:lk-grain .5s steps(4) infinite}
 @keyframes lk-grain{25%{transform:translate(-14px,9px)}50%{transform:translate(11px,-17px)}75%{transform:translate(-7px,-5px)}}
 
-/* ---------- 나무 그림자: 창밖 가지와 잎 덩어리가 오른쪽 위에서 드리워 바람에 흔들림 ---------- */
-.look-tree::before,.lk-live.lk-tree::before{top:-40px;right:-60px;width:min(78vw,760px);aspect-ratio:6/5;opacity:.07;transform-origin:92% 6%;will-change:transform;
-  background:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 600 500%27%3E%3Cfilter id=%27b%27 x=%27-10%25%27 y=%27-10%25%27 width=%27120%25%27 height=%27120%25%27%3E%3CfeGaussianBlur stdDeviation=%275%27/%3E%3C/filter%3E%3Cg filter=%27url(%23b)%27 fill=%27%23000%27 stroke=%27%23000%27 stroke-linecap=%27round%27%3E%3Cpath d=%27M600 20 C470 60 380 120 250 170 S80 260 10 330%27 fill=%27none%27 stroke-width=%2716%27/%3E%3Cpath d=%27M430 95 C410 170 380 230 330 290%27 fill=%27none%27 stroke-width=%278%27/%3E%3Cpath d=%27M300 150 C250 110 200 90 140 90%27 fill=%27none%27 stroke-width=%277%27/%3E%3Cpath d=%27M180 220 C170 290 140 340 100 400%27 fill=%27none%27 stroke-width=%276%27/%3E%3Cpath d=%27M520 40 C540 110 520 170 480 220%27 fill=%27none%27 stroke-width=%276%27/%3E%3Cellipse cx=%27140%27 cy=%2785%27 rx=%2752%27 ry=%2730%27/%3E%3Cellipse cx=%27190%27 cy=%2770%27 rx=%2736%27 ry=%2724%27/%3E%3Cellipse cx=%27330%27 cy=%27295%27 rx=%2750%27 ry=%2734%27/%3E%3Cellipse cx=%27290%27 cy=%27320%27 rx=%2734%27 ry=%2726%27/%3E%3Cellipse cx=%27100%27 cy=%27405%27 rx=%2746%27 ry=%2730%27/%3E%3Cellipse cx=%2760%27 cy=%27345%27 rx=%2740%27 ry=%2728%27/%3E%3Cellipse cx=%27480%27 cy=%27225%27 rx=%2744%27 ry=%2730%27/%3E%3Cellipse cx=%27250%27 cy=%27175%27 rx=%2738%27 ry=%2726%27/%3E%3Cellipse cx=%27400%27 cy=%27120%27 rx=%2734%27 ry=%2722%27/%3E%3Cellipse cx=%2715%27 cy=%27335%27 rx=%2730%27 ry=%2722%27/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;
+/* ---------- 나무 그림자: 창밖 나무(흐린 실루엣 그림)가 오른쪽 위에서 드리워 바람에 흔들림 ---------- */
+.look-tree::before,.lk-live.lk-tree::before{top:-30px;right:-50px;width:min(92vw,1100px);aspect-ratio:1000/546;opacity:.16;transform-origin:96% 4%;will-change:transform;
+  background:url("tree-shadow.webp") right top / 100% 100% no-repeat;   /* 흐린 나무 실루엣 (어두운 곳만 남긴 투명 그림) */
+  -webkit-mask-image:linear-gradient(to bottom,#000 45%,transparent 96%);mask-image:linear-gradient(to bottom,#000 45%,transparent 96%);   /* 그림 아래 끝이 줄로 끊기지 않게 흐리게 */
   animation:lk-sway 7s ease-in-out infinite alternate}
 @keyframes lk-sway{
   0%{transform:rotate(-1.2deg) skewX(.6deg)}

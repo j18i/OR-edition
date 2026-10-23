@@ -16,6 +16,8 @@ const FONT_ROLES = [
     'display' => ['디스플레이', '--f-display', '큰 제목·숫자 (h1, h2, .display)'],
     'mono'    => ['고정폭', '--f-mono', '코드 라벨·날짜·숫자'],
 ];
+/** 기본 글꼴 (디자인 > 글꼴의 처음 값). 바꿀 때는 여기 한 곳만 — CSS 쪽 기본값은 assets/ui.css --f-base */
+const FONT_DEFAULT = 'freesentation';
 const FONT_CATS = ['sans' => '고딕', 'serif' => '명조', 'display' => '디스플레이', 'pixel' => '픽셀', 'script' => '손글씨', 'mono' => '고정폭', 'etc' => '기타'];
 
 /** id => [이름, CSS 글꼴 이름, 지원 언어, 분류, CSS 파일, 라이선스] */

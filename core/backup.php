@@ -39,6 +39,7 @@ function backup_make(bool $files): string
     @set_time_limit(300);
     $dir = DATA . '/backup';
     if (!is_dir($dir)) @mkdir($dir, 0755, true);
+    backup_prune();   // 예전에 끊겨 남은 파일까지 정리 (최근 5개만)
     $path = $dir . '/or-backup-' . date('Ymd-His') . '-' . bin2hex(random_bytes(3)) . '.zip';
     $z = new ZipArchive();
     if ($z->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) throw new FormError('백업 파일을 만들지 못했습니다. (data 폴더 쓰기 권한)');
@@ -77,6 +78,7 @@ function page_backup(): void
     header('Content-Disposition: attachment; filename="' . $name . '"');
     header('Content-Length: ' . filesize($path));
     header('Cache-Control: no-store');
+    ignore_user_abort(true);   // 내려받다 끊겨도 아래 정리까지 (서버에 백업 파일이 남지 않게)
     readfile($path);
     @unlink($path);
 }

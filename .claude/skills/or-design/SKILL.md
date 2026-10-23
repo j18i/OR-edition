@@ -55,12 +55,25 @@ description: OR-edition 홈페이지 엔진의 디자인 지침. 스킨·관리�
 - 간격은 4의 배수만 쓴다. 정렬선이 어긋나지 않게 한다.
 
 ## 3. 글자
-- `--f-sans` Pretendard: 본문, UI 전반
-- `--f-mono` JetBrains Mono: 숫자·날짜·코드·**코드 라벨**
+- `--f-sans` **Freesentation (프리젠테이션)**: 기본 글꼴. 본문, UI 전반 (관리자가 디자인 > 글꼴에서 바꾸면 그것을 따름. 관리 화면만 Pretendard 고정)
+- `--f-mono` JetBrains Mono: 코드 · **코드 라벨** (`.lbl`)
 - `--f-display` Anton: 영문 대제목. 한글이 섞이면 Pretendard 800으로 대체된다 (`font-synthesis:none`)
-- 관리 화면의 `--f-mono`(라벨 · 작은 숫자 · 날짜 · 코드)는 **DM Sans**(숫자 같은 폭 `tabular-nums`, 한글은 Pretendard). 0 가운데 점이 있는 JetBrains Mono 는 관리 화면에서 쓰지 않는다.
-- `--f-num` **Jersey 10**: 숫자 전용 픽셀 글꼴. 관리 화면의 머리줄 번호(01), 패널 번호, 목록 번호, 큰 통계 숫자, 쪽 번호에 쓴다. 날짜 · 코드 라벨은 `--f-mono`.
-  작으면 뭉개지므로 13px 이상에서 쓴다 (패널 번호처럼 작은 곳은 11px 까지).
+
+### 숫자 — 홈페이지 전체가 관리 화면과 같은 숫자 글꼴 (같은 톤 유지)
+숫자는 크기에 따라 두 글꼴만 쓴다. 다른 숫자 글꼴을 새로 들이지 않는다.
+
+| 구분 | 글꼴 · 변수 | 굵기 | 크기 | 쓰는 곳 |
+|---|---|---|---|---|
+| **작은 숫자** | **DM Sans** `var(--f-digit)` + `font-variant-numeric:tabular-nums` | 500 (강조 600~700) | **10px** `--fs-xs` · **11px** `--fs-s` | 날짜 · 시각 · 개수 · 용량 · 안 읽음 배지 · 표 안의 값 |
+| **작지 않은 숫자** | **Jersey 10** `var(--f-num)` | 400 고정, 자간 `.02em` | 패널 번호 **11px** `--fs-s` · 목록 번호 · 쪽 번호 **13px** `--fs` · 머리줄 번호 **16px** `--fs-h3` · 큰 통계 **약 39px** `calc(var(--fs-h1) * 1.15)` | 순서 번호(01 · 02) · 카운터 · 통계 · 쪽 번호 |
+
+- DM Sans 는 영문 · 숫자만 있으므로 한글은 `--f-sans` 로 이어진다. 0 가운데 점이 있는 JetBrains Mono 로 숫자를 쓰지 않는다.
+- Jersey 10 은 픽셀 글꼴이라 작으면 뭉개진다. 11px 미만에는 쓰지 않는다 (그 크기는 DM Sans).
+- 관리 화면(`.adm-app`)은 `--f-mono` 자체가 DM Sans 이다. 사이트 화면에서는 `--f-mono` 가 관리자 글꼴 설정을 따르므로, 숫자에는 반드시 `--f-digit` · `--f-num` 을 쓴다.
+
+### 떠 있는 창 · 패널 (메신저 · 옆 창 · 팝업 등)
+- 바탕은 `background:var(--pn-bg)` + `backdrop-filter:var(--pn-blur)` — 디자인 > 창 · 패널 테마(GLASS · SOLID · FROST · TINT · DOTS · STRIPE · GRID)를 따른다. `var(--base)` 로 바탕을 칠하지 않는다.
+- 디자인 팩의 창 테마(예: pack-a 의 PIXEL WINDOW · WINDOW 98)는 정해진 목록에 클래스를 넣어야 입혀진다. 새 창을 만들면 팩 `panel*.css` 의 목록(`:is(.as-card,.msg-panel,…)`)과 제목 줄 규칙에도 추가한다.
 - `--f-yarn` **Yarndings 12**: 장식 전용(글자 하나 = 십자수 무늬 하나). 읽는 글에는 절대 쓰지 않는다.
   `<span class="yarn" aria-hidden="true">GLG</span>` 처럼 늘 `aria-hidden`, 색은 `--text-sub`·`--line`·`--point` 토큰.
   구분선은 `.yarn-rule`(무늬가 한 줄로 이어짐). 남용하지 말고 머리줄 끝 · 빈 자리 채우기 · 구분선 정도로 (HUD 장식과 같은 원칙).

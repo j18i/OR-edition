@@ -37,7 +37,7 @@ function page_frame(): void
     // 유튜브 플레이어 스크립트·화면만 이 페이지에서 추가로 허용
     header("Content-Security-Policy: default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; "
         . "script-src 'self' https://www.youtube.com https://s.ytimg.com; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; "
-        . "connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'");
+        . "connect-src " . csp_connect() . "; frame-ancestors 'self'; base-uri 'self'; form-action 'self'");
     header('Content-Type: text/html; charset=utf-8');
     // 유튜브 삽입 플레이어는 출처(Referer)가 없으면 재생을 거부함 → 이 틀에서만 출처 주소를 보냄
     header('Referrer-Policy: strict-origin-when-cross-origin');

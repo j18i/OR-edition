@@ -8,7 +8,8 @@ export interface Boot {
   appw: number;           // 앱 화면 폭 (0 = 끔)
   music: MusicCfg | null; // 뮤직 플레이어 (꺼져 있으면 null)
   open: string | null;    // 주소창으로 들어온 페이지 → 홈 위 창으로
-  live?: { url: string } | null;   // 라이브 서버 (선택 연결, 관리자 > 사이트 설정). 키는 서버에만
+  msg?: boolean;   // 메신저 (외부 서버 연결 + 메신저 켬 + 회원) — 자세한 건 api msg
+  live?: { url: string } | null;   // 외부 서버(라이브 기능, 선택 연결 · 관리자 > 사이트 설정). 키는 서버에만
   me: MeInfo;
   view?: 'room' | 'grid';
   room?: RoomBoot;

@@ -4,3 +4,17 @@ RemoveHandler .php .phtml .phar .cgi .pl
 <FilesMatch "\.(php\d?|phtml|phar|cgi|pl|htaccess)$">
   Require all denied
 </FilesMatch>
+
+# 팩 목록 · 설명 파일은 서버(PHP)만 읽음 → 주소로 바로 열어 파일 목록을 통째로 보지 못하게
+<FilesMatch "\.(json|md|txt|zip)$">
+  Require all denied
+</FilesMatch>
+
+# 다른 사이트에서 이 팩 파일을 직접 가져다 쓰지 못하게 (핫링크 차단)
+#   Referer 가 없으면(주소창 · 일부 앱) 통과, 있으면 이 사이트에서 온 것만 통과
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTP_REFERER} !^$
+  RewriteCond %{HTTP_HOST}@@%{HTTP_REFERER} !^([^@]*)@@https?://\1(:\d+)?/ [NC]
+  RewriteRule \.(png|jpe?g|gif|webp|css|js|woff2?|mp3|ogg|wav)$ - [F,NC]
+</IfModule>
