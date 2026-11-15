@@ -1,0 +1,296 @@
+{
+ "id": "base-stack",
+ "kind": "room",
+ "name": "스프라이트 스택 가구 (시험)",
+ "version": "0.1.0",
+ "author": "OR-edition",
+ "license": "엔진 기본 팩",
+ "desc": "위에서 본 2D 슬라이스를 쌓아 그리는 가구. 네 방향으로 돌릴 수 있음",
+ "base": 32,
+ "cats": [
+  {
+   "id": "stack",
+   "name": "스택",
+   "icon": "stack"
+  }
+ ],
+ "items": [
+  {
+   "id": "p:base-stack/bed-single",
+   "name": "침대 (스택)",
+   "cat": "stack",
+   "w": 1,
+   "d": 2,
+   "stack": {
+    "src": "bed-single.png",
+    "n": 22
+   }
+  },
+  {
+   "id": "p:base-stack/nightstand",
+   "name": "협탁 (스택)",
+   "cat": "stack",
+   "w": 1,
+   "d": 1,
+   "stack": {
+    "src": "nightstand.png",
+    "n": 18
+   }
+  },
+  {
+   "id": "p:base-stack/wardrobe",
+   "name": "옷장 (스택)",
+   "cat": "stack",
+   "w": 2,
+   "d": 1,
+   "stack": {
+    "src": "wardrobe.png",
+    "n": 46
+   }
+  },
+  {
+   "id": "p:base-stack/dresser",
+   "name": "서랍장 (스택)",
+   "cat": "stack",
+   "w": 2,
+   "d": 1,
+   "stack": {
+    "src": "dresser.png",
+    "n": 22
+   }
+  },
+  {
+   "id": "p:base-stack/rug-round",
+   "name": "둥근 러그 (스택)",
+   "cat": "stack",
+   "w": 2,
+   "d": 2,
+   "stack": {
+    "src": "rug-round.png",
+    "n": 1
+   },
+   "kind": "floor"
+  },
+  {
+   "id": "p:base-stack/sofa",
+   "name": "소파 (스택)",
+   "cat": "stack",
+   "w": 2,
+   "d": 1,
+   "stack": {
+    "src": "sofa.png",
+    "n": 18
+   }
+  },
+  {
+   "id": "p:base-stack/armchair",
+   "name": "안락의자 (스택)",
+   "cat": "stack",
+   "w": 1,
+   "d": 1,
+   "stack": {
+    "src": "armchair.png",
+    "n": 18
+   }
+  },
+  {
+   "id": "p:base-stack/coffee-table",
+   "name": "둥근 탁자 (스택)",
+   "cat": "stack",
+   "w": 1,
+   "d": 1,
+   "stack": {
+    "src": "coffee-table.png",
+    "n": 10
+   }
+  },
+  {
+   "id": "p:base-stack/tv-stand",
+   "name": "TV 장 (스택)",
+   "cat": "stack",
+   "w": 2,
+   "d": 1,
+   "stack": {
+    "src": "tv-stand.png",
+    "n": 32
+   }
+  },
+  {
+   "id": "p:base-stack/bookshelf",
+   "name": "책장 (스택)",
+   "cat": "stack",
+   "w": 1,
+   "d": 1,
+   "stack": {
+    "src": "bookshelf.png",
+    "n": 40
+   }
+  },
+  {
+   "id": "p:base-stack/floor-lamp",
+   "name": "스탠드 (스택)",
+   "cat": "stack",
+   "w": 1,
+   "d": 1,
+   "stack": {
+    "src": "floor-lamp.png",
+    "n": 38
+   }
+  },
+  {
+   "id": "p:base-stack/plant-big",
+   "name": "큰 화분 (스택)",
+   "cat": "stack",
+   "w": 1,
+   "d": 1,
+   "stack": {
+    "src": "plant-big.png",
+    "n": 30
+   }
+  },
+  {
+   "id": "p:base-stack/bench",
+   "name": "벤치 (스택)",
+   "cat": "stack",
+   "w": 2,
+   "d": 1,
+   "stack": {
+    "src": "bench.png",
+    "n": 10
+   }
+  },
+  {
+   "id": "p:base-stack/desk",
+   "name": "책상 (스택)",
+   "cat": "stack",
+   "w": 2,
+   "d": 1,
+   "stack": {
+    "src": "desk.png",
+    "n": 16
+   }
+  },
+  {
+   "id": "p:base-stack/chair",
+   "name": "의자 (스택)",
+   "cat": "stack",
+   "w": 1,
+   "d": 1,
+   "stack": {
+    "src": "chair.png",
+    "n": 22
+   }
+  },
+  {
+   "id": "p:base-stack/piano",
+   "name": "피아노 (스택)",
+   "cat": "stack",
+   "w": 2,
+   "d": 1,
+   "stack": {
+    "src": "piano.png",
+    "n": 30
+   }
+  },
+  {
+   "id": "p:base-stack/fridge",
+   "name": "냉장고 (스택)",
+   "cat": "stack",
+   "w": 1,
+   "d": 1,
+   "stack": {
+    "src": "fridge.png",
+    "n": 42
+   }
+  },
+  {
+   "id": "p:base-stack/counter",
+   "name": "조리대 (스택)",
+   "cat": "stack",
+   "w": 1,
+   "d": 1,
+   "stack": {
+    "src": "counter.png",
+    "n": 18
+   }
+  },
+  {
+   "id": "p:base-stack/bathtub",
+   "name": "욕조 (스택)",
+   "cat": "stack",
+   "w": 2,
+   "d": 1,
+   "stack": {
+    "src": "bathtub.png",
+    "n": 12
+   }
+  },
+  {
+   "id": "p:base-stack/washer",
+   "name": "세탁기 (스택)",
+   "cat": "stack",
+   "w": 1,
+   "d": 1,
+   "stack": {
+    "src": "washer.png",
+    "n": 22
+   }
+  },
+  {
+   "id": "p:base-stack/mug",
+   "name": "머그컵 (스택)",
+   "cat": "stack",
+   "w": 1,
+   "d": 1,
+   "stack": {
+    "src": "mug.png",
+    "n": 6,
+    "wu": 4,
+    "du": 3
+   },
+   "kind": "small"
+  },
+  {
+   "id": "p:base-stack/books",
+   "name": "책 더미 (스택)",
+   "cat": "stack",
+   "w": 1,
+   "d": 1,
+   "stack": {
+    "src": "books.png",
+    "n": 6,
+    "wu": 4,
+    "du": 3
+   },
+   "kind": "small"
+  },
+  {
+   "id": "p:base-stack/cactus",
+   "name": "선인장 (스택)",
+   "cat": "stack",
+   "w": 1,
+   "d": 1,
+   "stack": {
+    "src": "cactus.png",
+    "n": 14,
+    "wu": 3,
+    "du": 3
+   },
+   "kind": "small"
+  },
+  {
+   "id": "p:base-stack/desk-lamp",
+   "name": "탁상 조명 (스택)",
+   "cat": "stack",
+   "w": 1,
+   "d": 1,
+   "stack": {
+    "src": "desk-lamp.png",
+    "n": 14,
+    "wu": 3,
+    "du": 3
+   },
+   "kind": "small"
+  }
+ ]
+}

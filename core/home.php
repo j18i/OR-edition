@@ -418,6 +418,22 @@ function room_packs(?array $used = null): array
                     foreach (['wu', 'du'] as $k) if (isset($v[$k])) $e[$k] = clamp((int)$v[$k], 1, 32);   // 소품의 실제 크기 (1/8칸)
                     if ($e['f']) $vars[] = $e;
                 }
+                // 스프라이트 스태킹 가구 (base-stack): stack = {src: 슬라이스 띠 PNG, n: 층 수}. 네 방향 모양을 여기서 만듦 (그림은 room.js 가 쌓아 그림)
+                //   슬라이스 한 칸 = 0.5 단위, 바닥 가구는 칸 × 16, 소품(kind small)은 실제 크기 (wu · du = 슬라이스 ÷ 2)
+                $stk = is_array($it['stack'] ?? null) ? $it['stack'] : null;
+                if ($stk && ($st = $path($stk['src'] ?? null))) {
+                    $n = clamp((int)($stk['n'] ?? 1), 1, 120);
+                    $w0 = clamp((int)($it['w'] ?? 1), 1, 4); $d0 = clamp((int)($it['d'] ?? 1), 1, 4);
+                    $su = isset($stk['wu']) ? clamp((int)$stk['wu'], 1, 32) : null; $sv = isset($stk['du']) ? clamp((int)$stk['du'], 1, 32) : null;
+                    $vars = [];
+                    for ($r = 0; $r < 4; $r++) {
+                        $odd = $r % 2 === 1;
+                        $e = ['f' => [], 'ax' => 0, 'ay' => 0, 'st' => $st, 'n' => $n, 'r' => $r, 'hh' => max(1, (int)ceil($n / 2)), 'w' => $odd ? $d0 : $w0, 'd' => $odd ? $w0 : $d0];
+                        if ($su && $sv) { $e['wu'] = $odd ? $sv : $su; $e['du'] = $odd ? $su : $sv; }
+                        $vars[] = $e;
+                    }
+                    $it['rot'] = true; $it['dirs'] = 4;
+                }
                 if (!$vars) continue;
                 $all['items'][] = ['id' => $it['id'], 'name' => str_opt($it['name'] ?? '', 30), 'cat' => preg_replace('/[^a-z]/', '', (string)($it['cat'] ?? 'deco')),
                     'w' => clamp((int)($it['w'] ?? 1), 1, 4), 'd' => clamp((int)($it['d'] ?? 1), 1, 4), 'wall' => !empty($it['wall']),
@@ -452,7 +468,7 @@ function room_preload(array $packs): void
 {
     if (headers_sent()) return;
     $seen = [];
-    foreach ($packs['items'] as $e) foreach ($e['vars'] as $v) foreach ($v['f'] as $look) foreach ($look as $p) {
+    foreach ($packs['items'] as $e) foreach ($e['vars'] as $v) foreach (array_merge(isset($v['st']) ? [[$v['st']]] : [], $v['f']) as $look) foreach ($look as $p) {
         $p = explode('#', $p)[0];
         if (isset($seen[$p]) || count($seen) >= 60) continue;
         $seen[$p] = 1;

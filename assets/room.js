@@ -267,6 +267,70 @@
     parts.forEach(function (p) { g.drawImage(p.im, p.r.sx, p.r.sy, p.r.sw, p.r.sh, 0, 0, p.r.sw, p.r.sh); });
     return { w: c.width, h: c.height, d: g.getImageData(0, 0, c.width, c.height).data };
   }
+  /**
+   * 스프라이트 스태킹 (base-stack 팩): 위에서 본 2D 슬라이스(층마다 한 장, 가로로 이어 붙인 띠)를 1픽셀씩 올려 쌓아 아이소 그림 한 장으로
+   * - 슬라이스 한 칸 = 0.5 단위 (바닥 한 칸 = 16 × 16), 층 하나 = 화면 1픽셀 (높이 0.5 단위)
+   * - 화면 픽셀마다 거꾸로 슬라이스 자리를 찾아 읽음 → 층 안에서도, 층 사이에도 틈이 생기지 않음
+   * - 돌리기(r = 0~3)는 슬라이스를 돌려 읽음 — 좌우 뒤집기가 아니라 진짜 네 방향
+   * - 명암: 윗면은 그대로(앞 가장자리는 조금 밝게), 오른쪽 앞면 · 왼쪽 앞면은 어둡게
+   * - 테두리: 바깥 1픽셀 + 안쪽에서 앞에 있는 면이 뒤의 면을 가리는 경계 → 픽셀 그림처럼
+   * 반환: compose 와 같은 {w, h, d} + ax, ay (앞 모서리 바닥 = 그림 안 자리)
+   */
+  function stackFrame(im, v) {
+    var n = Math.max(1, v.n | 0), SW = Math.floor(im.width / n), SD = im.height, r = (v.r | 0) & 3;
+    var c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+    var g = c.getContext('2d'); g.drawImage(im, 0, 0);
+    var src = g.getImageData(0, 0, im.width, im.height).data, IW = im.width;
+    var W2 = r & 1 ? SD : SW, D2 = r & 1 ? SW : SD;   // 돌린 뒤의 가로(u) · 세로(v)
+    // 돌린 자리 (u, v, 층) → 원본 띠의 바이트 위치 (없으면 -1)
+    var at = function (u, vv, l) {
+      if (u < 0 || vv < 0 || u >= W2 || vv >= D2 || l < 0 || l >= n) return -1;
+      var sx, sy;
+      if (r === 0) { sx = u; sy = vv; } else if (r === 1) { sx = vv; sy = SD - 1 - u; } else if (r === 2) { sx = SW - 1 - u; sy = SD - 1 - vv; } else { sx = SW - 1 - vv; sy = u; }
+      var o = (sy * IW + l * SW + sx) * 4;
+      return src[o + 3] > 127 ? o : -1;
+    };
+    var P = 1, w = W2 + D2 + 2 * P, Y0 = n + P, h = Y0 + Math.ceil((W2 + D2) / 2) + P, Xb = D2 + P;
+    var out = new Uint8ClampedArray(w * h * 4), dep = new Int16Array(w * h).fill(-32768);
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+      var a = x + .5 - Xb;
+      for (var l = n - 1; l >= 0; l--) {
+        var b = 2 * (y + .5 + l - Y0), u = Math.floor((a + b) / 2), vv = Math.floor((b - a) / 2);
+        if (u < 0 || vv < 0 || u >= W2 || vv >= D2) continue;
+        var o = at(u, vv, l);
+        if (o < 0) continue;
+        var f = 1;
+        if (at(u, vv, l + 1) >= 0) f = at(u + 1, vv, l) < 0 ? .7 : at(u, vv + 1, l) < 0 ? .86 : .8;   // 옆면: 오른쪽 앞 · 왼쪽 앞
+        else if (at(u + 1, vv, l) < 0 || at(u, vv + 1, l) < 0) f = 1.1;                                 // 윗면의 앞 가장자리
+        var q = (y * w + x) * 4;
+        out[q] = src[o] * f; out[q + 1] = src[o + 1] * f; out[q + 2] = src[o + 2] * f; out[q + 3] = 255;
+        dep[y * w + x] = u + vv + l;   // 시선 방향 깊이: 클수록 앞 (같은 화면 픽셀에서 한 층 위 = u · v 가 1씩 앞)
+        break;
+      }
+    }
+    // 테두리: 앞에 있는 면의 가장자리를 진하게 (뒤 면과 깊이가 크게 다르면), 바깥은 한 겹 두름
+    var line = new Uint8Array(w * h), N4 = [-1, 1, -w, w];
+    for (var i = 0; i < w * h; i++) {
+      if (!out[i * 4 + 3]) continue;
+      for (var j = 0; j < 4; j++) {
+        var nb = i + N4[j];
+        if (nb < 0 || nb >= w * h || (j < 2 && Math.floor(nb / w) !== Math.floor(i / w))) continue;
+        if (out[nb * 4 + 3] && dep[i] - dep[nb] > 3) { line[i] = 1; break; }
+      }
+    }
+    var ring = [];
+    for (var y2 = 0; y2 < h; y2++) for (var x2 = 0; x2 < w; x2++) {
+      var i2 = y2 * w + x2; if (out[i2 * 4 + 3]) continue;
+      var nb2 = -1;
+      if (x2 > 0 && out[(i2 - 1) * 4 + 3]) nb2 = i2 - 1; else if (x2 < w - 1 && out[(i2 + 1) * 4 + 3]) nb2 = i2 + 1;
+      else if (y2 > 0 && out[(i2 - w) * 4 + 3]) nb2 = i2 - w; else if (y2 < h - 1 && out[(i2 + w) * 4 + 3]) nb2 = i2 + w;
+      if (nb2 >= 0) ring.push(i2, nb2);
+    }
+    var dark = function (q2, from) { out[q2] = out[from] * .32 + 14; out[q2 + 1] = out[from + 1] * .3 + 10; out[q2 + 2] = out[from + 2] * .34 + 18; out[q2 + 3] = 255; };
+    for (var i3 = 0; i3 < w * h; i3++) if (line[i3]) dark(i3 * 4, i3 * 4);
+    for (var i4 = 0; i4 < ring.length; i4 += 2) dark(ring[i4] * 4, ring[i4 + 1] * 4);
+    return { w: w, h: h, d: out, ax: Xb + W2 - D2, ay: Y0 + (W2 + D2) / 2 };
+  }
   function hsv(r, g, b) {
     var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, hh = 0;
     if (d) hh = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
@@ -301,16 +365,17 @@
     if (e._st) { if (e._st === 2) cb && cb(); else if (cb && e._wait.indexOf(cb) < 0) e._wait.push(cb); return; }
     e._st = 1; e._wait = cb ? [cb] : [];
     var all = {};
-    e.vars.forEach(function (v) { v.f.concat(v.h || []).forEach(function (look) { look.forEach(function (s) { all[srcOf(s)] = s; }); }); });
+    e.vars.forEach(function (v) { if (v.st) all[srcOf(v.st)] = v.st; v.f.concat(v.h || []).forEach(function (look) { look.forEach(function (s) { all[srcOf(s)] = s; }); }); });
     var keys = Object.keys(all), imgs = {};
     Promise.all(keys.map(function (k) { return loadImg(all[k]).then(function (im) { imgs[k] = im; }); })).then(function () {
       e._vars = e.vars.map(function (v) {
-        var f = v.f.map(function (l) { return compose(l, imgs); }), h = (v.h || []).map(function (l) { return compose(l, imgs); });
+        var st = v.st && imgs[srcOf(v.st)] ? stackFrame(imgs[srcOf(v.st)], v) : null;   // 스프라이트 스태킹 가구: 슬라이스를 쌓아 만든 그림 한 장
+        var f = st ? [st] : v.f.map(function (l) { return compose(l, imgs); }), h = (v.h || []).map(function (l) { return compose(l, imgs); });
         var once = !!(v.h && v.h.length > 1 && v.h[0].join() === v.f[0].join());
         // 그림의 맨 위 불투명 줄 (효과 위치용)
         var top = 0;
         if (f[0]) { var d0 = f[0].d, w0 = f[0].w; outer: for (var yy = 0; yy < f[0].h; yy++) for (var xx = 0; xx < w0; xx++) if (d0[(yy * w0 + xx) * 4 + 3] > 128) { top = yy; break outer; } }
-        return { f: f, h: h.length ? h : null, ax: v.ax, ay: v.ay, side: v.side || 'l', tint: f[0] ? tintInfo(f[0]) : null, once: once, top: top };
+        return { f: f, h: h.length ? h : null, ax: st ? st.ax : v.ax, ay: st ? st.ay : v.ay, side: v.side || 'l', tint: f[0] ? tintInfo(f[0]) : null, once: once, top: top };
       });
       e._st = 2;
       e._wait.forEach(function (fn) { fn(); }); e._wait = [];
@@ -2112,7 +2177,7 @@
   function swatch(key, palKind, tokens) { var p = palette(palKind, tokens || {}); var c = p[key] || p.f_n; return 'rgb(' + c.join(',') + ')'; }
 
   window.OrRoom = {
-    Room: Room, modelOf: modelOf, footprint: footprint, dims: dims, varIndex: varIndex, hangLift: hangLift, isMusic: isMusic, levelOf: levelOf, isProp: isProp, defaultLevel: defaultLevel, canHold: canHold, topOf: topOf, isDecal: isDecal, supportsUnder: supportsUnder, layout: layout, thumb: thumb, norm: norm,
+    Room: Room, modelOf: modelOf, footprint: footprint, dims: dims, varIndex: varIndex, hangLift: hangLift, isMusic: isMusic, levelOf: levelOf, isProp: isProp, defaultLevel: defaultLevel, canHold: canHold, topOf: topOf, isDecal: isDecal, supportsUnder: supportsUnder, layout: layout, thumb: thumb, norm: norm, stackFrame: stackFrame,
     tileAt: tileAt, setTile: setTile, fullTiles: fullTiles, emptyTiles: emptyTiles, wallList: wallList, setWall: setWall, hasWall: hasWall,
     load: LOAD, STAIRS: STAIRS, stairHoles: stairHoles, levelZ: levelZ, groundAt: groundAt, wallGround: wallGround, packCode: packCode, registerPacks: registerPacks, PACK: PACK, loadPack: loadPack, loadImg: loadImg, FLOORS: FLOORS, WALLS: WALLS, STEP: STEP, swatch: swatch, wallTop: wallTop, T: T, DS: DS
   };

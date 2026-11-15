@@ -1087,7 +1087,17 @@ function Thumb({ e }: { e: Any }) {
       if (t) { cv.width = t.width; cv.height = t.height; cv.getContext('2d')!.drawImage(t, 0, 0); }
       return;
     }
-    const look: string[] = e.vars[0].f[0];
+    const v0 = e.vars[0];
+    if (v0.st) {   // 스프라이트 스태킹 가구: 슬라이스를 쌓아 만든 그림 (room.js stackFrame)
+      OR().loadImg(v0.st).then((im: Any) => {
+        if (!live || !im) return;
+        const fr = OR().stackFrame(im, v0);
+        cv.width = fr.w; cv.height = fr.h;
+        cv.getContext('2d')!.putImageData(new ImageData(fr.d, fr.w, fr.h), 0, 0);
+      });
+      return () => { live = false; };
+    }
+    const look: string[] = v0.f[0];
     Promise.all(look.map(OR().loadImg)).then((ims: Any[]) => {
       if (!live) return;
       let w = 0, hh = 0;
