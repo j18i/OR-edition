@@ -132,8 +132,16 @@ class Stack:
     def hollow(self, cx, cy, r, ztop, drop, inner, soil):
         """화분 입구: 맨 위 drop 층의 속(반지름 r)을 파내고 그 아래에 흙. 파낸 둘레 한 겹은 안벽 색 → 반대쪽 테 안쪽이 보임"""
         for z in range(ztop - drop + 1, ztop + 1):
-            self.disk(cx, cy, r + 1, z, inner)
-            self.disk(cx, cy, r, z, None)
+            # 안벽 색은 바깥 면이 아닌 칸에만 (몸통이 좁은 층에서 어두운 색이 바깥으로 흘러 보이지 않게)
+            edge = {(x, y) for y in range(self.D) for x in range(self.W) if self.get(x, y, z) is not None
+                    and any(self.get(x + dx, y + dy, z) is None for dx in (-1, 0, 1) for dy in (-1, 0, 1))}
+            for y in range(self.D):
+                for x in range(self.W):
+                    d = (x + .5 - cx) ** 2 + (y + .5 - cy) ** 2
+                    if d <= r * r and (x, y) not in edge:
+                        self.set(x, y, z, None)
+                    elif z < ztop and d <= (r + 1) ** 2 and (x, y) not in edge and self.get(x, y, z) is not None:   # 맨 위층은 테 윗면이라 그대로
+                        self.set(x, y, z, inner)
         self.disk(cx, cy, r, ztop - drop, soil)
 
     def front(self, x0, x1, z0, z1, c, y=None):
@@ -707,7 +715,7 @@ def p_plant_big(c, v):
 def _(s):
     s.cone(8, 8, 4.5, 5.8, 0, 11, POT)
     s.cyl(8, 8, 6.2, 11, 13, POT_L)
-    s.hollow(8, 8, 4.4, 12, 3, sh(POT, .62), SOIL)           # 흙은 테보다 세 칸 아래
+    s.hollow(8, 8, 4.4, 12, 2, sh(POT, .62), SOIL)           # 흙은 테보다 두 칸 아래
     s.cyl(8, 8, 1, 10, 18, LEAF_DD)
     s.blob(8, 8, 26, 6.5, 8, LEAF)
 
@@ -996,7 +1004,7 @@ def p_flower_red(c, v):
 def _(s):
     s.cone(7, 7, 4.4, 6.3, 0, 9, TERRA)
     s.cyl(7, 7, 6.8, 9, 10, TERRA_L)
-    s.hollow(7, 7, 5, 9, 2, sh(TERRA, .62), SOIL)
+    s.hollow(7, 7, 4.6, 9, 2, sh(TERRA, .62), SOIL)
     s.blob(7, 7, 14, 5.6, 5.5, LEAF)
 
 
