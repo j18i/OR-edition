@@ -1,11 +1,11 @@
 {
  "id": "base-stack",
  "kind": "room",
- "name": "스프라이트 스택 가구 (시험)",
- "version": "0.1.0",
+ "name": "스택 가구 (시험)",
+ "version": "0.2.0",
  "author": "OR-edition",
  "license": "엔진 기본 팩",
- "desc": "위에서 본 2D 슬라이스를 쌓아 그리는 가구. 네 방향으로 돌릴 수 있음",
+ "desc": "스프라이트 스태킹으로 밑그림을 만들고 도트를 덧그린 가구. 앞 · 뒤 두 장 + 좌우 반전으로 네 방향",
  "base": 32,
  "cats": [
   {
@@ -21,10 +21,34 @@
    "cat": "stack",
    "w": 1,
    "d": 2,
-   "stack": {
-    "src": "bed-single.png",
-    "n": 22
-   }
+   "rot": true,
+   "mir": true,
+   "vars": [
+    {
+     "f": [
+      [
+       "bed-single-f.png"
+      ]
+     ],
+     "ax": 16,
+     "ay": 46,
+     "hh": 11,
+     "w": 1,
+     "d": 2
+    },
+    {
+     "f": [
+      [
+       "bed-single-b.png"
+      ]
+     ],
+     "ax": 16,
+     "ay": 36,
+     "hh": 11,
+     "w": 1,
+     "d": 2
+    }
+   ]
   },
   {
    "id": "p:base-stack/nightstand",
@@ -32,10 +56,34 @@
    "cat": "stack",
    "w": 1,
    "d": 1,
-   "stack": {
-    "src": "nightstand.png",
-    "n": 18
-   }
+   "rot": true,
+   "mir": true,
+   "vars": [
+    {
+     "f": [
+      [
+       "nightstand-f.png"
+      ]
+     ],
+     "ax": 10,
+     "ay": 33,
+     "hh": 9,
+     "w": 1,
+     "d": 1
+    },
+    {
+     "f": [
+      [
+       "nightstand-b.png"
+      ]
+     ],
+     "ax": 14,
+     "ay": 31,
+     "hh": 9,
+     "w": 1,
+     "d": 1
+    }
+   ]
   },
   {
    "id": "p:base-stack/wardrobe",
@@ -43,10 +91,34 @@
    "cat": "stack",
    "w": 2,
    "d": 1,
-   "stack": {
-    "src": "wardrobe.png",
-    "n": 46
-   }
+   "rot": true,
+   "mir": true,
+   "vars": [
+    {
+     "f": [
+      [
+       "wardrobe-f.png"
+      ]
+     ],
+     "ax": 30,
+     "ay": 70,
+     "hh": 23,
+     "w": 2,
+     "d": 1
+    },
+    {
+     "f": [
+      [
+       "wardrobe-b.png"
+      ]
+     ],
+     "ax": 32,
+     "ay": 69,
+     "hh": 23,
+     "w": 2,
+     "d": 1
+    }
+   ]
   },
   {
    "id": "p:base-stack/dresser",
@@ -54,10 +126,34 @@
    "cat": "stack",
    "w": 2,
    "d": 1,
-   "stack": {
-    "src": "dresser.png",
-    "n": 22
-   }
+   "rot": true,
+   "mir": true,
+   "vars": [
+    {
+     "f": [
+      [
+       "dresser-f.png"
+      ]
+     ],
+     "ax": 28,
+     "ay": 45,
+     "hh": 11,
+     "w": 2,
+     "d": 1
+    },
+    {
+     "f": [
+      [
+       "dresser-b.png"
+      ]
+     ],
+     "ax": 32,
+     "ay": 43,
+     "hh": 11,
+     "w": 2,
+     "d": 1
+    }
+   ]
   },
   {
    "id": "p:base-stack/rug-round",
@@ -65,10 +161,34 @@
    "cat": "stack",
    "w": 2,
    "d": 2,
-   "stack": {
-    "src": "rug-round.png",
-    "n": 1
-   },
+   "rot": true,
+   "mir": true,
+   "vars": [
+    {
+     "f": [
+      [
+       "rug-round-f.png"
+      ]
+     ],
+     "ax": 22,
+     "ay": 28,
+     "hh": 1,
+     "w": 2,
+     "d": 2
+    },
+    {
+     "f": [
+      [
+       "rug-round-b.png"
+      ]
+     ],
+     "ax": 22,
+     "ay": 28,
+     "hh": 1,
+     "w": 2,
+     "d": 2
+    }
+   ],
    "kind": "floor"
   },
   {
@@ -77,10 +197,34 @@
    "cat": "stack",
    "w": 2,
    "d": 1,
-   "stack": {
-    "src": "sofa.png",
-    "n": 18
-   }
+   "rot": true,
+   "mir": true,
+   "vars": [
+    {
+     "f": [
+      [
+       "sofa-f.png"
+      ]
+     ],
+     "ax": 30,
+     "ay": 42,
+     "hh": 9,
+     "w": 2,
+     "d": 1
+    },
+    {
+     "f": [
+      [
+       "sofa-b.png"
+      ]
+     ],
+     "ax": 32,
+     "ay": 36,
+     "hh": 9,
+     "w": 2,
+     "d": 1
+    }
+   ]
   },
   {
    "id": "p:base-stack/armchair",
@@ -88,10 +232,34 @@
    "cat": "stack",
    "w": 1,
    "d": 1,
-   "stack": {
-    "src": "armchair.png",
-    "n": 18
-   }
+   "rot": true,
+   "mir": true,
+   "vars": [
+    {
+     "f": [
+      [
+       "armchair-f.png"
+      ]
+     ],
+     "ax": 14,
+     "ay": 33,
+     "hh": 9,
+     "w": 1,
+     "d": 1
+    },
+    {
+     "f": [
+      [
+       "armchair-b.png"
+      ]
+     ],
+     "ax": 16,
+     "ay": 27,
+     "hh": 9,
+     "w": 1,
+     "d": 1
+    }
+   ]
   },
   {
    "id": "p:base-stack/coffee-table",
@@ -99,10 +267,34 @@
    "cat": "stack",
    "w": 1,
    "d": 1,
-   "stack": {
-    "src": "coffee-table.png",
-    "n": 10
-   }
+   "rot": true,
+   "mir": true,
+   "vars": [
+    {
+     "f": [
+      [
+       "coffee-table-f.png"
+      ]
+     ],
+     "ax": 12,
+     "ay": 23,
+     "hh": 5,
+     "w": 1,
+     "d": 1
+    },
+    {
+     "f": [
+      [
+       "coffee-table-b.png"
+      ]
+     ],
+     "ax": 12,
+     "ay": 23,
+     "hh": 5,
+     "w": 1,
+     "d": 1
+    }
+   ]
   },
   {
    "id": "p:base-stack/tv-stand",
@@ -110,10 +302,34 @@
    "cat": "stack",
    "w": 2,
    "d": 1,
-   "stack": {
-    "src": "tv-stand.png",
-    "n": 32
-   }
+   "rot": true,
+   "mir": true,
+   "vars": [
+    {
+     "f": [
+      [
+       "tv-stand-f.png"
+      ]
+     ],
+     "ax": 26,
+     "ay": 53,
+     "hh": 16,
+     "w": 2,
+     "d": 1
+    },
+    {
+     "f": [
+      [
+       "tv-stand-b.png"
+      ]
+     ],
+     "ax": 32,
+     "ay": 49,
+     "hh": 16,
+     "w": 2,
+     "d": 1
+    }
+   ]
   },
   {
    "id": "p:base-stack/bookshelf",
@@ -121,10 +337,34 @@
    "cat": "stack",
    "w": 1,
    "d": 1,
-   "stack": {
-    "src": "bookshelf.png",
-    "n": 40
-   }
+   "rot": true,
+   "mir": true,
+   "vars": [
+    {
+     "f": [
+      [
+       "bookshelf-f.png"
+      ]
+     ],
+     "ax": 10,
+     "ay": 56,
+     "hh": 20,
+     "w": 1,
+     "d": 1
+    },
+    {
+     "f": [
+      [
+       "bookshelf-b.png"
+      ]
+     ],
+     "ax": 16,
+     "ay": 53,
+     "hh": 20,
+     "w": 1,
+     "d": 1
+    }
+   ]
   },
   {
    "id": "p:base-stack/floor-lamp",
@@ -132,10 +372,34 @@
    "cat": "stack",
    "w": 1,
    "d": 1,
-   "stack": {
-    "src": "floor-lamp.png",
-    "n": 38
-   }
+   "rot": true,
+   "mir": true,
+   "vars": [
+    {
+     "f": [
+      [
+       "floor-lamp-f.png"
+      ]
+     ],
+     "ax": 10,
+     "ay": 53,
+     "hh": 21,
+     "w": 1,
+     "d": 1
+    },
+    {
+     "f": [
+      [
+       "floor-lamp-b.png"
+      ]
+     ],
+     "ax": 10,
+     "ay": 53,
+     "hh": 21,
+     "w": 1,
+     "d": 1
+    }
+   ]
   },
   {
    "id": "p:base-stack/plant-big",
@@ -143,10 +407,34 @@
    "cat": "stack",
    "w": 1,
    "d": 1,
-   "stack": {
-    "src": "plant-big.png",
-    "n": 30
-   }
+   "rot": true,
+   "mir": true,
+   "vars": [
+    {
+     "f": [
+      [
+       "plant-big-f.png"
+      ]
+     ],
+     "ax": 12,
+     "ay": 46,
+     "hh": 18,
+     "w": 1,
+     "d": 1
+    },
+    {
+     "f": [
+      [
+       "plant-big-b.png"
+      ]
+     ],
+     "ax": 12,
+     "ay": 45,
+     "hh": 18,
+     "w": 1,
+     "d": 1
+    }
+   ]
   },
   {
    "id": "p:base-stack/bench",
@@ -154,10 +442,34 @@
    "cat": "stack",
    "w": 2,
    "d": 1,
-   "stack": {
-    "src": "bench.png",
-    "n": 10
-   }
+   "rot": true,
+   "mir": true,
+   "vars": [
+    {
+     "f": [
+      [
+       "bench-f.png"
+      ]
+     ],
+     "ax": 30,
+     "ay": 32,
+     "hh": 5,
+     "w": 2,
+     "d": 1
+    },
+    {
+     "f": [
+      [
+       "bench-b.png"
+      ]
+     ],
+     "ax": 30,
+     "ay": 32,
+     "hh": 5,
+     "w": 2,
+     "d": 1
+    }
+   ]
   },
   {
    "id": "p:base-stack/desk",
@@ -165,10 +477,34 @@
    "cat": "stack",
    "w": 2,
    "d": 1,
-   "stack": {
-    "src": "desk.png",
-    "n": 16
-   }
+   "rot": true,
+   "mir": true,
+   "vars": [
+    {
+     "f": [
+      [
+       "desk-f.png"
+      ]
+     ],
+     "ax": 30,
+     "ay": 40,
+     "hh": 8,
+     "w": 2,
+     "d": 1
+    },
+    {
+     "f": [
+      [
+       "desk-b.png"
+      ]
+     ],
+     "ax": 32,
+     "ay": 39,
+     "hh": 8,
+     "w": 2,
+     "d": 1
+    }
+   ]
   },
   {
    "id": "p:base-stack/chair",
@@ -176,10 +512,34 @@
    "cat": "stack",
    "w": 1,
    "d": 1,
-   "stack": {
-    "src": "chair.png",
-    "n": 22
-   }
+   "rot": true,
+   "mir": true,
+   "vars": [
+    {
+     "f": [
+      [
+       "chair-f.png"
+      ]
+     ],
+     "ax": 12,
+     "ay": 36,
+     "hh": 11,
+     "w": 1,
+     "d": 1
+    },
+    {
+     "f": [
+      [
+       "chair-b.png"
+      ]
+     ],
+     "ax": 12,
+     "ay": 31,
+     "hh": 11,
+     "w": 1,
+     "d": 1
+    }
+   ]
   },
   {
    "id": "p:base-stack/piano",
@@ -187,10 +547,34 @@
    "cat": "stack",
    "w": 2,
    "d": 1,
-   "stack": {
-    "src": "piano.png",
-    "n": 30
-   }
+   "rot": true,
+   "mir": true,
+   "vars": [
+    {
+     "f": [
+      [
+       "piano-f.png"
+      ]
+     ],
+     "ax": 28,
+     "ay": 54,
+     "hh": 15,
+     "w": 2,
+     "d": 1
+    },
+    {
+     "f": [
+      [
+       "piano-b.png"
+      ]
+     ],
+     "ax": 32,
+     "ay": 49,
+     "hh": 15,
+     "w": 2,
+     "d": 1
+    }
+   ]
   },
   {
    "id": "p:base-stack/fridge",
@@ -198,10 +582,34 @@
    "cat": "stack",
    "w": 1,
    "d": 1,
-   "stack": {
-    "src": "fridge.png",
-    "n": 42
-   }
+   "rot": true,
+   "mir": true,
+   "vars": [
+    {
+     "f": [
+      [
+       "fridge-f.png"
+      ]
+     ],
+     "ax": 14,
+     "ay": 57,
+     "hh": 21,
+     "w": 1,
+     "d": 1
+    },
+    {
+     "f": [
+      [
+       "fridge-b.png"
+      ]
+     ],
+     "ax": 16,
+     "ay": 56,
+     "hh": 21,
+     "w": 1,
+     "d": 1
+    }
+   ]
   },
   {
    "id": "p:base-stack/counter",
@@ -209,10 +617,34 @@
    "cat": "stack",
    "w": 1,
    "d": 1,
-   "stack": {
-    "src": "counter.png",
-    "n": 18
-   }
+   "rot": true,
+   "mir": true,
+   "vars": [
+    {
+     "f": [
+      [
+       "counter-f.png"
+      ]
+     ],
+     "ax": 16,
+     "ay": 34,
+     "hh": 9,
+     "w": 1,
+     "d": 1
+    },
+    {
+     "f": [
+      [
+       "counter-b.png"
+      ]
+     ],
+     "ax": 16,
+     "ay": 34,
+     "hh": 9,
+     "w": 1,
+     "d": 1
+    }
+   ]
   },
   {
    "id": "p:base-stack/bathtub",
@@ -220,10 +652,34 @@
    "cat": "stack",
    "w": 2,
    "d": 1,
-   "stack": {
-    "src": "bathtub.png",
-    "n": 12
-   }
+   "rot": true,
+   "mir": true,
+   "vars": [
+    {
+     "f": [
+      [
+       "bathtub-f.png"
+      ]
+     ],
+     "ax": 30,
+     "ay": 36,
+     "hh": 6,
+     "w": 2,
+     "d": 1
+    },
+    {
+     "f": [
+      [
+       "bathtub-b.png"
+      ]
+     ],
+     "ax": 32,
+     "ay": 35,
+     "hh": 6,
+     "w": 2,
+     "d": 1
+    }
+   ]
   },
   {
    "id": "p:base-stack/washer",
@@ -231,10 +687,34 @@
    "cat": "stack",
    "w": 1,
    "d": 1,
-   "stack": {
-    "src": "washer.png",
-    "n": 22
-   }
+   "rot": true,
+   "mir": true,
+   "vars": [
+    {
+     "f": [
+      [
+       "washer-f.png"
+      ]
+     ],
+     "ax": 14,
+     "ay": 37,
+     "hh": 11,
+     "w": 1,
+     "d": 1
+    },
+    {
+     "f": [
+      [
+       "washer-b.png"
+      ]
+     ],
+     "ax": 16,
+     "ay": 36,
+     "hh": 11,
+     "w": 1,
+     "d": 1
+    }
+   ]
   },
   {
    "id": "p:base-stack/mug",
@@ -242,12 +722,38 @@
    "cat": "stack",
    "w": 1,
    "d": 1,
-   "stack": {
-    "src": "mug.png",
-    "n": 6,
-    "wu": 4,
-    "du": 3
-   },
+   "rot": true,
+   "mir": true,
+   "vars": [
+    {
+     "f": [
+      [
+       "mug-f.png"
+      ]
+     ],
+     "ax": 6,
+     "ay": 12,
+     "hh": 3,
+     "w": 1,
+     "d": 1,
+     "wu": 4,
+     "du": 3
+    },
+    {
+     "f": [
+      [
+       "mug-b.png"
+      ]
+     ],
+     "ax": 6,
+     "ay": 11,
+     "hh": 3,
+     "w": 1,
+     "d": 1,
+     "wu": 4,
+     "du": 3
+    }
+   ],
    "kind": "small"
   },
   {
@@ -256,12 +762,38 @@
    "cat": "stack",
    "w": 1,
    "d": 1,
-   "stack": {
-    "src": "books.png",
-    "n": 6,
-    "wu": 4,
-    "du": 3
-   },
+   "rot": true,
+   "mir": true,
+   "vars": [
+    {
+     "f": [
+      [
+       "books-f.png"
+      ]
+     ],
+     "ax": 8,
+     "ay": 12,
+     "hh": 3,
+     "w": 1,
+     "d": 1,
+     "wu": 4,
+     "du": 3
+    },
+    {
+     "f": [
+      [
+       "books-b.png"
+      ]
+     ],
+     "ax": 8,
+     "ay": 12,
+     "hh": 3,
+     "w": 1,
+     "d": 1,
+     "wu": 4,
+     "du": 3
+    }
+   ],
    "kind": "small"
   },
   {
@@ -270,12 +802,38 @@
    "cat": "stack",
    "w": 1,
    "d": 1,
-   "stack": {
-    "src": "cactus.png",
-    "n": 14,
-    "wu": 3,
-    "du": 3
-   },
+   "rot": true,
+   "mir": true,
+   "vars": [
+    {
+     "f": [
+      [
+       "cactus-f.png"
+      ]
+     ],
+     "ax": 6,
+     "ay": 28,
+     "hh": 11,
+     "w": 1,
+     "d": 1,
+     "wu": 4,
+     "du": 4
+    },
+    {
+     "f": [
+      [
+       "cactus-b.png"
+      ]
+     ],
+     "ax": 6,
+     "ay": 28,
+     "hh": 11,
+     "w": 1,
+     "d": 1,
+     "wu": 4,
+     "du": 4
+    }
+   ],
    "kind": "small"
   },
   {
@@ -284,12 +842,158 @@
    "cat": "stack",
    "w": 1,
    "d": 1,
-   "stack": {
-    "src": "desk-lamp.png",
-    "n": 14,
-    "wu": 3,
-    "du": 3
-   },
+   "rot": true,
+   "mir": true,
+   "vars": [
+    {
+     "f": [
+      [
+       "desk-lamp-f.png"
+      ]
+     ],
+     "ax": 6,
+     "ay": 23,
+     "hh": 9,
+     "w": 1,
+     "d": 1,
+     "wu": 4,
+     "du": 4
+    },
+    {
+     "f": [
+      [
+       "desk-lamp-b.png"
+      ]
+     ],
+     "ax": 6,
+     "ay": 23,
+     "hh": 9,
+     "w": 1,
+     "d": 1,
+     "wu": 4,
+     "du": 4
+    }
+   ],
+   "kind": "small"
+  },
+  {
+   "id": "p:base-stack/flower-orange",
+   "name": "꽃 화분 · 주황 (스택)",
+   "cat": "stack",
+   "w": 1,
+   "d": 1,
+   "rot": true,
+   "mir": true,
+   "vars": [
+    {
+     "f": [
+      [
+       "flower-orange-f.png"
+      ]
+     ],
+     "ax": 10,
+     "ay": 41,
+     "hh": 17,
+     "w": 1,
+     "d": 1,
+     "wu": 6,
+     "du": 6
+    },
+    {
+     "f": [
+      [
+       "flower-orange-b.png"
+      ]
+     ],
+     "ax": 10,
+     "ay": 41,
+     "hh": 17,
+     "w": 1,
+     "d": 1,
+     "wu": 6,
+     "du": 6
+    }
+   ],
+   "kind": "small"
+  },
+  {
+   "id": "p:base-stack/flower-tulip",
+   "name": "꽃 화분 · 튤립 (스택)",
+   "cat": "stack",
+   "w": 1,
+   "d": 1,
+   "rot": true,
+   "mir": true,
+   "vars": [
+    {
+     "f": [
+      [
+       "flower-tulip-f.png"
+      ]
+     ],
+     "ax": 8,
+     "ay": 37,
+     "hh": 14,
+     "w": 1,
+     "d": 1,
+     "wu": 5,
+     "du": 5
+    },
+    {
+     "f": [
+      [
+       "flower-tulip-b.png"
+      ]
+     ],
+     "ax": 8,
+     "ay": 36,
+     "hh": 14,
+     "w": 1,
+     "d": 1,
+     "wu": 5,
+     "du": 5
+    }
+   ],
+   "kind": "small"
+  },
+  {
+   "id": "p:base-stack/flower-red",
+   "name": "꽃 화분 · 빨강 (스택)",
+   "cat": "stack",
+   "w": 1,
+   "d": 1,
+   "rot": true,
+   "mir": true,
+   "vars": [
+    {
+     "f": [
+      [
+       "flower-red-f.png"
+      ]
+     ],
+     "ax": 12,
+     "ay": 30,
+     "hh": 10,
+     "w": 1,
+     "d": 1,
+     "wu": 7,
+     "du": 7
+    },
+    {
+     "f": [
+      [
+       "flower-red-b.png"
+      ]
+     ],
+     "ax": 12,
+     "ay": 30,
+     "hh": 10,
+     "w": 1,
+     "d": 1,
+     "wu": 7,
+     "du": 7
+    }
+   ],
    "kind": "small"
   }
  ]

@@ -1,18 +1,25 @@
 # -*- coding: utf-8 -*-
 """
-스프라이트 스태킹 가구 만들기 (base-stack 팩)
+스택 가구 만들기 (base-stack 팩) — 스프라이트 스태킹으로 밑그림 → 그 위에 도트를 덧그려 그림 한 장으로
 
-- 가구 하나 = 위에서 본 2D 슬라이스를 층마다 한 장씩, 가로로 이어 붙인 PNG 띠 (맨 왼쪽이 바닥 층)
+순서
+ 1. 모델: 위에서 본 2D 슬라이스를 층마다 한 장씩 (상자 · 원기둥 · 원뿔 · 앞면 칠하기)
+ 2. 굽기: 슬라이스를 1픽셀씩 쌓아 아이소 그림으로. 화면 픽셀마다 거꾸로 슬라이스 자리를 찾아 읽어 틈이 없음
+    명암(윗면 · 오른쪽 앞면 · 왼쪽 앞면) + 앞 면이 뒤 면을 가리는 경계선
+ 3. 덧그리기: 가구마다 도트를 그림 (꽃 · 잎 · 가시 · 빛 · 무늬 · 반사). 모델 좌표 → 화면 좌표(proj)로 자리를 잡음
+ 4. 테두리: 바깥 한 겹 (덧그린 것까지 포함)
+ → 그림 두 장: 앞좌측(-f, 정면이 왼쪽 아래) · 뒤좌측(-b, 뒷면이 왼쪽 아래). 나머지 두 방향은 방에서 좌우 반전 (pack mir)
+
+좌표
 - 슬라이스 한 칸 = 0.5 단위: 바닥 가구는 칸 수 × 16, 층 하나 = 화면 1픽셀 (높이 0.5 단위, 한 칸 높이 = 16층)
-- 좌표: x 는 화면 오른쪽 아래로, y 는 왼쪽 아래로 커짐. 기본 방향(r=0)에서 보이는 앞면 = x 끝 면 · y 끝 면
-  가구의 '정면'(서랍 · 문 · 화면)은 y 끝 면에 그림
-- 명암 · 테두리는 그리지 않음 (room.js stackFrame 이 쌓으면서 넣음). 여기서는 재질 색과 무늬만
+- x 는 화면 오른쪽 아래로, y 는 왼쪽 아래로 커짐. 가구의 정면은 y 끝 면, 등은 y = 0 (벽에 딱 붙도록 뒤쪽을 0 에 맞춤)
 
-실행: python tools/stack_gen.py  →  assets/packs/base-stack/*.png + pack.json
+실행: python tools/stack_gen.py  →  assets/packs/base-stack/*-f.png · *-b.png + pack.json
 """
 import json
 import math
 import os
+import random
 
 from PIL import Image
 
@@ -29,18 +36,26 @@ def sh(c, f):
     return tuple(max(0, min(255, int(round(v * f)))) for v in c)
 
 
+def mix(a, b, t):
+    return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3))
+
+
 # 재질 색 (따뜻한 도트 팔레트)
 WOOD = hx('C8935A'); WOOD_D = hx('8E5C37'); WOOD_L = hx('DDB07A')
 OAK = hx('B07A48')
 CREAM = hx('EFE6D2'); WHITE = hx('F3F1EB'); LINEN = hx('E4DCCB')
-BLUE = hx('5B8FC7'); BLUE_D = hx('41709F')
+BLUE = hx('5B8FC7'); BLUE_D = hx('41709F'); BLUE_L = hx('7DAADB')
 RED = hx('C9514B'); MUSTARD = hx('E2B451'); SAGE = hx('8DB38A'); PINK = hx('E6A0A6'); TEAL = hx('4FA7A0')
 METAL = hx('A2ABB6'); METAL_D = hx('6E7782'); BLACK = hx('2B2D38'); SCREEN = hx('31445C')
-LEAF = hx('5FA35A'); LEAF_D = hx('3F7D45'); LEAF_L = hx('86C46F')
-POT = hx('C46A45'); SOIL = hx('5B4130')
-LAMP = hx('F6E3A6')
+LEAF = hx('5FA35A'); LEAF_D = hx('3F7D45'); LEAF_L = hx('8CCB6A'); LEAF_DD = hx('2C5A34')
+POT = hx('C46A45'); POT_L = hx('DB8A5E'); SOIL = hx('5B4130')
+LAMP = hx('F6E3A6'); BULB = hx('FFF6CC'); GLOW = hx('FFE07A')
+NAVY = hx('3E5296'); NAVY_L = hx('5E77C0'); NAVY_D = hx('28356A')
+TERRA = hx('D58A4A'); TERRA_L = hx('EBA868')
+OUTLINE = hx('2A2230')
 
 
+# ---------------- 1. 모델 (슬라이스) ----------------
 class Stack:
     def __init__(self, w, d, n):
         self.W, self.D, self.N = w, d, n
@@ -56,32 +71,50 @@ class Stack:
         return None
 
     def box(self, x0, y0, x1, y1, z0, z1, c, top=None):
-        """[x0, x1) × [y0, y1) × [z0, z1). top = 맨 윗층 색 (없으면 c)"""
+        """[x0, x1) × [y0, y1) × [z0, z1). top = 맨 윗층 색"""
         for z in range(z0, z1):
             for y in range(y0, y1):
                 for x in range(x0, x1):
                     self.set(x, y, z, top if (top and z == z1 - 1) else c)
 
-    def cyl(self, cx, cy, r, z0, z1, c, top=None, ry=None):
+    def disk(self, cx, cy, r, z, c, ry=None):
         ry = ry or r
-        for z in range(z0, z1):
-            for y in range(self.D):
-                for x in range(self.W):
-                    if ((x + .5 - cx) / r) ** 2 + ((y + .5 - cy) / ry) ** 2 <= 1:
-                        self.set(x, y, z, top if (top and z == z1 - 1) else c)
+        for y in range(self.D):
+            for x in range(self.W):
+                if ((x + .5 - cx) / r) ** 2 + ((y + .5 - cy) / ry) ** 2 <= 1:
+                    self.set(x, y, z, c)
 
-    def cone(self, cx, cy, r0, r1, z0, z1, c):
-        """아래 반지름 r0 → 위 r1 (전등갓 · 화분)"""
+    def cyl(self, cx, cy, r, z0, z1, c, top=None):
+        for z in range(z0, z1):
+            self.disk(cx, cy, r, z, top if (top and z == z1 - 1) else c)
+
+    def cone(self, cx, cy, r0, r1, z0, z1, c, top=None):
+        """아래 반지름 r0 → 위 r1"""
         for z in range(z0, z1):
             t = (z - z0) / max(1, z1 - z0 - 1)
-            r = r0 + (r1 - r0) * t
+            self.disk(cx, cy, r0 + (r1 - r0) * t, z, top if (top and z == z1 - 1) else c)
+
+    def oct(self, cx, cy, r0, r1, z0, z1, c, top=None):
+        """팔각 기둥 (아래 r0 → 위 r1)"""
+        for z in range(z0, z1):
+            r = r0 + (r1 - r0) * (z - z0) / max(1, z1 - z0 - 1)
             for y in range(self.D):
                 for x in range(self.W):
-                    if (x + .5 - cx) ** 2 + (y + .5 - cy) ** 2 <= r * r:
+                    dx, dy = abs(x + .5 - cx), abs(y + .5 - cy)
+                    if dx <= r and dy <= r and dx + dy <= r * 1.42:
+                        self.set(x, y, z, top if (top and z == z1 - 1) else c)
+
+    def blob(self, cx, cy, cz, rx, rz, c, ry=None):
+        """타원체 (잎 덩어리 밑그림)"""
+        ry = ry or rx
+        for z in range(self.N):
+            for y in range(self.D):
+                for x in range(self.W):
+                    if ((x + .5 - cx) / rx) ** 2 + ((y + .5 - cy) / ry) ** 2 + ((z + .5 - cz) / rz) ** 2 <= 1:
                         self.set(x, y, z, c)
 
     def front(self, x0, x1, z0, z1, c, y=None):
-        """정면(y 끝 면)에 칠함: 그 열에서 가장 앞의 채워진 칸"""
+        """정면(y 끝 쪽)에 칠함: 그 열에서 가장 앞의 채워진 칸"""
         for z in range(z0, z1):
             for x in range(x0, x1):
                 yy = self.D - 1 if y is None else y
@@ -90,185 +123,456 @@ class Stack:
                 if yy >= 0:
                     self.set(x, yy, z, c)
 
-    def right(self, y0, y1, z0, z1, c):
-        """오른쪽 면(x 끝 면)에 칠함"""
-        for z in range(z0, z1):
-            for y in range(y0, y1):
-                xx = self.W - 1
-                while xx >= 0 and self.get(xx, y, z) is None:
-                    xx -= 1
-                if xx >= 0:
-                    self.set(xx, y, z, c)
-
-    def grain(self, x0, y0, x1, y1, z, f=.9, step=4, along='x'):
+    def grain(self, x0, y0, x1, y1, z, f=.9, step=4):
         """윗면 나뭇결: 줄마다 조금 어둡게"""
         for y in range(y0, y1):
             for x in range(x0, x1):
-                k = y if along == 'x' else x
                 c = self.get(x, y, z)
-                if c and k % step == step - 1:
+                if c and y % step == step - 1:
                     self.set(x, y, z, sh(c, f))
 
-    def png(self):
-        im = Image.new('RGBA', (self.W * self.N, self.D), (0, 0, 0, 0))
+
+# ---------------- 2. 굽기 ----------------
+class Canvas:
+    """구운 그림 + 덧그리기 도구. 좌표는 그림 픽셀"""
+
+    def __init__(self, s, r):
+        self.s, self.r = s, r
+        SW, SD, n = s.W, s.D, s.N
+        self.P, self.PT = 6, 10                     # 덧그린 것이 삐져나와도 되게 여유 (나중에 잘라 냄)
+        self.w = SW + SD + 2 * self.P
+        self.Y0 = n + self.PT
+        self.h = self.Y0 + (SW + SD) // 2 + self.P
+        self.Xb = SD + self.P
+        self.px = [[None] * self.w for _ in range(self.h)]     # 색
+        self.src = [[None] * self.w for _ in range(self.h)]    # 명암 넣기 전 재질 색 (재질로 골라 덧그리기)
+        self.face = [[0] * self.w for _ in range(self.h)]      # 1 윗면 · 2 오른쪽 앞면 · 3 왼쪽 앞면
+        self.dep = [[-9999] * self.w for _ in range(self.h)]
+        self.line = [[False] * self.w for _ in range(self.h)]  # 테두리 픽셀 (바깥 테두리를 두 겹으로 두르지 않게)
+        self.ax, self.ay = self.Xb + SW - SD, self.Y0 + (SW + SD) // 2
+        self._bake()
+
+    # 돌린 자리 (u, v) → 원본 슬라이스 칸
+    def at(self, u, v, l):
+        s = self.s
+        if u < 0 or v < 0 or u >= s.W or v >= s.D or l < 0 or l >= s.N:
+            return None
+        if self.r == 0:
+            return s.L[l][v][u]
+        return s.L[l][s.D - 1 - v][s.W - 1 - u]
+
+    def uv(self, x, y):
+        """모델 좌표(연속) → 돌린 좌표"""
+        return (x, y) if self.r == 0 else (self.s.W - x, self.s.D - y)
+
+    def proj(self, x, y, z):
+        """모델 좌표 (x, y, 층 z) → 그림 픽셀 (정수)"""
+        u, v = self.uv(x, y)
+        return int(math.floor(self.Xb + u - v)), int(math.floor(self.Y0 + (u + v) / 2 - z))
+
+    def depth(self, x, y, z):
+        u, v = self.uv(x, y)
+        return u + v + z
+
+    def seen(self, x, y, z, tol=2.5):
+        """그 점이 지금 보이는 면 위에 있는지 (가려졌으면 덧그리지 않음)"""
+        X, Y = self.proj(x, y, z)
+        if not (0 <= X < self.w and 0 <= Y < self.h) or self.px[Y][X] is None:
+            return False
+        return self.depth(x, y, z) >= self.dep[Y][X] - tol
+
+    def _bake(self):
+        s, n = self.s, self.s.N
+        for y in range(self.h):
+            for x in range(self.w):
+                a = x + .5 - self.Xb
+                for l in range(n - 1, -1, -1):
+                    b = 2 * (y + .5 + l - self.Y0)
+                    u, v = int(math.floor((a + b) / 2)), int(math.floor((b - a) / 2))
+                    c = self.at(u, v, l)
+                    if c is None:
+                        continue
+                    if self.at(u, v, l + 1) is not None:          # 옆면
+                        ru, rv = self.at(u + 1, v, l) is None, self.at(u, v + 1, l) is None
+                        if ru and rv:
+                            f, fc = .96, 3                       # 앞 모서리 (두 면이 만나는 세로줄): 밝게
+                        elif ru:
+                            f, fc = .72, 2
+                        elif rv:
+                            f, fc = .87, 3
+                        else:
+                            f, fc = .8, 3
+                    else:
+                        fc = 1
+                        f = 1.1 if (self.at(u + 1, v, l) is None or self.at(u, v + 1, l) is None) else 1
+                    self.px[y][x] = sh(c, f)
+                    self.src[y][x] = c
+                    self.face[y][x] = fc
+                    self.dep[y][x] = u + v + l
+                    break
+        # 앞 면이 뒤 면을 가리는 경계 → 진하게
+        mark = []
+        for y in range(self.h):
+            for x in range(self.w):
+                if self.px[y][x] is None:
+                    continue
+                for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                    X, Y = x + dx, y + dy
+                    if 0 <= X < self.w and 0 <= Y < self.h and self.px[Y][X] is not None and self.dep[y][x] - self.dep[Y][X] > 5:
+                        mark.append((x, y))
+                        break
+        for x, y in mark:
+            self.px[y][x] = dark(self.px[y][x]); self.line[y][x] = True
+
+    # ---- 덧그리기 도구 ----
+    def get(self, x, y):
+        return self.px[y][x] if 0 <= x < self.w and 0 <= y < self.h else None
+
+    def put(self, x, y, c, line=False):
+        if 0 <= x < self.w and 0 <= y < self.h and c is not None:
+            self.px[y][x] = c
+            self.line[y][x] = line
+            if self.src[y][x] is None:
+                self.src[y][x] = c
+
+    def tone(self, x, y, f):
+        c = self.get(x, y)
+        if c is not None:
+            self.px[y][x] = sh(c, f)
+
+    def stamp(self, cx, cy, rows, pal, flip=False):
+        """도트 조각 (rows: 글자 줄, pal: 글자 → 색, '.' 은 비움). (cx, cy) = 가운데"""
+        hgt, wid = len(rows), max(len(r) for r in rows)
+        for j, row in enumerate(rows):
+            for i, ch in enumerate(row):
+                if ch == '.' or ch not in pal:
+                    continue
+                ii = wid - 1 - i if flip else i
+                self.put(cx - wid // 2 + ii, cy - hgt // 2 + j, pal[ch], line=(ch == 'o'))
+
+    def seg(self, x0, y0, x1, y1, c):
+        """도트 선 (브레젠험)"""
+        dx, dy = abs(x1 - x0), -abs(y1 - y0)
+        sx, sy = (1 if x0 < x1 else -1), (1 if y0 < y1 else -1)
+        e = dx + dy
+        while True:
+            self.put(x0, y0, c)
+            if x0 == x1 and y0 == y1:
+                break
+            e2 = 2 * e
+            if e2 >= dy:
+                e += dy; x0 += sx
+            if e2 <= dx:
+                e += dx; y0 += sy
+
+    def where(self, mat, fn):
+        """재질 색이 mat 인 픽셀마다 fn(x, y, 면)"""
+        for y in range(self.h):
+            for x in range(self.w):
+                if self.src[y][x] == mat and not self.line[y][x]:
+                    fn(x, y, self.face[y][x])
+
+    def span(self, y, mats=None):
+        """그 줄에서 (재질이 mats 인) 픽셀의 왼쪽 · 오른쪽 끝"""
+        xs = [x for x in range(self.w) if self.px[y][x] is not None and (mats is None or self.src[y][x] in mats)]
+        return (xs[0], xs[-1]) if xs else None
+
+    # ---- 4. 바깥 테두리 · 자르기 ----
+    def finish(self):
+        ring = []
+        for y in range(self.h):
+            for x in range(self.w):
+                if self.px[y][x] is not None:
+                    continue
+                for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                    X, Y = x + dx, y + dy
+                    if 0 <= X < self.w and 0 <= Y < self.h and self.px[Y][X] is not None and not self.line[Y][X]:
+                        ring.append((x, y, self.px[Y][X]))
+                        break
+        for x, y, c in ring:
+            self.px[y][x] = dark(c)
+        xs = [x for y in range(self.h) for x in range(self.w) if self.px[y][x] is not None]
+        ys = [y for y in range(self.h) for x in range(self.w) if self.px[y][x] is not None]
+        x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+        im = Image.new('RGBA', (x1 - x0 + 1, y1 - y0 + 1), (0, 0, 0, 0))
         p = im.load()
-        for z in range(self.N):
-            for y in range(self.D):
-                for x in range(self.W):
-                    c = self.L[z][y][x]
-                    if c:
-                        p[z * self.W + x, y] = c + (255,)
-        return im
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                c = self.px[y][x]
+                if c is not None:
+                    p[x - x0, y - y0] = c + (255,)
+        return im, self.ax - x0, self.ay - y0, self.ay - y0   # 그림, 앞 모서리 x · y, 바닥에서 맨 위까지 픽셀
 
 
+def dark(c):
+    """테두리 색: 옆 색을 아주 어둡게 (검정이 아니라 그 색의 그림자)"""
+    return (int(c[0] * .32 + 14), int(c[1] * .3 + 10), int(c[2] * .34 + 18))
+
+
+# ---------------- 3. 덧그리기 조각 ----------------
+def P(**kw):
+    return kw
+
+
+LEAF_PAL = {'o': LEAF_DD, 'd': LEAF_D, 'm': LEAF, 'l': LEAF_L}
+LEAF_R = ['..ll.', '.lmmm', 'dmmd.', '.dd..']        # 오른쪽으로 뻗은 잎
+LEAF_U = ['.l.', 'lm.', 'mmd', '.md', '.d.']          # 위로 선 잎
+LEAF_S = ['.l.', 'lmd', '.d.']                        # 작은 잎
+LEAF_LONG = ['...ll', '..lmd', '.lmd.', 'lmd..', 'md...']   # 길게 비스듬한 잎 (튤립 · 꽃 화분)
+FLOWER_O = ['.lml.', 'lmmmd', 'mmcmd', 'dmmdd', '.ddd.']    # 둥근 다섯 잎 꽃
+STAR = ['..l..', '.lml.', 'lmcmd', '.mdd.', '.d.d.']       # 별 모양 꽃
+TULIP = ['l.m.d', 'lmmmd', 'lmmmd', '.mmd.']               # 튤립 머리 (위가 벌어진 컵)
+SWIRL = ['.pp', 'p..', 'pp.']                              # 화분 무늬
+SPINE = {'s': hx('F4EDC8')}
+
+
+def foliage(c, cx, cy, cz, rx, rz, seed, pal=LEAF_PAL, n=34, small=False):
+    """잎 덩어리 위에 잎을 하나씩 그려 붙임: 구 표면의 점 중 보이는 것만, 먼 것부터"""
+    rnd = random.Random(seed)
+    pts = []
+    for i in range(n):
+        t = math.acos(1 - 2 * (i + .5) / n)
+        ph = math.pi * (1 + 5 ** .5) * i
+        x = cx + rx * math.sin(t) * math.cos(ph) * .92
+        y = cy + rx * math.sin(t) * math.sin(ph) * .92
+        z = cz + rz * math.cos(t) * .92
+        if c.seen(x, y, z, tol=4):
+            pts.append((c.depth(x, y, z), x, y, z))
+    pts.sort()
+    X0, _ = c.proj(cx, cy, cz)
+    for _, x, y, z in pts:
+        X, Y = c.proj(x, y, z)
+        if small:
+            c.stamp(X, Y, LEAF_S, pal)
+        elif abs(X - X0) < 2:
+            c.stamp(X, Y, LEAF_U, pal, flip=rnd.random() < .5)
+        else:
+            c.stamp(X, Y, LEAF_R, pal, flip=X < X0)
+
+
+def rim_light(c, mats, y0, y1, f=1.18, n=1):
+    """둥근 것의 왼쪽 가장자리를 밝게 (빛이 왼쪽 위에서)"""
+    for y in range(y0, y1 + 1):
+        sp = c.span(y, mats)
+        if sp:
+            for k in range(n):
+                if c.src[y][sp[0] + k] in mats and not c.line[y][sp[0] + k]:
+                    c.tone(sp[0] + k, y, f)
+
+
+def round_shade(c, mats, y0=0, y1=None):
+    """둥근 것의 옆면: 줄마다 왼쪽(빛) → 오른쪽(그늘)로 네 단계 (가운데에서 딱 갈리는 3D 명암 대신 도트식 띠)"""
+    y1 = c.h - 1 if y1 is None else y1
+    for y in range(max(0, y0), min(c.h, y1 + 1)):
+        xs = [x for x in range(c.w) if c.src[y][x] in mats and c.face[y][x] != 1 and not c.line[y][x]]
+        if len(xs) < 2:
+            continue
+        a, b = xs[0], xs[-1]
+        for x in xs:
+            t = (x - a) / max(1, b - a)
+            f = 1.14 if t < .16 else 1 if t < .5 else .86 if t < .8 else .74
+            c.px[y][x] = sh(c.src[y][x], f)
+
+
+def glow(c, X, Y):
+    """전구: 밝은 두 점 + 둘레 옅은 빛"""
+    for dx, dy in ((-1, 0), (2, 0), (0, 1), (1, 1)):
+        g = c.get(X + dx, Y + dy)
+        c.put(X + dx, Y + dy, mix(g, GLOW, .6) if g else GLOW)
+    c.put(X, Y, BULB); c.put(X + 1, Y, BULB)
+
+
+# ---------------- 가구 ----------------
 ITEMS = []
 
 
-def item(id, name, cat, w, d, n, kind=None, small=None):
+def item(id, name, w, d, n, kind=None, small=None, paint=None):
     def deco(fn):
         W, D = (small if small else (w * 16, d * 16))
         s = Stack(W, D, n)
         fn(s)
-        ITEMS.append((id, name, cat, w, d, kind, s, small))
+        ITEMS.append(dict(id=id, name=name, w=w, d=d, kind=kind, s=s, small=small, paint=paint))
         return fn
     return deco
 
 
-# ---------------- 침실 ----------------
-@item('bed-single', '침대 (스택)', 'stack', 1, 2, 22)
+# --- 침실 ---
+def p_bed(c, v):
+    def fold(x, y, f):   # 이불 주름: 윗면에 옅은 사선
+        if f == 1 and (x + 2 * y) % 9 == 0:
+            c.tone(x, y, 1.1)
+    c.where(BLUE, fold)
+    c.where(WHITE, lambda x, y, f: c.tone(x, y, .95) if f == 1 and (x * 3 + y) % 11 == 0 else None)
+
+
+@item('bed-single', '침대 (스택)', 1, 2, 22, paint=p_bed)
 def _(s):
-    s.box(0, 0, 16, 32, 0, 3, WOOD_D)                       # 받침
-    s.box(1, 3, 15, 31, 3, 9, WHITE, top=WHITE)             # 매트리스
-    s.box(1, 12, 15, 31, 9, 10, BLUE, top=BLUE)             # 이불
-    s.box(1, 12, 15, 13, 9, 11, BLUE_D)                     # 이불 접힌 끝
-    for y in range(14, 31, 4):
+    s.box(0, 0, 16, 32, 0, 3, WOOD_D)
+    s.box(1, 3, 15, 31, 3, 9, WHITE, top=WHITE)
+    s.box(1, 12, 15, 31, 9, 10, BLUE, top=BLUE)
+    s.box(1, 12, 15, 13, 9, 11, BLUE_D)
+    for y in range(16, 31, 5):
         s.box(1, y, 15, y + 1, 9, 10, BLUE_D)
-    s.box(3, 4, 13, 9, 9, 11, CREAM, top=WHITE)             # 베개
-    s.box(0, 0, 16, 3, 3, 22, WOOD, top=WOOD_L)             # 머리판
-    s.box(0, 29, 16, 32, 3, 12, WOOD, top=WOOD_L)           # 발판
+    s.box(3, 4, 13, 9, 9, 11, CREAM, top=WHITE)
+    s.box(0, 0, 16, 3, 3, 22, WOOD, top=WOOD_L)
+    s.box(0, 29, 16, 32, 3, 12, WOOD, top=WOOD_L)
     s.front(2, 14, 6, 7, WOOD_D)
 
 
-@item('nightstand', '협탁 (스택)', 'stack', 1, 1, 18)
+@item('nightstand', '협탁 (스택)', 1, 1, 18)
 def _(s):
-    s.box(2, 2, 14, 14, 0, 18, WOOD, top=WOOD_L)
-    s.grain(2, 2, 14, 14, 17)
+    s.box(2, 0, 14, 12, 0, 18, WOOD, top=WOOD_L)
+    s.grain(2, 0, 14, 12, 17)
     s.front(2, 14, 8, 9, WOOD_D); s.front(2, 14, 1, 2, WOOD_D)
     s.front(7, 9, 12, 14, METAL_D); s.front(7, 9, 4, 6, METAL_D)
 
 
-@item('wardrobe', '옷장 (스택)', 'stack', 2, 1, 46)
+def p_wood_front(c, v):
+    """정면 나뭇결: 세로로 옅은 줄"""
+    c.where(OAK, lambda x, y, f: c.tone(x, y, .93) if f == 3 and (x * 7 + y // 6) % 5 == 0 else None)
+
+
+@item('wardrobe', '옷장 (스택)', 2, 1, 46, paint=p_wood_front)
 def _(s):
-    s.box(0, 2, 32, 16, 0, 46, OAK, top=WOOD_L)
-    s.box(0, 2, 32, 16, 0, 2, WOOD_D)
-    s.front(15, 17, 2, 45, WOOD_D)                          # 가운데 문틈
-    s.front(13, 14, 20, 26, METAL); s.front(18, 19, 20, 26, METAL)   # 손잡이
+    s.box(0, 0, 32, 14, 0, 46, OAK, top=WOOD_L)
+    s.box(0, 0, 32, 14, 0, 2, WOOD_D)
+    s.front(15, 17, 2, 45, WOOD_D)
+    s.front(13, 14, 20, 26, METAL); s.front(18, 19, 20, 26, METAL)
     s.front(1, 31, 44, 45, WOOD_D)
 
 
-@item('dresser', '서랍장 (스택)', 'stack', 2, 1, 22)
+@item('dresser', '서랍장 (스택)', 2, 1, 22)
 def _(s):
-    s.box(1, 3, 31, 15, 0, 22, MUSTARD, top=hx('EDC871'))
+    s.box(1, 0, 31, 12, 0, 22, MUSTARD, top=hx('EDC871'))
     for z in (6, 12, 18):
         s.front(1, 31, z, z + 1, sh(MUSTARD, .7))
     for z in (2, 8, 14):
         s.front(8, 10, z + 1, z + 3, WHITE); s.front(22, 24, z + 1, z + 3, WHITE)
-    s.box(1, 3, 31, 15, 0, 1, WOOD_D)
+    s.box(1, 0, 31, 12, 0, 1, WOOD_D)
 
 
-@item('rug-round', '둥근 러그 (스택)', 'stack', 2, 2, 1, kind='floor')
+def p_rug(c, v):
+    c.where(PINK, lambda x, y, f: c.tone(x, y, .92) if (x + y) % 4 == 0 else None)
+
+
+@item('rug-round', '둥근 러그 (스택)', 2, 2, 1, kind='floor', paint=p_rug)
 def _(s):
     s.cyl(16, 16, 15, 0, 1, PINK)
     s.cyl(16, 16, 11, 0, 1, CREAM)
     s.cyl(16, 16, 7, 0, 1, PINK)
 
 
-# ---------------- 거실 ----------------
-@item('sofa', '소파 (스택)', 'stack', 2, 1, 18)
+# --- 거실 ---
+def p_sofa(c, v):
+    c.where(BLUE_L, lambda x, y, f: c.tone(x, y, 1.08) if f == 1 and (x + y) % 5 == 0 else None)
+
+
+@item('sofa', '소파 (스택)', 2, 1, 18, paint=p_sofa)
 def _(s):
-    s.box(0, 1, 32, 15, 0, 2, WOOD_D)                       # 다리 받침
-    s.box(0, 1, 32, 15, 2, 8, BLUE, top=BLUE)               # 앉는 곳
-    s.box(3, 4, 15, 15, 8, 9, hx('6C9FD3')); s.box(17, 4, 29, 15, 8, 9, hx('6C9FD3'))   # 방석
-    s.box(0, 1, 32, 5, 8, 18, BLUE, top=hx('6C9FD3'))       # 등받이
-    s.box(0, 1, 3, 15, 8, 13, BLUE_D, top=BLUE); s.box(29, 1, 32, 15, 8, 13, BLUE_D, top=BLUE)   # 팔걸이
+    s.box(0, 0, 32, 14, 0, 2, WOOD_D)
+    s.box(0, 0, 32, 14, 2, 8, BLUE, top=BLUE)
+    s.box(3, 3, 15, 14, 8, 9, BLUE_L); s.box(17, 3, 29, 14, 8, 9, BLUE_L)
+    s.box(0, 0, 32, 4, 8, 18, BLUE, top=BLUE_L)
+    s.box(0, 0, 3, 14, 8, 13, BLUE_D, top=BLUE); s.box(29, 0, 32, 14, 8, 13, BLUE_D, top=BLUE)
     s.front(15, 17, 8, 9, BLUE_D)
 
 
-@item('armchair', '안락의자 (스택)', 'stack', 1, 1, 18)
+@item('armchair', '안락의자 (스택)', 1, 1, 18)
 def _(s):
-    s.box(1, 1, 15, 15, 0, 2, WOOD_D)
-    s.box(1, 1, 15, 15, 2, 8, RED, top=RED)
-    s.box(4, 4, 12, 14, 8, 9, hx('D76A63'))
-    s.box(1, 1, 15, 5, 8, 18, RED, top=hx('D76A63'))
-    s.box(1, 1, 4, 15, 8, 12, sh(RED, .85), top=RED); s.box(12, 1, 15, 15, 8, 12, sh(RED, .85), top=RED)
+    s.box(1, 0, 15, 14, 0, 2, WOOD_D)
+    s.box(1, 0, 15, 14, 2, 8, RED, top=RED)
+    s.box(4, 3, 12, 13, 8, 9, hx('D76A63'))
+    s.box(1, 0, 15, 4, 8, 18, RED, top=hx('D76A63'))
+    s.box(1, 0, 4, 14, 8, 12, sh(RED, .85), top=RED); s.box(12, 0, 15, 14, 8, 12, sh(RED, .85), top=RED)
 
 
-@item('coffee-table', '둥근 탁자 (스택)', 'stack', 1, 1, 10)
+@item('coffee-table', '둥근 탁자 (스택)', 1, 1, 10)
 def _(s):
     s.cyl(8, 8, 2, 0, 8, WOOD_D)
     s.cyl(8, 8, 4, 0, 1, WOOD_D)
     s.cyl(8, 8, 7.5, 8, 10, WOOD, top=WOOD_L)
 
 
-@item('tv-stand', 'TV 장 (스택)', 'stack', 2, 1, 32)
+def p_tv(c, v):
+    # 화면 반사: 사선 두 줄
+    c.where(SCREEN, lambda x, y, f: c.tone(x, y, 1.35) if (x + y) % 9 in (0, 1) or (x + y) % 9 == 4 else None)
+
+
+@item('tv-stand', 'TV 장 (스택)', 2, 1, 32, paint=p_tv)
 def _(s):
-    s.box(0, 6, 32, 16, 0, 10, WOOD, top=WOOD_L)
-    s.grain(0, 6, 32, 16, 9)
+    s.box(0, 0, 32, 10, 0, 10, WOOD, top=WOOD_L)
+    s.grain(0, 0, 32, 10, 9)
     s.front(1, 15, 2, 8, WOOD_D); s.front(17, 31, 2, 8, WOOD_D)
     s.front(2, 14, 3, 7, sh(WOOD, .8)); s.front(18, 30, 3, 7, sh(WOOD, .8))
-    s.box(13, 9, 19, 12, 10, 12, BLACK)                     # 받침
-    s.box(15, 10, 17, 11, 12, 14, BLACK)
-    s.box(3, 9, 29, 11, 14, 32, BLACK, top=BLACK)           # 화면
-    s.front(4, 28, 15, 31, SCREEN, y=10)
+    s.box(13, 3, 19, 6, 10, 12, BLACK)
+    s.box(15, 4, 17, 5, 12, 14, BLACK)
+    s.box(3, 3, 29, 5, 14, 32, BLACK, top=BLACK)
+    s.front(4, 28, 15, 31, SCREEN, y=4)
 
 
-@item('bookshelf', '책장 (스택)', 'stack', 1, 1, 40)
+@item('bookshelf', '책장 (스택)', 1, 1, 40)
 def _(s):
-    s.box(0, 6, 1, 16, 0, 40, WOOD, top=WOOD_L)             # 옆판 (뒤)
-    s.box(15, 6, 16, 16, 0, 40, WOOD, top=WOOD_L)           # 옆판 (앞 오른쪽)
-    s.box(0, 6, 16, 16, 38, 40, WOOD, top=WOOD_L)           # 지붕
-    s.box(0, 6, 16, 16, 0, 2, WOOD_D)                       # 바닥
-    s.box(1, 6, 15, 7, 2, 38, WOOD)                         # 뒤판 바깥
-    s.box(1, 7, 15, 8, 2, 38, sh(WOOD, .5))                 # 뒤판 안쪽 (어둡게)
+    s.box(0, 0, 1, 10, 0, 40, WOOD, top=WOOD_L)             # 옆판
+    s.box(15, 0, 16, 10, 0, 40, WOOD, top=WOOD_L)
+    s.box(0, 0, 16, 10, 38, 40, WOOD, top=WOOD_L)           # 지붕
+    s.box(0, 0, 16, 10, 0, 2, WOOD_D)                       # 바닥
+    s.box(1, 0, 15, 1, 2, 38, WOOD)                         # 뒤판 바깥 (벽에 붙음)
+    s.box(1, 1, 15, 2, 2, 38, sh(WOOD, .5))                 # 뒤판 안쪽
     cols = [RED, MUSTARD, TEAL, BLUE, PINK, SAGE, CREAM, BLUE_D]
     for i, z in enumerate((2, 14, 26)):
         if i:
-            s.box(1, 6, 15, 16, z - 1, z, WOOD, top=WOOD_L)  # 칸 판
+            s.box(1, 0, 15, 10, z - 1, z, WOOD, top=WOOD_L)
         x, j = 1, i * 3
         while x < 15:
             bw = 2 if (x + j) % 3 else 1
             hgt = 9 if (x + j) % 2 else 7
-            if (x + j) % 7 != 5:                            # 가끔 빈 자리
-                s.box(x, 8, min(15, x + bw), 15, z, z + hgt, cols[(x + j) % len(cols)])
+            if (x + j) % 7 != 5:
+                s.box(x, 2, min(15, x + bw), 9, z, z + hgt, cols[(x + j) % len(cols)])
             x += bw
 
 
-@item('floor-lamp', '스탠드 (스택)', 'stack', 1, 1, 38)
+def p_floor_lamp(c, v):
+    top, bot = 41, 30
+    # 갓: 세로 주름 + 왼쪽 빛 + 아래 테두리 어둡게
+    round_shade(c, (LAMP,)); round_shade(c, (METAL_D,))
+    c.where(LAMP, lambda x, y, f: c.tone(x, y, .94) if f != 1 and x % 3 == 0 else None)
+    _, yt = c.proj(8, 8, top); _, yb = c.proj(8, 8, bot)
+    # 위가 뚫린 갓: 안쪽(어두운 타원)
+    for dx in range(-3, 4):
+        for dy in range(-1, 2):
+            X, Y = c.proj(8, 8, top)
+            if abs(dx) + abs(dy) * 2 <= 3 and c.src[Y + dy][X + dx] == LAMP:
+                c.put(X + dx, Y + dy, hx('B79A5A'))
+    X, Y = c.proj(8, 8, bot)
+    glow(c, X - 1, Y + 1)
+
+
+@item('floor-lamp', '스탠드 (스택)', 1, 1, 42, paint=p_floor_lamp)
 def _(s):
     s.cyl(8, 8, 4, 0, 2, METAL_D)
-    s.cyl(8, 8, 1, 2, 28, METAL_D)
-    s.cone(8, 8, 6.5, 4, 28, 38, LAMP)
+    s.cyl(8, 8, 1, 2, 30, METAL_D)
+    s.cone(8, 8, 6.5, 4.2, 30, 42, LAMP)
 
 
-@item('plant-big', '큰 화분 (스택)', 'stack', 1, 1, 30)
+def p_plant_big(c, v):
+    round_shade(c, (POT, POT_L))
+    foliage(c, 8, 8, 26, 6.5, 8, seed=3, n=42)
+
+
+@item('plant-big', '큰 화분 (스택)', 1, 1, 36, paint=p_plant_big)
 def _(s):
-    s.cone(8, 8, 4.5, 6, 0, 10, POT)
-    s.cyl(8, 8, 5.2, 9, 10, SOIL)
-    import random
-    rnd = random.Random(7)
-    for z in range(10, 30):
-        t = (z - 10) / 20
-        r = 7 * math.sin(math.pi * (0.15 + 0.85 * t)) + .5
-        for y in range(16):
-            for x in range(16):
-                dx, dy = x + .5 - 8, y + .5 - 8
-                if dx * dx + dy * dy <= r * r and rnd.random() < .82:
-                    c = LEAF_L if (z > 22 and rnd.random() < .4) else LEAF_D if rnd.random() < .3 else LEAF
-                    s.set(x, y, z, c)
-    s.cyl(8, 8, 1, 10, 16, LEAF_D)
+    s.cone(8, 8, 4.5, 5.8, 0, 11, POT)
+    s.cyl(8, 8, 6.2, 11, 13, POT_L)
+    s.disk(8, 8, 5.5, 13, SOIL)
+    s.cyl(8, 8, 1, 13, 18, LEAF_DD)
+    s.blob(8, 8, 26, 6.5, 8, LEAF)
 
 
-@item('bench', '벤치 (스택)', 'stack', 2, 1, 10)
+def p_bench(c, v):
+    c.where(WOOD_L, lambda x, y, f: c.tone(x, y, .9) if (x + 2 * y) % 7 == 0 else None)
+
+
+@item('bench', '벤치 (스택)', 2, 1, 10, paint=p_bench)
 def _(s):
     for x in (2, 27):
         s.box(x, 4, x + 3, 12, 0, 8, WOOD_D)
@@ -276,72 +580,88 @@ def _(s):
     s.grain(0, 3, 32, 13, 9, step=3)
 
 
-# ---------------- 서재 ----------------
-@item('desk', '책상 (스택)', 'stack', 2, 1, 16)
+# --- 서재 ---
+@item('desk', '책상 (스택)', 2, 1, 16)
 def _(s):
-    s.box(0, 1, 32, 15, 14, 16, OAK, top=WOOD_L)
-    s.grain(0, 1, 32, 15, 15)
-    for x, y in ((0, 1), (30, 1), (30, 13)):
+    s.box(0, 0, 32, 14, 14, 16, OAK, top=WOOD_L)
+    s.grain(0, 0, 32, 14, 15)
+    for x, y in ((0, 0), (30, 0), (30, 12)):
         s.box(x, y, x + 2, y + 2, 0, 14, WOOD_D)
-    s.box(0, 1, 12, 15, 0, 14, OAK, top=OAK)                # 서랍 쪽
+    s.box(0, 0, 12, 14, 0, 14, OAK, top=OAK)
     for z in (4, 9):
         s.front(0, 12, z, z + 1, WOOD_D)
     for z in (1, 6, 11):
         s.front(5, 7, z + 1, z + 2, METAL)
 
 
-@item('chair', '의자 (스택)', 'stack', 1, 1, 22)
+@item('chair', '의자 (스택)', 1, 1, 22)
 def _(s):
     for x, y in ((3, 3), (11, 3), (3, 11), (11, 11)):
         s.box(x, y, x + 2, y + 2, 0, 8, WOOD_D)
     s.box(2, 2, 14, 14, 8, 10, WOOD, top=WOOD_L)
-    s.box(3, 4, 13, 13, 10, 11, TEAL)                       # 방석
-    s.box(2, 2, 14, 4, 10, 22, WOOD, top=WOOD_L)            # 등받이
+    s.box(3, 4, 13, 13, 10, 11, TEAL)
+    s.box(2, 2, 14, 4, 10, 22, WOOD, top=WOOD_L)
     s.box(4, 2, 12, 4, 13, 19, sh(WOOD, .8))
 
 
-@item('piano', '피아노 (스택)', 'stack', 2, 1, 30)
+def p_piano(c, v):
+    c.where(BLACK, lambda x, y, f: c.tone(x, y, 1.6) if f == 3 and (x + y) % 13 == 0 else None)   # 광택
+
+
+@item('piano', '피아노 (스택)', 2, 1, 30, paint=p_piano)
 def _(s):
-    s.box(0, 1, 32, 8, 0, 30, BLACK, top=hx('3A3D4A'))
-    s.box(0, 8, 32, 13, 14, 17, BLACK, top=BLACK)           # 건반 받침
-    s.box(1, 8, 31, 12, 17, 18, WHITE)                      # 흰 건반
+    s.box(0, 0, 32, 7, 0, 30, BLACK, top=hx('3A3D4A'))
+    s.box(0, 7, 32, 12, 14, 17, BLACK, top=BLACK)
+    s.box(1, 7, 31, 11, 17, 18, WHITE)
     for x in range(2, 31, 3):
-        s.box(x, 8, x + 1, 10, 17, 19, BLACK)               # 검은 건반
+        s.box(x, 7, x + 1, 9, 17, 19, BLACK)
     for x in (1, 29):
-        s.box(x, 9, x + 2, 12, 0, 14, BLACK)
-    s.box(10, 7, 22, 8, 22, 28, CREAM)                      # 악보
+        s.box(x, 8, x + 2, 11, 0, 14, BLACK)
+    s.box(10, 6, 22, 7, 22, 28, CREAM)
 
 
-# ---------------- 부엌 · 욕실 ----------------
-@item('fridge', '냉장고 (스택)', 'stack', 1, 1, 42)
+# --- 부엌 · 욕실 ---
+def p_shine(c, v):
+    """흰 가전: 왼쪽 앞면에 세로 반사 한 줄"""
+    def f(x, y, fc):
+        if fc == 3 and c.get(x - 2, y) is not None and c.src[y][x - 2] != c.src[y][x]:
+            c.tone(x, y, 1.04)
+    c.where(WHITE, f)
+
+
+@item('fridge', '냉장고 (스택)', 1, 1, 42, paint=p_shine)
 def _(s):
-    s.box(1, 1, 15, 15, 0, 42, WHITE, top=WHITE)
+    s.box(1, 0, 15, 14, 0, 42, WHITE, top=WHITE)
     s.front(1, 15, 26, 27, METAL)
     s.front(11, 12, 29, 38, METAL_D); s.front(11, 12, 16, 24, METAL_D)
-    s.box(1, 1, 15, 15, 0, 1, METAL_D)
+    s.box(1, 0, 15, 14, 0, 1, METAL_D)
 
 
-@item('counter', '조리대 (스택)', 'stack', 1, 1, 18)
+@item('counter', '조리대 (스택)', 1, 1, 18)
 def _(s):
-    s.box(0, 1, 16, 16, 0, 16, SAGE, top=SAGE)
-    s.box(0, 1, 16, 16, 16, 18, LINEN, top=WHITE)
+    s.box(0, 0, 16, 15, 0, 16, SAGE, top=SAGE)
+    s.box(0, 0, 16, 16, 16, 18, LINEN, top=WHITE)
     s.front(1, 15, 10, 11, sh(SAGE, .7))
     s.front(6, 10, 12, 13, METAL)
     s.front(1, 15, 1, 2, sh(SAGE, .6))
-    s.box(4, 4, 12, 11, 17, 18, METAL_D)                    # 개수대
+    s.box(4, 3, 12, 10, 17, 18, METAL_D)
 
 
-@item('bathtub', '욕조 (스택)', 'stack', 2, 1, 12)
+def p_tub(c, v):
+    c.where(hx('B9E3F0'), lambda x, y, f: c.tone(x, y, 1.1) if (x + 2 * y) % 8 == 0 else None)
+
+
+@item('bathtub', '욕조 (스택)', 2, 1, 12, paint=p_tub)
 def _(s):
-    s.box(0, 1, 32, 15, 0, 12, WHITE, top=WHITE)
-    s.box(3, 3, 29, 13, 3, 12, hx('9FD3E6'), top=hx('B9E3F0'))   # 물
-    for x, y in ((1, 2), (29, 2), (1, 12), (29, 12)):
+    s.box(0, 0, 32, 14, 0, 12, WHITE, top=WHITE)
+    s.box(3, 2, 29, 12, 3, 12, hx('9FD3E6'), top=hx('B9E3F0'))
+    for x, y in ((1, 1), (29, 1), (1, 11), (29, 11)):
         s.box(x, y, x + 2, y + 2, 0, 1, METAL_D)
 
 
-@item('washer', '세탁기 (스택)', 'stack', 1, 1, 22)
+@item('washer', '세탁기 (스택)', 1, 1, 22)
 def _(s):
-    s.box(1, 1, 15, 15, 0, 22, WHITE, top=WHITE)
+    s.box(1, 0, 15, 14, 0, 22, WHITE, top=WHITE)
     s.front(1, 15, 18, 19, METAL)
     for z in range(5, 15):
         r = 5 - abs(z - 9.5) * .9
@@ -352,52 +672,171 @@ def _(s):
     s.front(11, 13, 19, 21, RED)
 
 
-# ---------------- 소품 (가구 위에 올라감) ----------------
-@item('mug', '머그컵 (스택)', 'stack', 1, 1, 6, kind='small', small=(8, 6))
+# --- 소품 (가구 위에 올라감) ---
+@item('mug', '머그컵 (스택)', 1, 1, 6, kind='small', small=(8, 6))
 def _(s):
     s.cyl(3, 3, 2.6, 0, 6, RED)
-    s.cyl(3, 3, 1.6, 5, 6, hx('6B4430'))
-    s.box(6, 2, 7, 4, 1, 5, RED); s.box(5, 2, 6, 4, 1, 2, RED); s.box(5, 2, 6, 4, 4, 5, RED)   # 손잡이
+    s.disk(3, 3, 1.6, 5, hx('6B4430'))
+    s.box(6, 2, 7, 4, 1, 5, RED); s.box(5, 2, 6, 4, 1, 2, RED); s.box(5, 2, 6, 4, 4, 5, RED)
 
 
-@item('books', '책 더미 (스택)', 'stack', 1, 1, 6, kind='small', small=(8, 6))
+@item('books', '책 더미 (스택)', 1, 1, 6, kind='small', small=(8, 6))
 def _(s):
     s.box(0, 0, 8, 6, 0, 2, BLUE, top=BLUE)
     s.box(1, 0, 7, 5, 2, 4, MUSTARD, top=MUSTARD)
     s.box(0, 1, 7, 6, 4, 6, RED, top=RED)
-    for z, c in ((1, BLUE), (3, MUSTARD), (5, RED)):
+    for z in (1, 3, 5):
         s.front(1, 7, z, z + 1, CREAM)
 
 
-@item('cactus', '선인장 (스택)', 'stack', 1, 1, 14, kind='small', small=(6, 6))
-def _(s):
-    s.cone(3, 3, 2.2, 3, 0, 5, POT)
-    s.cyl(3, 3, 1.6, 5, 13, LEAF)
-    s.cyl(3, 3, .8, 13, 14, PINK)
-    s.box(4, 2, 6, 3, 8, 9, LEAF); s.box(5, 2, 6, 3, 9, 11, LEAF)
+def p_cactus(c, v):
+    round_shade(c, (POT, POT_L, LEAF))
+    # 몸통: 세로 골(어두운 줄) + 가시(밝은 점, 엇갈리게)
+    def rib(x, y, f):
+        if f != 1 and x % 2 == 0:
+            c.tone(x, y, .84)
+    c.where(LEAF, rib)
+    def spine(x, y, f):
+        if f != 1 and x % 2 == 1 and (y + (x // 2) * 2) % 4 == 0:
+            c.put(x, y, SPINE['s'])
+    c.where(LEAF, spine)
+    # 꼭대기 꽃
+    X, Y = c.proj(4, 4, 21)
+    c.stamp(X, Y - 1, ['.p.', 'pyp', '.p.'], {'p': hx('F08AB0'), 'y': hx('FFE27A')})
+    c.put(X - 1, Y - 2, hx('FFC2D8'))
 
 
-@item('desk-lamp', '탁상 조명 (스택)', 'stack', 1, 1, 14, kind='small', small=(6, 6))
+@item('cactus', '선인장 (스택)', 1, 1, 22, kind='small', small=(8, 8), paint=p_cactus)
 def _(s):
-    s.cyl(3, 3, 2.6, 0, 1, METAL_D)
-    s.cyl(3, 3, 1, 1, 9, METAL_D)
-    s.cone(3, 3, 3, 1.5, 9, 14, MUSTARD)
+    s.cone(4, 4, 2.8, 3.3, 0, 6, POT)
+    s.cyl(4, 4, 3.7, 6, 8, POT_L)
+    s.disk(4, 4, 3, 7, SOIL)
+    s.cyl(4, 4, 1.9, 8, 19, LEAF)
+    s.cone(4, 4, 1.9, .9, 19, 21, LEAF)
+    s.box(5, 3, 7, 5, 11, 13, LEAF)             # 팔
+    s.box(6, 3, 8, 5, 11, 17, LEAF)
+
+
+def p_desk_lamp(c, v):
+    round_shade(c, (MUSTARD,)); round_shade(c, (METAL_D,))
+    c.where(MUSTARD, lambda x, y, f: c.tone(x, y, .92) if f != 1 and x % 3 == 1 else None)
+    X, Y = c.proj(4, 4, 11)
+    glow(c, X - 1, Y + 1)
+
+
+@item('desk-lamp', '탁상 조명 (스택)', 1, 1, 18, kind='small', small=(8, 8), paint=p_desk_lamp)
+def _(s):
+    s.cyl(4, 4, 3, 0, 1, METAL_D)
+    s.cyl(4, 4, 1, 1, 11, METAL_D)
+    s.cone(4, 4, 3.8, 2, 11, 17, MUSTARD)
+    s.disk(4, 4, 1.2, 17, METAL_D)
+
+
+# --- 꽃 화분 3종 (첨부 그림 참고: 스태킹으로 화분 · 잎 덩어리 → 잎 · 꽃 · 무늬를 덧그림) ---
+def stems(c, base, tips, col=LEAF_DD):
+    bx, by = c.proj(*base)
+    for t in tips:
+        if c.seen(*t, tol=6) or True:
+            X, Y = c.proj(*t)
+            c.seg(bx + (1 if X > bx else -1 if X < bx else 0), by, X, Y, col)
+
+
+def draw_heads(c, pts, rows, pal):
+    """꽃 머리: 먼 것부터, 가려지지 않은 것만"""
+    for d, x, y, z in sorted((c.depth(*p), *p) for p in pts):
+        X, Y = c.proj(x, y, z)
+        c.stamp(X, Y, rows, pal)
+
+
+ORANGE = {'o': hx('8A3E12'), 'd': hx('D07020'), 'm': hx('F5A23C'), 'l': hx('FFD27A'), 'c': hx('9A4A10')}
+YELLOW = {'d': hx('A7B23A'), 'm': hx('E4EC72'), 'l': hx('FBFFC4')}
+REDS = {'d': hx('A3292A'), 'm': hx('E2483E'), 'l': hx('FF8577'), 'c': hx('6E1717')}
+
+
+def p_flower_orange(c, v):
+    round_shade(c, (NAVY, NAVY_L))
+    # 팔각 화분: 면 경계마다 밝은 세로줄
+    c.where(NAVY, lambda x, y, f: c.tone(x, y, 1.18) if f == 3 and c.src[y][x - 1] == NAVY and c.face[y][x - 1] == 2 else None)
+    tips = [(3, 4, 27), (8, 3, 30), (9, 8, 26), (4, 9, 24), (6, 6, 32), (10, 5, 22)]
+    stems(c, (6, 6, 15), tips)
+    foliage(c, 6, 6, 19, 4.6, 4.5, seed=11, n=22)
+    draw_heads(c, tips, FLOWER_O, ORANGE)
+
+
+@item('flower-orange', '꽃 화분 · 주황 (스택)', 1, 1, 34, kind='small', small=(12, 12), paint=p_flower_orange)
+def _(s):
+    s.oct(6, 6, 4.3, 5.3, 0, 12, NAVY)
+    s.oct(6, 6, 5.7, 5.7, 12, 14, NAVY_L)
+    s.oct(6, 6, 4.8, 4.8, 13, 14, SOIL)
+    s.blob(6, 6, 19, 4.2, 4.5, LEAF_D)
+
+
+def p_flower_tulip(c, v):
+    rnd = random.Random(5 + v)
+    round_shade(c, (CREAM,))
+    # 화분 무늬: 보이는 둘레에 분홍 소용돌이
+    for a in range(0, 360, 50):
+        for z in (3, 7):
+            x, y = 5 + 4.3 * math.cos(math.radians(a + z * 9)), 5 + 4.3 * math.sin(math.radians(a + z * 9))
+            if c.seen(x, y, z, tol=1.5):
+                X, Y = c.proj(x, y, z)
+                c.stamp(X, Y, SWIRL, {'p': hx('E07AA8')}, flip=rnd.random() < .5)
+    # 긴 잎 (화분 위에서 비스듬히)
+    bx, by = c.proj(5, 5, 11)
+    for dx, fl in ((-4, True), (-2, True), (3, False), (5, False)):
+        c.stamp(bx + dx, by - 3, LEAF_LONG, LEAF_PAL, flip=fl)
+    tips = [(3, 4, 25), (6, 3, 28), (8, 6, 24), (4, 8, 22), (6, 7, 26)]
+    stems(c, (5, 5, 11), tips, col=hx('4E8A3A'))
+    draw_heads(c, tips, TULIP, YELLOW)
+
+
+@item('flower-tulip', '꽃 화분 · 튤립 (스택)', 1, 1, 28, kind='small', small=(10, 10), paint=p_flower_tulip)
+def _(s):
+    s.cone(5, 5, 3.8, 4.5, 0, 11, CREAM)
+    s.disk(5, 5, 3.7, 10, SOIL)
+
+
+def p_flower_red(c, v):
+    round_shade(c, (TERRA, TERRA_L))
+    foliage(c, 7, 7, 13, 6.4, 5.5, seed=21, n=40)
+    pts = [(3, 5, 17), (7, 3, 18), (10, 6, 17), (5, 10, 15), (9, 10, 15), (7, 7, 19), (12, 9, 13), (2, 9, 13)]
+    draw_heads(c, [p for p in pts if c.seen(*p, tol=5)], STAR, REDS)
+
+
+@item('flower-red', '꽃 화분 · 빨강 (스택)', 1, 1, 20, kind='small', small=(14, 14), paint=p_flower_red)
+def _(s):
+    s.cone(7, 7, 4.4, 6.3, 0, 9, TERRA)
+    s.cyl(7, 7, 6.8, 9, 10, TERRA_L)
+    s.blob(7, 7, 13, 6.4, 6, LEAF)
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
+    for f in os.listdir(OUT):            # 예전 슬라이스 띠 · 그림 지우기
+        if f.endswith('.png'):
+            os.remove(os.path.join(OUT, f))
     items = []
-    for id, name, cat, w, d, kind, s, small in ITEMS:
-        s.png().save(os.path.join(OUT, id + '.png'))
-        e = {'id': 'p:base-stack/' + id, 'name': name, 'cat': cat, 'w': w, 'd': d, 'stack': {'src': id + '.png', 'n': s.N}}
-        if kind:
-            e['kind'] = kind
-        if small:
-            e['stack']['wu'], e['stack']['du'] = max(1, small[0] // 2), max(1, small[1] // 2)
+    for it in ITEMS:
+        s = it['s']
+        vars = []
+        for v, (r, tag) in enumerate(((0, 'f'), (2, 'b'))):      # 앞좌측 · 뒤좌측
+            c = Canvas(s, r)
+            if it['paint']:
+                it['paint'](c, v)
+            im, ax, ay, top = c.finish()
+            name = '%s-%s.png' % (it['id'], tag)
+            im.save(os.path.join(OUT, name))
+            e = {'f': [[name]], 'ax': ax, 'ay': ay, 'hh': max(1, math.ceil(s.N / 2)), 'w': it['w'], 'd': it['d']}
+            if it['small']:
+                e['wu'], e['du'] = max(1, it['small'][0] // 2), max(1, it['small'][1] // 2)
+            vars.append(e)
+        e = {'id': 'p:base-stack/' + it['id'], 'name': it['name'], 'cat': 'stack', 'w': it['w'], 'd': it['d'], 'rot': True, 'mir': True, 'vars': vars}
+        if it['kind']:
+            e['kind'] = it['kind']
         items.append(e)
     pack = {
-        'id': 'base-stack', 'kind': 'room', 'name': '스프라이트 스택 가구 (시험)', 'version': '0.1.0', 'author': 'OR-edition',
-        'license': '엔진 기본 팩', 'desc': '위에서 본 2D 슬라이스를 쌓아 그리는 가구. 네 방향으로 돌릴 수 있음',
+        'id': 'base-stack', 'kind': 'room', 'name': '스택 가구 (시험)', 'version': '0.2.0', 'author': 'OR-edition',
+        'license': '엔진 기본 팩', 'desc': '스프라이트 스태킹으로 밑그림을 만들고 도트를 덧그린 가구. 앞 · 뒤 두 장 + 좌우 반전으로 네 방향',
         'base': 32, 'cats': [{'id': 'stack', 'name': '스택', 'icon': 'stack'}], 'items': items,
     }
     with open(os.path.join(OUT, 'pack.json'), 'w', encoding='utf-8', newline='\n') as f:
