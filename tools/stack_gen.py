@@ -53,6 +53,8 @@ LAMP = hx('F6E3A6'); BULB = hx('FFF6CC'); GLOW = hx('FFE07A')
 NAVY = hx('3E5296'); NAVY_L = hx('5E77C0'); NAVY_D = hx('28356A')
 TERRA = hx('D58A4A'); TERRA_L = hx('EBA868')
 OUTLINE = hx('2A2230')
+KNOB = hx('D2A24C'); KNOB_D = hx('8E6A2C'); RED_L = hx('D76A63'); TEAL_L = hx('6FC0B8')
+WATER = hx('9FD3E6'); WATER_L = hx('B9E3F0'); GASKET = hx('8E97A3'); PIANO_L = hx('3A3D4A')
 
 
 # ---------------- 1. 모델 (슬라이스) ----------------
@@ -76,6 +78,15 @@ class Stack:
             for y in range(y0, y1):
                 for x in range(x0, x1):
                     self.set(x, y, z, top if (top and z == z1 - 1) else c)
+
+    def rbox(self, x0, y0, x1, y1, z0, z1, c, r=1, top=None):
+        """위에서 봤을 때 네 모서리를 r 만큼 깎은 상자. c = None 이면 그 자리를 파냄 (욕조 속 · 개수대)"""
+        for z in range(z0, z1):
+            for y in range(y0, y1):
+                for x in range(x0, x1):
+                    if min(x - x0, x1 - 1 - x) + min(y - y0, y1 - 1 - y) < r:
+                        continue
+                    self.set(x, y, z, top if (top and z == z1 - 1 and c is not None) else c)
 
     def disk(self, cx, cy, r, z, c, ry=None):
         ry = ry or r
@@ -208,9 +219,16 @@ class Canvas:
                             f, fc = .87, 3
                         else:
                             f, fc = .8, 3
+                        # 요철 그림자 (빛은 왼쪽 위): 바로 위에 튀어나온 것(문짝 · 상판 · 손잡이)의 아래, 왼쪽에 튀어나온 것의 오른쪽
+                        if rv and (self.at(u, v + 1, l + 1) is not None or self.at(u - 1, v + 1, l) is not None):
+                            f *= .8
+                        elif ru and not rv and (self.at(u + 1, v, l + 1) is not None or self.at(u + 1, v + 1, l) is not None):
+                            f *= .84
                     else:
                         fc = 1
                         f = 1.1 if (self.at(u + 1, v, l) is None or self.at(u, v + 1, l) is None) else 1
+                        if self.at(u - 1, v, l + 1) is not None or (self.at(u, v - 1, l + 1) is not None and self.at(u - 1, v - 1, l + 1) is not None):
+                            f = .9                                 # 윗면: 왼쪽 위에 선 벽 · 물건의 그늘
                     self.px[y][x] = sh(c, f)
                     self.src[y][x] = c
                     self.face[y][x] = fc
@@ -419,26 +437,51 @@ def p_bed(c, v):
     c.where(WHITE, lambda x, y, f: c.tone(x, y, .95) if f == 1 and (x * 3 + y) % 11 == 0 else None)
 
 
-@item('bed-single', '침대 (스택)', 1, 2, 22, paint=p_bed)
+@item('bed-single', '침대 (스택)', 1, 2, 24, paint=p_bed)
 def _(s):
-    s.box(0, 0, 16, 32, 0, 3, WOOD_D)
-    s.box(1, 3, 15, 31, 3, 9, WHITE, top=WHITE)
-    s.box(1, 12, 15, 31, 9, 10, BLUE, top=BLUE)
-    s.box(1, 12, 15, 13, 9, 11, BLUE_D)
-    for y in range(16, 31, 5):
-        s.box(1, y, 15, y + 1, 9, 10, BLUE_D)
-    s.box(3, 4, 13, 9, 9, 11, CREAM, top=WHITE)
-    s.box(0, 0, 16, 3, 3, 22, WOOD, top=WOOD_L)
-    s.box(0, 29, 16, 32, 3, 12, WOOD, top=WOOD_L)
-    s.front(2, 14, 6, 7, WOOD_D)
+    for x, y in ((0, 3), (14, 3), (0, 27), (14, 27)):
+        s.box(x, y, x + 2, y + 2, 0, 3, WOOD_D)              # 다리
+    s.box(0, 2, 16, 31, 3, 6, WOOD)                          # 틀
+    s.rbox(1, 3, 15, 30, 6, 10, WHITE)                       # 매트리스 (모서리 둥글게)
+    s.box(2, 4, 14, 29, 10, 11, WHITE)                       #   윗면은 한 칸 안으로 → 가장자리가 둥글어 보임
+    s.rbox(3, 4, 13, 10, 11, 13, CREAM)                      # 베개 (두 층, 위는 더 작게 → 폭신)
+    s.box(4, 5, 12, 9, 13, 14, WHITE)
+    # 이불: 매트리스 위에 얹히고 양옆으로 흘러내림
+    s.box(1, 14, 15, 30, 11, 12, BLUE)
+    for y in range(15, 29):
+        if (y - 15) % 5 != 4:                                # 누빔 골 (다섯 줄마다 한 줄 낮게)
+            s.box(2, y, 14, y + 1, 12, 13, BLUE_L)
+    for y in range(12, 30):
+        col = LINEN if y < 14 else BLUE                      # 접어 넘긴 흰 깃 (베개 쪽 두 줄)
+        hem = 4 + (1 if y % 4 < 2 else 0) + (1 if y % 7 == 3 else 0)   # 자락 끝이 물결 (주름)
+        if y < 14:
+            hem += 3
+            s.box(1, y, 15, y + 1, 11, 13, LINEN)            # 깃은 한 층 더 두껍게
+        for x in (0, 15):
+            s.box(x, y, x + 1, y + 1, hem, 12, col)
+            if y >= 14:
+                s.set(x, y, hem, BLUE_D)                     # 자락 끝단
+    # 머리판: 위가 둥글고 가운데가 한 칸 들어간 판
+    s.box(0, 0, 16, 3, 0, 20, WOOD)
+    s.box(1, 0, 15, 3, 20, 22, WOOD); s.box(3, 0, 13, 3, 22, 23, WOOD, top=WOOD_L)
+    s.box(0, 0, 1, 3, 19, 20, WOOD_L); s.box(15, 0, 16, 3, 19, 20, WOOD_L)
+    s.box(3, 2, 13, 3, 13, 20, None); s.box(3, 1, 13, 2, 13, 20, sh(WOOD, .82))
+    # 발판: 낮고, 윗단이 살짝 나옴
+    s.box(0, 30, 16, 32, 0, 11, WOOD)
+    s.box(0, 29, 16, 32, 11, 12, WOOD, top=WOOD_L)
+    s.box(3, 31, 13, 32, 4, 9, None); s.box(3, 30, 13, 31, 4, 9, sh(WOOD, .82))
 
 
-@item('nightstand', '협탁 (스택)', 1, 1, 18)
+@item('nightstand', '협탁 (스택)', 1, 1, 19)
 def _(s):
-    s.box(2, 0, 14, 12, 0, 18, WOOD, top=WOOD_L)
-    s.grain(2, 0, 14, 12, 17)
-    s.front(2, 14, 8, 9, WOOD_D); s.front(2, 14, 1, 2, WOOD_D)
-    s.front(7, 9, 12, 14, METAL_D); s.front(7, 9, 4, 6, METAL_D)
+    for x, y in ((2, 0), (12, 0), (2, 9), (12, 9)):
+        s.box(x, y, x + 2, y + 2, 0, 3, WOOD_D)              # 다리
+    s.box(2, 0, 14, 11, 3, 17, WOOD)                         # 몸통
+    s.box(1, 0, 15, 13, 17, 19, WOOD, top=WOOD_L)            # 상판 (앞 · 옆으로 나옴)
+    s.grain(1, 0, 15, 13, 18)
+    for z0 in (4, 11):                                       # 서랍 앞판 (한 칸 튀어나옴) + 손잡이
+        s.box(3, 11, 13, 12, z0, z0 + 5, sh(WOOD, 1.07))
+        s.box(7, 12, 9, 13, z0 + 2, z0 + 3, KNOB)
 
 
 def p_wood_front(c, v):
@@ -446,23 +489,34 @@ def p_wood_front(c, v):
     c.where(OAK, lambda x, y, f: c.tone(x, y, .93) if f == 3 and (x * 7 + y // 6) % 5 == 0 else None)
 
 
-@item('wardrobe', '옷장 (스택)', 2, 1, 46, paint=p_wood_front)
+@item('wardrobe', '옷장 (스택)', 2, 1, 48, paint=p_wood_front)
 def _(s):
-    s.box(0, 0, 32, 14, 0, 46, OAK, top=WOOD_L)
-    s.box(0, 0, 32, 14, 0, 2, WOOD_D)
-    s.front(15, 17, 2, 45, WOOD_D)
-    s.front(13, 14, 20, 26, METAL); s.front(18, 19, 20, 26, METAL)
-    s.front(1, 31, 44, 45, WOOD_D)
+    s.box(1, 0, 31, 11, 0, 3, WOOD_D)                        # 받침 (안으로 들어감)
+    s.box(0, 0, 32, 12, 3, 44, OAK)                          # 몸통
+    s.box(15, 11, 17, 12, 4, 43, WOOD_D)                     # 문 사이 틈 (어두운 속)
+    for x0, x1 in ((1, 15), (17, 31)):
+        s.box(x0, 12, x1, 13, 4, 43, OAK)                    # 문짝 (한 칸 튀어나옴)
+        s.box(x0, 13, x1, 14, 4, 43, OAK)                    # 문틀 (한 칸 더) …
+        s.box(x0 + 2, 13, x1 - 2, 14, 7, 22, None)           #   … 안쪽 판 두 칸은 들어감
+        s.box(x0 + 2, 13, x1 - 2, 14, 25, 40, None)
+    for x in (12, 18):                                       # 손잡이: 문틀에서 한 칸 더 나온 놋쇠 막대
+        s.box(x, 14, x + 2, 15, 21, 27, KNOB)
+        s.box(x, 14, x + 2, 15, 21, 22, KNOB_D)
+    s.box(0, 0, 32, 15, 44, 46, WOOD)                        # 위 돌림띠 (두 단)
+    s.box(0, 0, 32, 14, 46, 48, WOOD, top=WOOD_L)
 
 
-@item('dresser', '서랍장 (스택)', 2, 1, 22)
+@item('dresser', '서랍장 (스택)', 2, 1, 23)
 def _(s):
-    s.box(1, 0, 31, 12, 0, 22, MUSTARD, top=hx('EDC871'))
-    for z in (6, 12, 18):
-        s.front(1, 31, z, z + 1, sh(MUSTARD, .7))
-    for z in (2, 8, 14):
-        s.front(8, 10, z + 1, z + 3, WHITE); s.front(22, 24, z + 1, z + 3, WHITE)
-    s.box(1, 0, 31, 12, 0, 1, WOOD_D)
+    for x, y in ((1, 0), (29, 0), (1, 9), (29, 9)):
+        s.box(x, y, x + 2, y + 2, 0, 3, WOOD_D)
+    s.box(1, 0, 31, 11, 3, 21, MUSTARD)
+    s.box(0, 0, 32, 13, 21, 23, MUSTARD, top=hx('EDC871'))   # 상판
+    for z0, z1 in ((4, 9), (10, 15), (16, 20)):              # 서랍 3단 × 2열: 앞판이 튀어나오고 사이가 골
+        for x0, x1 in ((2, 15), (17, 30)):
+            s.box(x0, 11, x1, 12, z0, z1, hx('EDC871'))
+            xm = (x0 + x1) // 2
+            s.box(xm - 1, 12, xm + 1, 13, (z0 + z1) // 2, (z0 + z1) // 2 + 1, WHITE)   # 손잡이
 
 
 def p_rug(c, v):
@@ -481,30 +535,47 @@ def p_sofa(c, v):
     c.where(BLUE_L, lambda x, y, f: c.tone(x, y, 1.08) if f == 1 and (x + y) % 5 == 0 else None)
 
 
-@item('sofa', '소파 (스택)', 2, 1, 18, paint=p_sofa)
+@item('sofa', '소파 (스택)', 2, 1, 19, paint=p_sofa)
 def _(s):
-    s.box(0, 0, 32, 14, 0, 2, WOOD_D)
-    s.box(0, 0, 32, 14, 2, 8, BLUE, top=BLUE)
-    s.box(3, 3, 15, 14, 8, 9, BLUE_L); s.box(17, 3, 29, 14, 8, 9, BLUE_L)
-    s.box(0, 0, 32, 4, 8, 18, BLUE, top=BLUE_L)
-    s.box(0, 0, 3, 14, 8, 13, BLUE_D, top=BLUE); s.box(29, 0, 32, 14, 8, 13, BLUE_D, top=BLUE)
-    s.front(15, 17, 8, 9, BLUE_D)
+    for x, y in ((1, 1), (29, 1), (1, 11), (29, 11)):
+        s.box(x, y, x + 2, y + 2, 0, 2, WOOD_D)              # 다리
+    s.rbox(0, 0, 32, 14, 2, 7, BLUE)                         # 밑판
+    s.box(0, 0, 32, 3, 7, 17, BLUE)                          # 등판
+    s.box(1, 0, 31, 2, 17, 18, BLUE, top=BLUE_L)
+    for x0 in (3, 16):                                       # 방석 두 개: 밑판보다 앞으로 나오고, 윗면 가장자리는 둥글게
+        s.rbox(x0, 3, x0 + 13, 15, 7, 9, BLUE)
+        s.rbox(x0, 3, x0 + 13, 14, 9, 10, BLUE_L)
+        s.rbox(x0, 3, x0 + 13, 6, 10, 16, BLUE)              # 등 쿠션
+        s.rbox(x0 + 1, 3, x0 + 12, 5, 16, 17, BLUE_L)
+    s.box(16, 3, 17, 15, 9, 17, None)                        # 방석 · 등 쿠션 사이 골
+    for x0 in (0, 29):                                       # 팔걸이: 위가 둥근 덩어리
+        s.box(x0, 0, x0 + 3, 15, 2, 12, BLUE_D)
+        s.box(x0, 1, x0 + 3, 14, 12, 13, BLUE, top=BLUE)
+    s.rbox(4, 7, 10, 11, 10, 14, MUSTARD)                    # 쿠션 하나 (등 쿠션에 기대어)
+    s.box(5, 7, 9, 10, 14, 15, hx('EDC871'))
 
 
-@item('armchair', '안락의자 (스택)', 1, 1, 18)
+@item('armchair', '안락의자 (스택)', 1, 1, 19)
 def _(s):
-    s.box(1, 0, 15, 14, 0, 2, WOOD_D)
-    s.box(1, 0, 15, 14, 2, 8, RED, top=RED)
-    s.box(4, 3, 12, 13, 8, 9, hx('D76A63'))
-    s.box(1, 0, 15, 4, 8, 18, RED, top=hx('D76A63'))
-    s.box(1, 0, 4, 14, 8, 12, sh(RED, .85), top=RED); s.box(12, 0, 15, 14, 8, 12, sh(RED, .85), top=RED)
+    for x, y in ((2, 1), (12, 1), (2, 11), (12, 11)):
+        s.box(x, y, x + 2, y + 2, 0, 2, WOOD_D)
+    s.rbox(1, 0, 15, 13, 2, 7, RED)
+    s.box(1, 0, 15, 3, 7, 17, RED)                           # 등판
+    s.box(2, 0, 14, 2, 17, 18, RED, top=RED_L)
+    s.rbox(4, 3, 12, 14, 7, 9, RED); s.rbox(4, 3, 12, 13, 9, 10, RED_L)   # 방석
+    s.rbox(4, 3, 12, 6, 10, 16, RED); s.rbox(5, 3, 11, 5, 16, 17, RED_L)  # 등 쿠션
+    for x0 in (1, 12):
+        s.box(x0, 0, x0 + 3, 14, 2, 12, sh(RED, .85))
+        s.box(x0, 1, x0 + 3, 13, 12, 13, RED)
 
 
-@item('coffee-table', '둥근 탁자 (스택)', 1, 1, 10)
+@item('coffee-table', '둥근 탁자 (스택)', 1, 1, 11)
 def _(s):
-    s.cyl(8, 8, 2, 0, 8, WOOD_D)
-    s.cyl(8, 8, 4, 0, 1, WOOD_D)
-    s.cyl(8, 8, 7.5, 8, 10, WOOD, top=WOOD_L)
+    s.lathe(8, 8, 0, 3, lambda t: 4.6 - 2.4 * t, WOOD_D)     # 퍼진 발
+    s.cyl(8, 8, 1.6, 3, 8, WOOD_D)                           # 기둥
+    s.cyl(8, 8, 3, 7, 8, WOOD_D)                             # 상판 받침
+    s.cyl(8, 8, 7.5, 8, 10, WOOD)
+    s.disk(8, 8, 7.5, 10, WOOD_L); s.disk(8, 8, 5.5, 10, sh(WOOD_L, .95))   # 상판: 테 + 안쪽 판
 
 
 def p_tv(c, v):
@@ -512,23 +583,32 @@ def p_tv(c, v):
     c.where(SCREEN, lambda x, y, f: c.tone(x, y, 1.35) if (x + y) % 9 in (0, 1) or (x + y) % 9 == 4 else None)
 
 
-@item('tv-stand', 'TV 장 (스택)', 2, 1, 32, paint=p_tv)
+@item('tv-stand', 'TV 장 (스택)', 2, 1, 34, paint=p_tv)
 def _(s):
-    s.box(0, 0, 32, 10, 0, 10, WOOD, top=WOOD_L)
-    s.grain(0, 0, 32, 10, 9)
-    s.front(1, 15, 2, 8, WOOD_D); s.front(17, 31, 2, 8, WOOD_D)
-    s.front(2, 14, 3, 7, sh(WOOD, .8)); s.front(18, 30, 3, 7, sh(WOOD, .8))
-    s.box(13, 3, 19, 6, 10, 12, BLACK)
-    s.box(15, 4, 17, 5, 12, 14, BLACK)
-    s.box(3, 3, 29, 5, 14, 32, BLACK, top=BLACK)
-    s.front(4, 28, 15, 31, SCREEN, y=4)
+    for x, y in ((1, 0), (29, 0), (1, 8), (29, 8)):
+        s.box(x, y, x + 2, y + 2, 0, 2, WOOD_D)
+    s.box(0, 0, 32, 10, 2, 11, WOOD)                         # 장
+    s.box(0, 0, 32, 11, 11, 12, WOOD_L)                      # 상판 (앞으로 한 칸)
+    s.grain(0, 0, 32, 11, 11)
+    for x0, x1, kx in ((1, 10, 8), (22, 31, 23)):            # 양쪽 문짝 + 손잡이
+        s.box(x0, 10, x1, 11, 3, 10, sh(WOOD, 1.07))
+        s.box(kx, 11, kx + 1, 12, 6, 8, METAL_D)
+    s.box(11, 3, 21, 10, 3, 10, None)                        # 가운데 열린 칸 (파냄)
+    s.box(11, 2, 21, 3, 3, 10, sh(WOOD, .5))                 #   안쪽 벽
+    s.box(11, 3, 21, 10, 6, 7, WOOD)                         #   선반
+    s.box(12, 4, 20, 9, 3, 5, BLACK); s.set(18, 8, 4, hx('7BE08A'))   # 기기 + 불빛
+    s.box(11, 2, 21, 7, 12, 13, BLACK)                       # TV 받침
+    s.box(15, 3, 17, 5, 13, 15, BLACK)
+    s.box(3, 3, 29, 5, 15, 33, BLACK)                        # TV 몸
+    s.front(4, 28, 16, 32, SCREEN, y=4)                      # 화면
+    s.box(3, 5, 29, 6, 15, 33, BLACK); s.box(4, 5, 28, 6, 16, 32, None)   # 테두리(베젤)가 화면보다 한 칸 나옴
 
 
 @item('bookshelf', '책장 (스택)', 1, 1, 40)
 def _(s):
     s.box(0, 0, 1, 10, 0, 40, WOOD, top=WOOD_L)             # 옆판
     s.box(15, 0, 16, 10, 0, 40, WOOD, top=WOOD_L)
-    s.box(0, 0, 16, 10, 38, 40, WOOD, top=WOOD_L)           # 지붕
+    s.box(0, 0, 16, 11, 38, 40, WOOD, top=WOOD_L)           # 지붕 (앞으로 한 칸)
     s.box(0, 0, 16, 10, 0, 2, WOOD_D)                       # 바닥
     s.box(1, 0, 15, 1, 2, 38, WOOD)                         # 뒤판 바깥 (벽에 붙음)
     s.box(1, 1, 15, 2, 2, 38, sh(WOOD, .5))                 # 뒤판 안쪽
@@ -541,7 +621,7 @@ def _(s):
             bw = 2 if (x + j) % 3 else 1
             hgt = 9 if (x + j) % 2 else 7
             if (x + j) % 7 != 5:
-                s.box(x, 2, min(15, x + bw), 9, z, z + hgt, cols[(x + j) % len(cols)])
+                s.box(x, 2, min(15, x + bw), 9 if (x + j) % 4 else 8, z, z + hgt, cols[(x + j) % len(cols)])   # 책마다 깊이가 다름
             x += bw
 
 
@@ -639,109 +719,142 @@ def p_bench(c, v):
 
 @item('bench', '벤치 (스택)', 2, 1, 10, paint=p_bench)
 def _(s):
-    for x in (2, 27):
-        s.box(x, 4, x + 3, 12, 0, 8, WOOD_D)
-    s.box(0, 3, 32, 13, 8, 10, WOOD, top=WOOD_L)
-    s.grain(0, 3, 32, 13, 9, step=3)
+    for x in (2, 28):
+        s.box(x, 4, x + 2, 6, 0, 8, WOOD_D); s.box(x, 11, x + 2, 13, 0, 8, WOOD_D)   # 다리
+        s.box(x, 6, x + 2, 11, 5, 7, WOOD_D)                                           # 다리 사이 가로대
+    s.box(4, 8, 28, 9, 3, 5, WOOD_D)                         # 긴 가로대
+    for y0 in (3, 7, 11):                                    # 널 세 장 (사이가 떠 있음)
+        s.box(0, y0, 32, y0 + 3, 8, 10, WOOD, top=WOOD_L)
 
 
 # --- 서재 ---
 @item('desk', '책상 (스택)', 2, 1, 16)
 def _(s):
-    s.box(0, 0, 32, 14, 14, 16, OAK, top=WOOD_L)
-    s.grain(0, 0, 32, 14, 15)
-    for x, y in ((0, 0), (30, 0), (30, 12)):
-        s.box(x, y, x + 2, y + 2, 0, 14, WOOD_D)
-    s.box(0, 0, 12, 14, 0, 14, OAK, top=OAK)
-    for z in (4, 9):
-        s.front(0, 12, z, z + 1, WOOD_D)
-    for z in (1, 6, 11):
-        s.front(5, 7, z + 1, z + 2, METAL)
+    s.box(1, 0, 12, 13, 0, 14, OAK)                          # 서랍 쪽 몸통
+    s.box(1, 0, 12, 13, 0, 1, WOOD_D)
+    for z0 in (2, 8):                                        # 서랍 앞판 + 손잡이
+        s.box(2, 13, 11, 14, z0, z0 + 5, sh(OAK, 1.1))
+        s.box(5, 14, 8, 15, z0 + 2, z0 + 3, METAL)
+    for y in (1, 11):
+        s.box(29, y, 31, y + 2, 0, 14, WOOD_D)               # 오른쪽 다리
+    s.box(29, 3, 31, 11, 3, 5, WOOD_D)                       # 다리 가로대
+    s.box(12, 0, 31, 1, 6, 14, WOOD_D)                       # 뒤 가림판
+    s.box(0, 0, 32, 15, 14, 16, OAK, top=WOOD_L)             # 상판 (사방으로 나옴)
+    s.grain(0, 0, 32, 15, 15)
 
 
-@item('chair', '의자 (스택)', 1, 1, 22)
+@item('chair', '의자 (스택)', 1, 1, 24)
 def _(s):
-    for x, y in ((3, 3), (11, 3), (3, 11), (11, 11)):
-        s.box(x, y, x + 2, y + 2, 0, 8, WOOD_D)
-    s.box(2, 2, 14, 14, 8, 10, WOOD, top=WOOD_L)
-    s.box(3, 4, 13, 13, 10, 11, TEAL)
-    s.box(2, 2, 14, 4, 10, 22, WOOD, top=WOOD_L)
-    s.box(4, 2, 12, 4, 13, 19, sh(WOOD, .8))
+    for x, y in ((2, 2), (12, 2), (2, 12), (12, 12)):
+        s.box(x, y, x + 2, y + 2, 0, 8, WOOD_D)              # 다리
+    s.box(3, 12, 13, 13, 4, 5, WOOD_D); s.box(2, 4, 3, 12, 4, 5, WOOD_D); s.box(13, 4, 14, 12, 4, 5, WOOD_D)   # 가로대
+    s.box(2, 2, 14, 14, 8, 10, WOOD, top=WOOD_L)             # 앉는 판
+    s.rbox(3, 4, 13, 14, 10, 11, TEAL); s.rbox(4, 5, 12, 13, 11, 12, TEAL_L)   # 방석
+    for x in (2, 12):
+        s.box(x, 2, x + 2, 4, 10, 23, WOOD)                  # 등받이 기둥
+    s.box(2, 2, 14, 4, 20, 23, WOOD, top=WOOD_L)             # 윗 가로대
+    s.box(4, 2, 12, 4, 13, 14, WOOD)                         # 아랫 가로대
+    for x in (5, 8, 10):
+        s.box(x, 2, x + 1, 3, 14, 20, sh(WOOD, .9))          # 살 (사이가 뚫림)
 
 
 def p_piano(c, v):
     c.where(BLACK, lambda x, y, f: c.tone(x, y, 1.6) if f == 3 and (x + y) % 13 == 0 else None)   # 광택
 
 
-@item('piano', '피아노 (스택)', 2, 1, 30, paint=p_piano)
+@item('piano', '피아노 (스택)', 2, 1, 31, paint=p_piano)
 def _(s):
-    s.box(0, 0, 32, 7, 0, 30, BLACK, top=hx('3A3D4A'))
-    s.box(0, 7, 32, 12, 14, 17, BLACK, top=BLACK)
-    s.box(1, 7, 31, 11, 17, 18, WHITE)
-    for x in range(2, 31, 3):
-        s.box(x, 7, x + 1, 9, 17, 19, BLACK)
-    for x in (1, 29):
-        s.box(x, 8, x + 2, 11, 0, 14, BLACK)
-    s.box(10, 6, 22, 7, 22, 28, CREAM)
+    s.box(0, 0, 32, 7, 0, 29, BLACK)                         # 몸통
+    s.box(0, 0, 32, 8, 29, 30, BLACK, top=PIANO_L)           # 뚜껑 (앞으로 한 칸)
+    for x in (0, 30):
+        s.box(x, 7, x + 2, 12, 10, 19, BLACK)                # 건반 옆 턱
+        s.box(x, 10, x + 2, 12, 0, 10, BLACK)                # 앞다리
+    s.box(2, 7, 30, 12, 14, 17, BLACK)                       # 건반 받침
+    s.box(2, 7, 30, 12, 17, 18, WHITE)                       # 흰 건반
+    for i, x in enumerate(range(3, 29, 2)):
+        if i % 7 not in (2, 6):                              # 검은 건반 (2 · 3개씩 묶음)
+            s.box(x, 7, x + 1, 10, 18, 19, BLACK)
+    s.box(8, 7, 24, 8, 21, 27, BLACK)                        # 악보대 (튀어나옴)
+    s.box(11, 8, 21, 9, 22, 26, CREAM)                       # 악보
+    for x in (13, 16, 19):
+        s.box(x, 7, x + 1, 10, 0, 1, KNOB)                   # 페달
+    s.box(2, 6, 30, 7, 2, 12, PIANO_L)                       # 아래판 (살짝 밝은 판)
 
 
 # --- 부엌 · 욕실 ---
-def p_shine(c, v):
-    """흰 가전: 왼쪽 앞면에 세로 반사 한 줄"""
-    def f(x, y, fc):
-        if fc == 3 and c.get(x - 2, y) is not None and c.src[y][x - 2] != c.src[y][x]:
-            c.tone(x, y, 1.04)
-    c.where(WHITE, f)
-
-
-@item('fridge', '냉장고 (스택)', 1, 1, 42, paint=p_shine)
+@item('fridge', '냉장고 (스택)', 1, 1, 44)
 def _(s):
-    s.box(1, 0, 15, 14, 0, 42, WHITE, top=WHITE)
-    s.front(1, 15, 26, 27, METAL)
-    s.front(11, 12, 29, 38, METAL_D); s.front(11, 12, 16, 24, METAL_D)
-    s.box(1, 0, 15, 14, 0, 1, METAL_D)
+    for x, y in ((2, 1), (12, 1), (2, 10), (12, 10)):
+        s.box(x, y, x + 2, y + 2, 0, 1, BLACK)               # 발
+    s.rbox(1, 0, 15, 13, 1, 43, WHITE)                       # 몸통 (세로 모서리 둥글게)
+    s.box(2, 1, 14, 12, 43, 44, WHITE)                       # 윗면 한 칸 안으로
+    s.box(2, 12, 14, 13, 1, 3, METAL_D)                      # 아래 걸레받이 (들어감)
+    s.box(2, 12, 14, 13, 26, 28, GASKET)                     # 문 사이 틈
+    s.box(2, 13, 14, 14, 3, 26, WHITE)                       # 아래 문 (한 칸 튀어나옴)
+    s.box(2, 13, 14, 14, 28, 42, WHITE)                      # 위 문
+    for z0, z1 in ((16, 25), (29, 36)):                      # 손잡이: 문에서 한 칸 더 나온 세로 막대
+        s.box(10, 14, 12, 15, z0, z1, hx('5A626C'))
+        s.box(10, 14, 12, 15, z1 - 1, z1, METAL)
+    s.box(4, 13, 6, 14, 38, 39, hx('7EB6CF'))                # 표시등
+    for z in range(8, 34, 3):
+        s.box(3, 0, 13, 1, z, z + 1, METAL_D)                # 뒤 방열판
 
 
-@item('counter', '조리대 (스택)', 1, 1, 18)
+@item('counter', '조리대 (스택)', 1, 1, 22)
 def _(s):
-    s.box(0, 0, 16, 15, 0, 16, SAGE, top=SAGE)
-    s.box(0, 0, 16, 16, 16, 18, LINEN, top=WHITE)
-    s.front(1, 15, 10, 11, sh(SAGE, .7))
-    s.front(6, 10, 12, 13, METAL)
-    s.front(1, 15, 1, 2, sh(SAGE, .6))
-    s.box(4, 3, 12, 10, 17, 18, METAL_D)
+    s.box(0, 0, 16, 13, 0, 2, sh(SAGE, .55))                 # 걸레받이 (들어감)
+    s.box(0, 0, 16, 14, 2, 16, SAGE)                         # 몸통
+    for x0, x1, kx in ((1, 8, 6), (8, 15, 9)):               # 문 두 짝 + 세로 손잡이
+        s.box(x0, 14, x1, 15, 3, 15, hx('A3C79F'))
+        s.box(kx, 15, kx + 1, 16, 9, 13, METAL)
+    s.box(8, 14, 9, 15, 3, 15, None)                         # 문 사이 틈
+    s.box(0, 0, 16, 16, 16, 18, LINEN, top=WHITE)            # 상판
+    s.rbox(4, 4, 12, 11, 16, 18, None)                       # 개수대 (파냄)
+    s.rbox(4, 4, 12, 11, 15, 16, METAL)
+    s.set(8, 7, 15, METAL_D)                                 # 배수구
+    s.box(7, 1, 9, 3, 18, 21, METAL); s.box(7, 3, 9, 6, 20, 21, METAL)   # 수도꼭지
 
 
 def p_tub(c, v):
-    c.where(hx('B9E3F0'), lambda x, y, f: c.tone(x, y, 1.1) if (x + 2 * y) % 8 == 0 else None)
+    c.where(WATER_L, lambda x, y, f: c.tone(x, y, 1.1) if (x + 2 * y) % 8 == 0 else None)   # 잔물결
 
 
-@item('bathtub', '욕조 (스택)', 2, 1, 12, paint=p_tub)
+@item('bathtub', '욕조 (스택)', 2, 1, 18, paint=p_tub)
 def _(s):
-    s.box(0, 0, 32, 14, 0, 12, WHITE, top=WHITE)
-    s.box(3, 2, 29, 12, 3, 12, hx('9FD3E6'), top=hx('B9E3F0'))
-    for x, y in ((1, 1), (29, 1), (1, 11), (29, 11)):
-        s.box(x, y, x + 2, y + 2, 0, 1, METAL_D)
+    for x, y in ((2, 1), (27, 1), (2, 11), (27, 11)):
+        s.box(x, y, x + 3, y + 2, 0, 2, KNOB)                # 발
+    s.rbox(1, 1, 31, 13, 2, 12, WHITE, r=2)                  # 몸통
+    s.rbox(0, 0, 32, 14, 12, 14, WHITE, r=2)                 # 테 (밖으로 한 칸)
+    s.rbox(2, 2, 30, 12, 4, 14, None, r=2)                   # 속을 파냄
+    s.rbox(2, 2, 30, 12, 4, 9, WATER, r=2, top=WATER_L)      # 물: 테보다 다섯 칸 낮게 → 안쪽 벽이 보임
+    s.box(15, 0, 17, 2, 14, 17, METAL); s.box(15, 2, 17, 5, 16, 17, METAL)   # 수도꼭지
+    s.box(12, 0, 13, 1, 14, 15, METAL_D); s.box(19, 0, 20, 1, 14, 15, METAL_D)   # 손잡이 둘
 
 
-@item('washer', '세탁기 (스택)', 1, 1, 22)
+@item('washer', '세탁기 (스택)', 1, 1, 23)
 def _(s):
-    s.box(1, 0, 15, 14, 0, 22, WHITE, top=WHITE)
-    s.front(1, 15, 18, 19, METAL)
-    for z in range(5, 15):
-        r = 5 - abs(z - 9.5) * .9
-        if r > 0:
-            s.front(int(8 - r), int(8 + r), z, z + 1, METAL_D)
-            if r > 1.5:
-                s.front(int(8 - r + 1), int(8 + r - 1), z, z + 1, hx('7EB6CF'))
-    s.front(11, 13, 19, 21, RED)
+    for x, y in ((2, 1), (12, 1), (2, 10), (12, 10)):
+        s.box(x, y, x + 2, y + 2, 0, 1, BLACK)
+    s.rbox(1, 0, 15, 13, 1, 22, WHITE)
+    s.box(2, 1, 14, 12, 22, 23, WHITE)
+    s.box(2, 12, 14, 13, 17, 18, METAL)                      # 조작부 아래 줄
+    s.box(3, 12, 8, 13, 19, 21, BLACK)                       # 표시창
+    s.box(11, 13, 13, 14, 19, 21, RED)                       # 다이얼 (튀어나옴)
+    for z in range(3, 17):                                   # 둥근 문: 테는 튀어나오고 유리는 그 안
+        for x in range(2, 14):
+            d = math.hypot(x + .5 - 8, z + .5 - 10)
+            if d < 3.2:
+                s.set(x, 12, z, hx('7EB6CF') if (x - z) % 5 else hx('A9D3E4'))
+            elif d < 5.2:
+                s.set(x, 13, z, METAL)
 
 
 # --- 소품 (가구 위에 올라감) ---
 @item('mug', '머그컵 (스택)', 1, 1, 6, kind='small', small=(8, 6))
 def _(s):
     s.cyl(3, 3, 2.6, 0, 6, RED)
-    s.disk(3, 3, 1.6, 5, hx('6B4430'))
+    s.cyl(3, 3, 1.7, 2, 6, None)                             # 속을 파냄
+    s.disk(3, 3, 1.7, 4, hx('6B4430'))                       # 커피 (가장자리보다 한 칸 낮게)
     s.box(6, 2, 7, 4, 1, 5, RED); s.box(5, 2, 6, 4, 1, 2, RED); s.box(5, 2, 6, 4, 4, 5, RED)
 
 
