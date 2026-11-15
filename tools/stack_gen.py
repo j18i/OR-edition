@@ -94,6 +94,11 @@ class Stack:
             t = (z - z0) / max(1, z1 - z0 - 1)
             self.disk(cx, cy, r0 + (r1 - r0) * t, z, top if (top and z == z1 - 1) else c)
 
+    def lathe(self, cx, cy, z0, z1, rf, c):
+        """돌림체: 층마다 반지름 rf(t), t = 0 (아래) ~ 1 (위)"""
+        for z in range(z0, z1):
+            self.disk(cx, cy, rf((z - z0) / max(1, z1 - z0 - 1)), z, c)
+
     def oct(self, cx, cy, r0, r1, z0, z1, c, top=None):
         """팔각 기둥 (아래 r0 → 위 r1)"""
         for z in range(z0, z1):
@@ -148,6 +153,7 @@ class Canvas:
         self.src = [[None] * self.w for _ in range(self.h)]    # 명암 넣기 전 재질 색 (재질로 골라 덧그리기)
         self.face = [[0] * self.w for _ in range(self.h)]      # 1 윗면 · 2 오른쪽 앞면 · 3 왼쪽 앞면
         self.dep = [[-9999] * self.w for _ in range(self.h)]
+        self.lay = [[-1] * self.w for _ in range(self.h)]      # 보이는 픽셀의 층
         self.line = [[False] * self.w for _ in range(self.h)]  # 테두리 픽셀 (바깥 테두리를 두 겹으로 두르지 않게)
         self.ax, self.ay = self.Xb + SW - SD, self.Y0 + (SW + SD) // 2
         self._bake()
@@ -209,6 +215,7 @@ class Canvas:
                     self.src[y][x] = c
                     self.face[y][x] = fc
                     self.dep[y][x] = u + v + l
+                    self.lay[y][x] = l
                     break
         # 앞 면이 뒤 면을 가리는 경계 → 진하게
         mark = []
@@ -221,7 +228,11 @@ class Canvas:
                     if 0 <= X < self.w and 0 <= Y < self.h and self.px[Y][X] is not None and self.dep[y][x] - self.dep[Y][X] > 5:
                         mark.append((x, y))
                         break
+        # 혼자 떨어진 점은 버림: 둥글게 넓어지는 면(화분 옆)의 계단 모서리에서 생기는 가짜 경계 → 검은 점으로 보임
+        ms = set(mark)
         for x, y in mark:
+            if not any((x + dx, y + dy) in ms for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy):
+                continue
             self.px[y][x] = dark(self.px[y][x]); self.line[y][x] = True
 
     # ---- 덧그리기 도구 ----
@@ -240,15 +251,18 @@ class Canvas:
         if c is not None:
             self.px[y][x] = sh(c, f)
 
-    def stamp(self, cx, cy, rows, pal, flip=False):
-        """도트 조각 (rows: 글자 줄, pal: 글자 → 색, '.' 은 비움). (cx, cy) = 가운데"""
+    def stamp(self, cx, cy, rows, pal, flip=False, on=None):
+        """도트 조각 (rows: 글자 줄, pal: 글자 → 색, '.' 은 비움). (cx, cy) = 가운데. on = 이 재질 위에만"""
         hgt, wid = len(rows), max(len(r) for r in rows)
         for j, row in enumerate(rows):
             for i, ch in enumerate(row):
                 if ch == '.' or ch not in pal:
                     continue
                 ii = wid - 1 - i if flip else i
-                self.put(cx - wid // 2 + ii, cy - hgt // 2 + j, pal[ch], line=(ch == 'o'))
+                X, Y = cx - wid // 2 + ii, cy - hgt // 2 + j
+                if on is not None and (self.get(X, Y) is None or self.src[Y][X] not in on or self.line[Y][X]):
+                    continue
+                self.put(X, Y, pal[ch], line=(ch == 'o'))
 
     def seg(self, x0, y0, x1, y1, c):
         """도트 선 (브레젠험)"""
@@ -531,27 +545,78 @@ def _(s):
             x += bw
 
 
+SHADE = hx('F8E9C6'); TRIM = hx('DE8F8C'); BRASS = hx('D2A24C'); BRASS_D = hx('8E6A2C')
+SHADE_Z0, SHADE_Z1 = 31, 44                                  # 갓 아래 · 위 층
+
+
+def shade_r(t):
+    """종 모양 갓: 위는 좁고 아래로 오목하게 퍼짐"""
+    return 2.9 + 3.9 * (1 - t) ** 1.25
+
+
+def tone_seg(c, p, q, f, mats):
+    """두 점 사이 선을 따라 (그 재질 위에서만) 명암을 바꿈 — 갓 주름"""
+    (x0, y0), (x1, y1) = p, q
+    n = max(abs(x1 - x0), abs(y1 - y0), 1)
+    seen = set()
+    for i in range(n + 1):
+        X, Y = round(x0 + (x1 - x0) * i / n), round(y0 + (y1 - y0) * i / n)
+        if (X, Y) in seen or c.get(X, Y) is None or c.src[Y][X] not in mats or c.line[Y][X]:
+            continue
+        seen.add((X, Y)); c.tone(X, Y, f)
+
+
 def p_floor_lamp(c, v):
-    top, bot = 41, 30
-    # 갓: 세로 주름 + 왼쪽 빛 + 아래 테두리 어둡게
-    round_shade(c, (LAMP,)); round_shade(c, (METAL_D,))
-    c.where(LAMP, lambda x, y, f: c.tone(x, y, .94) if f != 1 and x % 3 == 0 else None)
-    _, yt = c.proj(8, 8, top); _, yb = c.proj(8, 8, bot)
-    # 위가 뚫린 갓: 안쪽(어두운 타원)
-    for dx in range(-3, 4):
-        for dy in range(-1, 2):
-            X, Y = c.proj(8, 8, top)
-            if abs(dx) + abs(dy) * 2 <= 3 and c.src[Y + dy][X + dx] == LAMP:
-                c.put(X + dx, Y + dy, hx('B79A5A'))
-    X, Y = c.proj(8, 8, bot)
-    glow(c, X - 1, Y + 1)
+    """갓은 구운 모양(화면 픽셀)을 2D 그림처럼 다시 칠함: 줄마다 띠 명암 · 고른 주름 · 아래 띠와 물결 · 위 띠 · 뚫린 입구"""
+    round_shade(c, (BRASS, BRASS_D))
+    mouth = {(x, y) for y in range(c.h) for x in range(c.w)
+             if c.src[y][x] == SHADE and c.face[y][x] == 1 and c.lay[y][x] == SHADE_Z1 - 1}
+    body = {(x, y) for y in range(c.h) for x in range(c.w)
+            if c.src[y][x] == SHADE and (x, y) not in mouth and not c.line[y][x]}
+    rows, lo, hi = {}, {}, {}
+    for x, y in body:
+        a, b = rows.get(y, (x, x)); rows[y] = (min(a, x), max(b, x))
+        lo[x] = max(lo.get(x, y), y); hi[x] = min(hi.get(x, y), y)
+    ytop = min(rows) if rows else 0
+    for x, y in body:
+        a, b = rows[y]
+        t = (x - a) / max(1, b - a)
+        f = 1.06 if t < .14 else 1 if t < .5 else .9 if t < .8 else .8
+        if b - a > 5 and min(abs(x - (a + k * (b - a))) for k in (.2, .4, .6, .8)) < .5:
+            f *= .87                                            # 주름 (아래로 갈수록 벌어짐)
+        if b - a > 5 and x == a + 1:
+            f = 1.16                                            # 왼쪽 빛줄기
+        near = any((x + dx, y + dy) in mouth for dx, dy in ((0, -1), (-1, 0), (1, 0)))
+        col = TRIM if (y >= lo[x] - 1 or y == ytop or near) else SHADE   # 아래 띠 두 줄 · 위 띠 (입구 둘레)
+        c.px[y][x] = sh(col, f)
+    # 아래 물결: 띠 바로 아래에 2칸 매달고 1칸 비우기
+    xs = sorted(lo)
+    for x in xs:
+        if (x - xs[0]) % 3 != 2:
+            t = (x - xs[0]) / max(1, xs[-1] - xs[0])
+            c.put(x, lo[x] + 1, sh(TRIM, .95 if t < .5 else .78))
+    # 뚫린 입구: 둘레는 위 띠, 안은 어두운 안감 + 전구
+    for x, y in mouth:
+        edge = any((x + dx, y + dy) not in mouth for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)))
+        c.px[y][x] = sh(TRIM, 1.05) if edge else hx('A97F5A')
+    if mouth:
+        X = round(sum(p[0] for p in mouth) / len(mouth)); Y = round(sum(p[1] for p in mouth) / len(mouth))
+        c.put(X, Y, hx('FFE9A8'))
+    # 갓 아래 전구 빛 · 기둥 마디 빛
+    X, Y = c.proj(8, 8, SHADE_Z0)
+    glow(c, X - 1, Y + 3)
+    X, Y = c.proj(8, 8, 16)
+    c.put(X - 1, Y, sh(BRASS, 1.25))
 
 
-@item('floor-lamp', '스탠드 (스택)', 1, 1, 42, paint=p_floor_lamp)
+@item('floor-lamp', '스탠드 (스택)', 1, 1, 46, paint=p_floor_lamp)
 def _(s):
-    s.cyl(8, 8, 4, 0, 2, METAL_D)
-    s.cyl(8, 8, 1, 2, 30, METAL_D)
-    s.cone(8, 8, 6.5, 4.2, 30, 42, LAMP)
+    s.lathe(8, 8, 0, 3, lambda t: 4.4 - 1.4 * t, BRASS_D)      # 받침 (두 단)
+    s.cyl(8, 8, 2.6, 3, 4, BRASS)
+    s.cyl(8, 8, 1, 4, SHADE_Z0 + 1, BRASS)                     # 기둥
+    s.cyl(8, 8, 1.9, 15, 18, BRASS, top=sh(BRASS, 1.1))        # 기둥 가운데 마디
+    s.lathe(8, 8, SHADE_Z0, SHADE_Z1, shade_r, SHADE)          # 종 모양 갓
+    s.disk(8, 8, .9, SHADE_Z1 + 1, BRASS_D)                    # 꼭지
 
 
 def p_plant_big(c, v):
@@ -780,7 +845,7 @@ def p_flower_tulip(c, v):
             x, y = 5 + 4.3 * math.cos(math.radians(a + z * 9)), 5 + 4.3 * math.sin(math.radians(a + z * 9))
             if c.seen(x, y, z, tol=1.5):
                 X, Y = c.proj(x, y, z)
-                c.stamp(X, Y, SWIRL, {'p': hx('E07AA8')}, flip=rnd.random() < .5)
+                c.stamp(X, Y, SWIRL, {'p': hx('E07AA8')}, flip=rnd.random() < .5, on=(CREAM,))
     # 긴 잎 (화분 위에서 비스듬히)
     bx, by = c.proj(5, 5, 11)
     for dx, fl in ((-4, True), (-2, True), (3, False), (5, False)):
