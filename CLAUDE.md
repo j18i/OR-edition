@@ -12,5 +12,5 @@ UI·스킨·템플릿·CSS를 만들거나 고치기 전에 **`or-design` 스킬
 ## 확인 · 배포
 - 로컬: `C:\tools\php80\php.exe -l <파일>` 로 문법 검사, `.claude/launch.json`의 `php80`(localhost:8080, SQLite)으로 실행
   - 로컬 테스트 관리자 계정은 `data/dev-admin.txt` (git·배포 제외)
-- 배포: `python deploy.py` → 닷홈 `/html/testhome` (바뀐 파일만, `data/` 제외)
+- 배포: `python deploy.py --target home2` → http://v10l37.com/home/ (바뀐 파일만, `data/` 제외). 닷홈 testhome 은 쓰지 않음
 - 저장소: https://github.com/j18i/OR-edition (`main`)
