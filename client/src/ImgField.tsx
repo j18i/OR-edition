@@ -31,7 +31,7 @@ export function ImgField(p: {
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (e.currentTarget.querySelector('input') as HTMLInputElement | null)?.click(); } }}>
         {p.busy ? <i className="ph ph-circle-notch adm-spin" /> : (
           <>
-            {p.src ? (p.cover ? <span className="imgf-img" style={{ backgroundImage: `url("${p.src}")` }} /> : <img src={p.src} alt="" style={p.pvStyle} />)
+            {p.src ? (p.cover ? <img className="imgf-img" src={p.src} alt="" /> : <img src={p.src} alt="" style={p.pvStyle} />)
               : <i className={'ph ph-' + (p.empty || 'image')} />}
             <span className="pick-ov" aria-hidden="true"><i className="ph ph-upload-simple" /></span>
           </>

@@ -383,7 +383,7 @@ body.tb-fade :is(.re-top,.st-drawer,.wd-drawer,.st-panel){opacity:.18;pointer-ev
 .imgf-pv img,.gf-pv img{width:100%;height:100%;object-fit:cover}
 .imgf-pv.contain img,.imgf-pv.cur-pv img{object-fit:contain;image-rendering:auto}
 .imgf-pv.cur-pv img{width:auto;max-width:100%;max-height:100%;image-rendering:pixelated}
-.imgf-img{position:absolute;inset:0;background:center/cover no-repeat}
+.imgf-img{position:absolute;inset:0}
 :is(.imgf-pv,.gf-pv):is(:hover,:focus-visible) .pick-ov{opacity:1}
 :is(.imgf-pv,.gf-pv):is(:hover,:focus-visible) .pick-ov .ph{transform:none}
 .imgf-in,.gf-img .gf-url{flex:1 1 160px;min-width:0;font:var(--fs-s)/1.4 var(--f-mono);text-overflow:ellipsis}

@@ -742,6 +742,7 @@ function head_assets(bool $site): Html
     // 홈 위 창 안에서 열렸으면 머리글·바닥글을 숨기고 홈 링크는 창 닫기 (깜빡임 없게 defer 없이)
     $h .= '<script src="' . h(asset_url('assets/inpop.js')) . '"></script>' . "\n";
     $h .= '<script src="' . h(asset_url('assets/ui.js')) . '" defer></script>' . "\n";
+    $h .= '<script src="' . h(asset_url('assets/imgfit.js')) . '" defer></script>' . "\n";   // 작게 보이는 큰 그림이 깨지지 않게
     if ($site) $h .= '<script src="' . h(asset_url('assets/board.js')) . '" defer></script>' . "\n";
     // 마우스 커서 그림: 그림 하나를 마우스에 붙여 따라다니게 (CSS cursor 는 GIF 를 움직이지 않으므로)
     // 종류마다 그림 (data-img 기본 · data-pointer · data-text …) — 하나라도 있으면 켬

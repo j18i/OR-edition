@@ -602,7 +602,7 @@
     this.sl = new Int8Array(this.W * this.H);       // 그 픽셀 그림의 층 (-1 = 그림 아님): 층이 다른 그림끼리는 깊이로 가림    // 그림(가구 그림 · 캐릭터)의 깊이: 도형만 이것을 봄 (그림끼리는 정렬 순서대로 — 그림의 상자는 근사치라서)
     this.uset = new Uint8Array(this.W * this.H);
     // 물 픽셀만 따로 다시 칠하기: 칸 좌표(u, v) · 그릴 때 쓴 밝기 배율
-    this.wF = new Uint8Array(this.W * this.H); this.wU = new Float32Array(this.W * this.H); this.wV = new Float32Array(this.W * this.H); this.wS = new Float32Array(this.W * this.H); this.wT = new Uint8Array(this.W * this.H);   // wT = 물 종류 (글자 코드)
+    this.wF = new Uint8Array(this.W * this.H); this.wU = new Float32Array(this.W * this.H); this.wV = new Float32Array(this.W * this.H); this.wT = new Uint8Array(this.W * this.H);   // wT = 물 종류 (글자 코드)
     this.wList = null;
     this.loadImages();
   };
@@ -670,12 +670,26 @@
     if (w < -0.9) return 0.94;
     return 1;   // (예전: 아무 데서나 가끔 밝은 점이 깜빡였음 → 뺌)
   }
-  /** 물 종류별 밝기 (c = 재질 글자 코드: w 물 · h 온천 · b 빛나는 물 · x 독). 처음 그릴 때와 물결만 다시 칠할 때(waterTick)가 꼭 같은 식을 써야 함
-     — 다르면 가구가 들려 전체를 다시 그리거나 캐릭터 둘레만 다시 그릴 때마다 그 순간만 색이 튐 */
+  /** 물 종류별 밝기 (c = 재질 글자 코드: w 물 · h 온천 · b 빛나는 물 · x 독). 물은 늘 기본색으로 평평하게 그리고, 밝기는 waterPaint 에서만 입힘 */
   function waterOf(c, u, v) {
     if (c === 98) return water(u, v) * 1.08;                                                      // 빛나는 물: 조금 더 밝게
     if (c === 120) { var wx = water(u * .7, v * .7); return wx > 1 ? 1 + (wx - 1) * .6 : wx; }  // 독: 느리고 무겁게
     return water(u, v);
+  }
+  /** 물색에 물결 밝기 f 입히기 → 0xAABBGGRR. 물색이 무엇이든(분홍 · 노랑 · 회색) 탁해지지 않게:
+     골 = 회색이 아니라 같은 색의 더 진한 톤 (가장 센 색은 덜, 약한 색은 더 어둡게)
+     마루 = 같은 색으로 밝히다가, 더 밝아질 수 없으면(255) 남은 만큼 흰빛을 섞음 */
+  function waterTone(r, g, b, f) {
+    var m = Math.max(r, g, b, 1);
+    if (f < 1) {
+      var d = 1 - f;
+      r *= Math.max(0, 1 - d * (.6 + 2 * (1 - r / m))); g *= Math.max(0, 1 - d * (.6 + 2 * (1 - g / m))); b *= Math.max(0, 1 - d * (.6 + 2 * (1 - b / m)));
+    } else if (f > 1) {
+      var q = Math.min(f, 255 / m), w = Math.min(.8, (1 - q / f) * 1.7);
+      r *= q; g *= q; b *= q;
+      r += (255 - r) * w; g += (255 - g) * w; b += (255 - b) * w;
+    }
+    return (255 << 24) | ((b + .5) << 16) | ((g + .5) << 8) | (r + .5);
   }
 
   /* ---------- 질감 (바닥·벽만, 가구는 깨끗하게) ---------- */
@@ -698,7 +712,7 @@
       }
       case 'f_c': return m4(u, 8) < 0.5 || m4(v, 8) < 0.5 ? 0.92 : 1;
       case 'f_g': { var n = hash(Math.floor(u * 2), Math.floor(v * 2)); return n < 0.1 ? 0.86 : n > 0.92 ? 1.1 : 1; }
-      case 'f_w': case 'f_h': case 'f_b': case 'f_x': return waterOf(mat.charCodeAt(2), u, v);
+      case 'f_w': case 'f_h': case 'f_b': case 'f_x': return 1;   // 물결은 waterPaint
       case 'f_f': { var nf = hash(Math.floor(u * 2), Math.floor(v * 2)); return nf < 0.1 ? 0.86 : nf > 0.92 ? 1.1 : 1; }
       case 'f_o': return hash(Math.floor(u * 2), Math.floor(v * 2)) < 0.06 ? 0.92 : 1;
       case 'wb': return m4(u, 4) < 2 ? 0.96 : 1;                                             // 줄무늬 벽지
@@ -774,7 +788,7 @@
             // 바닥 무늬는 윗면에만 (옆면에 칸마다 줄이 찍혀 계단처럼 보이지 않게)
             var s = /^f_/.test(tex.mat) && face !== 1 ? 1 : texture(tex.mat, face, u, v, this.t);
             if (s !== 1) c = mul(rgb, s);
-            if (face === 1 && /^f_[wbxh]$/.test(tex.mat)) { isW = true; var wu = u, wv = v, ws = s, wt = tex.mat.charCodeAt(2); }
+            if (face === 1 && /^f_[wbxh]$/.test(tex.mat)) { isW = true; var wu = u, wv = v, wt = tex.mat.charCodeAt(2); }
             // 꽃밭: 잔디 사이사이 흰 꽃 (칸마다 정해진 자리 — 다시 그려도 그대로), 가끔 노란 꽃술
             if (tex.mat === 'f_f' && face === 1) {
               var fu = Math.floor(u / 1.5), fv = Math.floor(v / 1.5), fh = hash(fu * 3 + 7, fv * 5 + 1);
@@ -795,7 +809,7 @@
           if (!this.ztest(kk, D, tex && tex.alpha != null && typeof tex.alpha !== 'function' && tex.alpha < 1)) continue;
         } else if (ids.weak) { this.dz[kk] = -1e9; this.sz[kk] = -1e9; this.sl[kk] = -1; }
         // 물 픽셀 표시는 깊이 검사를 통과한 뒤에만 (뒤에 가려진 물이 앞 픽셀의 물결 자리 · 밝기를 덮어쓰지 않게)
-        if (isW) { this.wF[kk] = 1; this.wU[kk] = wu; this.wV[kk] = wv; this.wS[kk] = ws; this.wT[kk] = wt; } else this.wF[kk] = 0;
+        if (isW) { this.wF[kk] = 1; this.wU[kk] = wu; this.wV[kk] = wv; this.wT[kk] = wt; } else this.wF[kk] = 0;
         if (ids.wall && !this.uset[kk]) { this.uset[kk] = 1; this.under[kk] = this.px[kk]; }
         // 반투명 면 (유리 벽): 뒤에 이미 그린 것과 섞음, 뒤가 비었으면 반투명 그대로
         if (tex && tex.alpha != null) {
@@ -1327,6 +1341,7 @@
     this.effects(list, pal, night, lit);
     if (snap) { this.restoreRect(snap, C, Cin); this.C = Cin; }
     this.waterIndex();
+    this.waterPaint(Cin);
     if (this._pass === 'B') { this.C = null; return; }
     if (Cin) this.ctx.putImageData(this.img, 0, 0, Cin.x0, Cin.y0, Cin.x1 - Cin.x0 + 1, Cin.y1 - Cin.y0 + 1);
     else { this.ctx.putImageData(this.img, 0, 0); this.animRects(list); this._full = Date.now(); }
@@ -1378,7 +1393,7 @@
   };
 
   /** 부분 다시 그리기용: 사각형 E 안의 모든 버퍼를 떠 둠 */
-  var SNAP_BUFS = ['px', 'id', 'pid', 'grp', 'face', 'tid', 'wid', 'under', 'uset', 'wF', 'wU', 'wV', 'wS', 'wT', 'dz', 'sz', 'sl'];
+  var SNAP_BUFS = ['px', 'id', 'pid', 'grp', 'face', 'tid', 'wid', 'under', 'uset', 'wF', 'wU', 'wV', 'wT', 'dz', 'sz', 'sl'];
   Room.prototype.snapRect = function (E) {
     var W = this.W, self = this, w = E.x1 - E.x0 + 1, out = {};
     SNAP_BUFS.forEach(function (n) {
@@ -1431,7 +1446,7 @@
     }
     this.rects = rs;
   };
-  /** 다 그린 뒤: 아직 물로 보이는 픽셀(가구·외곽선에 덮이지 않은 바닥 윗면)과 그 최종 색을 기억 */
+  /** 다 그린 뒤: 아직 물로 보이는 픽셀(가구·외곽선에 덮이지 않은 바닥 윗면)과 그 색(물결을 입히기 전)을 기억 */
   Room.prototype.waterIndex = function () {
     var C = this.C;
     // 일부만 다시 그렸으면: 그 안의 물 픽셀 색만 새로 기억 (밖의 픽셀은 물결로 이미 바뀐 색이라 기준으로 쓰면 안 됨)
@@ -1462,21 +1477,25 @@
     var up = 48 * this.k;
     this.wBox = [Math.max(0, x0), Math.max(0, y0 - up), x1, y1];
   };
-  /** 물만 다시 칠함 (전체를 다시 그리지 않음): 그릴 때의 밝기 대비 지금 물결 밝기만큼 최종 색을 바꿈 */
+  /** 물결 입히기: 기억해 둔 물색(wC)에 지금 물결 밝기를 입혀 px 에. 그린 직후와 물결만 움직일 때 모두 이것 하나 (R = 이 네모 안만) */
+  Room.prototype.waterPaint = function (R) {
+    if (!this.wList) return;
+    var L = this.wList, C = this.wC, px = this.px, wU = this.wU, wV = this.wV, wT = this.wT, W = this.W;
+    for (var i = 0; i < L.length; i++) {
+      var k = L[i], o = C[i];
+      if (!o) continue;
+      if (R) { var x = k % W, y = (k / W) | 0; if (x < R.x0 || x > R.x1 || y < R.y0 || y > R.y1) continue; }
+      var f = waterOf(wT[k], wU[k], wV[k]);
+      px[k] = f === 1 ? o : waterTone(o & 255, o >> 8 & 255, o >> 16 & 255, f);
+    }
+  };
+  /** 물만 다시 칠함 (전체를 다시 그리지 않음) */
   Room.prototype.waterTick = function () {
     if (!this.wList) return false;
     WATER.now = performance.now() / 1000;
     this.ripples = (this.ripples || []).filter(function (r) { return WATER.now - r.t < r.life; });
     WATER.rip = this.ripples;
-    var L = this.wList, C = this.wC, px = this.px, wU = this.wU, wV = this.wV, wS = this.wS, wT = this.wT;
-    for (var i = 0; i < L.length; i++) {
-      var k = L[i], o = C[i];
-      if (!o) continue;
-      var f = waterOf(wT[k], wU[k], wV[k]) / (wS[k] || 1);
-      if (f > .9999 && f < 1.0001) { px[k] = o; continue; }   // 그릴 때와 같은 밝기 (소수 오차로 1 색씩 어긋나지 않게)
-      var r = Math.min(255, (o & 255) * f) | 0, g = Math.min(255, (o >> 8 & 255) * f) | 0, b = Math.min(255, (o >> 16 & 255) * f) | 0;
-      px[k] = (255 << 24) | (b << 16) | (g << 8) | r;
-    }
+    this.waterPaint();
     var B = this.wBox;
     this.ctx.putImageData(this.img, 0, 0, B[0], B[1], B[2] - B[0] + 1, B[3] - B[1] + 1);
     if (this._pal) this.drawSplash(this._pal, this._night);
@@ -1504,8 +1523,8 @@
     (this._spl || []).forEach(function (r) { g.putImageData(self.img, 0, 0, r[0], r[1], r[2], r[2]); });
     this._spl = [];
     if (!this.drops || !this.drops.length) return;
-    var k = this.k, c = mul(pal.f_w || [120, 185, 214], night ? 0.9 : 1.45), keep = [];
-    g.fillStyle = 'rgb(' + c.join(',') + ')';
+    var k = this.k, b = pal.f_w || [120, 185, 214], c = waterTone(b[0], b[1], b[2], night ? 0.9 : 1.45), keep = [];
+    g.fillStyle = 'rgb(' + [c & 255, c >> 8 & 255, c >> 16 & 255].join(',') + ')';
     this.drops.forEach(function (d) {
       d.x += d.vx; d.y += d.vy; d.vy += 0.32 * k;
       if (d.vy > 0 && d.y >= d.y0) {                       // 수면에 다시 닿음 → 작은 물결
@@ -1795,6 +1814,9 @@
     function waterFx(rg, W, k, ts) {
       var K = self.wKinds, now = ts / 1000;
       if (!K) { wfx.length = 0; return; }
+      // 반짝이 · 거품 색은 물색을 따름 (분홍 물에 민트색 반짝이가 뜨지 않게)
+      var pl = self._pal || {}, tk = self.room.palette === 'token', tint = function (c, t) { return 'rgb(' + mix(c, [255, 255, 255], t).join(',') + ')'; };
+      var glint = pl.f_b ? tint(pl.f_b, .72) : '#c8fff6', bub = tk && pl.f_x ? tint(pl.f_x, .6) : '#9fd88a', bubHi = tk && pl.f_x ? tint(pl.f_x, .88) : '#e8ffd8';
       var spawn = function (list, kind, rate) {
         if (!list.length) return;
         var n = rate * list.length / 400;
@@ -1819,14 +1841,14 @@
           if (age > .9) return false;
           var a = Math.sin(age / .9 * Math.PI), arm = a > .6 ? 2 : 1;
           blk(f.x, f.y, a, '#ffffff');
-          for (var d = 1; d <= arm; d++) { blk(f.x + d * k, f.y, a * .7, '#c8fff6'); blk(f.x - d * k, f.y, a * .7, '#c8fff6'); blk(f.x, f.y + d * k, a * .7, '#c8fff6'); blk(f.x, f.y - d * k, a * .7, '#c8fff6'); }
+          for (var d = 1; d <= arm; d++) { blk(f.x + d * k, f.y, a * .7, glint); blk(f.x - d * k, f.y, a * .7, glint); blk(f.x, f.y + d * k, a * .7, glint); blk(f.x, f.y - d * k, a * .7, glint); }
         } else if (f.k === 'x') {     // 거품: 1.4초 동안 부풀다 톡 터짐
           if (age > 1.6) return false;
-          var col = '#9fd88a';
+          var col = bub;
           if (age < 1.4) {
             var r = 1 + Math.floor(age / 1.4 * 3);
             for (var q = 0; q < 8; q++) { var an = q / 8 * Math.PI * 2; blk(f.x + Math.cos(an) * r * k, f.y + Math.sin(an) * r * k * .6, .85, col); }
-            blk(f.x - k, f.y - k, .6, '#e8ffd8');
+            blk(f.x - k, f.y - k, .6, bubHi);
           } else for (var z = 0; z < 4; z++) { var az = z / 4 * Math.PI * 2 + .4; blk(f.x + Math.cos(az) * 5 * k, f.y + Math.sin(az) * 3 * k, .5, col); }
         } else {                      // 김: 2.4초 동안 흔들리며 올라가고, 올라갈수록 퍼지며 옅어지는 작은 구름
           if (age > 2.4) return false;
