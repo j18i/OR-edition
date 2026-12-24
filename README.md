@@ -1,59 +1,68 @@
-# 홈페이지 엔진 v0.1
+# OR-edition
 
-PHP 8.0+ / MySQL·MariaDB 또는 SQLite. 빌드·Node 불필요.
+[한국어](README.ko.md)
 
-디자인 지침은 `.claude/skills/or-design/SKILL.md`, 색·애니메이션은 관리자 > 디자인.
+A self-hosted personal homepage engine whose front page is a pixel-art room.
+It runs on ordinary PHP shared hosting: upload the files, open the address, and finish setup in the browser. No Node.js, build step or command line is needed on the server.
 
-## 설치
-1. 전체를 호스팅에 업로드
-2. `data/` 쓰기 권한 (707 또는 755)
-3. 주소 접속 → 설치 화면에서 DB·관리자 입력
-4. 다시 설치하려면 `data/config.php`, `data/installed.lock` 삭제
+![A furnished pixel-art room as the home screen](docs/screenshots/home-desktop.png)
 
-긴 글을 올리려면 호스팅의 `post_max_size`가 글 크기보다 커야 합니다 (보통 8M~).
-글 최대 크기·조각 크기는 `data/config.php`의 `max_post_bytes`, `chunk_bytes`.
+<img src="docs/screenshots/home-mobile.png" width="260" alt="The same home screen on a phone">
 
-## 폴더
-| 폴더 | 내용 | 업데이트 시 |
-|---|---|---|
-| `core/` | 엔진 (웹 접근 차단) | 덮어씀 |
-| `core/views/` | 관리자 화면 (스킨 적용 안 됨) | 덮어씀 |
-| `skins/<이름>/` | 스킨 (템플릿 + CSS) | 유지 |
-| `data/` | 설정·DB·업로드 (웹 접근 차단) | **절대 덮어쓰지 않음** |
+> **Status:** early development. The interface is currently in Korean only.
 
-Nginx 호스팅은 `.htaccess`가 안 먹으니 `core/`, `data/` 접근 차단을 서버 설정에 추가할 것.
-(SQLite 파일명은 무작위라 추측은 어렵지만, 차단이 원칙)
+## Features
 
-## 권한
-등급 0 = 손님, 1~9 = 회원 등급, 10 = 관리자. 이름은 관리자 > 사이트 설정에서 변경.
-게시판마다 읽기/쓰기/댓글 최소 등급, 메뉴마다 보이는 최소 등급.
+- **Room or grid home screen**: decorate an isometric room and link furniture to pages, or arrange widgets on a grid
+- **Boards**: long-form, gallery, timeline, article and short-post skins, with comments
+- **Permissions**: member levels control who can read, write and comment on each board
+- **Design settings**: colors, fonts, menus, panels and effects, all from the admin screen
+- **RSS**: publish selected boards and show new posts from neighboring sites
+- **Backup and restore** from the admin screen
+- **Packs**: add designs, effects, boards and furniture as a zip without changing the engine
+- **Responsive**: designed for phones as well as desktops
 
-## 긴 글 저장
-본문은 `post_chunks` 테이블에 512KB 조각으로 나눠 저장 (content, content2, content3… 를 행으로 둔 구조).
-조각 수 제한 없음, 한글·이모지 안 깨지게 자름, 불러올 때 자동으로 이어붙임.
-목록·홈 화면은 본문을 읽지 않고 `excerpt`(요약)만 씀.
+## Requirements
 
-## 스킨 템플릿 문법
-| 문법 | 설명 |
-|---|---|
-| `{{site.title}}` | 값 출력 (자동 이스케이프) |
-| `{{menu}}` `{{header}}` `{{content}}` | 엔진이 만든 조각 |
-| `{{#each menus}} … {{/each}}` | 반복. 안에서 `{{label}}` `{{url}}` `{{@number}}` `{{@first}}` `{{@last}}` |
-| `{{#each posts}} … {{else}} 없음 {{/each}}` | 빈 목록 처리 |
-| `{{#if user}} … {{else}} … {{/if}}` | 조건. `{{#if !user}}` 부정 |
-| `{{> pager}}` | 다른 템플릿 파일 끼워넣기 |
-| `{{! 주석 }}` | 출력 안 됨 |
+- PHP 8.0 or later with `mbstring` and PDO
+- MySQL / MariaDB, or SQLite
+- Recommended: `gd` (image resizing), `zip` (backups and packs), `curl` (external connections)
 
-예) 메뉴 (`menu.html`)
-```html
-<nav>{{#each menus}}<a class="menu-div" href="{{url}}">{{label}}</a>{{/each}}</nav>
+## Installation
+
+1. Upload the project to your web host. `client/`, `docs/`, `tools/`, `.claude/` and `deploy.py` are for development and can be left out.
+2. Make `data/` and `assets/uploads/` writable (create `assets/uploads/` if it does not exist).
+3. Open your site address and enter the database and administrator details.
+
+**Nginx:** `.htaccess` files have no effect, so block web access to `core/` and `data/` in your server configuration.
+
+When updating, never overwrite `data/` or `assets/uploads/`. They hold your settings, database and uploaded files.
+
+## Development
+
+The server is plain PHP. The home app is React and TypeScript, and its build output in `assets/app/` is committed, so you only need Node.js to change `client/`.
+
+```sh
+php -S localhost:8080 -t .
+
+cd client
+npm install
+npm run build
 ```
 
-스킨 안에서는 PHP가 실행되지 않습니다. JS는 인라인 `<script>` 불가, 스킨 폴더의 `.js` 파일로만.
+| Path | Contents |
+|---|---|
+| `core/` | Engine |
+| `client/` | Home app source |
+| `skins/` | Templates and CSS |
+| `assets/` | Built app, styles, fonts and base packs |
+| `docs/` | Pack guide and examples |
+| `data/` | Site settings and database (not committed) |
 
-### 페이지별 변수
-- 공통: `site.title` `site.skin_url` `user.nickname` `user.level_name` `is_admin` `menus` `urls.*` `flash` `page_title`
-- `home.html`: `boards[]{name,url,posts[]}`
-- `board.html`: `board{name,total}` `posts[]{no,title,url,author,date,views}` `pager` `can_write` `write_url`
-- `post.html`: `post{title,author,date,views,size,body}` `board{name,url}` `can_edit` `edit_url` `delete_url`
-- `write.html` `login.html` `register.html` `error.html`: 각 파일 참고
+Guides, in Korean: [template syntax](README.ko.md) · [making packs](docs/PACKS.md) · [example packs](docs/pack-examples/)
+
+## License
+
+OR-edition is released under the [MIT License](LICENSE). Bundled fonts, icons and libraries keep their own licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Optional add-on packs distributed or sold separately are not part of this repository and are not required to run the engine.

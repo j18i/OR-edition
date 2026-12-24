@@ -4,7 +4,7 @@
   "name": "기본 디자인 프리셋",
   "version": "1.0.0",
   "author": "OR-edition",
-  "license": "엔진과 같은 조건으로 함께 배포",
+  "license": "MIT (엔진과 같은 조건)",
   "desc": "테마 세트 8가지 (색·글꼴·기본 화면·메뉴·움직임·효과·창 바탕)",
   "presets": [
     {
